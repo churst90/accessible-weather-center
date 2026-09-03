@@ -1,6 +1,7 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { getSunTimes, getMoonInfo } from "../../weather/SunCalc";
+import { formatLocalTime } from "../../time";
 
 export interface AlmanacData {
   place: Place;
@@ -25,8 +26,8 @@ export class AlmanacScene implements Scene<AlmanacData> {
     const totalMin = Math.max(0, Math.round(sun.dayLengthMin));
     const data: AlmanacData = {
       place: ctx.place,
-      sunrise: sun.sunrise.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-      sunset: sun.sunset.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+      sunrise: formatLocalTime(sun.sunrise, ctx.place.timeZone),
+      sunset: formatLocalTime(sun.sunset, ctx.place.timeZone),
       dayLengthHrs: Math.floor(totalMin / 60),
       dayLengthMin: totalMin % 60,
       moonPhase: moon.phaseName,

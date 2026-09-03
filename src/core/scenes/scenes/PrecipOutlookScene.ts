@@ -1,5 +1,6 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { formatLocalTime } from "../../time";
 
 export interface PrecipHour {
   time: Date;
@@ -33,7 +34,7 @@ export class PrecipOutlookScene implements Scene<PrecipOutlookData> {
       ? Math.max(...hours.map((h) => h.precipPct))
       : 0;
 
-    const summary = buildSummary(hours, maxPrecipPct);
+    const summary = buildSummary(hours, maxPrecipPct, ctx.place.timeZone);
 
     const data: PrecipOutlookData = {
       place: ctx.place,
@@ -52,7 +53,7 @@ export class PrecipOutlookScene implements Scene<PrecipOutlookData> {
   }
 }
 
-function buildSummary(hours: PrecipHour[], maxPrecipPct: number): string {
+function buildSummary(hours: PrecipHour[], maxPrecipPct: number, timeZone?: string): string {
   if (hours.length === 0) {
     return "Hourly forecast data is not available.";
   }
@@ -67,7 +68,7 @@ function buildSummary(hours: PrecipHour[], maxPrecipPct: number): string {
     return "No precipitation expected in the next 12 hours.";
   }
 
-  const timeStr = formatHour(firstPrecipHour.time);
+  const timeStr = formatHour(firstPrecipHour.time, timeZone);
   const descriptor = precipDescriptor(maxPrecipPct);
 
   return `${descriptor} after ${timeStr}, ${maxPrecipPct}% chance.`;
@@ -80,10 +81,9 @@ function precipDescriptor(pct: number): string {
   return "Isolated precipitation possible";
 }
 
-function formatHour(date: Date): string {
-  return date.toLocaleTimeString("en-US", {
+function formatHour(date: Date, timeZone?: string): string {
+  return formatLocalTime(date, timeZone, {
     hour: "numeric",
-    minute: undefined,
     hour12: true,
   });
 }

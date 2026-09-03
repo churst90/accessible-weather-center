@@ -109,7 +109,8 @@ export class NwsClient {
       gridY: p.gridY,
       forecastUrl: p.forecast,
       forecastHourlyUrl: p.forecastHourly,
-      observationStationsUrl: p.observationStations
+      observationStationsUrl: p.observationStations,
+      timeZone: p.timeZone ?? null
     };
   }
 
@@ -137,7 +138,8 @@ export class NwsClient {
       distanceMi: rel?.distance?.value != null
         ? Math.round(rel.distance.value * 0.000621371)
         : 0,
-      bearingDeg: rel?.bearing?.value ?? 0
+      bearingDeg: rel?.bearing?.value ?? 0,
+      timeZone: p.timeZone ?? null
     };
   }
 
@@ -484,6 +486,8 @@ interface NwsPointsResponse {
     forecast: string;
     forecastHourly: string;
     observationStations: string;
+    /** IANA zone of the point, e.g. "America/Chicago". */
+    timeZone?: string;
     county?: string;
     relativeLocation?: {
       properties: {

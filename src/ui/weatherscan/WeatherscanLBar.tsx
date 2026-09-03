@@ -71,7 +71,7 @@ export const LBAR_MAIN_PX = 496;
 export const LBAR_RASTER_PX = 720;
 
 interface Props {
-  place: { name: string; state?: string; coord: LatLon } | null;
+  place: { name: string; state?: string; coord: LatLon; timeZone?: string } | null;
   observation: Observation | null;
   rainviewer: RainViewerClient;
   storms: TrackedStorm[];
@@ -196,6 +196,10 @@ export function WeatherscanLBar({ place, observation, rainviewer, storms, alerts
             // was the long-range one; the close-in view is the radar product.
             zoom={5}
             animate={!reducedMotion}
+            // Frame timestamps in the PLACE's zone. The L-bar's own clock
+            // above stays on the viewer's clock, deliberately — it is the
+            // set in the room; the radar frames are weather at the place.
+            timeZone={place.timeZone}
             className="ws-lbar-radar-canvas"
           />
         )}

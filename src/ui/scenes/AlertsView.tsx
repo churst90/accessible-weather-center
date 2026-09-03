@@ -1,13 +1,17 @@
 import type { AlertsData } from "../../core/scenes/scenes/AlertsScene";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { formatLocalTime } from "../../core/time";
 
 export function AlertsView({ data }: { data: AlertsData }) {
   const announcer = useAnnouncer();
+  // Expiry in the ALERT AREA's zone — a warning ending at 8 PM there must
+  // not read as 8 PM wherever the viewer is.
+  const tz = data.place.timeZone;
   const { index } = useArrowList(
     data.alerts,
     (a) => {
-      const expiresAt = a.expires.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const expiresAt = formatLocalTime(a.expires, tz);
       const instr = a.instruction ? ` Instructions: ${a.instruction}.` : "";
       return `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${a.headline}.${instr}`;
     },
@@ -45,7 +49,7 @@ export function AlertsView({ data }: { data: AlertsData }) {
           >
             <span className="ws-list-row-name">{a.event}</span>
             <span className="ws-list-row-detail">
-              {a.severity} · {a.urgency} · expires {a.expires.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+              {a.severity} · {a.urgency} · expires {formatLocalTime(a.expires, tz)}
             </span>
           </li>
         ))}

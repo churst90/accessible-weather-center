@@ -2,7 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.13.0] — 2026-08-11
+## [Unreleased]
+
+The two issues from the 2026-08-31 live-site investigation (`docs/AWC-ISSUES-2026-08-31.md`).
+
+### Fixed
+
+- **Radar basemap tiles were watermarked "API KEY REQUIRED".** CARTO ended anonymous access to its raster CDN — and did it with HTTP 200 `image/png`, the watermark rendered into the pixels, so no error path in the app ever fired. `MapTileCache.baseUrl` now points at the caching proxy on `weather.codyhurst.com/tiles` (the API key stays server-side, in nginx, never in this bundle), overridable via `VITE_TILE_BASE`. The a–d subdomain sharding is gone with it: that existed for HTTP/1.1 connection parallelism, the proxy origin is HTTP/2, and four hostnames would only have fragmented the shared cache. The URL is absolute on purpose — the Electron build's page is not served from that origin, so a root-relative path would resolve nowhere.
+- **Every weather time was formatted in the *viewer's* timezone, not the *location's*.** Systemic: ~20 `toLocale*String` calls with no `timeZone` option, across sunrise/sunset, the hourly forecast, precip outlook, radar timestamps, alert expiry — and the narrated audio, so a screen reader user heard the wrong time too. Correct only when the viewer and the location share a zone, which Favorites exists specifically to break; "expires 8:00 PM" on a warning is the case where it matters. The zone now comes from the NWS `/points` response (`properties.timeZone`, which both gridpoint resolution and reverse geocoding were already fetching and throwing away), travels on `Place` (persisted with favorites, backfilled once for places saved before the field existed), and every formatter goes through a new `formatLocalTime`/`hourInZone` helper (`src/core/time.ts`) so the visual and spoken paths cannot drift apart. Day/night icon selection had the same viewer-clock assumption and got the same fix. Missing zone falls back to the viewer's — exactly the old behaviour, never worse. The wall clocks in the Weatherscan/WeatherStar chrome deliberately keep the viewer's time: they simulate a TV set in the room with you.
+
+### Added
+
+- **A tripwire for tiles that load but aren't maps.** The watermark went unnoticed precisely because a wrong-but-valid PNG trips nothing. The first basemap tile drawn per cache is now luminance-checked against its requested style (a "dark" tile that comes back bright, or a flat single-color fill, logs a loud console warning naming the tile base). Heuristic, best-effort, one line — the line that would have saved the whole investigation.
+- **Basemap attribution.** The map surfaces now visibly credit OpenStreetMap and CARTO — a licence condition of the tiles, and previously absent everywhere. Plain text in the map corner (no links: the map chrome must contribute no tab stops, and the L-bar tests pin that).
+
+
 
 Phase 5 — web prep, plus the release hardening that makes the binaries worth shipping.
 

@@ -1,9 +1,10 @@
 import type { TemperatureTrendData } from "../../core/scenes/scenes/TemperatureTrendScene";
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { formatLocalTime } from "../../core/time";
 
-function formatHour(date: Date): string {
-  return date.toLocaleTimeString([], { hour: "numeric" }).replace(" ", "");
+function formatHour(date: Date, timeZone?: string): string {
+  return formatLocalTime(date, timeZone, { hour: "numeric" }).replace(" ", "");
 }
 
 /**
@@ -18,7 +19,7 @@ export function TemperatureTrendView({ data }: { data: TemperatureTrendData }) {
   const { index } = useArrowGrid(
     hours,
     hours.length || 1,
-    (h) => `At ${formatHour(h.time)}, ${h.tempF} degrees.`,
+    (h) => `At ${formatHour(h.time, place.timeZone)}, ${h.tempF} degrees.`,
     announcer,
   );
 
@@ -65,9 +66,9 @@ export function TemperatureTrendView({ data }: { data: TemperatureTrendData }) {
               key={h.time.toISOString()}
               data-focused={i === index}
               aria-current={i === index ? "true" : undefined}
-              aria-label={`At ${formatHour(h.time)}, ${h.tempF} degrees`}
+              aria-label={`At ${formatHour(h.time, place.timeZone)}, ${h.tempF} degrees`}
             >
-              <div className="ws-trend-bar-hour">{formatHour(h.time)}</div>
+              <div className="ws-trend-bar-hour">{formatHour(h.time, place.timeZone)}</div>
               <div className="ws-trend-bar-track" aria-hidden="true">
                 <div
                   className="ws-trend-bar-fill"

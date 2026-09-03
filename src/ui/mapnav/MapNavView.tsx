@@ -10,6 +10,7 @@ import { pointInPolygon } from "../../core/radar/TileMath";
 import { bandInfo } from "../../core/radar/IntensityLegend";
 import { isModalOpen } from "../../a11y/modality";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
+import { formatLocalTime, formatLocalDateTime } from "../../core/time";
 
 /**
  * Map Navigation view — a dedicated mode for spatially exploring weather
@@ -334,7 +335,7 @@ export function MapNavView({
     const handleAlertKeys = (e: KeyboardEvent) => {
       walkList(
         e, alerts, alertIdxRef, setAlertIdx,
-        describeAlertNav, (a) => describeAlertDetail(a),
+        describeAlertNav, (a) => describeAlertDetail(a, place.timeZone),
         "No active weather alerts for this area."
       );
     };
@@ -455,6 +456,7 @@ export function MapNavView({
         rainviewer={rainviewer}
         alerts={alerts}
         highlightCoord={highlightCoord}
+        timeZone={place.timeZone}
         className="ws-radar-map-nav"
       />
 
@@ -474,7 +476,7 @@ export function MapNavView({
           <StormNavPanel storms={storms} focusIdx={stormIdx} />
         )}
         {mode === "alerts" && (
-          <AlertNavPanel alerts={alerts} focusIdx={alertIdx} />
+          <AlertNavPanel alerts={alerts} focusIdx={alertIdx} timeZone={place.timeZone} />
         )}
         {mode === "grid" && (
           <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />
@@ -531,7 +533,7 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
   );
 }
 
-function AlertNavPanel({ alerts, focusIdx }: { alerts: WeatherAlert[]; focusIdx: number }) {
+function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[]; focusIdx: number; timeZone?: string }) {
   if (alerts.length === 0) {
     return (
       <p className="ws-map-nav-empty">
@@ -560,7 +562,7 @@ function AlertNavPanel({ alerts, focusIdx }: { alerts: WeatherAlert[]; focusIdx:
           <span className="ws-map-nav-item-secondary">
             {a.affectedAreaDescription}
             {" · Expires "}
-            {a.expires.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            {formatLocalTime(a.expires, timeZone)}
           </span>
         </div>
       ))}
@@ -801,14 +803,14 @@ function describeAlertNav(alert: WeatherAlert, i: number, total: number): string
   return `${alert.event}. ${alert.headline}. Areas: ${alert.affectedAreaDescription}. ${i + 1} of ${total}.`;
 }
 
-function describeAlertDetail(alert: WeatherAlert): string {
+function describeAlertDetail(alert: WeatherAlert, timeZone?: string): string {
   const parts: string[] = [];
   parts.push(`${alert.event}.`);
   parts.push(alert.headline);
   parts.push(`Severity: ${alert.severity}. Urgency: ${alert.urgency}. Certainty: ${alert.certainty}.`);
   parts.push(`Areas affected: ${alert.affectedAreaDescription}.`);
-  parts.push(`Effective: ${alert.effective.toLocaleString()}.`);
-  parts.push(`Expires: ${alert.expires.toLocaleString()}.`);
+  parts.push(`Effective: ${formatLocalDateTime(alert.effective, timeZone)}.`);
+  parts.push(`Expires: ${formatLocalDateTime(alert.expires, timeZone)}.`);
   if (alert.instruction) {
     parts.push(`Instructions: ${alert.instruction}`);
   } else {

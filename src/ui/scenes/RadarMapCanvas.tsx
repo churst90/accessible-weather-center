@@ -4,6 +4,7 @@ import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { RainViewerClient, RainViewerManifest, RainViewerFrame } from "../../core/weather/RainViewerClient";
 import { MapTileCache, type BaseMapStyle } from "../../core/radar/MapTileCache";
 import { BAND_INFO, bandInfo } from "../../core/radar/IntensityLegend";
+import { formatLocalTime } from "../../core/time";
 import {
   TILE_SIZE,
   lonToTileX,
@@ -47,6 +48,12 @@ interface Props {
   /** Base map set. The WeatherStar 4000 v2 radar ran on a light map. */
   baseMap?: BaseMapStyle;
   /**
+   * IANA zone of the mapped location. Frame timestamps are moments at the
+   * place on the map, so they render in ITS zone; unset falls back to the
+   * viewer's zone.
+   */
+  timeZone?: string;
+  /**
    * Loop through the radar frames. Default true.
    *
    * Set false to draw only the newest frame and stop. The Weatherscan V2
@@ -73,7 +80,8 @@ export function RadarMapCanvas({
   className,
   highlightCoord,
   animate: shouldAnimate = true,
-  baseMap = "dark"
+  baseMap = "dark",
+  timeZone
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cacheRef = useRef(new MapTileCache());
@@ -158,6 +166,9 @@ export function RadarMapCanvas({
         const url = MapTileCache.baseUrl(zoom, t.x, t.y, baseMap);
         const img = await cache.getTile(url);
         if (img) {
+          // One-shot tripwire for tiles that load fine but aren't maps
+          // (the CARTO watermark failure mode). No-ops after the first.
+          cache.checkBaseTile(img, baseMap);
           const dx = (t.x - minTx) * tileW;
           const dy = (t.y - minTy) * tileH;
           ctx.drawImage(img, dx, dy, tileW, tileH);
@@ -224,7 +235,7 @@ export function RadarMapCanvas({
         const frame = frames[frameIdx];
         if (frame) {
           const time = new Date(frame.time * 1000);
-          const label = time.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          const label = formatLocalTime(time, timeZone);
           const isNowcast = frameIdx >= manifest.radar.past.length;
           const tag = isNowcast ? `${label} (forecast)` : label;
 
@@ -240,7 +251,7 @@ export function RadarMapCanvas({
         }
       }
     },
-    [center, zoom, radarOpacity, coordToCanvas, getFrames, baseMap]
+    [center, zoom, radarOpacity, coordToCanvas, getFrames, baseMap, timeZone]
   );
 
   /** Animation loop: advance through radar frames. */
@@ -329,6 +340,13 @@ export function RadarMapCanvas({
         height={600}
         style={{ width: "100%", height: "auto", borderRadius: 6 }}
       />
+      {/* Basemap credit — a licence condition of the CARTO tiles, not
+          decoration. It must stay visible on every surface that draws them;
+          the whole map (this wrapper) is aria-hidden, so it adds no screen
+          reader noise. Plain text, not links: this chrome must contribute
+          no tab stops (the L-bar tests pin that), and the map is mounted
+          beside every scene on some machines. */}
+      <div className="ws-map-attribution">© OpenStreetMap contributors © CARTO</div>
     </div>
   );
 }

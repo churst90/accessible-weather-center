@@ -15,6 +15,7 @@ import { getAccumulationClips } from "./manifests/accumulationSchema";
 import { groupDaySpans, getSpanClip } from "./manifests/extendedSpanSchema";
 import { findLongformMatch } from "./manifests/longformSchema";
 import { getSunTimes } from "../core/weather/SunCalc";
+import { formatLocalTime } from "../core/time";
 import { getLibrary, Sem, precipKindNoun, type CompassDir, type WindRange, type PeriodKey, type Weekday, type PrecipKind } from "./manifests/semanticRegistry";
 
 /**
@@ -430,7 +431,7 @@ function appendCcshOrCcFallback(
  *   "Hourly forecast for Greeneville."
  *   "At 3 PM," [68 degrees] "under partly cloudy skies."
  */
-export function composeHourlyForecast(hours: HourlyForecastPoint[], placeName: string, narrator: NarratorId = "allan-jackson"): PhraseScript {
+export function composeHourlyForecast(hours: HourlyForecastPoint[], placeName: string, narrator: NarratorId = "allan-jackson", timeZone?: string): PhraseScript {
   const script: PhraseScript = [];
   const def = getNarrator(narrator);
   const useClips = def.hasTemps && def.hasConditions;
@@ -442,7 +443,9 @@ export function composeHourlyForecast(hours: HourlyForecastPoint[], placeName: s
 
   const samples = [hours[0], hours[3], hours[6], hours[9]].filter(Boolean);
   for (const h of samples) {
-    const time = h.time.toLocaleTimeString([], { hour: "numeric" });
+    // The place's zone: the audio and the on-screen column must agree, and
+    // both must mean the hour AT the location, not the viewer's clock.
+    const time = formatLocalTime(h.time, timeZone, { hour: "numeric" });
 
     script.push({
       clip: null,
@@ -530,7 +533,7 @@ export function composeRadar(narrator: NarratorId = "allan-jackson"): PhraseScri
  *      when headline clips aren't available
  *   4. Alert details (TTS)
  */
-export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrator: NarratorId = "allan-jackson"): PhraseScript {
+export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrator: NarratorId = "allan-jackson", timeZone?: string): PhraseScript {
   const script: PhraseScript = [];
 
   if (alerts.length === 0) {
@@ -596,7 +599,9 @@ export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrato
   });
 
   for (const a of alerts) {
-    const expiresAt = a.expires.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    // Spoken in the alert area's zone — an expiry heard through a screen
+    // reader is exactly as life-safety as one read off the screen.
+    const expiresAt = formatLocalTime(a.expires, timeZone);
     script.push({
       clip: null,
       fallbackText: `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${a.headline}.`

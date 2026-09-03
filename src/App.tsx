@@ -111,6 +111,32 @@ export default function App() {
     });
   }, [services]);
 
+  // Backfill each place's timezone. Places created since the field existed
+  // pick it up from the /points lookup below on first resolve; places saved
+  // to localStorage before it existed never will on their own, and without
+  // it every weather time falls back to the viewer's zone. One resolve per
+  // place, persisted, so this is a no-op on every later launch. ensureGrid
+  // is the same call the scenes make anyway, so for the home place this
+  // costs no extra request.
+  const tzBackfillRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (needsSetup) return;
+    for (const p of placesList) {
+      if (p.timeZone || tzBackfillRef.current.has(p.id)) continue;
+      tzBackfillRef.current.add(p.id);
+      void services.weather
+        .ensureGrid(p)
+        .then((ready) => {
+          if (ready.timeZone) services.places.upsert({ ...p, timeZone: ready.timeZone });
+        })
+        .catch(() => {
+          // Allow a retry on the next list change — the fetch failed, the
+          // place did not get worse than it already was.
+          tzBackfillRef.current.delete(p.id);
+        });
+    }
+  }, [services, needsSetup, placesList]);
+
   // Keep the scheduler context's themeId in sync when the user changes
   // themes — scenes that read it (ExtendedForecastScene) re-render with
   // the era-appropriate title and period count.
@@ -429,13 +455,13 @@ export default function App() {
       } else if (scene.id === "hourly") {
         const data = scene.data as HourlyForecastData;
         if (data.hours.length > 0) {
-          script = composeHourlyForecast(data.hours, data.place.name, narrator);
+          script = composeHourlyForecast(data.hours, data.place.name, narrator, data.place.timeZone);
         }
       } else if (scene.id === "radar") {
         script = composeRadar(narrator);
       } else if (scene.id === "alerts") {
         const data = scene.data as AlertsData;
-        script = composeAlerts(data.alerts, data.place.name, narrator);
+        script = composeAlerts(data.alerts, data.place.name, narrator, data.place.timeZone);
       } else if (scene.id === "localforecast") {
         const data = scene.data as LocalForecastData;
         if (data.periods.length > 0) {

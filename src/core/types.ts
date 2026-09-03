@@ -17,6 +17,14 @@ export interface Place {
   isFavorite?: boolean;
   /** NWS gridpoint cache, populated lazily. */
   nwsGrid?: NwsGridpoint;
+  /**
+   * IANA zone of the place itself, e.g. "America/Chicago", from the NWS
+   * /points response. Persisted with the place so a favorite's times are
+   * rendered in ITS zone, not the viewer's. Optional because places saved
+   * before this field existed lack it (they are backfilled on load) and
+   * because the lookup can fail; formatters fall back to the viewer's zone.
+   */
+  timeZone?: string;
 }
 
 export interface NwsGridpoint {
@@ -26,6 +34,8 @@ export interface NwsGridpoint {
   forecastUrl: string;
   forecastHourlyUrl: string;
   observationStationsUrl: string;
+  /** IANA zone at the gridpoint, or null when NWS omits it. */
+  timeZone: string | null;
 }
 
 export type TemperatureUnit = "F" | "C";
@@ -150,6 +160,8 @@ export interface LocationInfo {
   distanceMi: number;
   /** Bearing from the named city in degrees. */
   bearingDeg: number;
+  /** IANA zone at the queried point, or null when NWS omits it. */
+  timeZone: string | null;
 }
 
 /**

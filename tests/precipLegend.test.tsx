@@ -70,9 +70,20 @@ test("base tiles default to dark and switch to positron on request", () => {
   const light = MapTileCache.baseUrl(7, 33, 44, "light");
   assert.match(dark, /dark_all/);
   assert.match(light, /light_all/);
-  // Only the tile set differs — same host pattern, same z/x/y.
+  // Only the tile set differs — same host, same z/x/y.
   assert.equal(dark.replace("dark_all", "X"), light.replace("light_all", "X"));
   assert.match(light, /\/7\/33\/44\.png$/);
+});
+
+test("base tiles come from the key-holding proxy, not CARTO directly", () => {
+  // CARTO's keyless CDN answers HTTP 200 image/png with "API KEY REQUIRED"
+  // rendered into the pixels, so a regression here would fail silently at
+  // runtime — this assertion is where it fails loudly instead. The URL must
+  // also be absolute: the Electron build's page is not served from the
+  // proxy's origin, so a root-relative path would resolve nowhere.
+  const url = MapTileCache.baseUrl(7, 33, 44);
+  assert.doesNotMatch(url, /cartocdn\.com/);
+  assert.match(url, /^https:\/\//);
 });
 
 test("only the WeatherStar 4000 v2 overrides the radar view", () => {

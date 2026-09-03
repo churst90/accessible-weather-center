@@ -1,3 +1,17 @@
+/// <reference types="vite/client" />
+
+/**
+ * Environment variables this app reads via `import.meta.env`. Vite only
+ * exposes VITE_-prefixed keys to the client bundle.
+ */
+interface ImportMetaEnv {
+  /**
+   * Base URL of the basemap tile proxy (see MapTileCache). Optional; the
+   * production proxy on weather.codyhurst.com is the default.
+   */
+  readonly VITE_TILE_BASE?: string;
+}
+
 /**
  * Global type declarations for the renderer process.
  * The `window.awc` bridge is injected by the Electron preload script

@@ -3,6 +3,7 @@ import type { PressureTrend } from "../../core/types";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { hourInZone } from "../../core/time";
 
 interface Cell {
   label: string;
@@ -43,7 +44,7 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
     return <p>Observations for {place.name} are not available right now.</p>;
   }
 
-  const icon = chooseIcon(observation.conditionText, isDaytime());
+  const icon = chooseIcon(observation.conditionText, isDaytime(place.timeZone));
 
   return (
     <section aria-label={`Current conditions for ${place.name}`} className="ws-cc">
@@ -143,7 +144,8 @@ function compassShort(deg: number): string {
 function compassLong(deg: number): string {
   return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(deg / 45) % 8];
 }
-function isDaytime(): boolean {
-  const h = new Date().getHours();
+function isDaytime(timeZone?: string): boolean {
+  // The hour at the PLACE — a favorite two zones over gets its own sky.
+  const h = hourInZone(new Date(), timeZone);
   return h >= 6 && h < 19;
 }

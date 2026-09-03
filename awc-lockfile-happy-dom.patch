@@ -1,0 +1,184 @@
+From db79d19f71ae61a07f5d8054d601a2f065e99352 Mon Sep 17 00:00:00 2001
+From: Debian <debian@codyhurst.com>
+Date: Tue, 11 Aug 2026 18:07:22 +0000
+Subject: [PATCH] Commit the lockfile entries for happy-dom
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+happy-dom was added to package.json's devDependencies when the DOM test
+harness landed, but the matching package-lock.json entries were never
+committed with it. So the lockfile has been out of step with package.json
+ever since: every `npm install` regenerates the same 95 lines, which then
+show up as uncommitted changes in a clean checkout and have to be discarded
+by hand before every rebase or patch.
+
+Seven entries, all of them the happy-dom tree pulled in transitively:
+happy-dom, entities, whatwg-mimetype, ws, buffer-image-size, and the two
+@types packages. No version of anything already present changes.
+
+Verified as a faithful sync rather than local drift: package.json asks for
+^20.11.2 and the lockfile pins 20.11.2, and `npm install --package-lock-only`
+regenerates this file byte for byte, so it is what npm would have written
+had it been committed at the time.
+
+Without this, `npm ci` cannot install the test harness at all — it refuses
+to run when the lockfile and package.json disagree, which makes the DOM
+tests unrunnable in any clean-checkout or CI context.
+
+Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>
+---
+ package-lock.json | 95 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 95 insertions(+)
+
+diff --git a/package-lock.json b/package-lock.json
+index 0cca9f2..971ddc8 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -18,6 +18,7 @@
+         "@vitejs/plugin-react": "^4.3.1",
+         "cross-env": "^7.0.3",
+         "electron": "^33.0.0",
++        "happy-dom": "^20.11.2",
+         "typescript": "^5.6.0",
+         "vite": "^5.4.0"
+       },
+@@ -1283,6 +1284,23 @@
+         "@types/node": "*"
+       }
+     },
++    "node_modules/@types/whatwg-mimetype": {
++      "version": "3.0.2",
++      "resolved": "https://registry.npmjs.org/@types/whatwg-mimetype/-/whatwg-mimetype-3.0.2.tgz",
++      "integrity": "sha512-c2AKvDT8ToxLIOUlN51gTiHXflsfIFisS4pO7pDPoKouJCESkhZnEy623gwP9laCy5lnLDAw1vAzu2vM2YLOrA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/@types/ws": {
++      "version": "8.18.1",
++      "resolved": "https://registry.npmjs.org/@types/ws/-/ws-8.18.1.tgz",
++      "integrity": "sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      }
++    },
+     "node_modules/@types/yauzl": {
+       "version": "2.10.3",
+       "resolved": "https://registry.npmjs.org/@types/yauzl/-/yauzl-2.10.3.tgz",
+@@ -1381,6 +1399,19 @@
+         "node": "*"
+       }
+     },
++    "node_modules/buffer-image-size": {
++      "version": "0.6.4",
++      "resolved": "https://registry.npmjs.org/buffer-image-size/-/buffer-image-size-0.6.4.tgz",
++      "integrity": "sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": "*"
++      },
++      "engines": {
++        "node": ">=4.0"
++      }
++    },
+     "node_modules/cacheable-lookup": {
+       "version": "5.0.4",
+       "resolved": "https://registry.npmjs.org/cacheable-lookup/-/cacheable-lookup-5.0.4.tgz",
+@@ -1631,6 +1662,19 @@
+         "once": "^1.4.0"
+       }
+     },
++    "node_modules/entities": {
++      "version": "7.0.1",
++      "resolved": "https://registry.npmjs.org/entities/-/entities-7.0.1.tgz",
++      "integrity": "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "engines": {
++        "node": ">=0.12"
++      },
++      "funding": {
++        "url": "https://github.com/fb55/entities?sponsor=1"
++      }
++    },
+     "node_modules/env-paths": {
+       "version": "2.2.1",
+       "resolved": "https://registry.npmjs.org/env-paths/-/env-paths-2.2.1.tgz",
+@@ -1919,6 +1963,25 @@
+       "dev": true,
+       "license": "ISC"
+     },
++    "node_modules/happy-dom": {
++      "version": "20.11.2",
++      "resolved": "https://registry.npmjs.org/happy-dom/-/happy-dom-20.11.2.tgz",
++      "integrity": "sha512-7MB+bJLkxu3SowAfBJbjW+c55kNz5tkR45gu2qzrxznezhLeN5YIlJbwUgSzlGc+qWoZ8Ykg71H5ezz69xixrw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@types/node": ">=20.0.0",
++        "@types/whatwg-mimetype": "^3.0.2",
++        "@types/ws": "^8.18.1",
++        "buffer-image-size": "^0.6.4",
++        "entities": "^7.0.1",
++        "whatwg-mimetype": "^3.0.0",
++        "ws": "^8.21.0"
++      },
++      "engines": {
++        "node": ">=20.0.0"
++      }
++    },
+     "node_modules/has-property-descriptors": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/has-property-descriptors/-/has-property-descriptors-1.0.2.tgz",
+@@ -2601,6 +2664,16 @@
+         }
+       }
+     },
++    "node_modules/whatwg-mimetype": {
++      "version": "3.0.0",
++      "resolved": "https://registry.npmjs.org/whatwg-mimetype/-/whatwg-mimetype-3.0.0.tgz",
++      "integrity": "sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      }
++    },
+     "node_modules/which": {
+       "version": "2.0.2",
+       "resolved": "https://registry.npmjs.org/which/-/which-2.0.2.tgz",
+@@ -2624,6 +2697,28 @@
+       "dev": true,
+       "license": "ISC"
+     },
++    "node_modules/ws": {
++      "version": "8.21.3",
++      "resolved": "https://registry.npmjs.org/ws/-/ws-8.21.3.tgz",
++      "integrity": "sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.0.0"
++      },
++      "peerDependencies": {
++        "bufferutil": "^4.0.1",
++        "utf-8-validate": ">=5.0.2"
++      },
++      "peerDependenciesMeta": {
++        "bufferutil": {
++          "optional": true
++        },
++        "utf-8-validate": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/yallist": {
+       "version": "3.1.1",
+       "resolved": "https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz",
+-- 
+2.47.3
+

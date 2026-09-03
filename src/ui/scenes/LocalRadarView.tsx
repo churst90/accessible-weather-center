@@ -8,6 +8,7 @@ import { bandInfo } from "../../core/radar/IntensityLegend";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { RadarMapCanvas } from "./RadarMapCanvas";
 import type { BaseMapStyle } from "../../core/radar/MapTileCache";
+import { formatLocalTime } from "../../core/time";
 
 /**
  * Storm Scanner view. Renders a TV-style radar map (decorative) alongside
@@ -44,7 +45,7 @@ export function LocalRadarView({
 
   const icon = chooseIcon(data.storms[0]?.band ?? null, true);
   const capturedText = data.capturedAt
-    ? `Captured ${data.capturedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+    ? `Captured ${formatLocalTime(data.capturedAt, data.place.timeZone)}`
     : "Waiting for first radar scan…";
 
   return (
@@ -55,6 +56,7 @@ export function LocalRadarView({
         rainviewer={rainviewer}
         alerts={alerts}
         baseMap={baseMap}
+        timeZone={data.place.timeZone}
         className="ws-radar-map-scene"
       />
 

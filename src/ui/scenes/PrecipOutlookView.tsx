@@ -1,6 +1,7 @@
 import type { PrecipOutlookData } from "../../core/scenes/scenes/PrecipOutlookScene";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { formatLocalTime } from "../../core/time";
 
 export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
   const { place, hours, summary } = data;
@@ -9,7 +10,7 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
   const { index } = useArrowList(
     hours,
     (h) => {
-      const time = formatHour(h.time);
+      const time = formatHour(h.time, place.timeZone);
       return `${time}, ${h.precipPct} percent chance, ${h.forecast}.`;
     },
     announcer
@@ -47,7 +48,7 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
                 style={highlight ? { color: "var(--ws-accent-warm)" } : undefined}
               >
                 <th scope="row" className="ws-readout-label">
-                  {formatHour(h.time)}
+                  {formatHour(h.time, place.timeZone)}
                 </th>
                 <td className="ws-readout-value">{h.precipPct}%</td>
                 <td className="ws-readout-value">{h.forecast}</td>
@@ -60,8 +61,8 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
   );
 }
 
-function formatHour(date: Date): string {
-  return date.toLocaleTimeString("en-US", {
+function formatHour(date: Date, timeZone?: string): string {
+  return formatLocalTime(date, timeZone, {
     hour: "numeric",
     hour12: true,
   });

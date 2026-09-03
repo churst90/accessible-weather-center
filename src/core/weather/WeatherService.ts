@@ -91,7 +91,14 @@ export class WeatherService {
     const key = place.id;
     let inflight = this.gridCache.get(key);
     if (!inflight) {
-      inflight = this.nws.resolveGridpoint(place.coord).then((grid) => ({ ...place, nwsGrid: grid }));
+      // The /points response also names the place's IANA zone; carry it so
+      // callers holding the resolved place can format times in the
+      // location's zone rather than the viewer's.
+      inflight = this.nws.resolveGridpoint(place.coord).then((grid) => ({
+        ...place,
+        nwsGrid: grid,
+        timeZone: place.timeZone ?? grid.timeZone ?? undefined
+      }));
       // Evict on failure. Caching the rejected promise means one bad launch
       // (offline start, NWS blip outlasting the client's retries) poisons
       // every future request for this place until app restart.

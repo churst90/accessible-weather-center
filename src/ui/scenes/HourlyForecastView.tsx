@@ -2,6 +2,7 @@ import type { HourlyForecastData } from "../../core/scenes/scenes/HourlyForecast
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
+import { formatLocalTime, hourInZone } from "../../core/time";
 
 /**
  * Era-authentic columnar Hourly Forecast. Every WeatherStar era from
@@ -18,11 +19,12 @@ export function HourlyForecastView({ data }: { data: HourlyForecastData }) {
   const hours = data.hours.slice(0, MAX_COLS);
   const cols = hours.length;
 
+  const tz = data.place.timeZone;
   const { index } = useArrowGrid(
     hours,
     cols,
     (h) => {
-      const time = h.time.toLocaleTimeString([], { hour: "numeric" });
+      const time = formatLocalTime(h.time, tz, { hour: "numeric" });
       const precip = h.precipProbabilityPct > 0
         ? `, ${h.precipProbabilityPct} percent chance of precipitation`
         : "";
@@ -46,8 +48,8 @@ export function HourlyForecastView({ data }: { data: HourlyForecastData }) {
         style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
       >
         {hours.map((h, i) => {
-          const icon = chooseIcon(h.shortForecast, isDaytime(h.time));
-          const time = h.time.toLocaleTimeString([], { hour: "numeric" }).replace(" ", "");
+          const icon = chooseIcon(h.shortForecast, isDaytime(h.time, tz));
+          const time = formatLocalTime(h.time, tz, { hour: "numeric" }).replace(" ", "");
           return (
             <div
               key={h.time.toISOString()}
@@ -76,8 +78,8 @@ export function HourlyForecastView({ data }: { data: HourlyForecastData }) {
   );
 }
 
-function isDaytime(t: Date): boolean {
-  const h = t.getHours();
+function isDaytime(t: Date, timeZone?: string): boolean {
+  const h = hourInZone(t, timeZone);
   return h >= 6 && h < 19;
 }
 

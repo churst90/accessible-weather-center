@@ -564,11 +564,31 @@ body[data-theme="intellistar2"] .ws-ticker {
 /* ─── Radar map canvas ─── */
 
 .ws-radar-map {
+  position: relative; /* anchors the basemap attribution overlay */
   margin-bottom: 16px;
   border: 1px solid rgba(78, 201, 255, 0.25);
   border-radius: 6px;
   overflow: hidden;
   background: #0a0a1a;
+}
+
+/* Basemap credit (OpenStreetMap + CARTO) — a tile-licence condition, so it
+ * must remain visible and unobscured on every surface drawing those tiles.
+ * Bottom-LEFT: the canvas draws its PRECIP legend bottom-right. */
+.ws-map-attribution {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 1px 6px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #ccc;
+  background: rgba(0, 0, 0, 0.55);
+  border-top-right-radius: 4px;
+}
+
+.ws-map-attribution a {
+  color: inherit;
 }
 
 /* Broadcast radar filled the main panel edge-to-edge. The previous 380px

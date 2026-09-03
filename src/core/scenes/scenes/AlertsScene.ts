@@ -1,5 +1,6 @@
 import type { Place, WeatherAlert } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { formatLocalTime } from "../../time";
 
 export interface AlertsData {
   place: Place;
@@ -41,7 +42,9 @@ function speak(data: AlertsData): string {
   if (data.alerts.length === 0) return `No active alerts for ${data.place.name}.`;
   const parts: string[] = [`${data.alerts.length} active alert${data.alerts.length === 1 ? "" : "s"} for ${data.place.name}.`];
   for (const a of data.alerts) {
-    const expiresAt = a.expires.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    // The location's zone, on purpose: "expires 8:00 PM" must mean 8 PM
+    // where the warning is in force, not where the viewer happens to sit.
+    const expiresAt = formatLocalTime(a.expires, data.place.timeZone);
     parts.push(`${a.event}, severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${a.headline}.`);
   }
   return parts.join(" ");
