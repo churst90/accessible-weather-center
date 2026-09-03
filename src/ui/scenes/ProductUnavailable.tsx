@@ -22,9 +22,11 @@ interface Props {
  * this renders in whatever typeface the selected unit used — the message is
  * as period-correct as the screens around it.
  *
- * Announced assertively because a scene changing to "nothing here" is
- * exactly the kind of silent state a screen-reader user would otherwise have
- * to infer from the absence of speech.
+ * Announced because a scene changing to "nothing here" is exactly the kind
+ * of silent state a screen-reader user would otherwise have to infer from the
+ * absence of speech. On the polite channel, behind the scene narration App
+ * already emits for the same scene — the two are sequential now rather than
+ * one cutting off the other.
  */
 export function ProductUnavailable({ title, deviceLabel, reason }: Props) {
   const announcer = useAnnouncer();
@@ -32,7 +34,7 @@ export function ProductUnavailable({ title, deviceLabel, reason }: Props) {
   useEffect(() => {
     void announcer?.announce(
       `${title} is not available on the ${deviceLabel}. ${reason ?? ""}`.trim(),
-      "assertive"
+      "polite"
     );
   }, [announcer, title, deviceLabel, reason]);
 

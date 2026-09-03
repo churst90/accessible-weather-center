@@ -48,7 +48,7 @@ export function FirstRunSetup({ open, announcer, onComplete }: Props) {
     void announcer.announce(
       "Welcome to Accessible Weather Center. Before we start, enter your five digit ZIP code " +
         "to set your home location, then press Enter. You can change it later by pressing M for favorites.",
-      "assertive"
+      "ui"
     );
   }, [open, announcer]);
 
@@ -58,7 +58,7 @@ export function FirstRunSetup({ open, announcer, onComplete }: Props) {
     const trimmed = zip.trim();
     if (trimmed.length !== 5) {
       setError("Enter all five digits of your ZIP code.");
-      void announcer.announce("Enter all five digits of your ZIP code.", "assertive");
+      void announcer.announce("Enter all five digits of your ZIP code.", "ui");
       return;
     }
     setBusy(true);
@@ -68,13 +68,13 @@ export function FirstRunSetup({ open, announcer, onComplete }: Props) {
       const place = await resolveZipToPlace(trimmed);
       void announcer.announce(
         `Home set to ${place.name}, ${place.state}. Loading your forecast.`,
-        "assertive"
+        "ui"
       );
       onComplete(place);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Lookup failed.";
       setError(`${msg} Try another ZIP code.`);
-      void announcer.announce(`${msg} Try another ZIP code.`, "assertive");
+      void announcer.announce(`${msg} Try another ZIP code.`, "ui");
       setBusy(false);
     }
   };
@@ -84,7 +84,7 @@ export function FirstRunSetup({ open, announcer, onComplete }: Props) {
   const refuseClose = () => {
     void announcer.announce(
       "A home location is required. Enter your five digit ZIP code to continue.",
-      "assertive"
+      "ui"
     );
   };
 

@@ -228,9 +228,11 @@ test("Enter on a storm reads its full measurements", () => {
   pressKey("ArrowDown");        // land on storm 2
   pressKey("Enter");
 
-  // Details go to the assertive channel: the user asked for them, so they
-  // must not sit behind whatever the scene is narrating.
-  const said = q.getState().assertive;
+  // Details go to the navigation channel: the user asked for them with a
+  // keypress, so they must not sit behind whatever the scene is narrating —
+  // and they are keypress feedback, not an emergency, so they must not carry
+  // role="alert" either.
+  const said = q.getState().navigation;
   assert.ok(said, "Enter must announce something");
   assert.match(said!.text, /Storm 2 details/);
   assert.match(said!.text, /Peak rate/i, "the full measurement set, not the one-line summary");

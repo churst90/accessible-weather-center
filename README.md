@@ -143,7 +143,7 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 
 Inside Map Navigation (`N`): `Tab` cycles Storms / Alerts / Grid Explorer modes; arrows walk items or move the grid cursor; `[` and `]` change the grid step size (1, 3, 5, 10, or 25 miles per press); `Home` returns to your location; `Enter` reads full detail.
 
-The stage carries `role="application"` so NVDA stays in focus mode automatically — no need to toggle browse vs focus each session.
+A wrapper inside the stage carries `role="application"`, and the app puts keyboard focus there on startup and whenever you change scene yourself — that is what makes NVDA and JAWS switch to focus mode, so the single-key shortcuts above reach the app instead of the screen reader's own quick-navigation. Focus stays put across the automatic scene rotation; it is only restored if something took it away. To read the screen with the virtual cursor instead, return to browse mode the usual way (NVDA+Space, or JAWS Insert+Z). VoiceOver largely ignores `role="application"`, so this does not apply on macOS.
 
 For new users: see the **[User Manual](docs/user-manual.md)**.
 
@@ -282,7 +282,7 @@ These are *load-bearing*, not stylistic preferences:
 3. **One source of truth for radar intensity** — `IntensityLegend`.
 4. **Keyboard reachable for everything.** No mouse-only interactions.
 5. **Visible focus, always.** Bright outline shows what has focus.
-6. **Speech is interruptible.** `Esc` always silences. Assertive announcements preempt polite.
+6. **Speech is interruptible.** `Esc` stops the narration clip and cancels anything queued but not yet spoken. It cannot retract what your screen reader has already taken — clearing a live region does not un-speak it — so your own silence key is still the way to cut off a sentence in progress. It never cancels a weather alert. Weather alerts preempt everything; interface feedback interrupts narration; narration queues.
 7. **High-contrast overlay** is one CSS attribute swap (`body[data-contrast="high"]`).
 8. **Motion respects `prefers-reduced-motion`** — LDL and severe crawls freeze when requested.
 

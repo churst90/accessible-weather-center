@@ -258,7 +258,7 @@ export function MapNavView({
         const gridHint = next === "grid"
           ? ` Arrow keys move ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}; press left or right bracket to change the step.`
           : "";
-        void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}`, "assertive");
+        void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}`, "ui");
         return;
       }
 
@@ -308,7 +308,7 @@ export function MapNavView({
       }
       if (e.key === "Enter") {
         const i = Math.min(Math.max(idxRef.current, 0), items.length - 1);
-        announcer.announce(describeDetail(items[i], i), "assertive");
+        announcer.announce(describeDetail(items[i], i), "navigation");
         return;
       }
       const cur = Math.min(Math.max(idxRef.current, 0), items.length - 1);
@@ -391,7 +391,7 @@ export function MapNavView({
         const { probe, alertsHere } = probeAtCursor(cursor);
         announcer.announce(
           buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere),
-          "assertive"
+          "ui"
         );
         return;
       }
@@ -432,7 +432,7 @@ export function MapNavView({
       `${alertCount} alert${alertCount === 1 ? "" : "s"}. ` +
       `Currently in ${MODE_LABELS[mode]} mode. Tab to switch modes. ` +
       `Arrow keys to navigate. Escape or N to return to scenes.`,
-      "assertive"
+      "ui"
     );
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -496,6 +496,16 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
       </p>
     );
   }
+  // TODO (keyboard batch, see docs/TODO.md "Next session"): this listbox can
+  // never receive focus — no tabIndex, no aria-activedescendant — so its
+  // selection state is announced to nobody, and the transient live-region
+  // readout is the only channel, with no way to re-read it. Needs
+  // tabIndex={0}, option ids, aria-activedescendant driven by the existing
+  // index, and focus on mode entry.
+  //
+  // DECISION, do not undo: this container gets NO keydown handler of its own.
+  // Arrow handling stays in the window-level listener; a per-container
+  // handler would double-fire against it.
   return (
     <div className="ws-map-nav-list" role="listbox" aria-label="Storms near you">
       <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
@@ -541,6 +551,16 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
       </p>
     );
   }
+  // TODO (keyboard batch, see docs/TODO.md "Next session"): this listbox can
+  // never receive focus — no tabIndex, no aria-activedescendant — so its
+  // selection state is announced to nobody, and the transient live-region
+  // readout is the only channel, with no way to re-read it. Needs
+  // tabIndex={0}, option ids, aria-activedescendant driven by the existing
+  // index, and focus on mode entry.
+  //
+  // DECISION, do not undo: this container gets NO keydown handler of its own.
+  // Arrow handling stays in the window-level listener; a per-container
+  // handler would double-fire against it.
   return (
     <div className="ws-map-nav-list" role="listbox" aria-label="Active weather alerts">
       <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>

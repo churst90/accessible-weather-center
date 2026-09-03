@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { LdlCrawl } from "./LdlCrawl";
 import type { FaaClient } from "../../core/weather/FaaClient";
 
@@ -50,6 +50,12 @@ interface Props {
    * bottom content, and an emergency has to be able to take the slot.
    */
   cityTicker?: ReactNode;
+  /**
+   * Focus target for the stage. App owns the policy for WHEN to focus it —
+   * see focusStage() there — because the rules depend on the scheduler, the
+   * view mode and whether a dialog is open, none of which the frame knows.
+   */
+  stageRef?: RefObject<HTMLDivElement>;
 }
 
 /**
@@ -57,14 +63,25 @@ interface Props {
  * stage area for the current scene, the corner bug, and a bottom status
  * bar with hotkey hints.
  *
- * The whole stage carries role="application" so NVDA stays in focus mode
- * automatically and arrow keys reach our handlers without the user having
- * to manually toggle browse/focus mode each session.
+ * An inner wrapper carries role="application" so NVDA and JAWS switch to
+ * focus mode and the app's own arrow/letter handlers receive keys instead of
+ * the virtual cursor. Two details matter and were both wrong before:
+ *
+ *   - The role is NOT on <main>. An explicit role overrides the implicit
+ *     one, so putting it there deleted the only `main` landmark in the
+ *     document and left NVDA's D-cycling and main quick-nav with nowhere to
+ *     land.
+ *   - The wrapper is FOCUSABLE (tabIndex -1) and something actually focuses
+ *     it. role="application" alone does nothing at all: the mode switch
+ *     happens when DOM focus is inside the element, and until this change
+ *     there was not one focusable element in the whole app outside the
+ *     dialogs, so focus sat on <body> for the entire session and every
+ *     single-key shortcut was being eaten by browse-mode quick-nav.
  *
  * Decorative elements (clock, bug, alert banner emoji) are aria-hidden —
  * the announcer is the source of truth for assistive tech.
  */
-export function WeatherscanFrame({ sceneTitle, alertCount, children, statusHint, severeInterrupt, tickerText, themeId, faa, ldlIconName, lbar, footer, windowed, headerVariant, headerExtra, cityTicker }: Props) {
+export function WeatherscanFrame({ sceneTitle, alertCount, children, statusHint, severeInterrupt, tickerText, themeId, faa, ldlIconName, lbar, footer, windowed, headerVariant, headerExtra, cityTicker, stageRef }: Props) {
   // LDL (Lower Display Line) crawl — shown on every TWC era that historically ran a
   // persistent bottom crawl: Weatherscan (1999+), WeatherStar XL (post-2005),
   // IntelliStar 1 (2003+), and IntelliStar 2 HD / Jr HD (2013+). WS4000-era
@@ -112,13 +129,26 @@ export function WeatherscanFrame({ sceneTitle, alertCount, children, statusHint,
           {severeInterrupt ? "SEVERE WEATHER ALERT" : `${alertCount} active alert${alertCount === 1 ? "" : "s"}`}
         </div>
       )}
-      <main
-        className="ws-stage"
-        role="application"
-        aria-label={`${sceneTitle} screen. Tab or shift-tab to change scenes. Arrow keys navigate within this scene. Press question mark for help.`}
-      >
+      <main className="ws-stage">
+        {/* Outside the application wrapper on purpose. The heading names the
+            landmark, not the widget, so browse mode reads heading -> region
+            -> content in that order. */}
         <h2 className="ws-scene-title">{sceneTitle}</h2>
-        {windowed ? windowed(children) : children}
+        {/* The accessible name is a constant two words, and deliberately does
+            NOT contain the scene title: the scene name is already spoken by
+            the <h2> and again by each scene's own <section aria-label>, and
+            this used to be a third copy with twenty words of instructions
+            bolted on, re-read on every focus. The instructions live in the
+            startup announcement, the status bar and the Help dialog. */}
+        <div
+          className="ws-stage-app"
+          role="application"
+          aria-label="Weather display"
+          tabIndex={-1}
+          ref={stageRef}
+        >
+          {windowed ? windowed(children) : children}
+        </div>
         {intellistarBugShown ? (
           <img
             className="ws-bug ws-bug-is"

@@ -50,6 +50,11 @@ function installDom(): void {
   g.Event = win.Event;
   g.KeyboardEvent = win.KeyboardEvent;
   g.CustomEvent = win.CustomEvent;
+  // The live-region tests assert on the SEQUENCE of DOM mutations rather than
+  // on final state — final state is exactly what a latest-wins bug leaves
+  // looking healthy. happy-dom implements MutationObserver; it just is not on
+  // globalThis unless we put it there.
+  g.MutationObserver = win.MutationObserver;
   g.getComputedStyle = win.getComputedStyle.bind(win);
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0) as unknown as number;
   g.cancelAnimationFrame = (id: number) => clearTimeout(id);

@@ -288,6 +288,32 @@ body[data-contrast="high"] .ws-frame {
   position: relative;
 }
 
+/* The role="application" wrapper inside <main>. It exists for the
+   accessibility tree (see WeatherscanFrame), so its only job here is to be
+   transparent to layout: the scene content used to be a direct flex child of
+   .ws-stage and must keep behaving like one now that it sits a level deeper.
+   Deliberately NO `position` — the IntelliStar 2 windowed override sets
+   .ws-stage to position:static so Lot8sFrame positions against .ws-frame, and
+   a positioned wrapper here would silently move that containing block. */
+.ws-stage-app {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+}
+
+/* The stage takes focus programmatically on scene entry, and every trigger
+   for that is keyboard-driven, so :focus-visible matches. The default 3px
+   outline with a 2px offset would therefore draw a box around nearly the
+   whole screen on each scene change. Inset instead: still a real indicator
+   (3px, meeting 2.4.13's thickness expectation for an inset marker), but it
+   reads as a frame on the content area rather than a ring around the app. */
+.ws-stage-app:focus-visible {
+  outline: 3px solid var(--ws-accent-warm);
+  outline-offset: -3px;
+}
+
 .ws-scene-title {
   font-size: 36px;
   font-weight: 800;

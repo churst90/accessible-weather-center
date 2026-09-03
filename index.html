@@ -16,6 +16,13 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- The aria-live regions (AnnouncementRegion) portal in here, OUTSIDE
+         #root, because ModalDialog marks #root inert while a dialog is open
+         and an inert subtree is dropped from the accessibility tree. Static
+         rather than created at runtime so the regions exist before React
+         mounts: an announcement cannot lose a race against its own container,
+         and StrictMode's double-invoked effects cannot duplicate it. -->
+    <div id="awc-live"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

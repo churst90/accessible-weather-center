@@ -112,7 +112,14 @@ export function ModalDialog({
   const markup = (
     <div
       role="dialog"
-      aria-modal="true"
+      // NO aria-modal="true", deliberately. Blink implements it by pruning
+      // the accessibility tree outside the dialog's subtree — which would
+      // prune the aria-live regions along with everything else, and those
+      // now live outside #root precisely so a dialog cannot silence them.
+      // `inert` on #root (below) already delivers what aria-modal was here
+      // for: nothing outside the dialog is focusable, clickable or reachable
+      // by AT navigation. Unlike aria-modal, it is scoped to a subtree we
+      // choose, so #awc-live stays exposed. See AnnouncementRegion.
       aria-labelledby={labelledBy}
       ref={dialogRef}
       style={{

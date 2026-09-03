@@ -15,6 +15,21 @@ export interface Shortcut {
   keys: string;
   group: string;
   handler: () => void;
+  /**
+   * Consulted BEFORE preventDefault. Return false to let the browser have the
+   * key untouched.
+   *
+   * This exists because the router used to preventDefault every registered
+   * spec the moment it matched, and `Tab` is a registered spec. The handler's
+   * own `if (viewMode !== "scenes") return;` guard ran too late to matter: the
+   * default was already cancelled. `isEditable` exempted the ZIP input, so the
+   * bug hid until focus reached the Add button next to it — at which point Tab
+   * and Shift+Tab were both swallowed and focus was stuck on that button with
+   * Escape (which leaves the mode entirely) the only way out. That is a WCAG
+   * 2.1.2 keyboard trap, and it gets worse the moment anything else in the app
+   * becomes focusable.
+   */
+  shouldHandle?: () => boolean;
 }
 
 export class KeyboardRouter {
@@ -36,13 +51,20 @@ export class KeyboardRouter {
     return [...this.shortcuts.values()];
   }
 
+  /**
+   * Turn the single-character shortcuts off (WCAG 2.1.4's "turn off" bullet).
+   *
+   * Scoped to CHARACTER shortcuts on purpose. Disabling everything would also
+   * kill Tab, Shift+Tab and Escape — none of which are in 2.1.4's scope, and
+   * Escape is the app's only "stop talking" key. An off-switch that makes the
+   * app less operable fails 2.1.1 to satisfy 2.1.4.
+   */
   setEnabled(on: boolean): void {
     this.enabled = on;
   }
 
   attach(target: Window | HTMLElement = window): () => void {
     const onKey = (raw: Event) => {
-      if (!this.enabled) return;
       // A modal owns the keyboard: shortcuts must not fire while focus sits
       // on modal buttons/checkboxes. (The modal consumes Escape itself in
       // capture phase before this listener ever sees it.)
@@ -53,15 +75,24 @@ export class KeyboardRouter {
       // through so the user can still close modals.
       if (isEditable(e.target) && e.key !== "Escape") return;
       const spec = specFromEvent(e);
+      if (!this.enabled && isCharacterShortcut(spec)) return;
       const hit = this.shortcuts.get(spec);
-      if (hit) {
-        e.preventDefault();
-        hit.handler();
-      }
+      if (!hit) return;
+      if (hit.shouldHandle && !hit.shouldHandle()) return;
+      e.preventDefault();
+      hit.handler();
     };
     target.addEventListener("keydown", onKey);
     return () => target.removeEventListener("keydown", onKey);
   }
+}
+
+/** A single printable character with no ctrl/alt/meta — the scope of WCAG
+ *  2.1.4. "shift+1" and " " count; "Tab", "Escape" and "ctrl+m" do not. */
+function isCharacterShortcut(spec: string): boolean {
+  if (/^(ctrl|alt|meta)\+/.test(spec)) return false;
+  const key = spec.split("+").pop()!;
+  return key.length === 1;
 }
 
 function isEditable(target: EventTarget | null): boolean {

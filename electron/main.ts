@@ -201,7 +201,15 @@ function createWindow(): void {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // This window is designed to run hidden in the tray for days, and
+      // Chromium throttles timers in a hidden or occluded page hard — to 1Hz,
+      // then to a one-per-minute budget after five minutes. Two things in
+      // this app are timer-driven and safety-relevant: AlertWatcher's 60s
+      // poll (any jitter pushes it past the next minute-aligned wake,
+      // invisibly) and the AnnouncementQueue drain. Neither may degrade in
+      // the state the app spends most of its life in.
+      backgroundThrottling: false
     }
   });
   mainWindow.setMenuBarVisibility(false);

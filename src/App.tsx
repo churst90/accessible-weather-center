@@ -16,6 +16,7 @@ import type { OvernightForecastData } from "./core/scenes/scenes/OvernightForeca
 import type { WeekendForecastData } from "./core/scenes/scenes/WeekendForecastScene";
 
 import { AnnouncerContext } from "./a11y/AnnouncerContext";
+import { focusStage, tabBelongsToScenes } from "./a11y/stageFocus";
 import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
 
@@ -77,6 +78,9 @@ export default function App() {
   /** Month-to-date rainfall for the footer bar, from the station's NWS
    *  climate report. Null where the station does not issue one. */
   const [monthPrecipIn, setMonthPrecipIn] = useState<number | null>(null);
+  /** The role="application" wrapper inside the stage. Focus has to be inside
+   *  it or NVDA and JAWS never leave browse mode — see focusStage below. */
+  const stageRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
   const audioStartedRef = useRef(false);
   /** The audio-unlock routine, exposed so a known-good user gesture (the
@@ -92,6 +96,14 @@ export default function App() {
 
   // Wire scheduler subscription.
   useEffect(() => services.scheduler.subscribe(setEvent), [services]);
+
+  // Recovery only — see focusStage. A scene change unmounts whatever the user
+  // was inside, and if that element held focus it goes to <body>, which drops
+  // NVDA back into browse mode silently. This puts it back. If focus is
+  // somewhere valid (a dialog, an input, the stage itself) this does nothing.
+  useEffect(() => {
+    focusStage(stageRef.current, { onlyIfLost: true });
+  }, [event.sceneToken]);
 
   // Keep the places list reactive to store changes (add/remove/set home).
   // Also push the active home into the scheduler AND storm scanner so
@@ -341,9 +353,12 @@ export default function App() {
           "polite"
         );
       } else if (e.kind === "storm-approaching" && e.storm) {
+        // Polite, not alert: this is radar-derived judgement, not an NWS
+        // product, and letting a 2-minute poller fire role="alert" is exactly
+        // what devalued the alert prefix in the first place.
         void services.announcer.announce(
           `Storm approaching. ${describeStorm(e.storm, home.coord)}`,
-          "assertive"
+          "polite"
         );
       } else if (e.kind === "storm-intensified" && e.storm) {
         void services.announcer.announce(
@@ -389,6 +404,10 @@ export default function App() {
       "polite"
     );
     void services.scheduler.start();
+    // The one unconditional focus in the app. Everything the startup
+    // announcement just promised — Tab, the arrows, M, N — only works once
+    // focus is inside the application region.
+    focusStage(stageRef.current);
   }, [services, mnemonicDone, needsSetup]);
 
   // On every scene change: stop any playing clips and unduck music,
@@ -506,8 +525,33 @@ export default function App() {
       // Screen reader first, and without waiting on any audio. It is the
       // primary channel for the users this application exists for, and a
       // tone must never delay the words.
+      //
+      // ONE utterance for the whole batch, most severe first. NWS routinely
+      // issues a Tornado Warning and a Severe Thunderstorm Warning in the
+      // same poll, and the alert channel is assertive — announcing them
+      // separately means each one interrupts the last, so the user hears the
+      // first few words of each and the whole of none. Event names carry the
+      // urgency; the headlines follow on the polite channel, where the
+      // screen reader queues rather than cuts.
+      if (u.fresh.length > 0) {
+        const bySeverity = [...u.fresh].sort(
+          (a, b) => severityRank(b.severity) - severityRank(a.severity)
+        );
+        if (bySeverity.length === 1) {
+          const a = bySeverity[0];
+          void services.announcer.announce(`${a.event}. ${a.headline}`, "alert");
+        } else {
+          void services.announcer.announce(
+            `${bySeverity.length} new weather alerts: ${bySeverity.map((a) => a.event).join(", ")}.`,
+            "alert"
+          );
+          for (const a of bySeverity) {
+            void services.announcer.announce(`${a.event}. ${a.headline}`, "polite");
+          }
+        }
+      }
+
       for (const a of u.fresh) {
-        void services.announcer.announce(`${a.event}. ${a.headline}`, "assertive");
         // OS-level toast so the user sees it even when minimized to the
         // tray. The IPC bridge no-ops when Notification isn't supported.
         if (window.awc?.notify) {
@@ -564,20 +608,27 @@ export default function App() {
     const r = services.router;
     const detach = r.attach(window);
     const offs = [
+      // `shouldHandle` rather than an early return in the handler: the router
+      // cancels the browser default as soon as a spec matches, so a guard
+      // inside the handler runs too late and Tab is swallowed for everyone.
+      // Claim Tab only when the stage itself holds focus; anywhere else it
+      // has to keep meaning "move to the next control".
       r.register({
         id: "next-scene", keys: "Tab", group: "Scenes",
         description: "Next scene",
+        shouldHandle: () => tabBelongsToScenes(stageRef.current),
         handler: () => {
-          if (viewModeRef.current !== "scenes") return;
           void services.scheduler.next();
+          focusStage(stageRef.current);
         }
       }),
       r.register({
         id: "prev-scene", keys: "shift+Tab", group: "Scenes",
         description: "Previous scene",
+        shouldHandle: () => tabBelongsToScenes(stageRef.current),
         handler: () => {
-          if (viewModeRef.current !== "scenes") return;
           void services.scheduler.prev();
+          focusStage(stageRef.current);
         }
       }),
       r.register({
@@ -588,10 +639,10 @@ export default function App() {
           if (services.scheduler.getStatus() === "running") {
             services.scheduler.pause();
             services.sequencer.stop();
-            void services.announcer.announce("Paused.", "assertive");
+            void services.announcer.announce("Paused.", "ui");
           } else {
             services.scheduler.resume();
-            void services.announcer.announce("Playing.", "assertive");
+            void services.announcer.announce("Playing.", "ui");
           }
         }
       }),
@@ -615,10 +666,11 @@ export default function App() {
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
                   : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. Z to add a ZIP. Delete to remove. M to return to scenes.`;
-              void services.announcer.announce(intro, "assertive");
+              void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();
-              void services.announcer.announce("Returning to scenes.", "assertive");
+              void services.announcer.announce("Returning to scenes.", "ui");
+              focusStage(stageRef.current);
             }
             return next;
           });
@@ -640,7 +692,8 @@ export default function App() {
               // Escape to exit" twice in a row on every N press.
             } else {
               void services.scheduler.resume();
-              void services.announcer.announce("Returning to scenes.", "assertive");
+              void services.announcer.announce("Returning to scenes.", "ui");
+              focusStage(stageRef.current);
             }
             return next;
           });
@@ -652,7 +705,7 @@ export default function App() {
         handler: () => {
           const cur = services.settings.get().musicEnabled;
           services.settings.update({ musicEnabled: !cur });
-          void services.announcer.announce(cur ? "Music muted." : "Music on.", "assertive");
+          void services.announcer.announce(cur ? "Music muted." : "Music on.", "ui");
         }
       }),
       r.register({
@@ -689,7 +742,7 @@ export default function App() {
         handler: () => {
           const alerts = alertsListRef.current;
           if (alerts.length === 0) {
-            void services.announcer.announce("No active weather alerts.", "assertive");
+            void services.announcer.announce("No active weather alerts.", "ui");
             return;
           }
           // Build a concise announcement: count + each headline + area.
@@ -700,7 +753,7 @@ export default function App() {
             const where = a.affectedAreaDescription ? ` for ${a.affectedAreaDescription}` : "";
             parts.push(`${a.event}${where}.`);
           }
-          void services.announcer.announce(parts.join(" "), "assertive");
+          void services.announcer.announce(parts.join(" "), "ui");
         }
       }),
       r.register({
@@ -710,7 +763,7 @@ export default function App() {
           const cur = services.settings.get().nwrEnabled;
           services.settings.update({ nwrEnabled: !cur });
           if (cur) {
-            void services.announcer.announce("Weather Radio off.", "assertive");
+            void services.announcer.announce("Weather Radio off.", "ui");
           } else {
             const s = services.settings.get();
             const home = services.places.home();
@@ -718,12 +771,12 @@ export default function App() {
             if (!cs) {
               void services.announcer.announce(
                 "Weather Radio on, but no station configured. Open Settings with comma to choose a call sign.",
-                "assertive"
+                "ui"
               );
             } else {
               const stn = findStation(cs);
               const where = stn ? `${cs}, ${stn.city} ${stn.state}` : cs;
-              void services.announcer.announce(`Weather Radio on. ${where}.`, "assertive");
+              void services.announcer.announce(`Weather Radio on. ${where}.`, "ui");
             }
           }
         }
@@ -750,7 +803,8 @@ export default function App() {
             services.sequencer.stop();
             setViewMode("scenes");
             void services.scheduler.resume();
-            void services.announcer.announce("Returning to scenes.", "assertive");
+            void services.announcer.announce("Returning to scenes.", "ui");
+            focusStage(stageRef.current);
             return;
           }
           // Priority 2: in scene mode, Escape silences the current
@@ -900,9 +954,13 @@ export default function App() {
         lastAnnouncedStatus = status;
       } else if (status === "failed") {
         const reason = info.error ? ` (${info.error})` : "";
+        // One sentence on the interrupting channel; the recovery instructions
+        // follow politely. A 30-word assertive utterance is a denial of
+        // service on the user's own screen reader.
+        services.announcer.announce(`Weather Radio unavailable.`, "ui");
         services.announcer.announce(
           `Weather Radio stream for ${cs} is unavailable${reason}. Press comma to open settings and choose another station, or disable Weather Radio.`,
-          "assertive"
+          "polite"
         );
         lastAnnouncedStatus = status;
       } else if (status === "idle") {
@@ -917,6 +975,7 @@ export default function App() {
     <AnnouncerContext.Provider value={services.announcer}>
       <AnnouncementRegion queue={services.announcer} />
       <WeatherscanFrame
+        stageRef={stageRef}
         sceneTitle={
           viewMode === "places" ? "Favorites"
           : viewMode === "mapnav" ? "Map Navigation"
@@ -1005,11 +1064,12 @@ export default function App() {
               services.announcer.cancel();
               void services.announcer.announce(
                 `${place.name}, ${place.state} is now home. Returning to scenes.`,
-                "assertive"
+                "ui"
               );
               setViewMode("scenes");
               void services.scheduler.resume();
               void services.scheduler.jumpToId("current");
+              focusStage(stageRef.current);
             }}
           />
         ) : viewMode === "mapnav" ? (
@@ -1089,7 +1149,7 @@ function adjustVolume(
   if (target === "music") services.settings.update({ musicVolume: next });
   else services.settings.update({ nwrVolume: next });
   const label = target === "music" ? "Music" : "Weather Radio";
-  void services.announcer.announce(`${label} volume ${Math.round(next * 100)} percent.`, "assertive");
+  void services.announcer.announce(`${label} volume ${Math.round(next * 100)} percent.`, "ui");
 }
 
 function SceneStage({

@@ -38,7 +38,7 @@ export function LocalRadarView({
   const announcer = useAnnouncer();
 
   const onActivate = (storm: TrackedStorm, i: number) => {
-    void announcer.announce(describeStormDetail(storm, i), "assertive");
+    void announcer.announce(describeStormDetail(storm, i), "navigation");
   };
 
   const { index } = useArrowList(data.storms, describeStormRow, announcer, true, onActivate);

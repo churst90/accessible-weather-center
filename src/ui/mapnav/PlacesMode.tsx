@@ -109,7 +109,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
         const p = places[focusIdx];
         if (!p) return;
         store.remove(p.id);
-        void announcer.announce(`${p.name} removed.`, "assertive");
+        void announcer.announce(`${p.name} removed.`, "ui");
       }
     };
     window.addEventListener("keydown", onKey);
@@ -129,11 +129,11 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
       setZipInput("");
       void announcer.announce(
         `Added ${place.name}, ${place.state} for ZIP ${zip}.`,
-        "assertive"
+        "ui"
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Unknown error.";
-      void announcer.announce(`Could not add ZIP ${zip}. ${msg}`, "assertive");
+      void announcer.announce(`Could not add ZIP ${zip}. ${msg}`, "ui");
     } finally {
       setAdding(false);
     }
@@ -178,6 +178,15 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           Enter a five digit US ZIP code and press Add to save the location.
         </span>
       </form>
+      {/* TODO (keyboard batch, see docs/TODO.md "Next session"): ONE ATTRIBUTE
+          away from working. The aria-activedescendant below is completely
+          inert because this <ul> can never take focus — the attribute only
+          means anything on the focused element. Add tabIndex={0} here and
+          focus it on mode entry.
+
+          DECISION, do not undo: this container must get NO keydown handler of
+          its own. Arrow handling stays in the window-level listener above; a
+          per-container handler would double-fire against it. */}
       <ul
         className="ws-list"
         role="listbox"
