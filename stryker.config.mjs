@@ -48,7 +48,8 @@ const targets = {
     tests: [
       "PhraseComposer", "conditionCodes", "extendedSpans", "seqOrder",
       "precipAndAccumulation", "sceneNarrationMatrix", "audioNodeReuse",
-      "forecastCodeTable", "alertAnnouncements", "windNarration"
+      "forecastCodeTable", "alertAnnouncements", "windNarration", "longformMatch",
+      "periodNames", "currentConditionsNarration"
     ],
     excludedMutations: ["StringLiteral"]
   }

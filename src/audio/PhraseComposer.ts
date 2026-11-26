@@ -160,10 +160,14 @@ export function composeCurrentConditions(obs: Observation, placeName: string, na
     });
   }
 
-  // Feels like — important for wind chill/heat index awareness
+  // Feels like — important for wind chill/heat index awareness.
+  //
+  // Text only. Neither narrator recorded "feels like" (their wind chill clips
+  // are alert names), so the number clip played on its own: "...northwest
+  // winds at 20 miles per hour. 18." — a bare second temperature.
   if (obs.feelsLikeF != null && obs.temperatureF != null && Math.abs(obs.feelsLikeF - obs.temperatureF) >= 5) {
     script.push({
-      clip: useClips ? getNumberClipForNarrator(obs.feelsLikeF, narrator) : null,
+      clip: null,
       fallbackText: `Feels like ${obs.feelsLikeF} degrees.`
     });
   }
@@ -230,7 +234,8 @@ export function composeExtendedForecast(periods: ForecastPeriod[], placeName: st
 
   for (let i = 0; i < periods.length; i++) {
     const p = periods[i];
-    const isLast = i === periods.length - 1;
+    // "and" closes a list; a single period isn't one.
+    const isLast = periods.length > 1 && i === periods.length - 1;
     appendPeriodNarration(script, p, isLast, narrator, def, useClips);
   }
 
@@ -300,14 +305,16 @@ function appendPeriodNarration(
 ): void {
   const hiLo = p.isDaytime ? "high" : "low";
 
-  // Period name clip — always include when a clean clip is available.
+  // The period's name, always. It was pushed only when a clip existed, so
+  // the text-only narrators (and Silent, the screen-reader setting) never
+  // heard which day they were being told about, and neither did anyone on a
+  // holiday, which NWS names instead of the weekday ("Thanksgiving Day").
   // For the final period use the "and on ..." variant so the forecast
-  // closes naturally ("and on Sunday," / "and Sunday night,").
+  // closes naturally ("and on Sunday," / "and Sunday night,"). The text says
+  // "and" only when the clip does: Tonight and Today have no such variant.
   const periodClip = useClips ? getPeriodClip(p.name, narrator, isLast) : null;
-  if (periodClip) {
-    const prefix = isLast ? "and " : "";
-    script.push({ clip: periodClip, fallbackText: `${prefix}${p.name},` });
-  }
+  const prefix = isLast && (!periodClip || /^and\b/i.test(periodClip.text)) ? "and " : "";
+  script.push({ clip: periodClip, fallbackText: `${prefix}${p.name},` });
 
   // AJ has dedicated "high of N" / "low of N" clips that sound more natural
   // than a bare number. Other narrators use the generic number clip.
