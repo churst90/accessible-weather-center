@@ -72,3 +72,7 @@ sources/
 # sources/, so it costs no disk — but it is TWC material and must never be
 # committed. Delete it once reviewed.
 music-review/
+
+# Mutation testing (stryker.config.json): sandboxes and reports.
+.stryker-tmp/
+reports/

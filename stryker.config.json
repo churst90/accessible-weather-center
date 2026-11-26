@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "On demand, not in CI: `npm run test:mutation`. On Linux run it as `timeout 3600 taskset -c 0-3 nice -n 19 npm run test:mutation` so it can't take over the machine. To point it at another module, change `mutate` and the test names in `command` (run-tests.mjs takes several name filters).",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node scripts/run-tests.mjs palette TileMath StormTracker StormScanner precipType precipLegend"
+  },
+  "mutate": ["src/core/radar/**/*.ts"],
+  "ignorePatterns": [
+    "/*",
+    "!/src",
+    "!/tests",
+    "!/scripts",
+    "/scripts/*",
+    "!/scripts/run-tests.mjs",
+    "!/package.json",
+    "!/tsconfig.json"
+  ],
+  "concurrency": 2,
+  "timeoutMS": 15000,
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/mutation.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "tempDirName": ".stryker-tmp"
+}

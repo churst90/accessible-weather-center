@@ -40,13 +40,15 @@
     "layouts:extract": "node scripts/extract-layouts.mjs",
     "music:audit": "node scripts/audit-music.mjs",
     "rundowns:extract": "node scripts/extract-rundowns.mjs",
-    "visual:coverage": "node scripts/visual-coverage.mjs"
+    "visual:coverage": "node scripts/visual-coverage.mjs",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
     "@types/node": "^20.11.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
