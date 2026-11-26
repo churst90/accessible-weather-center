@@ -3,7 +3,7 @@ import type { RainViewerClient } from "../weather/RainViewerClient";
 import { sampleFrame, type SampleOptions } from "./RainViewerSampler";
 import { clusterStorms } from "./StormClusterer";
 import { StormTracker, type TrackedStorm, type TrackResult } from "./StormTracker";
-import { bandInfo } from "./IntensityLegend";
+import { precipLabel } from "./IntensityLegend";
 import { haversineMiles } from "./TileMath";
 
 /**
@@ -322,7 +322,7 @@ function bandRank(band: string): number {
 /** Plain-text line a scene or announcer can speak for a storm. */
 export function describeStorm(storm: TrackedStorm, home: LatLon): string {
   void home;
-  const intensityWord = bandPhrase(storm.band);
+  const intensityWord = precipLabel(storm.band, storm.precipType);
   const distance = `${Math.round(storm.distanceFromHomeMi)} miles`;
   const direction = compassLongForDeg(storm.bearingFromHomeDeg);
   let movement = "";
@@ -333,10 +333,6 @@ export function describeStorm(storm: TrackedStorm, home: LatLon): string {
   }
   const eta = storm.etaMinutes != null ? `, ETA ${storm.etaMinutes} minutes` : "";
   return `${intensityWord}, ${distance} ${direction} of you${movement}${eta}.`;
-}
-
-function bandPhrase(band: string): string {
-  return bandInfo(band).phrase;
 }
 
 function compassLongForDeg(deg: number): string {

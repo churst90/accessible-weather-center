@@ -1,87 +1,104 @@
-import type { PrecipBand } from "../types";
+import type { PrecipBand, PrecipType, StormPrecipType } from "../types";
 
 /**
- * Maps radar reflectivity (dBZ) and precipitation rate (mm/h) to plain-language
- * bands and the color name a sighted user would see. Centralizing this here is
- * the *whole point* of accessible radar: every place that talks about a cell —
- * the TTS announcer, the visual renderer, the alert engine — pulls from one
- * source of truth so a "yellow" on screen is always "moderate rain" in audio.
- *
- * Mapping ranges roughly follow the RainViewer/NWS convention.
+ * One source of truth for radar intensity: band thresholds, the words spoken
+ * for each band, and the marker colour drawn for it. Every view, legend and
+ * announcement reads from here so the screen and the speech cannot disagree.
  */
 
-interface IntensityRow {
-  minMmPerHour: number;
-  band: PrecipBand;
-  colorName: string;
-  /** Plain-English label for TTS, e.g. "moderate rain". */
-  speech: string;
-}
-
-const TABLE: IntensityRow[] = [
-  { minMmPerHour: 50, band: "extreme",     colorName: "purple", speech: "extreme rain, more than two inches per hour" },
-  { minMmPerHour: 25, band: "very-heavy",  colorName: "magenta", speech: "very heavy rain, around one to two inches per hour" },
-  { minMmPerHour: 10, band: "heavy",       colorName: "red",    speech: "heavy rain, around half an inch per hour" },
-  { minMmPerHour: 5,  band: "moderate",    colorName: "orange", speech: "moderate rain, around a quarter inch per hour" },
-  { minMmPerHour: 2,  band: "moderate",    colorName: "yellow", speech: "moderate rain" },
-  { minMmPerHour: 0.5, band: "light",      colorName: "green",  speech: "light rain" },
-  { minMmPerHour: 0.05, band: "trace",     colorName: "light green", speech: "drizzle" },
-  { minMmPerHour: 0,    band: "none",      colorName: "clear",  speech: "no precipitation" }
+const RAIN_BANDS: ReadonlyArray<[minMmPerHour: number, band: PrecipBand]> = [
+  [50, "extreme"],
+  [25, "very-heavy"],
+  [10, "heavy"],
+  [2, "moderate"],
+  [0.5, "light"],
+  [0.05, "trace"],
 ];
 
-export function classifyMmPerHour(mmPerHour: number): IntensityRow {
-  for (const row of TABLE) {
-    if (mmPerHour >= row.minMmPerHour) return row;
-  }
-  return TABLE[TABLE.length - 1];
+/** Rain intensity from rate. Thresholds follow the RainViewer/NWS convention. */
+export function classifyMmPerHour(mmPerHour: number): PrecipBand {
+  for (const [min, band] of RAIN_BANDS) if (mmPerHour >= min) return band;
+  return "none";
 }
 
-/**
- * Marshall-Palmer-ish dBZ → mm/h. Z = 200 * R^1.6, so R = (Z/200)^(1/1.6).
- * Z = 10^(dBZ/10).
- */
+/** Marshall-Palmer, Z = 200·R^1.6. Rain only. */
 export function dbzToMmPerHour(dbz: number): number {
   if (dbz <= 5) return 0;
-  const z = Math.pow(10, dbz / 10);
-  return Math.pow(z / 200, 1 / 1.6);
-}
-
-export function describeCell(mmPerHour: number, includeColor = true): string {
-  const row = classifyMmPerHour(mmPerHour);
-  if (row.band === "none") return row.speech;
-  return includeColor ? `${row.speech}, ${row.colorName} on radar` : row.speech;
-}
-
-export function mmPerHourToInPerHour(mmPerHour: number): number {
-  return mmPerHour / 25.4;
+  return Math.pow(Math.pow(10, dbz / 10) / 200, 1 / 1.6);
 }
 
 /**
- * Canonical per-band presentation: one label, one spoken phrase, one hex
- * color per band, used by EVERY view, canvas legend, and announcement.
- * Before this existed in practice, five separate hand-rolled tables had
- * drifted apart — the canvas legend called #ffcc00 "Heavy" while the storm
- * markers used it for moderate.
+ * Snow intensity from reflectivity. The rain rate formula overstates snow
+ * badly, and wet snow returns strongly enough to read as "heavy rain", so
+ * snow is banded on dBZ directly using the usual NWS rule of thumb.
+ * Snow never reaches "extreme".
  */
-export interface BandInfo {
-  /** Short display label, e.g. "Heavy rain". */
-  label: string;
-  /** Spoken phrase for announcements, e.g. "Heavy rain". */
-  phrase: string;
-  /** Marker/legend hex color. */
-  color: string;
+export function classifySnowDbz(dbz: number): PrecipBand {
+  if (dbz <= 5) return "none";
+  if (dbz < 10) return "trace";
+  if (dbz < 20) return "light";
+  if (dbz < 30) return "moderate";
+  if (dbz < 40) return "heavy";
+  return "very-heavy";
 }
 
-export const BAND_INFO: Record<PrecipBand, BandInfo> = {
-  "none":       { label: "Clear",           phrase: "No precipitation", color: "#3a3a3a" },
-  "trace":      { label: "Drizzle",         phrase: "Drizzle",          color: "#7fce6b" },
-  "light":      { label: "Light rain",      phrase: "Light rain",       color: "#3fa63f" },
-  "moderate":   { label: "Moderate rain",   phrase: "Moderate rain",    color: "#ffcc00" },
-  "heavy":      { label: "Heavy rain",      phrase: "Heavy rain",       color: "#ff7300" },
-  "very-heavy": { label: "Very heavy rain", phrase: "Very heavy rain",  color: "#e60000" },
-  "extreme":    { label: "Extreme rain",    phrase: "Extreme rain",     color: "#c700c7" },
+/** Liquid-equivalent snowfall rate, Z = 2000·S². */
+export function dbzToSnowMmPerHour(dbz: number): number {
+  if (dbz <= 5) return 0;
+  return Math.sqrt(Math.pow(10, dbz / 10) / 2000);
+}
+
+export function classifyDbz(dbz: number, type: PrecipType): { band: PrecipBand; mmPerHour: number } {
+  if (type === "snow") return { band: classifySnowDbz(dbz), mmPerHour: dbzToSnowMmPerHour(dbz) };
+  const mmPerHour = dbzToMmPerHour(dbz);
+  return { band: classifyMmPerHour(mmPerHour), mmPerHour };
+}
+
+const INTENSITY: Record<PrecipBand, string> = {
+  "none": "None",
+  "trace": "Very light",
+  "light": "Light",
+  "moderate": "Moderate",
+  "heavy": "Heavy",
+  "very-heavy": "Very heavy",
+  "extreme": "Extreme",
 };
 
-export function bandInfo(band: PrecipBand | string): BandInfo {
-  return BAND_INFO[band as PrecipBand] ?? BAND_INFO["none"];
+const NOUN: Record<StormPrecipType, string> = {
+  "rain": "rain",
+  "snow": "snow",
+  "rain-and-snow": "rain and snow",
+  "unknown": "precipitation",
+};
+
+/** Intensity alone, for legends that key marker colour rather than type. */
+export function intensityWord(band: PrecipBand): string {
+  return INTENSITY[band];
+}
+
+/** "Heavy snow", "Drizzle", "Light rain and snow". Spoken and displayed. */
+export function precipLabel(band: PrecipBand, type: StormPrecipType): string {
+  if (band === "none") return "No precipitation";
+  if (band === "trace" && type === "rain") return "Drizzle";
+  if (band === "trace" && type === "snow") return "Flurries";
+  return `${INTENSITY[band]} ${NOUN[type]}`;
+}
+
+/** A liquid-equivalent snow rate is not what anyone means by a snow rate. */
+export function hasMeaningfulRate(type: StormPrecipType): boolean {
+  return type === "rain" || type === "unknown";
+}
+
+const BAND_COLOR: Record<PrecipBand, string> = {
+  "none": "#3a3a3a",
+  "trace": "#7fce6b",
+  "light": "#3fa63f",
+  "moderate": "#ffcc00",
+  "heavy": "#ff7300",
+  "very-heavy": "#e60000",
+  "extreme": "#c700c7",
+};
+
+export function bandColor(band: PrecipBand | string): string {
+  return BAND_COLOR[band as PrecipBand] ?? BAND_COLOR.none;
 }

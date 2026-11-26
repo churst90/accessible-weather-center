@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { Place, WeatherAlert, LatLon, LocationInfo } from "../../core/types";
+import type { Place, WeatherAlert, LatLon, LocationInfo, PrecipBand, StormPrecipType } from "../../core/types";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { StormScanner, RadarProbeResult } from "../../core/radar/StormScanner";
 import type { RainViewerClient } from "../../core/weather/RainViewerClient";
@@ -7,7 +7,7 @@ import type { WeatherService } from "../../core/weather/WeatherService";
 import type { AnnouncementQueue } from "../../a11y/AnnouncementQueue";
 import { GRID_STEP_PRESETS_MI, type SettingsStore } from "../../core/settings/SettingsStore";
 import { pointInPolygon } from "../../core/radar/TileMath";
-import { bandInfo } from "../../core/radar/IntensityLegend";
+import { bandColor, hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
 import { isModalOpen } from "../../a11y/modality";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
 import { formatLocalTime, formatLocalDateTime } from "../../core/time";
@@ -526,8 +526,8 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
           aria-label={describeStormNav(s, i, storms.length)}
         >
           <span className="ws-map-nav-item-primary">
-            <span className="ws-map-nav-dot" style={{ background: stormDotColor(s.band) }} />
-            {intensityLabel(s.band)} — {Math.round(s.distanceFromHomeMi)} mi {bearingShort(s.bearingFromHomeDeg)}
+            <span className="ws-map-nav-dot" style={{ background: bandColor(s.band) }} />
+            {intensityLabel(s)} — {Math.round(s.distanceFromHomeMi)} mi {bearingShort(s.bearingFromHomeDeg)}
           </span>
           <span className="ws-map-nav-item-secondary">
             {s.movementMph != null && s.movementMph > 0 && s.movementDeg != null
@@ -646,7 +646,8 @@ function GridNavPanel({
           <span className="ws-map-nav-grid-label">Precipitation</span>
           <span className="ws-map-nav-grid-value" style={{ color: probe.cell ? precipColor(probe.cell.band) : "var(--ws-text-dim)" }}>
             {probe.cell
-              ? `${intensityLabel(probe.cell.band)} — ${probe.cell.mmPerHour.toFixed(1)} mm/hr`
+              ? intensityLabel(probe.cell) +
+                (hasMeaningfulRate(probe.cell.precipType) ? ` — ${probe.cell.mmPerHour.toFixed(1)} mm/hr` : "")
               : "Clear"}
           </span>
         </div>
@@ -656,7 +657,7 @@ function GridNavPanel({
           <div className="ws-map-nav-grid-row">
             <span className="ws-map-nav-grid-label">Nearest Storm</span>
             <span className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
-              {intensityLabel(probe.nearestStorm.band)} — {probe.stormDistanceMi} mi away
+              {intensityLabel(probe.nearestStorm)} — {probe.stormDistanceMi} mi away
               {probe.nearestStorm.movementMph != null && probe.nearestStorm.movementMph > 0 && probe.nearestStorm.movementDeg != null
                 ? `, moving ${bearingShort(probe.nearestStorm.movementDeg)} at ${probe.nearestStorm.movementMph} mph`
                 : ""}
@@ -708,7 +709,7 @@ function buildBriefGridAnnouncement(
   parts.push(positionPhrase(cursor, place) + ".");
 
   if (probe.cell) {
-    parts.push(`${intensityLabel(probe.cell.band)}.`);
+    parts.push(`${intensityLabel(probe.cell)}.`);
   } else {
     parts.push("Clear.");
   }
@@ -744,7 +745,9 @@ function buildFullGridAnnouncement(
   // Precipitation.
   if (probe.cell) {
     parts.push(
-      `${intensityLabel(probe.cell.band)} at ${probe.cell.mmPerHour.toFixed(1)} millimeters per hour.`
+      hasMeaningfulRate(probe.cell.precipType)
+        ? `${intensityLabel(probe.cell)} at ${probe.cell.mmPerHour.toFixed(1)} millimeters per hour.`
+        : `${intensityLabel(probe.cell)}.`
     );
   } else {
     parts.push("No precipitation at this location.");
@@ -753,7 +756,7 @@ function buildFullGridAnnouncement(
   // Nearest storm.
   if (probe.nearestStorm && probe.stormDistanceMi != null) {
     const s = probe.nearestStorm;
-    let stormDesc = `Nearest storm: ${intensityLabel(s.band)}, ${probe.stormDistanceMi} miles away`;
+    let stormDesc = `Nearest storm: ${intensityLabel(s)}, ${probe.stormDistanceMi} miles away`;
     if (s.movementMph != null && s.movementMph > 0 && s.movementDeg != null) {
       stormDesc += `, moving ${bearingLong(s.movementDeg)} at ${s.movementMph} miles per hour`;
     } else if (s.movementMph === 0) {
@@ -786,7 +789,7 @@ function buildFullGridAnnouncement(
  * and has to sit through it on every press.
  */
 function describeStormNav(storm: TrackedStorm, i: number, total: number): string {
-  const intensity = intensityLabel(storm.band);
+  const intensity = intensityLabel(storm);
   const distance = `${Math.round(storm.distanceFromHomeMi)} miles`;
   const direction = bearingLong(storm.bearingFromHomeDeg);
   let movement = "";
@@ -801,8 +804,8 @@ function describeStormNav(storm: TrackedStorm, i: number, total: number): string
 
 function describeStormDetail(storm: TrackedStorm, i: number): string {
   const parts: string[] = [`Storm ${i + 1} details.`];
-  parts.push(`${intensityLabel(storm.band)} at ${Math.round(storm.distanceFromHomeMi)} miles to the ${bearingLong(storm.bearingFromHomeDeg)}.`);
-  if (storm.peakMmPerHour > 0) {
+  parts.push(`${intensityLabel(storm)} at ${Math.round(storm.distanceFromHomeMi)} miles to the ${bearingLong(storm.bearingFromHomeDeg)}.`);
+  if (storm.peakMmPerHour > 0 && hasMeaningfulRate(storm.precipType)) {
     parts.push(`Peak rate ${storm.peakMmPerHour.toFixed(1)} millimeters per hour.`);
   }
   if (storm.radiusMi > 0) {
@@ -898,11 +901,8 @@ function polygonCentroid(poly: number[][]): LatLon {
 
 // ─── Formatting ───
 
-// Band labels/colors come from IntensityLegend — the one source of truth —
-// so the spoken words, panel text, dots, and canvas legend can never drift
-// apart again.
-function intensityLabel(band: string): string {
-  return bandInfo(band).label;
+function intensityLabel(p: { band: PrecipBand; precipType: StormPrecipType }): string {
+  return precipLabel(p.band, p.precipType);
 }
 
 function bearingShort(deg: number): string {
@@ -916,12 +916,8 @@ function bearingLong(deg: number): string {
   ][Math.round(deg / 45) % 8];
 }
 
-function stormDotColor(band: string): string {
-  return bandInfo(band).color;
-}
-
 function precipColor(band: string): string {
-  return band === "none" ? "var(--ws-text-dim)" : bandInfo(band).color;
+  return band === "none" ? "var(--ws-text-dim)" : bandColor(band);
 }
 
 function severityColor(severity: string): string {

@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodePixel, PALETTE_SIZE } from "../src/core/radar/Palette";
+import { decodePixel as decodePair, PALETTE_SIZE } from "../src/core/radar/Palette";
+
+/** A pixel whose snow-on twin is identical, i.e. rain. */
+const decodePixel = (r: number, g: number, b: number, a: number) =>
+  decodePair([r, g, b, a], [r, g, b, a], 0);
 
 /**
  * Reported from use: "storm tracker reports 14 storms in my 63108 area, all

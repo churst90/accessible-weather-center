@@ -4,7 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-The two issues from the 2026-08-31 live-site investigation (`docs/AWC-ISSUES-2026-08-31.md`), plus the first batch off the accessibility audit (`docs/TODO.md`).
+The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), plus the first batch off the accessibility audit (`docs/TODO.md`).
+
+### Fixed — the radar called snow "rain"
+
+Reported during a snowstorm: the radar said "light rain" and "heavy rain". The tiles the app decodes were fetched with RainViewer's snow colouring off, because the snow and rain colour ramps share 49 colours at different strengths, and every label was hard-coded as rain. The map sighted users see already had snow colouring on, so only the spoken and text readouts were wrong.
+
+- Each radar tile is now fetched twice, with snow off and with snow on. The snow-off tile still gives an unambiguous strength; a pixel that differs between the two is snow. If the snow-on fetch fails, the readout says "precipitation" rather than guessing rain.
+- Snow is banded on reflectivity rather than through the rain rate formula, which overstated it. Labels now read "Light snow", "Flurries", "Heavy snow", and "Moderate rain and snow" for a storm that crosses the rain/snow line.
+- Snow readouts no longer quote a millimetres-per-hour rate, since a liquid-equivalent snow rate is not what a listener expects.
+- A storm's peak is now its strongest band rather than its highest rate, so a heavy snow core is not outranked by moderate rain at its edge.
+- The map legend now keys intensity ("Light", "Heavy") rather than "Light rain", because the marker colours mean the same for rain and snow.
+- The radar scene icon was chosen from the bare band name, which always gave a rain or showers icon; it now uses the full label, so snow gets a snow icon.
+
+Removed the unused `buildRadarFrame`, `describeCell`, `mmPerHourToInPerHour` and the never-read `RadarCell.colorName`.
 
 ### Fixed — the announcer, and the fact that the app was never focused
 
@@ -211,7 +224,7 @@ The app now has exactly two speech paths by design: the user's screen reader (NV
 
 ## [0.10.0] — 2026-08-05
 
-Reliability release. A four-subsystem audit of the whole codebase (see `docs/code-audit-2026-08.md`) confirmed ten bugs that silently broke core promises of the app; all ten are fixed here, alongside the first unit-test suite and a new map-navigation feature.
+Reliability release. A four-subsystem audit of the whole codebase (see `docs/archive/code-audit-2026-08.md`) confirmed ten bugs that silently broke core promises of the app; all ten are fixed here, alongside the first unit-test suite and a new map-navigation feature.
 
 ### Fixed
 

@@ -25,7 +25,7 @@ import type { TrackedStorm } from "../src/core/radar/StormTracker";
 const PLACE: Place = { id: "p1", name: "Testville", state: "TN", coord: { lat: 36, lon: -82 }, isHome: true };
 
 const STORM: TrackedStorm = {
-  id: "track_1", band: "heavy", centroid: { lat: 36.4, lon: -82.2 },
+  id: "track_1", band: "heavy", precipType: "rain", centroid: { lat: 36.4, lon: -82.2 },
   cells: [], peakMmPerHour: 12.4, radiusMi: 6.2, distanceFromHomeMi: 28.5,
   bearingFromHomeDeg: 315, movementDeg: 90, movementMph: 22, etaMinutes: 41,
   isNew: false, intensifiedBands: 0,

@@ -3,7 +3,7 @@ import type { LatLon, WeatherAlert } from "../../core/types";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { RainViewerClient, RainViewerManifest, RainViewerFrame } from "../../core/weather/RainViewerClient";
 import { MapTileCache, type BaseMapStyle } from "../../core/radar/MapTileCache";
-import { BAND_INFO, bandInfo } from "../../core/radar/IntensityLegend";
+import { bandColor, intensityWord } from "../../core/radar/IntensityLegend";
 import { formatLocalTime } from "../../core/time";
 import {
   TILE_SIZE,
@@ -529,7 +529,7 @@ function drawStormMarker(
   y: number,
   band: string
 ): void {
-  const color = stormColor(band);
+  const color = bandColor(band);
   ctx.beginPath();
   ctx.moveTo(x, y - 8);
   ctx.lineTo(x - 6, y + 4);
@@ -613,14 +613,10 @@ function drawHighlightMarker(
   ctx.stroke();
 }
 
-/** Draw the precipitation intensity legend in the bottom-right corner.
- *  Colors and labels come from IntensityLegend's BAND_INFO — the same
- *  table the storm markers and every spoken description use, so the
- *  legend can never disagree with the dots again (it used to call the
- *  moderate color "Heavy"). */
+/** Keys the storm marker colours, which encode intensity for rain and snow alike. */
 function drawPrecipLegend(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const entries = (["trace", "light", "moderate", "heavy", "very-heavy", "extreme"] as const)
-    .map((band) => ({ color: BAND_INFO[band].color, label: BAND_INFO[band].label }));
+    .map((band) => ({ color: bandColor(band), label: intensityWord(band) }));
 
   const boxW = 90;
   const rowH = 14;
@@ -658,8 +654,4 @@ function drawPrecipLegend(ctx: CanvasRenderingContext2D, w: number, h: number): 
   }
 
   ctx.restore();
-}
-
-function stormColor(band: string): string {
-  return bandInfo(band).color;
 }

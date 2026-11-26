@@ -165,7 +165,7 @@ test("no observation yet says so rather than rendering an empty column", () => {
 
 test("the radar note counts storms without re-enumerating them", () => {
   const storm = (id: string): TrackedStorm => ({
-    id, band: "heavy", centroid: { lat: 36.4, lon: -82.2 }, cells: [],
+    id, band: "heavy", precipType: "rain", centroid: { lat: 36.4, lon: -82.2 }, cells: [],
     peakMmPerHour: 12, radiusMi: 6, distanceFromHomeMi: 28,
     bearingFromHomeDeg: 315, movementDeg: 90, movementMph: 22, etaMinutes: 41,
   } as unknown as TrackedStorm);

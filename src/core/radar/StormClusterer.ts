@@ -1,4 +1,4 @@
-import type { LatLon, PrecipBand, RadarCell, RadarFrame, StormCell } from "../types";
+import type { LatLon, PrecipBand, RadarCell, RadarFrame, StormCell, StormPrecipType } from "../types";
 import { haversineMiles } from "./TileMath";
 
 /**
@@ -96,36 +96,51 @@ export function clusterStorms(
   return { capturedAt: frame.capturedAt, storms };
 }
 
+const BAND_RANK: PrecipBand[] = ["none", "trace", "light", "moderate", "heavy", "very-heavy", "extreme"];
+
+/** Below this share of a storm's typed cells, the minority type is noise at the edge. */
+const MIN_TYPE_SHARE = 0.15;
+
 function summarize(cluster: RadarCell[], _home: LatLon, _index: number): StormCell {
   let sumLat = 0;
   let sumLon = 0;
-  let peakMm = 0;
-  let peakDbz = 0;
-  let peakBand: PrecipBand = "none";
+  let peak = cluster[0];
+  let rain = 0;
+  let snow = 0;
   for (const c of cluster) {
     sumLat += c.lat;
     sumLon += c.lon;
-    if (c.mmPerHour > peakMm) {
-      peakMm = c.mmPerHour;
-      peakBand = c.band;
-      if (c.dbz != null) peakDbz = c.dbz;
-    }
+    if (c.precipType === "rain") rain++;
+    else if (c.precipType === "snow") snow++;
+    // Rank by band, not rate: snow's liquid-equivalent rate is far below
+    // rain's at the same dBZ, so rate would always pick the rain cell.
+    const rank = BAND_RANK.indexOf(c.band) - BAND_RANK.indexOf(peak.band);
+    if (rank > 0 || (rank === 0 && (c.dbz ?? 0) > (peak.dbz ?? 0))) peak = c;
   }
   const centroid: LatLon = {
     lat: sumLat / cluster.length,
     lon: sumLon / cluster.length
   };
-  const radiusMi = estimateRadius(cluster, centroid);
   return {
     id: "",               // assigned by caller after proximity sort
     centroid,
-    peakDbz,
-    peakMmPerHour: peakMm,
-    band: peakBand,
+    peakDbz: peak.dbz ?? 0,
+    peakMmPerHour: peak.mmPerHour,
+    band: peak.band,
+    precipType: stormType(rain, snow),
     movementDeg: null,    // filled in by StormTracker, not here
     movementMph: null,
-    radiusMi
+    radiusMi: estimateRadius(cluster, centroid)
   };
+}
+
+function stormType(rain: number, snow: number): StormPrecipType {
+  const typed = rain + snow;
+  if (typed === 0) return "unknown";
+  const hasRain = rain / typed >= MIN_TYPE_SHARE;
+  const hasSnow = snow / typed >= MIN_TYPE_SHARE;
+  if (hasRain && hasSnow) return "rain-and-snow";
+  return hasSnow ? "snow" : "rain";
 }
 
 function estimateRadius(cluster: RadarCell[], centroid: LatLon): number {

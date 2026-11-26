@@ -194,7 +194,9 @@ Walks every detected storm, nearest first.
 
 - `↑` `↓` — previous / next storm. Each announces roughly like: *"Storm 2. Heavy rain, 23 miles to the northwest, moving east at 25 miles per hour, 40 minutes away."*
 - `Home` / `End` — nearest / farthest storm
-- `Enter` — full detail: peak rainfall rate, storm radius, movement vector, estimated arrival
+- `Enter` — full detail: peak intensity, storm radius, movement vector, estimated arrival
+
+Each storm is named by type as well as intensity: rain, snow, or rain and snow when it straddles the freezing line. The lightest rain is called drizzle and the lightest snow flurries. A rainfall rate in millimetres per hour is given for rain only; a melted-snow rate is not what anyone means by how hard it is snowing.
 
 Storm identity is **stable across scans**. Each storm is tracked frame to frame and keeps its identity, which is what makes "new storm detected" mean an actually new storm rather than a re-numbered old one, and makes the movement vector reflect real motion rather than list-order churn. (Before this was fixed, storms reported "Stationary" about 80% of the time because identical radar frames were being re-compared.)
 

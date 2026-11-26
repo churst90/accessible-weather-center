@@ -10,6 +10,7 @@ function cell(partial: Partial<StormCell> & { centroid: StormCell["centroid"] })
     id: partial.id ?? "storm_1",
     centroid: partial.centroid,
     band: partial.band ?? "moderate",
+    precipType: partial.precipType ?? "rain",
     peakDbz: partial.peakDbz ?? 40,
     peakMmPerHour: partial.peakMmPerHour ?? 5,
     radiusMi: partial.radiusMi ?? 8,

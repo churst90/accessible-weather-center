@@ -4,7 +4,7 @@ import type { RainViewerClient } from "../../core/weather/RainViewerClient";
 import type { WeatherAlert } from "../../core/types";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
-import { bandInfo } from "../../core/radar/IntensityLegend";
+import { hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { RadarMapCanvas } from "./RadarMapCanvas";
 import type { BaseMapStyle } from "../../core/radar/MapTileCache";
@@ -43,7 +43,7 @@ export function LocalRadarView({
 
   const { index } = useArrowList(data.storms, describeStormRow, announcer, true, onActivate);
 
-  const icon = chooseIcon(data.storms[0]?.band ?? null, true);
+  const icon = chooseIcon(data.storms[0] ? intensityLabel(data.storms[0]) : null, true);
   const capturedText = data.capturedAt
     ? `Captured ${formatLocalTime(data.capturedAt, data.place.timeZone)}`
     : "Waiting for first radar scan…";
@@ -127,7 +127,7 @@ function describeStormDetail(storm: TrackedStorm, i: number): string {
     `Storm ${i + 1} details.`,
     `${intensity} at ${distance} to the ${direction}.`,
   ];
-  if (storm.peakMmPerHour > 0) {
+  if (storm.peakMmPerHour > 0 && hasMeaningfulRate(storm.precipType)) {
     parts.push(`Peak rate ${storm.peakMmPerHour.toFixed(1)} millimeters per hour.`);
   }
   if (storm.radiusMi > 0) {
@@ -164,7 +164,7 @@ function describeStormRow(storm: TrackedStorm, i: number): string {
 }
 
 function intensityLabel(storm: TrackedStorm): string {
-  return bandInfo(storm.band).label;
+  return precipLabel(storm.band, storm.precipType);
 }
 
 function bearingShort(deg: number): string {

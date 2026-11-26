@@ -183,13 +183,17 @@ export interface RadarCell {
   lon: number;
   /** Reflectivity in dBZ if known. */
   dbz: number | null;
-  /** Estimated precipitation rate in millimeters per hour. */
+  /** Estimated rate in mm/h; liquid equivalent for snow. */
   mmPerHour: number;
-  /** Plain-language band, e.g. "light rain", "heavy rain", "extreme rain". */
   band: PrecipBand;
-  /** Color name a sighted user would see, e.g. "green", "yellow", "red". */
-  colorName: string;
+  precipType: PrecipType;
 }
+
+/** "unknown" when the snow tile could not be fetched. */
+export type PrecipType = "rain" | "snow" | "unknown";
+
+/** A storm can straddle the rain/snow line. */
+export type StormPrecipType = PrecipType | "rain-and-snow";
 
 export type PrecipBand =
   | "none"
@@ -207,6 +211,7 @@ export interface StormCell {
   peakDbz: number;
   peakMmPerHour: number;
   band: PrecipBand;
+  precipType: StormPrecipType;
   /** Bearing in degrees the cell is moving toward, 0 = north. */
   movementDeg: number | null;
   movementMph: number | null;

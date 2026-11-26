@@ -1,7 +1,6 @@
 import type { LatLon, RadarCell, RadarFrame } from "../types";
 import type { RainViewerClient, RainViewerFrame, RainViewerManifest } from "../weather/RainViewerClient";
 import { decodePixel } from "./Palette";
-import { classifyMmPerHour } from "./IntensityLegend";
 import {
   TILE_SIZE,
   boxAround,
@@ -11,24 +10,9 @@ import {
 } from "./TileMath";
 
 /**
- * Fetch RainViewer tiles covering a bounding box, decode the pixels into
- * precipitation intensity cells, and hand back a sparse RadarFrame.
- *
- * Why the sampler lives here and not in the client: the client is the
- * framework-agnostic HTTP layer. Decoding needs a 2D canvas to read pixels,
- * which is a browser/renderer concern. This module bridges the two.
- *
- * Sampling strategy
- * -----------------
- * For every tile in the box, we walk pixels on a coarse grid (default: one
- * sample every 4 px). Each sample becomes a RadarCell iff the decoded pixel
- * has meaningful precipitation. The step size trades density for speed —
- * 4 px on a 256-px tile = 64x64 samples per tile ≈ 4096 samples. Four tiles
- * ≈ 16k samples, which a flood-fill clusterer handles in < 100 ms.
- *
- * The bounding box is applied twice: once to pick which tiles to fetch, and
- * again (as a radius filter) to drop samples outside the target circle.
- * This is cheaper than doing a precise polygon check per sample.
+ * Fetch the RainViewer tiles covering a circle around a point and decode them
+ * into a sparse RadarFrame. Pixels are sampled every `stepPx` (4 px on a
+ * 256-px tile is ~4k samples per tile), then filtered to the circle.
  */
 
 export interface SampleOptions {
@@ -59,24 +43,22 @@ export async function sampleFrame(
   const tiles = tilesCoveringBox(bbox, opts.zoom);
   const cells: RadarCell[] = [];
 
-  // Fetch tiles in parallel — the browser's connection pool takes care of
-  // the concurrency ceiling. We don't retry: a missing tile just means that
-  // slice of the map is unsampled this frame.
+  // A missing tile leaves that slice unsampled for one frame; no retry.
+  // A missing snow-on tile only costs the rain/snow distinction.
   const results = await Promise.all(
     tiles.map(async (t) => {
-      try {
-        const url = client.buildTileUrl(frame, manifest.host, opts.zoom, t.x, t.y);
-        const pixels = await fetchTilePixels(url);
-        return { tile: t, pixels };
-      } catch {
-        return { tile: t, pixels: null };
-      }
+      const url = (snow: boolean) => client.buildTileUrl(frame, manifest.host, opts.zoom, t.x, t.y, snow);
+      const [snowOff, snowOn] = await Promise.all([
+        fetchTilePixels(url(false)).catch(() => null),
+        fetchTilePixels(url(true)).catch(() => null),
+      ]);
+      return { tile: t, snowOff, snowOn };
     })
   );
 
   for (const res of results) {
-    if (!res.pixels) continue;
-    collectSamples(res.tile, res.pixels, opts, cells);
+    if (!res.snowOff) continue;
+    collectSamples(res.tile, res.snowOff, res.snowOn, opts, cells);
   }
 
   return {
@@ -87,30 +69,20 @@ export async function sampleFrame(
   };
 }
 
-/** Walk one tile's pixels on the configured grid, append hits to `cells`. */
 function collectSamples(
   tile: { x: number; y: number },
-  pixels: Uint8ClampedArray,
+  snowOff: Uint8ClampedArray,
+  snowOn: Uint8ClampedArray | null,
   opts: SampleOptions,
   out: RadarCell[]
 ): void {
   for (let py = 0; py < TILE_SIZE; py += opts.stepPx) {
     for (let px = 0; px < TILE_SIZE; px += opts.stepPx) {
-      const i = (py * TILE_SIZE + px) * 4;
-      const decoded = decodePixel(pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]);
+      const decoded = decodePixel(snowOff, snowOn, (py * TILE_SIZE + px) * 4);
       if (!decoded) continue;
       const coord = tilePixelToLatLon(tile.x, tile.y, px, py, opts.zoom);
       if (haversineMiles(opts.center, coord) > opts.radiusMi) continue;
-      out.push({
-        lat: coord.lat,
-        lon: coord.lon,
-        dbz: decoded.dbz,
-        mmPerHour: decoded.mmPerHour,
-        band: decoded.band,
-        // Spoken on-screen color from the canonical legend table, so
-        // "what color is that on the radar" always matches the rate.
-        colorName: classifyMmPerHour(decoded.mmPerHour).colorName
-      });
+      out.push({ lat: coord.lat, lon: coord.lon, ...decoded });
     }
   }
 }

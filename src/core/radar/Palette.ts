@@ -1,57 +1,30 @@
-import type { PrecipBand } from "../types";
-import { classifyMmPerHour, dbzToMmPerHour } from "./IntensityLegend";
+import type { PrecipBand, PrecipType } from "../types";
+import { classifyDbz } from "./IntensityLegend";
 
 /**
- * RainViewer tile decoding.
+ * Decodes RainViewer tile pixels back into reflectivity.
  *
- * RainViewer serves pre-coloured PNGs; there is no raw dBZ grid to fetch, so
- * intensity has to be recovered from the pixel colour. This used to be done
- * by nearest-neighbour matching against a hand-approximated "colour scheme 4"
- * (the NWS green/yellow/red/purple ramp). Three things were wrong with that:
+ * Tiles are pre-coloured PNGs, so dBZ is recovered by EXACT lookup in
+ * RainViewer's published scheme-2 ("Universal Blue") rain ramp. The server
+ * ignores the scheme parameter and always serves scheme 2. Anything not in
+ * the table is not radar data (an error placeholder, a smoothed edge) and
+ * returns null; nearest-colour matching once turned drizzle into a dozen
+ * "extreme" storms. Tiles must be fetched with smoothing off.
  *
- *   1. The tiles are NOT scheme 4. The `{color}` path segment is ignored by
- *      the tile server — tiles for schemes 0 through 8 come back byte for
- *      byte identical — and what it actually serves is scheme 2, "Universal
- *      Blue". Verified by md5 across all nine values.
- *   2. Nearest-neighbour against the wrong ramp puts blue rain and the warm
- *      low-dBZ colours on arbitrary bands. Universal Blue renders dBZ 0-14
- *      as a semi-transparent tan; the closest entry in the old table was
- *      purple, i.e. "extreme, 150 mm/h". A drizzle tile decoded as a field of
- *      extreme cells, which the clusterer then reported as a dozen severe
- *      storms.
- *   3. The rejection threshold was a squared distance of 20,000 — a distance
- *      of 141 in RGB space, which accepts essentially anything. Nothing was
- *      ever rejected, so there was no failure mode, only wrong answers. That
- *      also let the "Zoom Level Not Supported" placeholder tile — white text
- *      on grey, served for any zoom above 7 — decode as extreme precipitation.
- *
- * The table below is RainViewer's own, lifted from the colour-scheme table
- * they publish, so matching is EXACT rather than nearest: a pixel is either a
- * known palette colour or it is not precipitation data. Against real tiles
- * every one of 61,529 opaque pixels matched exactly, so exactness costs no
- * coverage — and an unrecognised colour now returns null instead of being
- * snapped to whatever happened to be closest.
- *
- * Tiles must therefore be requested with smooth=0: smoothing blends adjacent
- * palette entries and produces colours that are in no table. See
- * RainViewerClient.buildTileUrl.
- *
- * Rain vs snow: RainViewer has a parallel snow ramp, and 49 of its colours
- * collide with rain colours at a different dBZ. Tiles are requested with
- * snow=0 so only the rain ramp appears and the mapping stays unambiguous.
- * Reflectivity is reflectivity either way for a storm scanner.
+ * Snow: the snow ramp shares 49 colours with the rain ramp at different dBZ,
+ * so a snow-on tile cannot be decoded alone. Each tile is fetched twice: the
+ * snow-off tile gives dBZ, and any pixel that differs in the snow-on tile is
+ * snow.
  */
 
 export interface DecodedPixel {
   mmPerHour: number;
   dbz: number;
   band: PrecipBand;
+  precipType: PrecipType;
 }
 
-/**
- * RainViewer colour scheme 2 ("Universal Blue"), rain ramp.
- * Each row is [r, g, b, a, dBZ]. Generated from RainViewer's published table.
- */
+/** Scheme 2 rain ramp, rows of [r, g, b, a, dBZ], from RainViewer's published table. */
 const UNIVERSAL_BLUE_RAIN: ReadonlyArray<readonly [number, number, number, number, number]> = [
   [99,97,89,20,-10],
   [102,99,90,25,-9],
@@ -161,7 +134,6 @@ const UNIVERSAL_BLUE_RAIN: ReadonlyArray<readonly [number, number, number, numbe
   [0,255,0,255,95],
 ];
 
-/** Pack RGBA into one integer key so lookup is a single Map hit per pixel. */
 function key(r: number, g: number, b: number, a: number): number {
   return ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
 }
@@ -169,23 +141,31 @@ function key(r: number, g: number, b: number, a: number): number {
 const DBZ_BY_COLOR = new Map<number, number>();
 for (const [r, g, b, a, dbz] of UNIVERSAL_BLUE_RAIN) DBZ_BY_COLOR.set(key(r, g, b, a), dbz);
 
-/**
- * Decode a single RGBA pixel into precipitation intensity.
- *
- * Returns null for transparent pixels and for any colour that is not in the
- * palette — an unknown colour means the tile is not carrying radar data at
- * that pixel (an error placeholder, a basemap bleed, a smoothed edge), and
- * guessing at it is how a drizzle became fourteen extreme storms.
- */
-export function decodePixel(r: number, g: number, b: number, a: number): DecodedPixel | null {
+/** dBZ for a snow-off pixel, or null if it is transparent or not radar data. */
+export function pixelDbz(r: number, g: number, b: number, a: number): number | null {
   if (a < 20) return null;
-
-  const dbz = DBZ_BY_COLOR.get(key(r, g, b, a));
-  if (dbz == null) return null;
-
-  const mmPerHour = dbzToMmPerHour(dbz);
-  return { mmPerHour, dbz, band: classifyMmPerHour(mmPerHour).band };
+  return DBZ_BY_COLOR.get(key(r, g, b, a)) ?? null;
 }
 
-/** Exposed for tests and tooling that want to assert palette coverage. */
+/**
+ * Decode one pixel from the snow-off buffer at `i`. `snowOn` is the same
+ * tile fetched with snow on, or null when that fetch failed.
+ */
+export function decodePixel(
+  snowOff: ArrayLike<number>,
+  snowOn: ArrayLike<number> | null,
+  i: number
+): DecodedPixel | null {
+  const dbz = pixelDbz(snowOff[i], snowOff[i + 1], snowOff[i + 2], snowOff[i + 3]);
+  if (dbz == null) return null;
+  let precipType: PrecipType = "unknown";
+  if (snowOn) {
+    const same =
+      snowOn[i] === snowOff[i] && snowOn[i + 1] === snowOff[i + 1] &&
+      snowOn[i + 2] === snowOff[i + 2] && snowOn[i + 3] === snowOff[i + 3];
+    precipType = same ? "rain" : "snow";
+  }
+  return { dbz, precipType, ...classifyDbz(dbz, precipType) };
+}
+
 export const PALETTE_SIZE = UNIVERSAL_BLUE_RAIN.length;
