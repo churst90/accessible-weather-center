@@ -145,35 +145,34 @@ The design notes in the archive ("Next session — start here", item 5) came out
 - [ ] **`check-asset-refs.mjs --unused`** with an allowlist for interpolated pools, so the asset audit stops being done by hand.
 
 ### M10. Mutation testing
-- [x] **Set up Stryker** (29d5bac). Run on demand with `npm run test:mutation`, never in CI. It uses the command runner over a named subset of test files, at concurrency 2. Run it under `taskset -c 0-3 nice -n 19`. To aim it at another module, change `mutate` and the file list in `stryker.config.json`'s `commandRunner.command`. Reports go to `reports/mutation/`, which is gitignored.
-- [x] **Radar, first pass (2026-11-26).** 1,066 mutants in 5 min 15 s. Score 67.9%.
+- [x] **Set up Stryker** (29d5bac). Run it on demand, never in CI, capped: `STRYKER_TARGET=<name> timeout 3600 taskset -c 0-3 nice -n 19 npm run test:mutation`. `stryker.config.mjs` has one target per module below, each listing the test files that cover it. Reports go to `reports/mutation/<target>.html`, which is gitignored.
+- [x] **Fixed a test-runner race that faked kills.** Stryker runs its workers in one sandbox, and both runs shared `.test-dist`. Each run's opening cleanup could delete the other's bundles or junit report, so 298 of 873 "kills" in one pass were runs where every test passed. Each run now gets its own `.test-dist-<pid>`. The first radar score, 67.9%, was inflated by this.
+- [x] **Radar (2026-11-26).** Honest baseline 62.8%: 1,066 mutants, 12.5 min.
 
-  | File | Score | Survivors | Where the gaps are |
-  |---|---|---|---|
-  | IntensityLegend | 96% | 5 | Nothing worth chasing |
-  | StormClusterer | 78% | 31 | Neighbour-loop bounds, the `minCells` default |
-  | TileMath | 73% | 43 | Mostly string and URL survivors |
-  | StormTracker | 65% | 30 | Matching and ETA edges |
-  | Palette | 65% | 56 | Nearly all are table rows, see below |
-  | StormScanner | 60% | 89 | `refresh()` is untested: frame dedupe, the error path, nearest cell within 10 mi and storm within 30 mi |
-  | MapTileCache | 51% | 53 | The base-tile brightness check and eviction need a fake canvas |
-  | RainViewerSampler | 40% | 35 | Fetch and canvas bound, same need |
+  | File | Score | Where the gaps are |
+  |---|---|---|
+  | IntensityLegend | 91% | Nothing worth chasing |
+  | StormScanner | 79% | Was ~60%. The scan loop is now tested over fake tiles: frame dedupe, errors, place change, probe, polling |
+  | RainViewerSampler | 78% | Was 40%. Fake Image and OffscreenCanvas in `tests/fakeTiles.ts` |
+  | StormClusterer | 73% | Neighbour-loop bounds, the `minCells` default |
+  | TileMath | 71% | Mostly URL strings |
+  | Palette | 42% | Table rows, see below |
+  | StormTracker | 40% | **Next.** Storm matching across frames, movement and ETA. These feed every "approaching" announcement |
+  | MapTileCache | 11% | Base-map display cache and a tile-brightness diagnostic. Low value, left alone |
 
-  The storm-announcement thresholds are now pinned: the new-storm noise floor, ETA under an hour, the approach radius, and once per intensity band.
+  Palette rows: RainViewer's table repeats white for 65–74 dBZ and green for 75–95, and the last row of each run wins the lookup. So white always decodes as 74 and green as 95. That's harmless, since both are extreme. Emptying any earlier row in a run changes nothing, so those mutants can't be killed. The rest survive only because no fixture decodes them. One pixel per distinct colour would kill them.
+- [ ] **StormTracker tests**, then re-run `radar`.
+- [ ] **Next targets, in order** (`STRYKER_TARGET` names):
+  1. `queue`: AnnouncementQueue (292 lines). Everything spoken passes through it.
+  2. `alerts`: AlertWatcher (100). Safety-critical: severity and dedupe decide whether a warning is heard.
+  3. `time`: core/time.ts (68). Small, and it decides which zone every forecast time uses.
+  4. `scheduler`: SceneScheduler (420). Real timers, so a 15 s limit and timeouts count as kills.
+  5. `keyboard`: KeyboardRouter (159).
+  6. `places`: PlacesStore (149).
+  7. `weather`: WeatherService and NwsClient (874). API parsing and unit conversion.
+  8. `phrases`: PhraseComposer (1,878), with string mutants off, otherwise wording survivors bury the logic ones.
 
-  Palette rows: RainViewer's table repeats white for 65–74 dBZ and green for 75–95, and the last row of each run wins the lookup. So white always decodes as 74 and green as 95. That's harmless, since both are extreme. Emptying any earlier row in a run changes nothing, so those mutants can't be killed. The rest, including the 74 and 95 rows, survive only because no fixture decodes them. One pixel per distinct colour would kill them.
-- [ ] **Radar follow-ups.** Test `StormScanner.refresh()` with a stub client. Give MapTileCache and RainViewerSampler a fake image and canvas.
-- [ ] **Next targets, in order.** Each needs tests for its module listed in the command.
-  1. **AnnouncementQueue** (292 lines). Tests: AnnouncementQueue, AnnouncementRegion. Everything spoken passes through it.
-  2. **AlertWatcher** (100). Test: AlertWatcher. Safety-critical: severity and dedupe decide whether a warning is heard.
-  3. **core/time.ts** (68). Test: timeFormat. Small and quick, and it decides which zone every forecast time uses.
-  4. **SceneScheduler** (420). Tests: SceneScheduler, lot8s, usePauseWhileOpen. Its tests use real timers, so raise `timeoutMS` and expect timeouts to count as kills.
-  5. **KeyboardRouter** (159). Tests: KeyboardRouter, keysInFields.
-  6. **PlacesStore** (149). Test: PlacesStore.
-  7. **WeatherService and NwsClient** (874). Tests: WeatherService, ceilingAndPressure, cityTicker, monthPrecip. API parsing and unit conversion.
-  8. **PhraseComposer** (1,878). Eight test files. Disable the `StringLiteral` mutator and do it in chunks, otherwise thousands of wording mutants will drown the logic ones.
-
-  No tests at all yet, so there is nothing to mutate until tests exist: **SunCalc** (decides day or night narration; write its tests first), SettingsStore, zipLookup, FaaClient.
+  No tests at all yet, so nothing to mutate until they exist: **SunCalc** (decides day or night narration; write its tests first), SettingsStore, zipLookup, FaaClient.
 
 ### M11. Structure and tooling
 - [ ] **Whole-tree dead-code pass.** `ts-prune` or `knip` to list unused exports, then delete. Comments trimmed to the ones that earn their place.

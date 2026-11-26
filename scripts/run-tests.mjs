@@ -18,7 +18,15 @@ import { spawnSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const testsDir = path.join(root, "tests");
-const outDir = path.join(root, ".test-dist");
+/**
+ * One directory per run. Stryker runs its workers side by side in a single
+ * sandbox, and a shared .test-dist let one run's opening rmSync delete the
+ * other's bundles and junit report mid-run: 298 of 873 "killed" mutants in
+ * one radar pass were tests that all passed but whose report had vanished.
+ * A sibling rather than a subdirectory, because some tests find source files
+ * relative to their bundle (`../src`) and the depth must stay the same.
+ */
+const outDir = path.join(root, `.test-dist-${process.pid}`);
 const filters = process.argv.slice(2);
 
 const entryPoints = readdirSync(testsDir)
