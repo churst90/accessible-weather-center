@@ -111,3 +111,174 @@ test("upsert after setup appends normally", () => {
   assert.equal(store.list().length, 2);
   assert.equal(store.home()?.name, "Nashville", "home unchanged by a plain add");
 });
+
+// ─── After setup: the list the user edits ───
+//
+// Mutation testing scored the store at 42%. Everything past first run
+// (replacing, removing, re-homing, what gets saved and what a corrupt save
+// does) could be broken without a test noticing.
+
+const place = (id: string, extra: Partial<Place> = {}): Place =>
+  ({ id, name: id, state: "TN", coord: { lat: 36, lon: -86 }, ...extra });
+
+/** A configured store holding home `a`, then `b` and `c`, with its saves visible. */
+function configured() {
+  const storage = installStorage();
+  const store = new PlacesStore(defaultPlaces());
+  store.completeFirstRun(place("a"));
+  store.upsert(place("b"));
+  store.upsert(place("c"));
+  const saved = () => JSON.parse(storage.get(KEY)!) as Place[];
+  const homes = () => store.list().filter((p) => p.isHome).map((p) => p.id);
+  return { store, storage, saved, homes };
+}
+
+test("upsert with a known id replaces it in place, and saves", () => {
+  const { store, saved } = configured();
+  store.upsert(place("b", { name: "Renamed" }));
+  assert.deepEqual(store.list().map((p) => p.name), ["a", "Renamed", "c"]);
+  assert.deepEqual(saved().map((p) => p.name), ["a", "Renamed", "c"]);
+});
+
+test("byId finds a place, or nothing", () => {
+  const { store } = configured();
+  assert.equal(store.byId("c")?.id, "c");
+  assert.equal(store.byId("zzz"), undefined);
+});
+
+test("home is the flagged place, else the first one", () => {
+  const storage = installStorage();
+  storage.set(KEY, JSON.stringify([place("x"), place("y", { isHome: true })]));
+  assert.equal(new PlacesStore(defaultPlaces()).home()?.id, "y");
+  storage.set(KEY, JSON.stringify([place("x"), place("y")]));
+  assert.equal(new PlacesStore(defaultPlaces()).home()?.id, "x");
+});
+
+test("setHome moves the flag, keeps one home, and saves", () => {
+  const { store, saved, homes } = configured();
+  let told = 0;
+  store.subscribe(() => told++);
+  store.setHome("c");
+  assert.deepEqual(homes(), ["c"]);
+  assert.deepEqual(saved().filter((p) => p.isHome).map((p) => p.id), ["c"]);
+  assert.equal(told, 1);
+});
+
+test("setHome with an unknown id changes nothing and tells no one", () => {
+  const { store, storage, homes } = configured();
+  const before = storage.get(KEY);
+  let told = 0;
+  store.subscribe(() => told++);
+  store.setHome("zzz");
+  assert.deepEqual(homes(), ["a"], "an unknown id must not clear the real home");
+  assert.equal(storage.get(KEY), before);
+  assert.equal(told, 0);
+});
+
+test("removing a place saves and tells subscribers", () => {
+  const { store, saved, homes } = configured();
+  let told: string[] = [];
+  store.subscribe((ps) => (told = ps.map((p) => p.id)));
+  store.remove("b");
+  assert.deepEqual(store.list().map((p) => p.id), ["a", "c"]);
+  assert.deepEqual(saved().map((p) => p.id), ["a", "c"]);
+  assert.deepEqual(told, ["a", "c"]);
+  assert.deepEqual(homes(), ["a"], "removing a favorite leaves home alone");
+});
+
+test("removing home promotes the first remaining place", () => {
+  const { store, saved, homes } = configured();
+  store.remove("a");
+  assert.deepEqual(homes(), ["b"]);
+  assert.equal(saved()[0].isHome, true, "the promotion must be saved");
+  store.remove("b");
+  store.remove("c");
+  assert.deepEqual(store.list(), [], "removing the last place leaves an empty list, not a crash");
+});
+
+test("removing a non-home place never creates a second home", () => {
+  const { store, homes } = configured();
+  store.setHome("c");
+  store.remove("a");
+  assert.deepEqual(homes(), ["c"]);
+});
+
+test("unsubscribing stops updates", () => {
+  const { store } = configured();
+  let told = 0;
+  const off = store.subscribe(() => told++);
+  off();
+  store.upsert(place("d"));
+  assert.equal(told, 0);
+});
+
+test("the cached NWS grid is not saved, everything else is", () => {
+  const { store, saved } = configured();
+  store.upsert(place("b", {
+    nwsGrid: { office: "OHX", gridX: 50, gridY: 57 } as Place["nwsGrid"],
+    timeZone: "America/Chicago"
+  }));
+  const b = saved().find((p) => p.id === "b")!;
+  assert.equal("nwsGrid" in b, false);
+  assert.equal(b.timeZone, "America/Chicago");
+  assert.ok(store.byId("b")!.nwsGrid, "the live copy keeps its grid");
+});
+
+test("a corrupt or empty save is treated as a fresh install", () => {
+  for (const raw of ["{not json", "[]", '{"id":"a"}', "", "null"]) {
+    const storage = installStorage({ [KEY]: raw });
+    const store = new PlacesStore(defaultPlaces());
+    assert.equal(store.isFirstRun(), true, `stored ${JSON.stringify(raw)}`);
+    assert.equal(store.list()[0].id, SETUP_PENDING_ID);
+    assert.equal(storage.get(KEY), raw, "loading must not rewrite storage");
+  }
+});
+
+test("a full disk does not stop the change taking effect", () => {
+  const { store, storage } = configured();
+  (globalThis as { localStorage: { setItem: unknown } }).localStorage.setItem = () => {
+    throw new Error("QuotaExceededError");
+  };
+  let told = 0;
+  store.subscribe(() => told++);
+  store.upsert(place("d"));
+  assert.equal(store.byId("d")?.id, "d");
+  assert.equal(told, 1);
+  assert.equal((JSON.parse(storage.get(KEY)!) as Place[]).length, 3);
+});
+
+test("without localStorage the store still works, in memory", () => {
+  const g = globalThis as { localStorage?: unknown };
+  delete g.localStorage;
+  const store = new PlacesStore(defaultPlaces());
+  assert.equal(store.isFirstRun(), true);
+  store.completeFirstRun(place("a"));
+  store.upsert(place("b"));
+  assert.deepEqual(store.list().map((p) => p.id), ["a", "b"]);
+  installStorage();
+});
+
+test("the placeholder sits on the map's center and is home", () => {
+  const [p] = defaultPlaces();
+  assert.equal(p.name, "Location not set", "what is spoken before setup");
+  assert.deepEqual(p.coord, { lat: 39.8283, lon: -98.5795 });
+  assert.equal(p.isHome, true);
+  assert.notEqual(defaultPlaces(), defaultPlaces(), "each call gets its own list");
+});
+
+test("re-saving the first place replaces it rather than adding a copy", () => {
+  // Home sits at index 0, and it is the place most often re-saved (its
+  // time zone is backfilled after load).
+  const { store, homes } = configured();
+  store.upsert(place("a", { isHome: true, timeZone: "America/Chicago" }));
+  assert.deepEqual(store.list().map((p) => p.id), ["a", "b", "c"]);
+  assert.equal(store.home()?.timeZone, "America/Chicago");
+  assert.deepEqual(homes(), ["a"]);
+});
+
+test("removing an id that is not there changes nothing", () => {
+  const { store, homes } = configured();
+  store.remove("zzz");
+  assert.deepEqual(store.list().map((p) => p.id), ["a", "b", "c"]);
+  assert.deepEqual(homes(), ["a"]);
+});
