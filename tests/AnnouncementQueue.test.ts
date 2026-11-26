@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
+import { AnnouncementQueue, type AnnouncementChannel, type AnnouncementQueueOptions } from "../src/a11y/AnnouncementQueue";
 import { pushModal, popModal, isModalOpen, resetModality } from "../src/a11y/modality";
 
 /**
@@ -297,4 +297,237 @@ test("a tone started alongside a scene entry would be cut — the regression, de
   assert.ok(events.includes("cut:warning_beep"),
     "this is what used to happen: the beep was cut by the scene it triggered");
   assert.ok(!events.includes("finished:warning_beep"));
+});
+
+// ─── Exact pacing, on a mock clock ───
+//
+// The tests above wait real milliseconds, so they can tell "spoken" from
+// "not spoken" but not WHEN. Pacing is the whole reason two warnings are not
+// one Blink mutation, so these pin it on a mock clock: every write is logged
+// with the time it happened.
+
+/** A queue on a mock clock that logs each write as "ms channel: text". */
+function clocked(t: TestContext, opts: AnnouncementQueueOptions) {
+  // Far from zero: the queue's "last write" clocks start at 0, so a clock
+  // near zero would make the very first item wait.
+  const T0 = 1_000_000;
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: T0 });
+  const q = new AnnouncementQueue(opts);
+  const log: string[] = [];
+  const lastId: Record<string, number> = {};
+  q.subscribe((s) => {
+    for (const ch of ["alert", "ui", "navigation", "polite"] as AnnouncementChannel[]) {
+      const a = s[ch];
+      if (a && a.id !== lastId[ch]) {
+        lastId[ch] = a.id;
+        log.push(`${Date.now() - T0} ${ch}: ${a.text}`);
+      }
+    }
+  });
+  // One millisecond at a time. A single long tick moves the clock to its end
+  // before running anything, and skips timers set during it, so it would
+  // misreport both when a write happened and whether a chained one did.
+  const tick = (ms: number) => {
+    t.mock.timers.tick(0);
+    for (let i = 0; i < ms; i++) t.mock.timers.tick(1);
+  };
+  return { q, log, tick };
+}
+
+test("a second warning waits a full interval after the first", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 250 });
+  q.announce("Tornado Warning.", "alert");
+  tick(0);
+  tick(10);
+  q.announce("Flash Flood Warning.", "alert");
+  tick(239);
+  assert.deepEqual(log, ["0 alert: Tornado Warning."], "too soon: Blink would merge the two writes");
+  tick(1);
+  assert.deepEqual(log, ["0 alert: Tornado Warning.", "250 alert: Flash Flood Warning."]);
+  q.dispose();
+});
+
+test("coalesced warnings are joined with a space, and each is spoken once", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 250 });
+  q.announce("Tornado Warning.", "alert");
+  q.announce("Severe Thunderstorm Warning.", "alert");
+  tick(0);
+  tick(1000);
+  q.announce("Flood Advisory.", "alert");
+  tick(1000);
+  assert.deepEqual(log, [
+    "0 alert: Tornado Warning. Severe Thunderstorm Warning.",
+    "1000 alert: Flood Advisory."
+  ]);
+  q.dispose();
+});
+
+test("polite items are spoken one per interval, not all in one tick", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 250 });
+  for (const n of [1, 2, 3]) q.announce(`item ${n}`, "polite");
+  tick(0);
+  tick(249);
+  assert.deepEqual(log, ["0 polite: item 1"]);
+  tick(1);
+  tick(250);
+  assert.deepEqual(log, ["0 polite: item 1", "250 polite: item 2", "500 polite: item 3"]);
+  q.dispose();
+});
+
+test("polite holds exactly four; a fifth drops the oldest", (t) => {
+  const four = clocked(t, { intervalMs: 10 });
+  for (const n of [1, 2, 3, 4]) four.q.announce(`item ${n}`, "polite");
+  four.tick(0);
+  four.tick(100);
+  assert.deepEqual(four.log.map((l) => l.split(": ")[1]), ["item 1", "item 2", "item 3", "item 4"]);
+  four.q.dispose();
+  t.mock.timers.reset();
+
+  const five = clocked(t, { intervalMs: 10 });
+  for (const n of [1, 2, 3, 4, 5]) five.q.announce(`item ${n}`, "polite");
+  five.tick(0);
+  five.tick(100);
+  assert.deepEqual(five.log.map((l) => l.split(": ")[1]), ["item 2", "item 3", "item 4", "item 5"]);
+  five.q.dispose();
+});
+
+test("polite TTL: an item exactly at its age limit is still spoken", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 100, politeTtlMs: 100 });
+  q.announce("first", "polite");
+  q.announce("second, 100 ms old when its turn comes", "polite");
+  q.announce("third, 200 ms old", "polite");
+  tick(0);
+  tick(100);
+  tick(100);
+  assert.deepEqual(log, ["0 polite: first", "100 polite: second, 100 ms old when its turn comes"]);
+  q.dispose();
+});
+
+test("ui is debounced from the LAST press, not the first", (t) => {
+  const { q, log, tick } = clocked(t, { uiDebounceMs: 200 });
+  q.announce("Volume 40 percent", "ui");
+  tick(150);
+  q.announce("Volume 45 percent", "ui");
+  tick(199);
+  assert.deepEqual(log, [], "the first press's timer must have been cancelled");
+  tick(1);
+  assert.deepEqual(log, ["350 ui: Volume 45 percent"]);
+  q.dispose();
+});
+
+test("ui feedback older than its TTL is dropped", (t) => {
+  // The debounce normally fires well inside the TTL; a throttled window is
+  // what stretches it. A debounce longer than the TTL stands in for that.
+  const late = clocked(t, { uiDebounceMs: 101, uiTtlMs: 100 });
+  late.q.announce("Volume 45 percent", "ui");
+  late.tick(101);
+  assert.deepEqual(late.log, []);
+  late.q.dispose();
+  t.mock.timers.reset();
+
+  const onTime = clocked(t, { uiDebounceMs: 100, uiTtlMs: 100 });
+  onTime.q.announce("Volume 45 percent", "ui");
+  onTime.tick(100);
+  assert.deepEqual(onTime.log, ["100 ui: Volume 45 percent"], "exactly at the TTL is still in time");
+  onTime.q.dispose();
+});
+
+test("ui TTL defaults to two seconds", (t) => {
+  const late = clocked(t, { uiDebounceMs: 2001 });
+  late.q.announce("Paused.", "ui");
+  late.tick(2001);
+  assert.deepEqual(late.log, []);
+  late.q.dispose();
+  t.mock.timers.reset();
+
+  const onTime = clocked(t, { uiDebounceMs: 2000 });
+  onTime.q.announce("Paused.", "ui");
+  onTime.tick(2000);
+  assert.deepEqual(onTime.log, ["2000 ui: Paused."]);
+  onTime.q.dispose();
+});
+
+test("cancel with a ui press pending writes nothing later", (t) => {
+  const { q, log, tick } = clocked(t, { uiDebounceMs: 200 });
+  q.announce("Paused.", "ui");
+  q.cancel();
+  tick(1000);
+  assert.deepEqual(log, []);
+  q.dispose();
+});
+
+test("a dialog discards the whole polite backlog, not just the next item", (t) => {
+  resetModality();
+  const { q, log, tick } = clocked(t, { intervalMs: 100 });
+  pushModal();
+  for (const n of [1, 2, 3]) q.announce(`scene line ${n}`, "polite");
+  tick(0);
+  popModal();
+  tick(1000);
+  assert.deepEqual(log, [], "lines queued behind a dialog must not play once it closes");
+  resetModality();
+  q.dispose();
+});
+
+test("cancel clears whichever single channel is showing", async () => {
+  for (const ch of ["polite", "ui", "navigation"] as const) {
+    const q = new AnnouncementQueue({ intervalMs: 1, uiDebounceMs: 1 });
+    q.announce(`${ch} text`, ch);
+    await drain(q);
+    assert.ok(q.getState()[ch], `precondition: ${ch} is showing`);
+    q.cancel();
+    assert.equal(q.getState()[ch], null, `${ch} survived cancel`);
+    q.dispose();
+  }
+});
+
+test("cancel with nothing showing does not notify", () => {
+  const q = new AnnouncementQueue();
+  let calls = 0;
+  q.subscribe(() => calls++);
+  q.cancel();
+  assert.equal(calls, 1, "only the initial call from subscribe");
+  q.dispose();
+});
+
+test("dispose drops everything pending and every subscriber", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 100, uiDebounceMs: 100 });
+  q.announce("spoken", "polite");
+  tick(0);
+  q.announce("never spoken", "polite");
+  q.announce("Tornado Warning.", "alert");
+  q.announce("Paused.", "ui");
+  q.dispose();
+  tick(1000);
+  q.announce("after dispose", "navigation");
+  assert.deepEqual(log, ["0 polite: spoken"]);
+});
+
+test("empty text is never announced", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 1, uiDebounceMs: 1 });
+  for (const ch of ["alert", "ui", "navigation", "polite"] as const) q.announce("", ch);
+  tick(100);
+  assert.deepEqual(log, []);
+  q.dispose();
+});
+
+test("the default channel is polite", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 1 });
+  q.announce("Hourly forecast.");
+  tick(0);
+  assert.deepEqual(log, ["0 polite: Hourly forecast."]);
+  q.dispose();
+});
+
+test("ids increase across channels", (t) => {
+  const { q, tick } = clocked(t, { intervalMs: 1 });
+  q.announce("a", "navigation");
+  const a = q.getState().navigation!.id;
+  q.announce("b", "alert");
+  tick(0);
+  const b = q.getState().alert!.id;
+  q.announce("c", "navigation");
+  const c = q.getState().navigation!.id;
+  assert.ok(a < b && b < c, `ids ${a}, ${b}, ${c}`);
+  q.dispose();
 });
