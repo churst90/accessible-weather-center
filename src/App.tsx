@@ -17,6 +17,7 @@ import type { WeekendForecastData } from "./core/scenes/scenes/WeekendForecastSc
 
 import { AnnouncerContext } from "./a11y/AnnouncerContext";
 import { focusStage, tabBelongsToScenes } from "./a11y/stageFocus";
+import { usePauseWhileOpen } from "./a11y/usePauseWhileOpen";
 import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
 
@@ -398,7 +399,8 @@ export default function App() {
     if (!mnemonicDone) return;
     startedRef.current = true;
     void services.announcer.announce(
-      "Accessible Weather Center is ready. Use Tab and Shift+Tab to change scenes. " +
+      "Accessible Weather Center is ready. Tab and Shift+Tab change scenes. " +
+      "Space pauses or resumes. " +
       "Arrow keys navigate within the current scene. Press M for favorites, " +
       "N for map navigation, comma for settings, question mark for help.",
       "polite"
@@ -602,6 +604,8 @@ export default function App() {
       }
     });
   }, [services]);
+
+  usePauseWhileOpen(settingsOpen || helpOpen, services);
 
   // Register keyboard shortcuts.
   useEffect(() => {

@@ -95,13 +95,21 @@ function isCharacterShortcut(spec: string): boolean {
   return key.length === 1;
 }
 
-function isEditable(target: EventTarget | null): boolean {
+export function isEditable(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || !el.tagName) return false;
   const tag = el.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   if ((el as HTMLElement).isContentEditable) return true;
   return false;
+}
+
+/** A control whose own Enter is a click. A window-level Enter handler must
+ *  leave these alone, or it cancels the click and does something else. */
+export function isActivatable(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el || !el.tagName) return false;
+  return el.tagName === "BUTTON" || el.tagName === "A" || el.getAttribute("role") === "button";
 }
 
 function normalizeKeySpec(spec: string): string {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnnouncementQueue } from "./AnnouncementQueue";
+import { isActivatable, isEditable } from "./KeyboardRouter";
 import { isModalOpen } from "./modality";
 
 /**
@@ -55,6 +56,10 @@ export function useArrowList<T>(
     const onKey = (e: KeyboardEvent) => {
       // Modal open: don't steal keys from or announce over the dialog.
       if (isModalOpen()) return;
+      // Typing in a field: the arrows move the caret and Enter submits the
+      // field's form. This listener is on window, so without the check the
+      // Favorites ZIP field also walked the list behind it.
+      if (isEditable(e.target)) return;
       const len = itemsRef.current.length;
       if (len === 0) return;
       let moved = true;
@@ -67,6 +72,10 @@ export function useArrowList<T>(
       } else if (e.key === "End") {
         setIndex(len - 1);
       } else if (e.key === "Enter") {
+        // Enter on a button or link is that control's click. Without this,
+        // Enter on Favorites' Add button also set the highlighted place as
+        // home.
+        if (isActivatable(e.target)) return;
         const idx = indexRef.current;
         if (idx >= 0 && idx < len && onActivateRef.current) {
           e.preventDefault();

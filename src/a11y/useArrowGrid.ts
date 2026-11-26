@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AnnouncementQueue } from "./AnnouncementQueue";
+import { isEditable } from "./KeyboardRouter";
 import { isModalOpen } from "./modality";
 
 /**
@@ -44,6 +45,10 @@ export function useArrowGrid<T>(
       // Modal open: the scene underneath stays mounted, but its arrows must
       // not steal keys from (or announce over) the dialog's controls.
       if (isModalOpen()) return;
+      // Typing in a field: the arrows move the caret and Enter submits the
+      // field's form. This listener is on window, so without the check the
+      // Favorites ZIP field also walked the list behind it.
+      if (isEditable(e.target)) return;
       const len = itemsRef.current.length;
       const cols = Math.max(1, columnsRef.current);
       if (len === 0) return;
