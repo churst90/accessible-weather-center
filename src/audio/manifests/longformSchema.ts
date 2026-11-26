@@ -1569,8 +1569,9 @@ const KEYWORD_WEIGHTS: Record<string, number> = {
   // Time of day (stemmed)
   morning: 3, afternoon: 3, evening: 3, night: 3,
   late: 2, early: 2, developing: 2, ending: 3, arriving: 2,
-  // Wind (stemmed to "wind")
-  wind: 3,
+  // Wind. "windy" is the forecast calling the day windy; "wind" is just the
+  // sentence that gives its speed, so it carries no weight.
+  windy: 3,
   // Transitions
   becoming: 3, followed: 2, turning: 2, clearing: 3, decreasing: 2,
   increasing: 2, tapering: 2, mixing: 2,
@@ -1585,7 +1586,7 @@ const STOP_WORDS = new Set([
   "a", "an", "the", "of", "in", "with", "and", "or", "to", "for",
   "at", "by", "on", "is", "will", "be", "are", "was", "some", "few",
   "this", "that", "then", "but", "from", "give", "way", "more",
-  "later", "during", "before", "after", "around", "about", "into",
+  "during", "before", "after", "around", "about", "into",
   "your", "our", "expected", "possible", "likely", "chance", "mainly",
   "generally", "especially", "otherwise", "remaining",
   "low", "high", "near", "new", "could", "may", "can",
@@ -1597,7 +1598,7 @@ const STOP_WORDS = new Set([
  * "shower"/"showers", "cloudy"/"clouds"/"cloud" etc. all match.
  */
 const STEM_MAP: Record<string, string> = {
-  winds: "wind", windy: "wind", breezy: "wind", blustery: "wind", gusty: "wind",
+  wind: "windy", winds: "windy", windy: "windy", breezy: "windy", blustery: "windy", gusty: "windy",
   showers: "shower", shower: "shower",
   clouds: "cloud", cloudy: "cloud", cloudiness: "cloud",
   thunderstorms: "thunderstorm", tstorms: "thunderstorm", thunder: "thunderstorm", storms: "thunderstorm",
@@ -1606,7 +1607,9 @@ const STEM_MAP: Record<string, string> = {
   rainy: "rain", rains: "rain",
   sunny: "sun", sunshine: "sun",
   overcast: "cloud",
-  overnight: "night", midnight: "night",
+  overnight: "night", midnight: "night", later: "late",
+  become: "becoming", develop: "developing", taper: "tapering", wintery: "wintry",
+  showery: "shower", rained: "rain", rainfall: "rain",
   evening: "evening",
   morning: "morning",
   afternoon: "afternoon",
@@ -1621,6 +1624,15 @@ function stem(word: string): string {
  */
 function tokenize(text: string): string[] {
   return text.toLowerCase()
+    // One token each, so "freezing rain" can't stand in for plain "rain".
+    .replace(/\bfreezing (rain|drizzle)\b/g, "freezing$1")
+    // "A few clouds" is a sky, not "clouds": it must not answer "Cloudy".
+    .replace(/\bfew (?:\w+ )?clouds\b/g, "fewclouds")
+    // NWS gives clock times where the clips say early or late. Without this,
+    // "showers before 3pm" took "a few showers later in the day".
+    .replace(/\bafter midnight\b/g, "late night")
+    .replace(/\bafter (?:\d{1,2}\s*[ap]m|noon)\b/g, "late")
+    .replace(/\bbefore (?:\d{1,2}\s*[ap]m|noon|midnight)\b/g, "early")
     .replace(/[.,!?;:'"]/g, "")
     .split(/\s+/)
     .filter(w => w.length > 1 && !STOP_WORDS.has(w))
@@ -1643,10 +1655,49 @@ function getTokenCache(): Map<number, string[]> {
 }
 
 /**
+ * Words a clip may say that the forecast need not. Every other word in a
+ * clip has to be in the forecast too: scoring alone let a clip that
+ * overlapped well enough add the rest, so "Sunny" played "a mix of clouds
+ * and sun with gusty winds", "Clear, calm wind" played "Clear and windy",
+ * and "Isolated showers before 3pm, partly sunny" played "Cloudy with
+ * occasional showers, quite windy". An allowlist rather than a list of
+ * weather words, because the transcripts hold words no list would think of:
+ * "cloudy intervals", and Whisper's "wendy" for "windy".
+ */
+const FILLER = new Set([
+  "skies", "sky", "conditions", "day", "time", "times", "hours", "along", "than",
+  "two", "couple", "perhaps", "possibly", "possibility", "risk", "giving", "throughout",
+  "accompanied", "any", "as", "under", "even", "should", "still", "when", "toward",
+  "all", "weather", "period", "quite", "there", "it",
+]);
+
+/**
+ * Words a clip must not leave out when the forecast says them: what falls
+ * from the sky, fog, wind, and whether the sky is mostly or partly anything.
+ * Without this, "Freezing rain likely" played "Cloudy with occasional rain".
+ */
+const MUST_SAY = new Set([
+  "thunderstorm", "snow", "rain", "shower", "drizzle", "sleet", "freezingrain", "freezingdrizzle",
+  "flurry", "hail", "wintry", "blizzard", "fog", "windy", "mostly", "partly",
+  // A change in the sky. "Mostly cloudy, then becoming sunny" is not "Mostly cloudy skies".
+  "becoming", "clearing",
+]);
+
+/** Whether a clip says nothing the forecast doesn't, and leaves out nothing it must say. */
+function fits(targetTokens: string[], clipTokens: string[]): boolean {
+  const target = new Set(targetTokens);
+  const clip = new Set(clipTokens);
+  for (const t of clip) if (!FILLER.has(t) && !target.has(t)) return false;
+  for (const t of target) if (MUST_SAY.has(t) && !clip.has(t)) return false;
+  return true;
+}
+
+/**
  * Score how well a clip's text matches the target text.
  * Returns a weighted overlap score normalized by the clip's keyword count.
  */
 function scoreMatch(targetTokens: string[], clipTokens: string[]): number {
+  if (!fits(targetTokens, clipTokens)) return 0;
   const clipSet = new Set(clipTokens);
   let matchWeight = 0;
   let totalWeight = 0;
@@ -1734,6 +1785,17 @@ export function findLongformMatch(detailedForecast: string, narratorId: Narrator
   // Strip temperature numbers, wind speed numbers, and compass directions
   // that aren't present in the longform clip text. Keep weather keywords.
   const cleaned = detailedForecast
+    // The wind's own changes are read by the wind clips. Left in, "West wind
+    // becoming northwest in the afternoon" let a clip say "becoming windy
+    // during the afternoon".
+    .replace(/\b(?:becoming|shifting to)\s+(?:light and variable|(?:(?:north|south)(?:east|west)?|east|west|[nsew]{1,3})\b)(?:\s+(?:in the|during the|by|after|before)\s+\w+)?/gi, "")
+    .replace(/\b(?:increasing|diminishing|decreasing)\s+to\s+(?:around\s+)?\d+(?:\s+to\s+\d+)?\s*mph(?:\s+(?:in the|during the|by|after|before)\s+\w+)?/gi, "")
+    // Same for the speed: every forecast gives one, so it says nothing about
+    // whether the day is windy. "Breezy" and "windy" do, and they stay.
+    .replace(/\b(?:wind chill|heat index) values? (?:as (?:low|high) as|between) -?\d+(?: and -?\d+)?/gi, "")
+    .replace(/\bwind chill/gi, "windchill")
+    .replace(/,?\s*with gusts as high as \d+\s*mph/gi, "")
+    .replace(/\b(?:light and variable |calm )?winds?\b(?:\s+(?:around\s+)?\d+(?:\s+to\s+\d+)?\s*mph)?/gi, "")
     .replace(/\b\d+\s*(?:degrees?|°F?|mph|percent|%)\b/gi, "")
     .replace(/\b(?:low|high)\s+(?:around|near|of)\s+\d+/gi, "")
     .replace(/\b(?:around|near|about)\s+\d+/gi, "")
@@ -1742,7 +1804,9 @@ export function findLongformMatch(detailedForecast: string, narratorId: Narrator
     .trim();
 
   const targetTokens = tokenize(cleaned);
-  if (targetTokens.length < 2) return null;
+  // One word is enough now that fits() keeps a clip from adding to it:
+  // "Sunny" leaves only "sun" once the wind and the high are taken out.
+  if (targetTokens.length === 0) return null;
 
   const cache = getTokenCache();
   let bestIdx = -1;

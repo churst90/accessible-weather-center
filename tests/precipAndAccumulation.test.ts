@@ -165,8 +165,10 @@ test("longform periods still announce the precip chance", () => {
   const script = composeExtendedForecast(
     [period({
       name: "Sunday", temperatureF: 91, precipProbabilityPct: 60,
-      shortForecast: "Thunderstorms",
-      detailedForecast: "Showers and thunderstorms likely. High near 91. Chance of precipitation is 60%.",
+      shortForecast: "Scattered Showers And Thunderstorms",
+      // Worded to match a recording Jackson made. He has no plain "Showers
+      // and thunderstorms likely"; each of his says "scattered" or "strong".
+      detailedForecast: "Scattered showers and thunderstorms. High near 91. Chance of precipitation is 60%.",
     })],
     "Testville", "allan-jackson", "7-day"
   );
