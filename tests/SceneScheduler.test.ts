@@ -282,3 +282,401 @@ test("a narration clip that fails doesn't freeze the loop", async () => {
     sched.stop();
   }
 });
+
+// ─── The loop itself, on a mock clock ───
+//
+// Pause, resume, stop, auto-cycle and the hold timer had no tests: mutation
+// testing could delete any of them without a failure. These run the real
+// scheduler on node's mock setTimeout and log each scene entry with the
+// mock time it happened at.
+
+const HOLD = 100;
+
+/** A scene whose prepare resolves at once with a HOLD-ms hold, counting calls and the place it was asked about. */
+function heldScene(id: string, calls: string[] = []): Scene {
+  return {
+    id,
+    title: id,
+    defaultHoldMs: HOLD,
+    async prepare(ctx: SceneContext): Promise<RenderedScene> {
+      calls.push(`${id}@${ctx.place?.id}`);
+      return { id, title: id, data: null, speech: "", holdMs: HOLD };
+    }
+  };
+}
+
+function loop(t: import("node:test").TestContext, ids = ["a", "b", "c"], isEnabled?: (id: string) => boolean) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const prepares: string[] = [];
+  const sched = new SceneScheduler(ids.map((id) => heldScene(id, prepares)), CTX, isEnabled);
+  sched.setPostNarrationDelay(0);
+  let now = 0;
+  const entries: string[] = [];
+  const events: string[] = [];
+  let token = 0;
+  sched.subscribe((e) => {
+    events.push(e.status);
+    if (e.scene && e.sceneToken !== token) {
+      token = e.sceneToken;
+      entries.push(`${now} ${e.scene.id}`);
+    }
+  });
+  /** Let promise chains run. setImmediate is not mocked. */
+  const settle = async () => {
+    for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r));
+  };
+  /** Advance the mock clock a millisecond at a time, letting promises run between. */
+  const advance = async (ms: number) => {
+    await settle();
+    t.mock.timers.tick(0);
+    await settle();
+    for (let i = 0; i < ms; i++) {
+      now++;
+      t.mock.timers.tick(1);
+      await settle();
+      // Zero-delay timers set during that step are due now, not next step.
+      t.mock.timers.tick(0);
+      await settle();
+    }
+  };
+  return { sched, entries, events, prepares, advance, settle };
+}
+
+test("the loop holds each scene, then moves on, and wraps", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  assert.equal(sched.getStatus(), "stopped");
+  await sched.start();
+  await advance(3 * HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "100 b", "200 c", "300 a"]);
+  sched.stop();
+});
+
+test("start while running does not re-enter the scene", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  await sched.start();
+  await sched.start();
+  await advance(10);
+  assert.deepEqual(entries, ["0 a"]);
+  sched.stop();
+});
+
+test("pause freezes the loop and says so; resume gives the scene a full hold", async (t) => {
+  const { sched, entries, events, advance } = loop(t);
+  await sched.start();
+  await advance(50);
+  events.length = 0;
+  sched.pause();
+  assert.deepEqual([sched.getStatus(), events], ["paused", ["paused"]]);
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"], "paused, yet the loop moved on");
+  sched.resume();
+  assert.deepEqual([sched.getStatus(), events], ["running", ["paused", "running"]]);
+  await advance(HOLD - 1);
+  assert.deepEqual(entries, ["0 a"]);
+  await advance(1);
+  assert.deepEqual(entries, ["0 a", "650 b"]);
+  sched.stop();
+});
+
+test("pause and resume out of turn change nothing and announce nothing", async (t) => {
+  const { sched, events } = loop(t);
+  sched.pause();
+  sched.resume();
+  assert.deepEqual([sched.getStatus(), events], ["stopped", []]);
+  await sched.start();
+  events.length = 0;
+  sched.resume();
+  assert.deepEqual(events, [], "resume while running");
+  sched.pause();
+  sched.pause();
+  assert.deepEqual(events, ["paused"], "the second pause is silent");
+  sched.stop();
+});
+
+test("resume before the first scene was ready enters it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let prepares = 0;
+  const never: Scene = { id: "a", title: "a", defaultHoldMs: HOLD, prepare: () => { prepares++; return new Promise(() => {}); } };
+  const sched = new SceneScheduler([never], CTX);
+  void sched.start();
+  sched.pause();
+  sched.resume();
+  assert.equal(prepares, 2, "resume with nothing on screen must try again");
+  sched.stop();
+});
+
+test("stop halts the loop and says so", async (t) => {
+  const { sched, entries, events, advance } = loop(t);
+  await sched.start();
+  await advance(50);
+  events.length = 0;
+  sched.stop();
+  assert.deepEqual([sched.getStatus(), events], ["stopped", ["stopped"]]);
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"]);
+});
+
+test("turning auto-cycle off cancels the pending advance; on gives a full hold", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  await sched.start();
+  await advance(50);
+  sched.setAutoCycle(false);
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"]);
+  sched.setAutoCycle(true);
+  await advance(HOLD);
+  assert.deepEqual(entries, ["0 a", "650 b"]);
+  sched.stop();
+});
+
+test("turning auto-cycle on while paused does not start the loop", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  sched.pause();
+  sched.setAutoCycle(true);
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"]);
+  sched.stop();
+});
+
+test("a scene entered while paused stays put", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  await sched.start();
+  sched.pause();
+  await sched.next();
+  await advance(500);
+  assert.deepEqual(entries, ["0 a", "0 b"]);
+  sched.stop();
+});
+
+test("jumping mid-hold cancels the old scene's timer", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  await sched.start();
+  await advance(60);
+  await sched.jump(2);
+  await advance(HOLD - 1);
+  assert.deepEqual(entries, ["0 a", "60 c"], "a's timer fired after the jump");
+  await advance(1);
+  assert.deepEqual(entries, ["0 a", "60 c", "160 a"]);
+  sched.stop();
+});
+
+test("a new place re-prepares the scene on screen, only while running", async (t) => {
+  const { sched, prepares, settle } = loop(t);
+  const AWAY: Place = { ...PLACE, id: "p2" };
+  sched.setContext({ ...CTX, place: AWAY });
+  await settle();
+  assert.deepEqual(prepares, [], "stopped: nothing to re-prepare");
+  sched.setAutoCycle(false);
+  await sched.start();
+  sched.setContext(CTX);
+  await settle();
+  assert.deepEqual(prepares, ["a@p2", "a@p1"]);
+  sched.stop();
+});
+
+test("a new enabled-predicate governs the next step", async (t) => {
+  const { sched, entries, settle } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  sched.setEnabledPredicate((id) => id !== "b");
+  await sched.next();
+  await settle();
+  assert.deepEqual(entries.map((e) => e.split(" ")[1]), ["a", "c"]);
+  sched.stop();
+});
+
+test("next and prev do nothing when every scene is switched off", async (t) => {
+  const { sched, entries } = loop(t, ["a", "b"]);
+  sched.setAutoCycle(false);
+  await sched.start();
+  sched.setEnabledPredicate(() => false);
+  await sched.next();
+  await sched.prev();
+  assert.deepEqual(entries, ["0 a"]);
+  sched.stop();
+});
+
+test("jump ignores indexes off either end", async (t) => {
+  const { sched, entries } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.jump(-1);
+  await sched.jump(3);
+  await sched.jump(2);
+  await sched.jump(0);
+  assert.deepEqual(entries.map((e) => e.split(" ")[1]), ["a", "c", "a"]);
+  sched.stop();
+});
+
+test("jumpToId reaches any scene, the first included, and ignores unknown ids", async (t) => {
+  const { sched, entries } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.jumpToId("c");
+  await sched.jumpToId("nope");
+  await sched.jumpToId("a");
+  assert.deepEqual(entries.map((e) => e.split(" ")[1]), ["a", "c", "a"]);
+  sched.stop();
+});
+
+test("an interrupt can target the first scene, and a second interrupt keeps the first return point", async (t) => {
+  const { sched, entries } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.jump(1);
+  await sched.interrupt("a");
+  await sched.interrupt("c");
+  assert.equal(sched.getCurrent()!.id, "a", "a second interrupt must not take over");
+  await sched.clearInterrupt();
+  assert.equal(sched.getCurrent()!.id, "b", "back to where the user was");
+  await sched.clearInterrupt();
+  assert.deepEqual(entries.map((e) => e.split(" ")[1]), ["a", "b", "a", "b"], "clearing twice re-enters nothing");
+  sched.stop();
+});
+
+test("pausing while narration plays keeps the loop paused when it ends", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  let finish!: () => void;
+  await sched.start();
+  sched.setNarrationPromise(new Promise<void>((r) => { finish = r; }));
+  await advance(10);
+  sched.pause();
+  finish();
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"]);
+  sched.stop();
+});
+
+test("pausing during the post-narration delay keeps the loop paused", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  sched.setPostNarrationDelay(0.05);
+  await sched.start();
+  await advance(20);
+  sched.pause();
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"]);
+  sched.stop();
+});
+
+test("resume during narration, then narration ending, still advances once", async (t) => {
+  // resume() schedules a hold; the narration wait from before the pause then
+  // schedules its own. Only the later may stand, or two timers both advance.
+  const { sched, entries, advance } = loop(t);
+  let finish!: () => void;
+  await sched.start();
+  sched.setNarrationPromise(new Promise<void>((r) => { finish = r; }));
+  await advance(10);
+  sched.pause();
+  sched.resume();
+  await advance(50);
+  finish();
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "160 b"]);
+  sched.stop();
+});
+
+test("a data refresh tells subscribers about the new data", async (t) => {
+  const { sched } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  const seen: unknown[] = [];
+  sched.subscribe((e) => seen.push(e.scene));
+  assert.equal(await sched.refreshCurrent(), true);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], sched.getCurrent());
+  sched.stop();
+});
+
+test("an unsubscribed listener hears nothing more", async (t) => {
+  const { sched } = loop(t);
+  let calls = 0;
+  const off = sched.subscribe(() => calls++);
+  off();
+  sched.setAutoCycle(false);
+  await sched.start();
+  assert.equal(calls, 0);
+  sched.stop();
+});
+
+test("reordering keeps the current scene even when it moves to the front, and drops unknown ids", async (t) => {
+  const { sched } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.jump(2);
+  sched.setSceneOrder(["c", "zzz", "a"]);
+  assert.deepEqual(sched.upcoming(3), ["c", "a", "b"], "unlisted scenes go on the end");
+  await sched.next();
+  assert.equal(sched.getCurrent()!.id, "a");
+  sched.stop();
+});
+
+test("upcoming lists each scene once, even when asked for more", (t) => {
+  const { sched } = loop(t, ["a", "b"]);
+  assert.deepEqual(sched.upcoming(5), ["a", "b"]);
+  assert.deepEqual(sched.upcoming(1), ["a"]);
+});
+
+test("re-asserting auto-cycle during narration does not cut the narration short", async (t) => {
+  // Settings effects call setAutoCycle with the current value. While the
+  // scene is still narrating there is no hold timer yet, so treating that as
+  // a change would start one and cut the narration off.
+  const { sched, entries, advance } = loop(t);
+  let finish!: () => void;
+  await sched.start();
+  sched.setNarrationPromise(new Promise<void>((r) => { finish = r; }));
+  await advance(10);
+  sched.setAutoCycle(true);
+  await advance(500);
+  assert.deepEqual(entries, ["0 a"]);
+  finish();
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "610 b"]);
+  sched.stop();
+});
+
+test("jumping while the new scene narrates leaves the old hold timer dead", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  await sched.start();
+  await advance(60);
+  await sched.jump(2);
+  sched.setNarrationPromise(new Promise<void>(() => {}));
+  await advance(HOLD);
+  assert.deepEqual(entries, ["0 a", "60 c"], "a's old timer moved the loop on mid-narration");
+  sched.stop();
+});
+
+test("prev from the second scene goes to the first", async (t) => {
+  const { sched } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.jump(1);
+  await sched.prev();
+  assert.equal(sched.getCurrent()!.id, "a");
+  sched.stop();
+});
+
+test("upcoming from mid-rotation runs on through the wrap", async (t) => {
+  const { sched } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.jump(1);
+  assert.deepEqual(sched.upcoming(3), ["b", "c", "a"]);
+  sched.stop();
+});
+
+test("an empty rotation and an unknown interrupt are harmless", async (t) => {
+  const empty = loop(t, []);
+  await empty.sched.next();
+  await empty.sched.prev();
+  assert.equal(empty.sched.getCurrent(), null);
+  t.mock.timers.reset();
+
+  const { sched } = loop(t);
+  sched.setAutoCycle(false);
+  await sched.start();
+  await sched.interrupt("no-such-scene");
+  assert.equal(sched.getCurrent()!.id, "a");
+  sched.stop();
+});
