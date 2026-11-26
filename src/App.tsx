@@ -18,6 +18,7 @@ import type { WeekendForecastData } from "./core/scenes/scenes/WeekendForecastSc
 import { AnnouncerContext } from "./a11y/AnnouncerContext";
 import { focusStage, tabBelongsToScenes } from "./a11y/stageFocus";
 import { usePauseWhileOpen } from "./a11y/usePauseWhileOpen";
+import { isActivatable } from "./a11y/KeyboardRouter";
 import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
 
@@ -638,8 +639,13 @@ export default function App() {
       r.register({
         id: "toggle-pause", keys: " ", group: "Scenes",
         description: "Pause or resume the loop",
+        // Decided before the router cancels the default, as with Tab above.
+        // An early return in the handler left Space cancelled everywhere, so
+        // no focused button could be pressed with it, and in the scene loop
+        // Space on a button paused instead of pressing. Checkboxes, radios
+        // and selects are inputs, which the router already leaves alone.
+        shouldHandle: (e) => viewModeRef.current === "scenes" && !isActivatable(e.target),
         handler: () => {
-          if (viewModeRef.current !== "scenes") return;
           if (services.scheduler.getStatus() === "running") {
             services.scheduler.pause();
             services.sequencer.stop();

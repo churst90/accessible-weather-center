@@ -29,7 +29,7 @@ export interface Shortcut {
    * 2.1.2 keyboard trap, and it gets worse the moment anything else in the app
    * becomes focusable.
    */
-  shouldHandle?: () => boolean;
+  shouldHandle?: (e: KeyboardEvent) => boolean;
 }
 
 export class KeyboardRouter {
@@ -78,7 +78,7 @@ export class KeyboardRouter {
       if (!this.enabled && isCharacterShortcut(spec)) return;
       const hit = this.shortcuts.get(spec);
       if (!hit) return;
-      if (hit.shouldHandle && !hit.shouldHandle()) return;
+      if (hit.shouldHandle && !hit.shouldHandle(e)) return;
       e.preventDefault();
       hit.handler();
     };

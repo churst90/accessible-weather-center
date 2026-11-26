@@ -256,3 +256,29 @@ test("Space matches its binding, and the off-switch leaves it to the browser", (
   press({ key: " ", code: "Space" });
   assert.deepEqual([fired, prevented()], [[" "], 1], "Space still handled with shortcuts off");
 });
+
+test("shouldHandle sees the event, and a refusal leaves the key's default alone", () => {
+  // Space-to-pause decided in its handler, after the router had cancelled
+  // the default, so Space could not press a focused button anywhere.
+  const router = new KeyboardRouter();
+  let paused = 0;
+  router.register({
+    id: "toggle-pause", description: "", keys: " ", group: "Scenes",
+    shouldHandle: (e) => !isActivatable(e.target),
+    handler: () => paused++
+  });
+  const dispatch = attachRouter(router);
+  const press = (target: unknown) => {
+    let prevented = false;
+    dispatch({ key: " ", code: "Space", target: target as EventTarget, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  const button = { tagName: "BUTTON", getAttribute: () => null };
+  const link = { tagName: "A", getAttribute: () => null };
+  const stage = { tagName: "DIV", getAttribute: () => null };
+  assert.equal(press(button), false, "a button keeps its Space");
+  assert.equal(press(link), false);
+  assert.equal(paused, 0);
+  assert.equal(press(stage), true, "the stage still pauses");
+  assert.equal(paused, 1);
+});
