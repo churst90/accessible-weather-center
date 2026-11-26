@@ -24,7 +24,7 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 ## Small
 
 ### S1. Keyboard and focus one-liners
-- [ ] **Settings steals focus every 10-30 seconds.** `ModalDialog.tsx:108` re-runs its focus effect whenever `onClose` changes, and `App.tsx:1040` passes a new arrow on every render. Mid-typing, focus jumps to the first control, and arrowing then changes the map grid step. **Highest-impact small fix on this list.** Fix: `useCallback` at the call sites, and the effect keyed on `[open]` only.
+- [x] **Settings steals focus every 10-30 seconds.** Fixed 2026-11-26: `ModalDialog` reads `onClose` through a ref and keys its focus effect on `[open]` only, so no call site has to remember `useCallback`.
 - [ ] **Submitting a ZIP drops focus to `<body>`.** `FirstRunSetup.tsx:111,127` and `PlacesMode.tsx:168,174` set `disabled` on the focused field. Use `aria-disabled` plus a guard instead.
 - [ ] **`,` and `?` don't pause the rotation** the way `m` and `n` do (`App.tsx:612,635`).
 - [ ] **`Space` is missing from the startup announcement.** It is the pause key.
