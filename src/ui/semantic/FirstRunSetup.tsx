@@ -108,7 +108,10 @@ export function FirstRunSetup({ open, announcer, onComplete }: Props) {
           pattern="\d{5}"
           maxLength={5}
           value={zip}
-          disabled={busy}
+          // Not `disabled`: disabling the focused field drops focus to
+          // <body>, and the screen reader goes with it. readOnly keeps focus
+          // here; `submit` already refuses a second lookup while busy.
+          readOnly={busy}
           onChange={(e) => {
             setZip(e.target.value.replace(/\D/g, "").slice(0, 5));
             if (error) setError(null);
@@ -124,7 +127,7 @@ export function FirstRunSetup({ open, announcer, onComplete }: Props) {
             border: "1px solid var(--ws-accent)"
           }}
         />
-        <button type="submit" disabled={busy || zip.length !== 5} style={{ padding: "8px 16px" }}>
+        <button type="submit" aria-disabled={busy || zip.length !== 5} style={{ padding: "8px 16px", opacity: busy || zip.length !== 5 ? 0.6 : 1 }}>
           {busy ? "Looking up…" : "Continue"}
         </button>
       </form>

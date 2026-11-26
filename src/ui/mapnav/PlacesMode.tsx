@@ -120,7 +120,10 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     e.preventDefault();
     if (adding) return;
     const zip = zipInput.trim();
-    if (!zip) return;
+    if (zip.length !== 5) {
+      void announcer.announce("Enter all five digits of the ZIP code.", "ui");
+      return;
+    }
     setAdding(true);
     try {
       const place = await resolveZipToPlace(zip);
@@ -160,7 +163,9 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           maxLength={5}
           value={zipInput}
           onChange={(e) => setZipInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
-          disabled={adding}
+          // Not `disabled`, which would drop focus to <body> mid-lookup.
+          // handleAdd refuses a second submit while one is in flight.
+          readOnly={adding}
           placeholder="12345"
           style={{
             padding: "6px 10px",
@@ -171,7 +176,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           }}
           aria-describedby="awc-zip-help"
         />
-        <button type="submit" disabled={adding || zipInput.length !== 5} style={{ padding: "6px 12px" }}>
+        <button type="submit" aria-disabled={adding || zipInput.length !== 5} style={{ padding: "6px 12px", opacity: adding || zipInput.length !== 5 ? 0.6 : 1 }}>
           {adding ? "Adding…" : "Add"}
         </button>
         <span id="awc-zip-help" className="sr-only">

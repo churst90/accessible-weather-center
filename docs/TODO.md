@@ -25,7 +25,7 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 
 ### S1. Keyboard and focus one-liners
 - [x] **Settings steals focus every 10-30 seconds.** Fixed 2026-11-26: `ModalDialog` reads `onClose` through a ref and keys its focus effect on `[open]` only, so no call site has to remember `useCallback`.
-- [ ] **Submitting a ZIP drops focus to `<body>`.** `FirstRunSetup.tsx:111,127` and `PlacesMode.tsx:168,174` set `disabled` on the focused field. Use `aria-disabled` plus a guard instead.
+- [x] **Submitting a ZIP drops focus to `<body>`.** Fixed 2026-11-26: the field is `readOnly` during the lookup (not `aria-disabled`, which NVDA would read as "unavailable" on a field you can still arrow through) and the button is `aria-disabled`. A short ZIP in favorites is now refused out loud. Open from the review: FirstRunSetup speaks its error and also renders it as `role="alert"`, so NVDA may say it twice; favorites shows no visible error text.
 - [ ] **`,` and `?` don't pause the rotation** the way `m` and `n` do (`App.tsx:612,635`).
 - [ ] **`Space` is missing from the startup announcement.** It is the pause key.
 - [ ] **No `isEditable` bail** in `useArrowList.ts:84` and `useArrowGrid.ts:97`.
