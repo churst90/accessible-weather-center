@@ -55,3 +55,18 @@ test("formatLocalDateTime renders date and time in the zone", () => {
     AT.toLocaleString([], {})
   );
 });
+
+test("formatLocalDateTime uses the zone even when it matches nothing nearby", () => {
+  // The digit checks above pass on a Central-time machine even if the zone
+  // were ignored, since 1:30 is also the local reading. India and New Zealand
+  // can't be the runner's zone for both, and are on different calendar days.
+  for (const timeZone of ["Asia/Kolkata", "Pacific/Auckland"]) {
+    assert.equal(formatLocalDateTime(AT, timeZone), AT.toLocaleString([], { timeZone }));
+  }
+  assert.notEqual(formatLocalDateTime(AT, "Asia/Kolkata"), formatLocalDateTime(AT, "Pacific/Auckland"));
+  assert.equal(
+    formatLocalDateTime(AT, "Pacific/Auckland", { weekday: "long" }),
+    "Tuesday",
+    "06:30 on 2 June in Auckland; options pass through with the zone"
+  );
+});
