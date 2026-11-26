@@ -59,3 +59,37 @@ test("a new storm is announced once, not on every scan it stays new", () => {
   scan([fresh]);
   assert.deepEqual(heard, ["storm-new track_1"]);
 });
+
+// The thresholds below were unpinned: mutation testing could move each one
+// without a test noticing.
+
+test("a new light storm far away stays quiet; near home or moderate it is announced", () => {
+  const { scan, heard } = scanner();
+  scan([
+    storm("far_light", { isNew: true, band: "light", distanceFromHomeMi: 81, etaMinutes: null }),
+    storm("edge_light", { isNew: true, band: "light", distanceFromHomeMi: 80, etaMinutes: null }),
+    storm("far_moderate", { isNew: true, band: "moderate", distanceFromHomeMi: 120, etaMinutes: null })
+  ]);
+  assert.deepEqual(heard, ["storm-new edge_light", "storm-new far_moderate"]);
+});
+
+test("approaching means an ETA of an hour or less inside the approach radius", () => {
+  const { scan, heard } = scanner();
+  scan([
+    storm("eta_60", { etaMinutes: 60 }),
+    storm("eta_61", { etaMinutes: 61 }),
+    storm("at_radius", { distanceFromHomeMi: 80 }),
+    storm("past_radius", { distanceFromHomeMi: 81 })
+  ]);
+  assert.deepEqual(heard, ["storm-approaching eta_60", "storm-approaching at_radius"]);
+});
+
+test("an intensifying storm is announced once per band it reaches", () => {
+  const { scan, heard } = scanner();
+  const quiet = { etaMinutes: null };
+  scan([storm("track_1", { ...quiet, band: "moderate", intensifiedBands: 1 })]);
+  scan([storm("track_1", { ...quiet, band: "moderate", intensifiedBands: 1 })]);
+  scan([storm("track_1", { ...quiet, band: "heavy", intensifiedBands: 1 })]);
+  scan([storm("track_1", { ...quiet, band: "heavy", intensifiedBands: 0 })]);
+  assert.deepEqual(heard, ["storm-intensified track_1", "storm-intensified track_1"]);
+});
