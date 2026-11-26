@@ -95,7 +95,7 @@ Radar, satellite, maps, icons, weekend forecast, hourly.
 Both share scene lineup, fonts, icon set, music pool, and narrator. Layout deltas measured from `docs/reference/ws4000/` captures the user supplied.
 
 **Hardware:** TWC's first local unit with rendered graphics (radar, icons, maps). Kept in smaller markets until the 2014 analog feed shutdown.
-**Narration:** Dan Chandler through 1995, then Allan Jackson.
+**Narration:** Dan Chandler's narration track until 1995, and it introduced products without reading any data. After that the unit was silent. The 4000 never had Vocal Local or Allan Jackson; see [Vocal Local](reference/vocal-local.md).
 **Typography:** Star4000, Star4000 Extended, Star4000 Large (LED), Star4000 Small.
 **Music bed:** Trammell Starks *Music for Local Forecast* (1995 catalog) for flagship Local on the 8s segments.
 **Icon set:** 1998 cartoon set — confirmed in-repo `assets/icons/1998/` matches both v1 and v2 broadcast captures. Icon set did **not** change between v1 and v2.
@@ -154,7 +154,7 @@ Narrator audio clips are tagged by era in `narratorSchema.ts` using the buckets 
 ## Era 3 — WeatherStar Jr (1993/94–2014)
 
 **Hardware:** Wegener budget unit for small cable/SMATV headends.
-**Narration:** Not source-confirmed as Allan Jackson — treat current theme default as tentative.
+**Narration:** No source found for any narration on the Jr. Allan Jackson is the current default, but it is a guess; see [Vocal Local](reference/vocal-local.md).
 **Typography:** Star4000-family (our `StarJR.ttf` — very close to Star4000).
 **Music bed:** Shared Trammell Starks pool with WS4000 flagship.
 
@@ -193,7 +193,7 @@ font swap is the **only** WS4000 DNA present.
 ## Era 4 — IntelliStar 1 (2003–2013, SD)
 
 **Hardware:** First IntelliStar; FreeBSD; rolled out first on Weatherscan Feb 2003, reached TWC proper early-mid 2004. Retired Nov 2014.
-**Narration:** Jim Cantore was the on-air voice in many markets.
+**Narration:** Allen Jackson (Vocal Local). The 2004–05 unit configs show which products he read; see [Vocal Local](reference/vocal-local.md).
 **Typography:** **Interstate** (not Akzidenz-Grotesk as the current theme defines). Chrome/titles used Interstate from launch.
 **Music bed:** IS1-exclusive production-music catalog (Becker, Chaquico, Cooling, Howard, Hughes, Sample).
 
@@ -234,7 +234,7 @@ documenting the pre-2007 and post-2013 variants as future optional flavors.
 
 ### Must-do adjustments in our code
 - Fix typography: current theme lists `AkzidenzGroteskBE` for display. **Change to Interstate** (we already have Interstate in `assets/themes/weatherscan/fonts/`).
-- Update narrator default research — Jim Cantore era-correct for IS1 (currently correct in `themes.ts:236`).
+- ~~Update narrator default research.~~ Done: the IS1 was Allan Jackson, as the device profile already has. Jim Cantore was the IntelliStar 2.
 - Decide whether single theme covers 2007 facelift or separates pre/post-2007. Suggest single "intellistar1" = 2007-era look (longest-running variant) and deferring earlier/later as optional flavors.
 - Alert color-code: brown advisory / red warning — wire into severe-interrupt rendering.
 
@@ -243,7 +243,7 @@ documenting the pre-2007 and post-2013 variants as future optional flavors.
 ## Era 5 — IntelliStar 2 HD + IntelliStar 2 Jr HD (2013+)
 
 **Hardware:** Windows XP Embedded, C#/F#, Vizrt Viz Artist / Viz Engine renderer, 1080i HD. IS2 Jr HD is the smaller-market variant (SD/letterboxed native; IS2 **xD** is the later dual-res unit). Nov 12, 2013 Trollbäck+Company "Enhanced" rebrand introduced the flat-style HD icon set and new product-box chrome used through the HD era.
-**Narration:** Jim Cantore (temporarily disabled at 2013 launch, restored Dec 17, 2013).
+**Narration:** Jim Cantore. The claim that it was disabled at the 2013 launch and restored on Dec 17, 2013 is unverified.
 **Typography:** **Interstate** (confirmed). Claim of "thin Frutiger for giant cinematic temp" is **not documented in retrieved sources.**
 **Music bed:** IS2 HD-exclusive production music.
 

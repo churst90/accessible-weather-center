@@ -295,8 +295,9 @@ export const NARRATORS: NarratorDef[] = [
     // the extended says "the five day forecast", both retired in the
     // September 2004 product rename.
     //
-    // No device currently claims him. The library is intact and selectable
-    // by hand in Settings, but which machine it shipped on is unconfirmed —
+    // ws4000-v1 claims him, which is wrong twice over: the 4000's narration
+    // track ended in 1995, and these clips name products it never had (see
+    // docs/reference/vocal-local.md). Which machine it shipped on is unconfirmed —
     // he has radar and travel-cities clips, which rules out the radar-less
     // 3000 and Jr, and a five-day extended, which does not match the 4000's
     // post-Feb-1991 three-day format. Left unassigned rather than guessed,

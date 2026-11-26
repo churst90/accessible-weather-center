@@ -1,0 +1,109 @@
+# Vocal Local — who narrated what, on which machine
+
+Researched 2026-11-26. This file covers which units spoke, which screens they spoke on, and what was said. Each claim names its source.
+
+There are three kinds of evidence, and they are not equally strong:
+
+1. **Unit configuration files.** These are the strongest. There are 2,710 IntelliStar 1 per-headend configs from 2004–2005, plus 1,128 Weatherscan configs, all in `sources/i1-configs/I1-Configs.zip`. Every product block in them carries two flags:
+   - `activeVocalCue`, the spoken product title
+   - `activeVocal`, the spoken reading of the data
+
+   These are what the machines were actually set to do. The counts below come from `docs/reference/vocal-local-tally.py` (see the note at the end).
+2. **The recordings themselves.** The folder names in our clip library say which product each clip belongs to.
+3. **Wikis.** These are community-written:
+   - Wikipedia's [WeatherStar](https://en.wikipedia.org/wiki/WeatherStar) and [Local on the 8s](https://en.wikipedia.org/wiki/Local_on_the_8s) articles
+   - The [TWC Archive](https://twcarchive.com/wiki/Vocal_Local) and the [Weather Channel Fandom](https://weatherchannel.fandom.com/wiki/WeatherStar_XL) wiki. Both refused direct fetches, so they are known only through search-engine excerpts.
+
+## Machines
+
+| Machine | Voice | Confidence | What the app has |
+|---|---|---|---|
+| WeatherStar III / 3000 | **None.** Warning tone only. | Wikipedia; our era guide | silent ✓ |
+| WeatherStar 4000 | **Dan Chandler until 1995, then nothing.** It was a "narration track" that *introduced products* and never read data. Wikipedia: "Until 1995, the Star 4000 incorporated a narration track provided by Dan Chandler"; it "introduced forecast products presented in each flavor". Vocal Local was "technologically different" and came with the XL. | Wikipedia | v1 (labelled 2001–04): **Chandler ✗** (he had stopped by then). v2 (2005–09): **Allan Jackson ✗** (the 4000 never had Vocal Local) |
+| WeatherStar Jr | **No source for any narration.** It was a WS3000-class budget unit. | Absence of evidence | **Allan Jackson ✗ (unsourced)** |
+| WeatherStar XL | **Allen Jackson, from March 2000.** It was the first Vocal Local unit, and "not all XL systems have had this feature". | Wikipedia; TWC Archive excerpt | Allan Jackson ✓ |
+| IntelliStar 1 | **Allen Jackson**, until retirement in 2014–15. He recorded an expanded set for the 2004 domestic launch. | Wikipedia; TWC Archive; the configs | Allan Jackson ✓ |
+| IntelliStar 2 / 2 Jr | **Jim Cantore**. The ALPHA had no narration. | Wikipedia | Jim Cantore ✓ |
+| Weatherscan | **Product titles only, and never the data.** In 1,128 configs, `activeVocal` is never set. `activeVocalCue` is set only on traffic and Spanish-radar products. Amy Bargeron's nine clips are Weatherscan product titles. | Configs | v1 / v2: Amy Bargeron, intros only ✓. Weatherscan Local (1999–2003): **Allan Jackson ✗ (unsourced)** |
+
+Our own docs had this wrong in two places, now corrected:
+- `docs/legacy-eras.md` said "Dan Chandler through 1995, then Allan Jackson" for the 4000, and "Jim Cantore" for the IntelliStar 1.
+- `docs/user-manual.md` said "Chandler's voice" for the IntelliStar 2.
+
+## Screens, from the IntelliStar 1 configs (2004–2005)
+
+| Product | Markets | Title spoken | Data read |
+|---|---:|---:|---:|
+| Current Conditions | 2,369 | 100% | 100% |
+| Text Forecast (36-hour / "Local Forecast") | 2,368 | 100% | 100% |
+| Extended Forecast (5-day) | 2,370 | 100% | 100% |
+| 7-Day Forecast | 2,369 | 100% | **0%** |
+| NWS Headlines | 1,379 | 100% | 100% |
+| Weather Bulletin | 2,588 | — | 100% |
+| Regional Doppler Radar | 4,929 | about 47% | 0% |
+| Traffic (report / flow / overview) | 616 | about 96% | 0% |
+| Metro radar, Almanac, Hourly, 36-Hour graphic, Travel, Air Quality, Airport, Local Observations, Marine, Heat Safety | — | **never** | **never** |
+
+So the IntelliStar 1 read out four things: current conditions, the text forecast, the 5-day extended forecast, and headlines and bulletins. The 7-Day, regional radar and traffic only got their titles. Everything else was silent.
+
+These configs are a 2004–05 snapshot. Two later changes come from secondary sources:
+- **May 2007:** narration was switched off for every local forecast during prime time, 8 pm to 1 am Eastern. (Wikipedia IntelliStar timeline, by excerpt)
+- **2008:** an earlier search reported that extended-forecast narration was removed on March 20, 2008. A second search **could not confirm it**, so treat it as unverified.
+
+## What each screen said
+
+These come from the clip library's folder structure and the TWC Archive excerpts.
+
+**Current Conditions.** The reading opens with a lead-in, either "Currently, the temperature is…" or "Currently in our area…", followed by the temperature, the sky ("under partly cloudy skies"), and the wind. The `Default_Phrases_Curr_Cond` titles ("our current conditions") are, per the TWC Archive, the generic narration "for when the Star can't process the audio codes". That makes them a **fallback in place of** the reading, not a title said in front of it. This is an inference, and an aircheck should confirm it.
+
+**Text Forecast (36-hour).** On the XL this "is able to almost exactly match the text based forecast" (TWC Archive). Each period is read as name, conditions, high or low. Wind was added in July 2004, along with NWS bulletin reading.
+
+**Extended Forecast.** This was "a short narration consisting of the overall highs or lows for the next week, and general conditions" (TWC Archive). It was a summary, not a day-by-day reading. The recordings match: `ID/D1_FIRST2` "As the week begins…", `Wx_Phrases_Groups_Expect` / `_Look_For` / `_Well_See`, and the highs and lows in `Temps_Ranges1/2`.
+
+**"Your" and "Our".** In November 2004 Jackson's narration changed from "Your" to "Our" in every product (TWC Archive). Both sets survive in our library:
+- `TOR001` "…issued for your area"
+- `TORNADO_DEFAULT` "…issued for our area"
+
+**Weatherscan.** One spoken title per product, such as "Your current conditions" or "The local Doppler radar". Nothing else.
+
+## What should change in the app
+
+None of this is done yet. It is ordered by how far the app is from the record.
+
+1. **Voices per machine.**
+   - The WeatherStar 4000 v1 (2001–04) and v2 (2005–09) should be silent. Chandler had stopped by then, and the 4000 never had Jackson.
+   - Chandler fits only a pre-1995 4000, which the app doesn't model. Even then, it isn't clear that the app's "chandler" library is the 4000 track. Its clips say "your local 36 hour forecast" and "the five day forecast", and the 4000 had neither (its extended was three days from 1991). The library may come from another machine.
+   - The WeatherStar Jr should be silent unless a source turns up.
+   - Weatherscan Local (1999–2003) has no source for Jackson. It should get either intros only or silence.
+2. **Which screens speak (Jackson and Cantore machines).**
+   - Read the data only on Current Conditions, the Local (36-hour) Forecast, the 5-day Extended Forecast, and alerts and bulletins.
+   - The 7-Day forecast gets its title only, with no day-by-day reading.
+   - Radar and traffic get their title only.
+   - Hourly, observations, almanac, travel, overnight and the weekend outlook stay silent.
+   - The app currently narrates all of these, and opens the hourly forecast with "Your local forecast".
+3. **Extended forecast as a summary.** On the IntelliStar 1, read the span of highs and lows and the general conditions rather than each day. The span composer exists; make it the only form there.
+4. **One lead-in for current conditions.** Drop the random `Default_Phrases_Curr_Cond` title that plays before "Currently, the temperature is". Those recordings were the fallback for when the unit couldn't read the data, so the app now introduces the reading twice.
+5. **"Your" or "Our" by era.** The XL used "Your" before November 2004, and the IntelliStar 1 used "Our" after. The app picks at random.
+6. **Wind in the 36-hour forecast** started in July 2004. The app reads it on every machine, which is fine for the IntelliStar 1. The XL should skip it, if strictness matters.
+7. **Prime-time silence (optional).** From May 2007, the IntelliStar 1 didn't narrate from 8 pm to 1 am Eastern.
+8. **Transcription typos** in the clip table: "Hour week ahead", "You're a week ahead", "7-day-out look", "Wendy", "Lights know". These are display text only, but they show up in tests and debugging.
+9. **IntelliStar 2 screens are unknown.** We have no IS2 configs. Until a source turns up, keep Cantore on the same four screens as the IntelliStar 1.
+
+## Re-running the tally
+
+Run this from the repo root after unzipping the configs to a scratch directory. The machine is CPU-capped, so it runs under `taskset` and `nice`:
+
+```
+timeout 300 taskset -c 0-3 nice -n 19 python3 -I docs/reference/vocal-local-tally.py <unzipped>/I1-Configs
+```
+
+## Sources
+
+- Configs: `sources/i1-configs/I1-Configs.zip` ([archive.org i1-configs](https://archive.org/details/i1-configs))
+- [Wikipedia — WeatherStar](https://en.wikipedia.org/wiki/WeatherStar)
+- [Wikipedia — Local on the 8s](https://en.wikipedia.org/wiki/Local_on_the_8s)
+- [TWC Archive — Vocal Local](https://twcarchive.com/wiki/Vocal_Local) (search excerpts; direct fetch refused)
+- [TWC Archive — Allen Jackson](https://twcarchive.com/wiki/Allen_Jackson)
+- [Weather Channel Fandom — WeatherStar XL](https://weatherchannel.fandom.com/wiki/WeatherStar_XL) (search excerpts)
+- [TWC Classics — WeatherStar XL timeline](https://twcclassics.com/information/weatherstar-xl-timeline.html)
+- [TWC Classics — IntelliStar timeline](https://twcclassics.com/information/intellistar-timeline.html)
