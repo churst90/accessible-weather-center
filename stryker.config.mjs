@@ -47,7 +47,8 @@ const targets = {
     mutate: ["src/audio/PhraseComposer.ts"],
     tests: [
       "PhraseComposer", "conditionCodes", "extendedSpans", "seqOrder",
-      "precipAndAccumulation", "sceneNarrationMatrix", "audioNodeReuse"
+      "precipAndAccumulation", "sceneNarrationMatrix", "audioNodeReuse",
+      "forecastCodeTable", "alertAnnouncements", "windNarration"
     ],
     excludedMutations: ["StringLiteral"]
   }

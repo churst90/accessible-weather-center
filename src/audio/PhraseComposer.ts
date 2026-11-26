@@ -797,7 +797,8 @@ function appendForecastWindPrecip(
   if (mph != null && mph > 0) {
     const dirDeg = windDirTextToDeg(windDirText);
     if (def.hasWind && dirDeg != null) {
-      script.push(...getWindClips(dirDeg, mph, narrator));
+      const r = windSpeedText.match(/(\d+)\s*to\s*(\d+)/i);
+      script.push(...getWindClips(dirDeg, mph, narrator, r ? [Number(r[1]), Number(r[2])] : null));
     } else {
       const dir = windDirText || "";
       script.push({ clip: null, fallbackText: `Winds ${dir} at ${windSpeedText}.` });
@@ -1542,6 +1543,18 @@ function getWindSpeedRange(mph: number): string {
   return "80_100";
 }
 
+/**
+ * The recording for an NWS range like "15 to 25". Every range NWS normally
+ * writes was recorded as such, so it is used as is; the midpoint only picks
+ * a bucket for one that wasn't ("15 to 20"). Bucketing them all played
+ * "15 to 25 mph" as "10 to 20" and "25 to 35" as "20 to 30".
+ */
+function windRangeFor(lo: number, hi: number): WindRange {
+  const exact = `${lo}_${hi}`;
+  if (WIND_SPEED_RANGES.some((r) => r.file === exact)) return exact as WindRange;
+  return getWindSpeedRange(Math.round((lo + hi) / 2)) as WindRange;
+}
+
 /** Map compass degrees to the 16-point direction code used by wind clips. */
 function compassCode16(deg: number): CompassDir {
   const codes: CompassDir[] = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
@@ -1550,16 +1563,26 @@ function compassCode16(deg: number): CompassDir {
 
 /** Compose wind clips for the given narrator. The registry handles folder
  * quirks (AJ Winds_Misc vs JC Wind_Misc) and narrator-specific dir variants. */
-function getWindClips(dirDeg: number | null, speedMph: number, narratorId: NarratorId = "allan-jackson"): PhraseSegment[] {
+function getWindClips(
+  dirDeg: number | null,
+  speedMph: number,
+  narratorId: NarratorId = "allan-jackson",
+  /** The forecast's own range, when it gave one, so "15 to 25" is said as such. */
+  range?: [number, number] | null
+): PhraseSegment[] {
   const lib = getLibrary(narratorId);
   const segs: PhraseSegment[] = [];
-  if (dirDeg != null) {
+  // A calm wind has no direction. NWS reports calm as 0 degrees, which was
+  // read out as "North winds. Winds calm."
+  if (dirDeg != null && speedMph > 0) {
     const clip = lib.resolve(Sem.windDir1(compassCode16(dirDeg)));
     if (clip) segs.push({ clip, fallbackText: `${compass(dirDeg)} winds` });
   }
   if (speedMph > 0) {
-    const clip = lib.resolve(Sem.windAtSpeed(getWindSpeedRange(speedMph) as WindRange));
-    if (clip) segs.push({ clip, fallbackText: `at ${speedMph} miles per hour` });
+    const key = range ? windRangeFor(range[0], range[1]) : getWindSpeedRange(speedMph) as WindRange;
+    const clip = lib.resolve(Sem.windAtSpeed(key));
+    const said = range ? `${range[0]} to ${range[1]}` : `${speedMph}`;
+    if (clip) segs.push({ clip, fallbackText: `at ${said} miles per hour` });
   } else {
     const clip = lib.resolve(Sem.windCalm());
     if (clip) segs.push({ clip, fallbackText: "Winds calm." });
@@ -1716,6 +1739,16 @@ function getQualifierClips(detailedForecast: string, narratorId: NarratorId): Cl
 // ───────────────────────── Wind change clips (becoming/shifting/increasing/diminishing) ─────
 
 /**
+ * A wind direction as NWS writes it, word or abbreviation. "northwest" comes
+ * before "north": with "north" first, "becoming northwest" stopped at
+ * "north", failed the word boundary, and matched nothing, so the commonest
+ * wind change in a forecast was never spoken.
+ */
+const DIR_WORD = "north(?:east|west)?|south(?:east|west)?|east|west|n(?:n?[ew]|[ew])?|s(?:s?[ew]|[ew])?|e(?:ne|se)?|w(?:nw|sw)?";
+const BECOMING_DIR = new RegExp(String.raw`becoming\s+(${DIR_WORD})\b`, "i");
+const SHIFTING_DIR = new RegExp(String.raw`shifting\s+to\s+(${DIR_WORD})\b`, "i");
+
+/**
  * Parse NWS detailed forecast text for wind direction/speed changes.
  * Returns clip segments for phrases like:
  *   "becoming northwest" → Wind_Becoming/Bec_NW.mp3
@@ -1729,7 +1762,7 @@ function parseWindChanges(detailedForecast: string, narratorId: NarratorId): Phr
   const text = detailedForecast.toLowerCase();
 
   // "becoming {direction}" — wind direction change
-  const becDir = text.match(/becoming\s+(north|south|east|west|n(?:n?[ew]|[ew])?|s(?:s?[ew]|[ew])?|e(?:ne|se)?|w(?:nw|sw)?)\b/i);
+  const becDir = text.match(BECOMING_DIR);
   if (becDir) {
     const code = dirTextToCode(becDir[1]);
     const clip = code && lib.resolve(Sem.windBecoming(code));
@@ -1737,7 +1770,7 @@ function parseWindChanges(detailedForecast: string, narratorId: NarratorId): Phr
   }
 
   // "shifting to {direction}" — only if no "becoming" already matched
-  const shiftDir = text.match(/shifting\s+to\s+(north|south|east|west|n(?:n?[ew]|[ew])?|s(?:s?[ew]|[ew])?|e(?:ne|se)?|w(?:nw|sw)?)\b/i);
+  const shiftDir = text.match(SHIFTING_DIR);
   if (shiftDir && !becDir) {
     const code = dirTextToCode(shiftDir[1]);
     const clip = code && lib.resolve(Sem.windShifting(code));
@@ -1749,7 +1782,7 @@ function parseWindChanges(detailedForecast: string, narratorId: NarratorId): Phr
   // when the narrator lacks the compound clip (JC).
   const incMatch = text.match(/increasing\s+to\s+(\d+)\s+to\s+(\d+)/i);
   if (incMatch) {
-    const range = getWindSpeedRange(Math.round((Number(incMatch[1]) + Number(incMatch[2])) / 2)) as WindRange;
+    const range = windRangeFor(Number(incMatch[1]), Number(incMatch[2]));
     const fallback = `increasing to ${incMatch[1]} to ${incMatch[2]} miles per hour.`;
     const compound = segs.length > 0 ? lib.resolve(Sem.windAndInc(range)) : null;
     const clip = compound ?? lib.resolve(Sem.windInc(range));
@@ -1759,7 +1792,7 @@ function parseWindChanges(detailedForecast: string, narratorId: NarratorId): Phr
   // "diminishing to X to Y mph" (or "decreasing to") — same compound/fallback.
   const dimMatch = text.match(/(?:diminishing|decreasing)\s+to\s+(\d+)\s+to\s+(\d+)/i);
   if (dimMatch) {
-    const range = getWindSpeedRange(Math.round((Number(dimMatch[1]) + Number(dimMatch[2])) / 2)) as WindRange;
+    const range = windRangeFor(Number(dimMatch[1]), Number(dimMatch[2]));
     const fallback = `diminishing to ${dimMatch[1]} to ${dimMatch[2]} miles per hour.`;
     const wantCompound = segs.length > 0 && !incMatch;
     const compound = wantCompound ? lib.resolve(Sem.windAndDim(range)) : null;
