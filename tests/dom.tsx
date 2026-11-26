@@ -107,4 +107,21 @@ export async function settle(): Promise<void> {
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 
+/**
+ * Assert that `el` has focus. Use this, never `assert.equal(document.activeElement, el)`.
+ *
+ * When that equal fails, node:assert renders a diff of both elements, and
+ * inspecting a happy-dom node walks the whole window graph. It does not throw;
+ * it allocates until the machine runs out of memory (6 GB in 12 s, measured
+ * 2026-11-26, and it took the workstation down). This compares identity and
+ * reports a one-line description instead.
+ */
+export function assertFocused(el: Element, message?: string): void {
+  const active = document.activeElement;
+  if (active === el) return;
+  const describe = (e: Element | null) =>
+    e ? `<${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.getAttribute("aria-label") ? ` "${e.getAttribute("aria-label")}"` : ""}>` : "nothing";
+  throw new Error(`${message ? `${message}: ` : ""}expected focus on ${describe(el)}, but it is on ${describe(active)}`);
+}
+
 export { act, React };

@@ -22,7 +22,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mount, React } from "./dom";
+import { assertFocused, mount, React } from "./dom";
 import { WeatherscanFrame } from "../src/ui/weatherscan/WeatherscanFrame";
 import { focusStage, tabBelongsToScenes } from "../src/a11y/stageFocus";
 import { pushModal, popModal, resetModality } from "../src/a11y/modality";
@@ -107,7 +107,7 @@ test("focusStage puts focus on the application region", () => {
   const view = frame();
   const stage = stageOf(view.container);
   focusStage(stage);
-  assert.equal(document.activeElement, stage);
+  assertFocused(stage);
   view.unmount();
 });
 
@@ -127,7 +127,7 @@ test("an auto-advance must NOT steal focus", async () => {
   const probe = document.createElement("button");
   document.body.appendChild(probe);
   probe.focus();
-  assert.equal(document.activeElement, probe, "precondition");
+  assertFocused(probe, "precondition");
 
   // What the scene-token effect does on an auto-advance.
   view.rerender(
@@ -137,7 +137,7 @@ test("an auto-advance must NOT steal focus", async () => {
   );
   focusStage(stage, { onlyIfLost: true });
 
-  assert.equal(document.activeElement, probe,
+  assertFocused(probe,
     "focus was somewhere valid; the advance must leave it alone");
   probe.remove();
   view.unmount();
@@ -157,7 +157,7 @@ test("a scene change DOES recover focus that was actually lost", () => {
   orphan.remove();                       // what an unmount does to focus
 
   focusStage(stage, { onlyIfLost: true });
-  assert.equal(document.activeElement, stage);
+  assertFocused(stage);
   view.unmount();
 });
 
@@ -174,7 +174,7 @@ test("focusStage never steals a caret out of an input", () => {
   input.focus();
 
   focusStage(stage);                     // even unconditionally
-  assert.equal(document.activeElement, input);
+  assertFocused(input);
   input.remove();
   view.unmount();
 });
@@ -192,11 +192,11 @@ test("focusStage does nothing while a dialog owns the keyboard", () => {
 
   pushModal();
   focusStage(stage);
-  assert.equal(document.activeElement, probe, "a modal owns focus; leave it alone");
+  assertFocused(probe, "a modal owns focus; leave it alone");
   popModal();
 
   focusStage(stage);
-  assert.equal(document.activeElement, stage, "and works again once the dialog closes");
+  assertFocused(stage, "and works again once the dialog closes");
   probe.remove();
   resetModality();
   view.unmount();

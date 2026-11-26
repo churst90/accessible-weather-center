@@ -47,6 +47,11 @@ export function ModalDialog({
 }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  // Callers pass inline arrows, so onClose changes on every App render. Keyed
+  // on it, the effect re-ran on each scene advance and yanked focus back to
+  // the first control mid-typing.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -86,7 +91,7 @@ export function ModalDialog({
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === "Tab") {
@@ -105,7 +110,7 @@ export function ModalDialog({
       }
       previousFocusRef.current = null;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

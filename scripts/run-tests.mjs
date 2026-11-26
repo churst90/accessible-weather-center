@@ -107,15 +107,36 @@ const bundled = readdirSync(outDir)
  * loosen it.
  */
 const resultsPath = path.join(outDir, "results.xml");
+
+/**
+ * Caps, so a broken test cannot take the machine down with it.
+ *
+ * On 2026-11-26 one failing focus assertion did exactly that: node:assert
+ * tried to diff two happy-dom elements, which walks the entire window graph,
+ * and the test process grew by about 500 MB a second until the workstation
+ * had to be power-cycled. The heap cap turns that into a clean crash within
+ * seconds. It passes through NODE_OPTIONS because each test file runs in its
+ * own child process, and those processes do not inherit our command-line flags.
+ *
+ * Node's default concurrency is one file per core, which on a 24-core desktop is
+ * 23 processes for about three seconds of tests. Four is plenty.
+ * AWC_TEST_CONCURRENCY overrides it.
+ */
+const concurrency = process.env.AWC_TEST_CONCURRENCY ?? "4";
+const nodeOptions = [process.env.NODE_OPTIONS, "--max-old-space-size=1024"]
+  .filter(Boolean)
+  .join(" ");
+
 const result = spawnSync(
   process.execPath,
   [
     "--test",
+    `--test-concurrency=${concurrency}`,
     "--test-reporter=spec", "--test-reporter-destination=stdout",
     "--test-reporter=junit", `--test-reporter-destination=${resultsPath}`,
     ...bundled
   ],
-  { stdio: "inherit", cwd: root }
+  { stdio: "inherit", cwd: root, env: { ...process.env, NODE_OPTIONS: nodeOptions } }
 );
 
 /** How many tests each source file declares at the top level. */
