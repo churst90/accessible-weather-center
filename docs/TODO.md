@@ -29,10 +29,10 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 - [ ] **`,` and `?` don't pause the rotation** the way `m` and `n` do (`App.tsx:612,635`).
 - [ ] **`Space` is missing from the startup announcement.** It is the pause key.
 - [ ] **No `isEditable` bail** in `useArrowList.ts:84` and `useArrowGrid.ts:97`.
-- [ ] **Turning voice clips off shortens every scene by 3 s.** The post-narration delay sits inside the `useAjVoice` branch (`SceneScheduler.ts:369`).
-- [ ] **A scene that failed gets a 5-second hold, the shortest in the app** (`SceneScheduler.ts:329`).
-- [ ] **A stalled narration clip freezes the loop.** No timeout on `narrationPromise` (`SceneScheduler.ts:353`). Add `Promise.race`.
-- [ ] **`storm-approaching` re-announces the same storm on every scan.** Add an announced-once guard keyed on storm id.
+- [x] **Turning voice clips off shortens every scene by 3 s.** Fixed 2026-11-26: the delay now applies with or without narration.
+- [x] **A scene that failed gets a 5-second hold, the shortest in the app.** Fixed 2026-11-26: it gets the scene's own `defaultHoldMs`.
+- [x] **A stalled narration clip freezes the loop.** Fixed 2026-11-26: the scheduler waits at most 90 s for narration, and a failed clip counts as finished.
+- [x] **`storm-approaching` re-announces the same storm on every scan.** Already guarded: `StormScanner.emitPerStormEvents` keys every announcement on the tracker's persistent storm id. Pinned by `tests/StormScanner.test.ts` (2026-11-26).
 - [ ] **No keyboard path to quit, and hide-to-tray is silent.** Register a quit accelerator and announce the hide.
 
 ### S2. Visual and motion one-liners
