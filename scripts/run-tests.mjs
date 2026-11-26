@@ -6,8 +6,9 @@
  * already here — esbuild (a Vite dependency) to bundle the TypeScript
  * tests, and Node's built-in `node --test` runner to execute them.
  *
- * Usage: npm test          (all tests)
- *        npm test Storm    (only test files whose name contains "Storm")
+ * Usage: npm test                (all tests)
+ *        npm test Storm          (only test files whose name contains "Storm")
+ *        npm test Storm palette  (files matching any of the names)
  */
 import { build } from "esbuild";
 import { readdirSync, rmSync, readFileSync } from "node:fs";
@@ -18,14 +19,15 @@ import { spawnSync } from "node:child_process";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const testsDir = path.join(root, "tests");
 const outDir = path.join(root, ".test-dist");
-const filter = process.argv[2] ?? "";
+const filters = process.argv.slice(2);
 
 const entryPoints = readdirSync(testsDir)
-  .filter((f) => (f.endsWith(".test.ts") || f.endsWith(".test.tsx")) && f.includes(filter))
+  .filter((f) => f.endsWith(".test.ts") || f.endsWith(".test.tsx"))
+  .filter((f) => filters.length === 0 || filters.some((x) => f.includes(x)))
   .map((f) => path.join(testsDir, f));
 
 if (entryPoints.length === 0) {
-  console.error(`No test files matching "${filter}" in tests/`);
+  console.error(`No test files matching ${filters.map((x) => `"${x}"`).join(" or ")} in tests/`);
   process.exit(1);
 }
 
