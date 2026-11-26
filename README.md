@@ -271,7 +271,7 @@ order to *start* goes in `public/` and ships in the installer, while `assets/`
 is content the app is designed to run without. The tray icon lived in
 `assets/` until v0.13.0, which is why it was blank in every packaged build.
 
-For architectural rationale (visual/semantic split, radar legend invariant, scene lifecycle, storm tracking, dual-tier alerts, LDL crawl), see **[docs/architecture.md](docs/architecture.md)**. For the August 2026 full-codebase audit that drove the v0.10.0 fixes, see **[docs/code-audit-2026-08.md](docs/code-audit-2026-08.md)**. The backlog lives in **[docs/TODO.md](docs/TODO.md)**.
+For architectural rationale (visual/semantic split, radar legend invariant, scene lifecycle, storm tracking, dual-tier alerts, LDL crawl), see **[docs/architecture.md](docs/architecture.md)**. For the August 2026 full-codebase audit that drove the v0.10.0 fixes, see **[docs/archive/code-audit-2026-08.md](docs/archive/code-audit-2026-08.md)**. The backlog lives in **[docs/TODO.md](docs/TODO.md)**.
 
 ## Accessibility design rules
 
