@@ -1061,13 +1061,15 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   // ── Transitions (highest priority — "rain then snow") ──
   if (/rain.*chang.*snow|rain.*then.*snow/.test(t))        return w ? 8010 : 8000;
   if (/rain.*chang.*ice|rain.*then.*ice/.test(t))          return w ? 8110 : 8100;
+  // Compounds before the plain lines that would swallow them: "snow and ice
+  // changing to rain" also matches snow-to-rain, and dropped the ice.
+  if (/snow.*ice.*chang.*rain/.test(t))                    return w ? 8310 : 8300;
+  if (/wintry.*chang.*rain|wintry.*then.*rain/.test(t))    return w ? 8910 : 8900;
   if (/snow.*chang.*rain|snow.*then.*rain/.test(t))        return w ? 8210 : 8200;
-  if (/snow.*ice.*chang.*rain|wintry.*chang.*rain/.test(t)) return w ? 8310 : 8300;
   if (/snow.*chang.*ice/.test(t))                          return w ? 8410 : 8400;
   if (/ice.*chang.*rain/.test(t))                          return w ? 8510 : 8500;
   if (/ice.*chang.*snow/.test(t))                          return w ? 8610 : 8600;
   if (/snow.*chang.*wintry|snow.*then.*wintry/.test(t))    return w ? 8810 : 8800;
-  if (/wintry.*chang.*rain|wintry.*then.*rain/.test(t))    return w ? 8910 : 8900;
   if (/rain.*then.*wintry/.test(t))                        return w ? 9510 : 9500;
 
   // ── Clearing / fog developing ──
@@ -1081,7 +1083,7 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   if (/blizzard/.test(t))                                  return 4300;
 
   // ── Time-of-day: morning/early (6xxx) ──
-  if (timeHint === "morning" || /early|ending/.test(t)) {
+  if (timeHint === "morning" || /\b(early|ending)\b/.test(t)) {
     if (/thunder/.test(t) && /shower/.test(t))             return w ? 6170 : 6140;
     if (/thunderstorm/.test(t))                            return w ? 6213 : 6203;
     if (/rain.*snow/.test(t))                              return w ? 6413 : 6403;
@@ -1113,7 +1115,9 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   }
 
   // ── Time-of-day: afternoon/late/overnight (7xxx) ──
-  if (timeHint === "afternoon" || timeHint === "night" || /late|overnight|developing|afternoon/.test(t)) {
+  // Whole words: "isolated" contains "late", and sent every "Isolated
+  // Thunderstorms" here as "thunderstorms developing in the afternoon".
+  if (timeHint === "afternoon" || timeHint === "night" || /\b(late|overnight|developing|afternoon)\b/.test(t)) {
     if (/thunder.*shower/.test(t))                         return w ? 7173 : 7143;
     if (/thunderstorm/.test(t))                            return w ? 7213 : 7203;
     if (/rain.*snow/.test(t))                              return w ? 7413 : 7403;
@@ -1136,8 +1140,8 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   if (/scattered.*snow.*shower/.test(t))                   return w ? 4110 : 4100;
   if (/scattered.*shower/.test(t))                         return w ? 3910 : 3900;
   if (/scattered.*flurr/.test(t))                          return w ? 4810 : 4800;
-  if (/few.*shower/.test(t))                               return w ? 4610 : 4600;
   if (/few.*snow.*shower/.test(t))                         return w ? 4710 : 4700;
+  if (/few.*shower/.test(t))                               return w ? 4610 : 4600;
   if (/sprinkle/.test(t))                                  return w ? 4510 : 4500;
 
   // ── Severe / strong ──
@@ -1149,12 +1153,11 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   if (/thunderstorm/.test(t))                              return w ? 410 : 400;
   if (/snow.*thunder/.test(t))                             return w ? 5610 : 5600;
 
-  // ── Heavy variants ──
-  if (/heavy.*rain.*at.*time|rain.*heavy/.test(t))         return w ? 4010 : 4000;
-  if (/heavy.*snow|snow.*heavy/.test(t))                   return w ? 4210 : 4200;
-
   // ── Freezing precipitation ──
-  if (/heavy.*freezing rain/.test(t))                      return 1002;
+  // Ahead of the heavy-rain line, which matched "freezing rain, heavy at
+  // times" and announced an ice storm as rain.
+  if (/heavy.*freezing rain|freezing rain.*heavy/.test(t)) return 1002;
+  if (/rain.*freezing rain/.test(t))                       return w ? 5310 : 5300;
   if (/light.*freezing rain.*sleet/.test(t))               return w ? 5111 : 5101;
   if (/freezing rain.*sleet|sleet.*freezing rain/.test(t)) return w ? 5110 : 5100;
   if (/light.*freezing rain/.test(t))                      return w ? 1011 : 1001;
@@ -1162,10 +1165,13 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   if (/freezing drizzle.*fog/.test(t))                     return 850;
   if (/freezing drizzle/.test(t))                          return w ? 810 : 800;
 
+  // ── Heavy variants ──
+  if (/heavy.*rain.*at.*time|rain.*heavy/.test(t))         return w ? 4010 : 4000;
+  if (/heavy.*snow|snow.*heavy/.test(t))                   return w ? 4210 : 4200;
+
   // ── Mixed precipitation ──
   if (/blowing snow/.test(t))                              return 5000;
   if (/snow.*sleet/.test(t))                               return w ? 5210 : 5200;
-  if (/rain.*freezing rain/.test(t))                       return w ? 5310 : 5300;
   if (/rain.*snow.*shower/.test(t))                        return w ? 4910 : 4900;
   if (/rain.*snow|snow.*rain/.test(t))                     return w ? 510 : 500;
   if (/rain.*sleet|sleet.*rain/.test(t))                   return w ? 610 : 600;
@@ -1253,7 +1259,7 @@ export function guessCcefForecastCode(text: string | null, timeHint: TimeHint, _
   // "wintry mix" keeps its morning code because 6703 genuinely says wintry.
   const icy = /freez|sleet|\bicy?\b/.test(t) && !/wintry mix/.test(t);
 
-  if (!icy && (timeHint === "morning" || /early|ending/.test(t))) {
+  if (!icy && (timeHint === "morning" || /\b(early|ending)\b/.test(t))) {
     if (/drizzle/.test(t))                                    return 6003;
     if (/rain.*snow/.test(t))                                 return 6403;
     if (/wintry mix/.test(t))                                 return 6703;
@@ -1266,7 +1272,8 @@ export function guessCcefForecastCode(text: string | null, timeHint: TimeHint, _
   }
 
   // ── Time-of-day: afternoon/evening (7xxx) ──
-  if (!icy && (timeHint === "afternoon" || timeHint === "night" || /late|overnight|developing|afternoon/.test(t))) {
+  // Whole words, as in the CCSH table: "isolated" contains "late".
+  if (!icy && (timeHint === "afternoon" || timeHint === "night" || /\b(late|overnight|developing|afternoon)\b/.test(t))) {
     if (/rain.*snow/.test(t))                                 return 7403;
     if (/snow.*shower/.test(t))                               return 7803;
     if (/shower/.test(t) && !(/thunder/.test(t)))             return 7103;
@@ -1286,18 +1293,20 @@ export function guessCcefForecastCode(text: string | null, timeHint: TimeHint, _
   // ── Severe ──
   if (/strong.*thunder|severe.*thunder/.test(t))              return 300;
 
+  // ── Freezing ──
+  // Ahead of /heavy.*rain/, which read "Heavy Freezing Rain" as "with heavy
+  // rain". There is no heavy freezing-rain clip, so it gets the plain one.
+  if (/freezing rain.*sleet/.test(t))                         return 5100;
+  if (/rain.*freezing rain/.test(t))                          return 5300;
+  if (/freezing rain/.test(t))                                return 1000;
+  if (/freezing drizzle/.test(t))                             return 800;
+
   // ── Heavy ──
   if (/heavy.*rain/.test(t))                                  return 4000;
   if (/heavy.*snow/.test(t))                                  return 4200;
 
-  // ── Freezing ──
-  if (/freezing rain.*sleet/.test(t))                         return 5100;
-  if (/freezing rain/.test(t))                                return 1000;
-  if (/freezing drizzle/.test(t))                             return 800;
-
   // ── Mixed ──
   if (/snow.*sleet/.test(t))                                  return 5200;
-  if (/rain.*freezing rain/.test(t))                          return 5300;
   if (/rain.*snow/.test(t))                                   return 500;
   if (/rain.*sleet/.test(t))                                  return 600;
   if (/wintry mix/.test(t))                                   return 700;
