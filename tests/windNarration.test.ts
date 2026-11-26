@@ -168,3 +168,21 @@ test("observed wind: direction, speed bucket, and calm", () => {
     assert.match(calm[0], /\|Winds calm\.$/, n);
   }
 });
+
+test("a period read from a longform recording still says its wind", () => {
+  // The longform clip covers the sky, never the wind, and the early return
+  // after it dropped the wind entirely.
+  for (const n of NARRATORS) {
+    const p: ForecastPeriod = {
+      startTime: new Date(0), endTime: new Date(0), name: "Tonight", isDaytime: false,
+      temperatureF: 38, windDirText: "NW", windSpeedText: "5 to 10 mph", precipProbabilityPct: null,
+      shortForecast: "Mostly Clear",
+      detailedForecast: "Mostly clear, with a low around 38. Northwest wind 5 to 10 mph becoming southwest after midnight.",
+    };
+    const s = composeLocalForecast([p], "Testville", n);
+    const lf = s.findIndex((g) => g.clip && /Longform/.test(g.clip.src));
+    assert.ok(lf >= 0, `${n}: the longform path is what this tests`);
+    const after = s.slice(lf).filter((g) => g.clip && /\/Winds?_/.test(g.clip.src)).map((g) => g.clip!.src.split("/").slice(-2).join("/").replace(/\.mp3$/, ""));
+    assert.deepEqual(after, ["Wind_Dir1/NW_W", "Wind_At_Speed/AT_5_10", "Wind_Becoming/Bec_SW"], n);
+  }
+});

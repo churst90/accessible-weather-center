@@ -9,9 +9,10 @@
  * transcription verified — so the runtime now loads a compact index built by
  * `scripts/build-clip-index.mjs` (378 KB raw, ~32 KB gzipped, served beside
  * the app rather than bundled). The transcription text is never rendered or
- * spoken; the screen reader reads `fallbackText` and the narrator plays
- * audio. Text stays in the full JSON for tooling and tests, which read it
- * from disk.
+ * spoken, and neither is a segment's `fallbackText`: the sequencer plays
+ * clips only and skips a segment that has none. The screen reader is given
+ * the scene's own `speech` text (App.tsx), not the narration script. Text
+ * stays in the full JSON for tooling and tests, which read it from disk.
  *
  * Failure behaviour is deliberate. If the index has not loaded — slow
  * network, 404, offline — every clip resolves at "likely" rather than

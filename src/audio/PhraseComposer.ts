@@ -329,11 +329,15 @@ function appendPeriodNarration(
   // Try longform first — these are complete detailed descriptions
   const longformClip = useClips ? findLongformMatch(p.detailedForecast ?? p.shortForecast, narrator) : null;
   if (longformClip && longformClip.confidence !== "guess") {
-    // Authentic Weatherscan flow: [period (if clean)] [longform] [temp]
-    // Longform already covers conditions and often wind, so those clips stay
-    // omitted here to avoid the stacked-clip feel.
+    // [period] [longform] [temp] [wind]. The longform covers the sky and
+    // the weather. It never covers the wind: 426 of Jackson's 2,083 say
+    // "windy" or "gusty", and not one names a direction or a speed. The XL
+    // read the wind in the 36-hour forecast from July 2004, and this early
+    // return was dropping it, so a longform period never had a wind at all.
     script.push({ clip: longformClip, fallbackText: longformClip.text + "." });
     script.push(tempSegment);
+    appendForecastWind(script, p.windDirText, p.windSpeedText, narrator, def);
+    appendWindChanges(script, narrator, p.detailedForecast);
     // The numbers are the exception. Of the 2,083 longform recordings, not
     // one states a precipitation percentage and not one states an
     // accumulation amount — checked, not assumed — so the early return was
@@ -788,6 +792,33 @@ function parseWindSpeedMph(text: string): number | null {
  * Uses wind clips for narrators that have them, TTS fallback otherwise.
  * Qualifiers add nuance from the detailed forecast (e.g. "humid", "a few storms may be severe").
  */
+/** The forecast wind, parsed from NWS's text into a direction and speed. */
+function appendForecastWind(
+  script: PhraseScript,
+  windDirText: string,
+  windSpeedText: string,
+  narrator: NarratorId,
+  def: { hasWind: boolean }
+): void {
+  const mph = parseWindSpeedMph(windSpeedText);
+  if (mph == null || mph <= 0) return;
+  const dirDeg = windDirTextToDeg(windDirText);
+  if (def.hasWind && dirDeg != null) {
+    const r = windSpeedText.match(/(\d+)\s*to\s*(\d+)/i);
+    script.push(...getWindClips(dirDeg, mph, narrator, r ? [Number(r[1]), Number(r[2])] : null));
+  } else {
+    const dir = windDirText || "";
+    script.push({ clip: null, fallbackText: `Winds ${dir} at ${windSpeedText}.` });
+  }
+}
+
+/** Becoming / shifting / increasing / diminishing, from the detailed forecast. */
+function appendWindChanges(script: PhraseScript, narrator: NarratorId, detailedForecast?: string): void {
+  if (detailedForecast && (narrator === "allan-jackson" || narrator === "jim-cantore")) {
+    script.push(...parseWindChanges(detailedForecast, narrator));
+  }
+}
+
 function appendForecastWindPrecip(
   script: PhraseScript,
   windDirText: string,
@@ -799,27 +830,12 @@ function appendForecastWindPrecip(
   /** Short condition text, used to pick the rain / snow / precip clip set. */
   conditionHint?: string
 ): void {
-  // Wind — parse the NWS text into a direction + speed for wind clips
-  const mph = parseWindSpeedMph(windSpeedText);
-  if (mph != null && mph > 0) {
-    const dirDeg = windDirTextToDeg(windDirText);
-    if (def.hasWind && dirDeg != null) {
-      const r = windSpeedText.match(/(\d+)\s*to\s*(\d+)/i);
-      script.push(...getWindClips(dirDeg, mph, narrator, r ? [Number(r[1]), Number(r[2])] : null));
-    } else {
-      const dir = windDirText || "";
-      script.push({ clip: null, fallbackText: `Winds ${dir} at ${windSpeedText}.` });
-    }
-  }
+  appendForecastWind(script, windDirText, windSpeedText, narrator, def);
 
   // Precipitation probability — use P9 clips when available
   appendPrecipProb(script, precipPct, narrator, `${conditionHint ?? ""} ${detailedForecast ?? ""}`);
 
-  // Wind changes — becoming/shifting/increasing/diminishing from the detailed forecast
-  if (detailedForecast && (narrator === "allan-jackson" || narrator === "jim-cantore")) {
-    const windChangeSegs = parseWindChanges(detailedForecast, narrator);
-    script.push(...windChangeSegs);
-  }
+  appendWindChanges(script, narrator, detailedForecast);
 
   // Qualifiers — match the detailed forecast for extra context.
   // Now returns multiple matches (humidity, fog, severe storms, etc.)
@@ -1093,7 +1109,14 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
 
   // ── Clearing / fog developing ──
   if (/clearing/.test(t) && /fog/.test(t))                 return w ? 9110 : 9100;
-  if (/clearing|becoming sunny/.test(t))                   return w ? 9010 : 9000;
+  // 9000 is "skies clearing overnight" and 9003 "clouds giving way to sun
+  // in the afternoon": which one is the time of day, not the wording.
+  // "Becoming Sunny" is a daytime forecast and was told it would clear
+  // overnight.
+  if (/clearing|becoming sunny/.test(t)) {
+    const night = timeHint === "night" || (timeHint == null && !/sunny/.test(t));
+    return night ? (w ? 9010 : 9000) : (w ? 9013 : 9003);
+  }
   if (/fog.*develop/.test(t))                              return w ? 9310 : 9300;
   if (/fog.*then.*cloudy/.test(t))                         return w ? 9210 : 9200;
   if (/fog.*then.*sun/.test(t))                            return w ? 9113 : 9103;
@@ -1136,20 +1159,29 @@ export function guessCcshForecastCode(text: string | null, timeHint: TimeHint, i
   // ── Time-of-day: afternoon/late/overnight (7xxx) ──
   // Whole words: "isolated" contains "late", and sent every "Isolated
   // Thunderstorms" here as "thunderstorms developing in the afternoon".
-  if (timeHint === "afternoon" || timeHint === "night" || /\b(late|overnight|developing|afternoon)\b/.test(t)) {
-    if (/thunder.*shower/.test(t))                         return w ? 7173 : 7143;
-    if (/thunderstorm/.test(t))                            return w ? 7213 : 7203;
-    if (/rain.*snow/.test(t))                              return w ? 7413 : 7403;
-    if (/rain.*ice/.test(t))                               return w ? 7513 : 7503;
-    if (/freezing rain|icy mix/.test(t))                   return w ? 7613 : 7603;
-    if (/wintry mix/.test(t))                              return w ? 7713 : 7703;
-    if (/snow.*shower/.test(t))                            return w ? 7813 : 7803;
-    if (/light snow/.test(t))                              return w ? 7914 : 7904;
-    if (/snow/.test(t))                                    return w ? 7913 : 7903;
-    if (/light rain/.test(t))                              return w ? 7314 : 7304;
-    if (/rain.*develop|rain/.test(t))                      return w ? 7313 : 7303;
-    if (/shower/.test(t))                                  return w ? 7113 : 7103;
-    if (/drizzle/.test(t))                                 return w ? 7013 : 7003;
+  //
+  // Each afternoon code (7xx3, 7xx4) has a late-night twin three below it:
+  // 7303 "rain developing during the afternoon", 7300 "rain developing late".
+  // A night period used to get the afternoon one, so "Tonight" was forecast
+  // rain in the afternoon. A night with no time words in its forecast skips
+  // the block: rain all night is plain rain.
+  const lateWords = /\b(late|overnight|after midnight)\b/.test(t) && !/\bafternoon\b/.test(t);
+  const late = lateWords || (timeHint === "night" && /\bdeveloping\b/.test(t));
+  if (late || (timeHint !== "night" && (timeHint === "afternoon" || /\b(developing|afternoon)\b/.test(t)))) {
+    const k = late ? -3 : 0;
+    if (/thunder.*shower/.test(t))                         return (w ? 7173 : 7143) + k;
+    if (/thunderstorm/.test(t))                            return (w ? 7213 : 7203) + k;
+    if (/rain.*snow/.test(t))                              return (w ? 7413 : 7403) + k;
+    if (/rain.*ice/.test(t))                               return (w ? 7513 : 7503) + k;
+    if (/freezing rain|icy mix/.test(t))                   return (w ? 7613 : 7603) + k;
+    if (/wintry mix/.test(t))                              return (w ? 7713 : 7703) + k;
+    if (/snow.*shower/.test(t))                            return (w ? 7813 : 7803) + k;
+    if (/light snow/.test(t))                              return (w ? 7914 : 7904) + k;
+    if (/snow/.test(t))                                    return (w ? 7913 : 7903) + k;
+    if (/light rain/.test(t))                              return (w ? 7314 : 7304) + k;
+    if (/rain.*develop|rain/.test(t))                      return (w ? 7313 : 7303) + k;
+    if (/shower/.test(t))                                  return (w ? 7113 : 7103) + k;
+    if (/drizzle/.test(t))                                 return (w ? 7013 : 7003) + k;
   }
 
   // ── Scattered / isolated / chance ──
@@ -1292,7 +1324,11 @@ export function guessCcefForecastCode(text: string | null, timeHint: TimeHint, _
 
   // ── Time-of-day: afternoon/evening (7xxx) ──
   // Whole words, as in the CCSH table: "isolated" contains "late".
-  if (!icy && (timeHint === "afternoon" || timeHint === "night" || /\b(late|overnight|developing|afternoon)\b/.test(t))) {
+  // Every one of these says "during the afternoon and evening", and none
+  // says overnight, so a night period never takes them.
+  const afternoonish = /\bafternoon\b/.test(t)
+    || (timeHint !== "night" && (timeHint === "afternoon" || /\b(late|developing)\b/.test(t)));
+  if (!icy && afternoonish) {
     if (/rain.*snow/.test(t))                                 return 7403;
     if (/snow.*shower/.test(t))                               return 7803;
     if (/shower/.test(t) && !(/thunder/.test(t)))             return 7103;

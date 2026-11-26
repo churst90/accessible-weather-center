@@ -122,8 +122,8 @@ export function getSpanClip(span: DaySpan): ClipResolution | null {
     const src = `${AJ_EXT}/${rel}`;
     // getClipText returns the reference entry, whose presence is what marks
     // the clip as real. The compact runtime index carries paths without text,
-    // so `text` may be empty — the fallbackText the composer supplies is what
-    // the screen reader speaks either way.
+    // so `text` may be empty. Nothing speaks it: the voice plays the audio
+    // and the screen reader reads the scene's own text.
     const known = getClipText("allan-jackson", `extended forecast/${rel}`);
     if (known) return { src, text: known.text ?? "", confidence: "likely" };
   }

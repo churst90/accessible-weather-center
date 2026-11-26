@@ -35,12 +35,17 @@ test("CCEF morning: plain rain and plain showers still map to their own codes", 
   assert.equal(guessCcefForecastCode("Showers ending early", "morning", false), 6103);
 });
 
-test("CCEF evening: 'snow showers late' maps to the evening snow-shower code", () => {
-  assert.equal(guessCcefForecastCode("Snow showers late", "night", false), 7803);
+test("CCEF evening: a daytime 'late' maps to the afternoon-and-evening codes", () => {
+  assert.equal(guessCcefForecastCode("Snow showers late", "day", false), 7803);
+  assert.equal(guessCcefForecastCode("Rain and snow late", null, false), 7403);
 });
 
-test("CCEF evening: 'rain and snow overnight' maps to the evening rain-and-snow code", () => {
-  assert.equal(guessCcefForecastCode("Rain and snow overnight", "night", false), 7403);
+test("CCEF at night: no 'afternoon and evening' clip, so the untimed one", () => {
+  // Every 7xxx extended clip says "during the afternoon and evening", which
+  // a Tonight or an overnight is not.
+  assert.equal(guessCcefForecastCode("Snow showers late", "night", false), 1400);
+  assert.equal(guessCcefForecastCode("Rain and snow overnight", "night", false), 500);
+  assert.equal(guessCcefForecastCode("Rain and snow overnight", null, false), 500);
 });
 
 test("CCEF transitions still win over time-of-day blocks", () => {
@@ -50,7 +55,8 @@ test("CCEF transitions still win over time-of-day blocks", () => {
 
 test("CCEF thunderstorms are not swallowed by the shower branch", () => {
   assert.equal(guessCcefForecastCode("Thunderstorms early", "morning", false), 6143);
-  assert.equal(guessCcefForecastCode("Thunderstorms late", "night", false), 7143);
+  assert.equal(guessCcefForecastCode("Thunderstorms late", "day", false), 7143);
+  assert.equal(guessCcefForecastCode("Thunderstorms late", "night", false), 400);
 });
 
 // Sanity net over the other two guess functions with real NWS shortForecast
