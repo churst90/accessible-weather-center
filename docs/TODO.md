@@ -13,7 +13,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - [ ] **Desktop notifications on Windows and Linux.** → L1.
 - [ ] **All visual correctness fixes.** → S2 for the one-liners, M2 for the rest.
 - [ ] **The whole keyboard batch.** → M1.
-- [ ] **Mutation testing.** Nothing has ever been mutation tested. → M10.
+- [x] **Mutation testing.** Every planned target done 2026-11-26; scores and follow-ups in M10.
 - [x] **Release archives.** Checked; nothing needed tidying. Windows ships a `-setup.exe` installer and a single-file `-portable.exe`. Linux ships an AppImage (portable), a `.deb` (installer) and a `.tar.gz` with one top-level folder.
 - [ ] **Dead-code and comment cleanup.** This is ongoing: do it in the files each task touches. The radar decoder was done with the snow fix. → M11 for a whole-tree pass.
 
@@ -161,16 +161,24 @@ The design notes in the archive ("Next session — start here", item 5) came out
   | MapTileCache | 11% | Base-map display cache and a tile-brightness diagnostic. Low value, left alone |
 
   Palette rows: RainViewer's table repeats white for 65–74 dBZ and green for 75–95, and the last row of each run wins the lookup. So white always decodes as 74 and green as 95. That's harmless, since both are extreme. Emptying any earlier row in a run changes nothing, so those mutants can't be killed. The rest survive only because no fixture decodes them. One pixel per distinct colour would kill them.
-- [ ] **StormTracker tests**, then re-run `radar`.
-- [ ] **Next targets, in order** (`STRYKER_TARGET` names):
-  1. `queue`: AnnouncementQueue (292 lines). Everything spoken passes through it.
-  2. `alerts`: AlertWatcher (100). Safety-critical: severity and dedupe decide whether a warning is heard.
-  3. `time`: core/time.ts (68). Small, and it decides which zone every forecast time uses.
-  4. `scheduler`: SceneScheduler (420). Real timers, so a 15 s limit and timeouts count as kills.
-  5. `keyboard`: KeyboardRouter (159).
-  6. `places`: PlacesStore (149).
-  7. `weather`: WeatherService and NwsClient (874). API parsing and unit conversion.
-  8. `phrases`: PhraseComposer (1,878), with string mutants off, otherwise wording survivors bury the logic ones.
+- [x] **StormTracker tests** (50f7826): 40% → 80%. Radar overall 62.8% → 66.2%.
+- [x] **Targets worked through, 2026-11-26.** Each got tests for its meaningful survivors. What's left is equivalent: guards with a second guard behind them, cleanup that nothing observes, and regex variants no real input hits.
+
+  | Target | Before | After | Commit | Found along the way |
+  |---|---|---|---|---|
+  | `queue` (AnnouncementQueue, modality) | 64% | 80% | d26a6cc | |
+  | `alerts` (AlertWatcher) | 83% | 93% | 315c136 | |
+  | `time` (core/time.ts) | 85% | 92% | 5b4b0b0 | |
+  | `scheduler` (SceneScheduler) | 54% | 87% | ddc9e09 | Two open questions, below |
+  | `keyboard` (KeyboardRouter) | 55% | 89% | 87b87f3 | **Bug, fixed:** the 2.1.4 off-switch didn't silence Space |
+  | `places` (PlacesStore) | 42% | 92% | 3aa3ed3 | |
+  | `weather` (WeatherService, NwsClient) | 44% | 91% | cbb7a58 | **Bug, fixed:** a 0.02 inHg change read steady or rising depending on float rounding |
+  | `phrases` (PhraseComposer) | 32% | 65% | 90c2b35 | 1,670 mutants. The rest are mostly the guessers' long regex tables and text-only segments. Tests added after the rerun (b07feae) aren't in the 65%. **Bugs, fixed:** five forecast clips played the wrong weather (80921fc); watches and advisories were announced as warnings (150c3c1); longform clips added weather the forecast didn't say, for most ordinary periods (0ba732a); "becoming northwest" was never spoken, and wind ranges were said wrong (90c2b35); feels-like played as a bare second temperature, and holiday periods went unnamed (b07feae) |
+
+- [ ] **Space-to-pause swallows Space on buttons (UI, needs accessibility-lead review).** `toggle-pause` in App.tsx has no `shouldHandle`, so the router calls preventDefault on Space everywhere. Outside scene mode the handler returns early, but only after the default has been cancelled, so Space can't press the Favorites Add button. Same class as the old Tab trap. Fix: `shouldHandle: () => viewModeRef.current === "scenes" && !isActivatable(document.activeElement)`.
+- [ ] **Forecast wording, not yet fixed (Cody to decide).** (1) Night periods are sent to the afternoon/evening (7xxx) clips, which all say "afternoon": "Rain" on Tonight plays "Rain developing during the afternoon" (CCSH 7303) and "with rain during the afternoon and evening" (CCEF 7303). `forecastCodeTable.test.ts` pins this as-is. Neither narrator has night-worded versions, so the honest fix is probably the plain (no time-of-day) code at night. (2) "Becoming Sunny" maps to "skies clearing overnight" in the CCSH table, which is wrong in daytime. (3) When a longform clip matches, the period's wind and qualifiers are skipped on purpose ("stacked-clip feel"). Now that plain skies match a clean longform ("Mostly sunny skies"), those periods lose their wind. Append the wind clips after a longform clip that doesn't mention wind?
+- [ ] **Nothing reads `fallbackText`.** `PhraseSequencer.play` plays clips and skips every segment without one, and nothing else consumes the script. So Amy, Chandler and Silent narrate nothing, and every text-only part of a clip narrator's script (feels-like, gusts, humidity and pressure, unrecognised skies, holiday names) is never heard. `clipReferenceTable.ts` says "the screen reader reads `fallbackText`", which isn't true. Either speak it (TTS or a polite live region, which needs an accessibility-lead review) or correct the comment and stop treating it as a channel.
+- [ ] **Scheduler questions (Cody to decide).** (1) `upcoming()` lists the on-air scene only if it is still enabled, which contradicts its comment. (2) With a single enabled scene, each hold re-enters it, so it re-narrates every cycle. Both are pinned as-is for now.
 
   No tests at all yet, so nothing to mutate until they exist: **SunCalc** (decides day or night narration; write its tests first), SettingsStore, zipLookup, FaaClient.
 
