@@ -637,26 +637,27 @@ export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrato
  * the legacy headline/fallback scheme.
  */
 function getSevereAlertIntroClips(alerts: WeatherAlert[], narrator: NarratorId): ClipResolution[] {
-  const events = alerts.map((a) => a.event.toLowerCase());
-  const hasTornado = events.some((e) => /tornado/.test(e));
-  const hasTstorm  = events.some((e) => /thunderstorm/.test(e));
-  const hasFlash   = events.some((e) => /flash flood/.test(e));
-  const hasFlood   = events.some((e) => /flood/.test(e)) && !hasFlash;
-  const hasExtWind = events.some((e) => /extreme wind/.test(e));
-  const hasHurr    = events.some((e) => /hurricane/.test(e));
-  const hasBlizz   = events.some((e) => /blizzard/.test(e));
-  const hasIce     = events.some((e) => /ice storm/.test(e));
-  const hasTsunami = events.some((e) => /tsunami/.test(e));
-  const hasQuake   = events.some((e) => /earthquake/.test(e));
+  const has = (event: string) => hasWarning(alerts, event);
+  const hasTornado = has("tornado warning");
+  const hasTstorm  = has("severe thunderstorm warning");
+  const hasFlash   = has("flash flood warning");
+  const hasFlood   = has("flood warning");
+  const hasExtWind = has("extreme wind warning");
+  const hasHurr    = has("hurricane warning");
+  const hasBlizz   = has("blizzard warning");
+  const hasIce     = has("ice storm warning");
+  const hasTsunami = has("tsunami warning");
+  const hasQuake   = has("earthquake warning");
 
   if (narrator === "allan-jackson") {
-    // AJ: NWS 4-beep → VocalLocal spoken announcement.
+    // AJ: NWS 4-beep → VocalLocal spoken announcement. AJ's flood clip says
+    // "flash flood", so a river flood warning doesn't get it.
     const beep = getNamedClip("warning_beep");
     const library = getLibrary(narrator);
     let spoken: ClipResolution | null = null;
     if (hasTornado)     spoken = library.resolve(Sem.named("alert_tornado"));
     else if (hasTstorm) spoken = library.resolve(Sem.named("alert_tstorm"));
-    else if (hasFlash || hasFlood) spoken = library.resolve(Sem.named("alert_flood"));
+    else if (hasFlash)  spoken = library.resolve(Sem.named("alert_flood"));
     if (!beep || !spoken) return [];
     return [beep, spoken];
   }
@@ -712,27 +713,25 @@ function pickEventNameClip(alerts: WeatherAlert[], narrator: NarratorId): ClipRe
       if (clip) return { src: clip.src, text: clip.text, confidence: clip.confidence };
     }
   }
-  const events = alerts.map((a) => a.event.toLowerCase());
   const library = getLibrary(narrator);
-  if (events.some((e) => /tornado/.test(e)))      return library.resolve(Sem.named("alert_tornado"));
-  if (events.some((e) => /thunderstorm/.test(e))) return library.resolve(Sem.named("alert_tstorm"));
-  if (events.some((e) => /flood|flash/.test(e)))  return library.resolve(Sem.named("alert_flood"));
+  if (hasWarning(alerts, "tornado warning"))              return library.resolve(Sem.named("alert_tornado"));
+  if (hasWarning(alerts, "severe thunderstorm warning"))  return library.resolve(Sem.named("alert_tstorm"));
+  if (hasWarning(alerts, "flash flood warning"))          return library.resolve(Sem.named("alert_flood"));
   return null;
 }
 
 function pickSevereAnnouncementClip(alerts: WeatherAlert[], narrator: NarratorId): ClipResolution | null {
-  const events = alerts.map((a) => a.event.toLowerCase());
   const library = getLibrary(narrator);
 
-  if (events.some((e) => /tornado/.test(e))) {
+  if (hasWarning(alerts, "tornado warning")) {
     const clip = library.resolve(Sem.named("alert_tornado"));
     if (clip) return clip;
   }
-  if (events.some((e) => /thunderstorm/.test(e))) {
+  if (hasWarning(alerts, "severe thunderstorm warning")) {
     const clip = library.resolve(Sem.named("alert_tstorm"));
     if (clip) return clip;
   }
-  if (events.some((e) => /flood|flash/.test(e))) {
+  if (hasWarning(alerts, "flash flood warning")) {
     const clip = library.resolve(Sem.named("alert_flood"));
     if (clip) return clip;
   }
@@ -740,11 +739,23 @@ function pickSevereAnnouncementClip(alerts: WeatherAlert[], narrator: NarratorId
   return pickSceneIntroClip(narrator, "alerts");
 }
 
+/**
+ * Whether one of the alerts is exactly this NWS event, e.g. "tornado warning".
+ *
+ * Exact, not a substring. Every announcement clip says a WARNING "has been
+ * issued", and matching on /tornado/ played that for a Tornado Watch, and
+ * "a flash flood warning" for a Flood Watch or a Coastal Flood Advisory.
+ * Watches and advisories fall through to their own event-name clips, or to
+ * the spoken text.
+ */
+function hasWarning(alerts: WeatherAlert[], event: string): boolean {
+  return alerts.some((a) => a.event.trim().toLowerCase() === event);
+}
+
 function pickAlertTone(alerts: WeatherAlert[]): string {
-  const events = alerts.map((a) => a.event.toLowerCase());
-  if (events.some((e) => /tornado/.test(e)))       return "alert_tornado";
-  if (events.some((e) => /thunderstorm/.test(e)))  return "alert_tstorm";
-  if (events.some((e) => /flood|flash/.test(e)))   return "alert_flood";
+  if (hasWarning(alerts, "tornado warning"))             return "alert_tornado";
+  if (hasWarning(alerts, "severe thunderstorm warning")) return "alert_tstorm";
+  if (hasWarning(alerts, "flash flood warning"))         return "alert_flood";
   if (alerts.some((a) => a.severity === "Extreme" || a.severity === "Severe"))
     return "warning_beep";
   return "mnemonic";

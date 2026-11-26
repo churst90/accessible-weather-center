@@ -531,21 +531,23 @@ const EVENT_TO_VTEC: EventMapping[] = [
   { pattern: /^Air Quality Alert$/i,                          phenomenon: "AQ", significance: "Y" },
   { pattern: /^Snow Squall Warning$/i,                        phenomenon: "SQ", significance: "W" },
 
-  // Fuzzy fallbacks — match partial text when exact match fails
-  { pattern: /tornado/i,                                      phenomenon: "TO", significance: "W" },
+  // Fuzzy fallbacks — match partial text when exact match fails. Each one
+  // names its significance: a bare /ice storm/ read "Ice Storm Watch" as a
+  // warning, and the headline then said "An Ice Storm Warning".
+  { pattern: /tornado.*warning/i,                             phenomenon: "TO", significance: "W" },
   { pattern: /hurricane.*warning/i,                           phenomenon: "HU", significance: "W" },
   { pattern: /hurricane.*watch/i,                             phenomenon: "HU", significance: "A" },
   { pattern: /tropical storm.*warning/i,                      phenomenon: "TR", significance: "W" },
   { pattern: /tropical storm.*watch/i,                        phenomenon: "TR", significance: "A" },
-  { pattern: /blizzard/i,                                     phenomenon: "BZ", significance: "W" },
-  { pattern: /ice storm/i,                                    phenomenon: "IS", significance: "W" },
+  { pattern: /blizzard.*warning/i,                            phenomenon: "BZ", significance: "W" },
+  { pattern: /ice storm.*warning/i,                           phenomenon: "IS", significance: "W" },
   { pattern: /winter storm.*warning/i,                        phenomenon: "WS", significance: "W" },
   { pattern: /winter storm.*watch/i,                          phenomenon: "WS", significance: "A" },
   { pattern: /winter weather/i,                               phenomenon: "WW", significance: "Y" },
-  { pattern: /flash flood/i,                                  phenomenon: "FF", significance: "W" },
+  { pattern: /flash flood.*warning/i,                         phenomenon: "FF", significance: "W" },
   { pattern: /flood.*warning/i,                               phenomenon: "FA", significance: "W" },
   { pattern: /flood.*watch/i,                                 phenomenon: "FA", significance: "A" },
-  { pattern: /severe thunderstorm/i,                          phenomenon: "SV", significance: "W" },
+  { pattern: /severe thunderstorm.*warning/i,                 phenomenon: "SV", significance: "W" },
 ];
 
 /**
