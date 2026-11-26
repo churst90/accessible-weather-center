@@ -196,3 +196,64 @@ test("a null pressure yields no trend and does not poison the log", async () => 
   assert.equal((await fetchFresh(svc, PLACE))?.pressureTrend, "rising",
     "the gap should not break the comparison either side of it");
 });
+
+// ------------------------------------------------------------ trend edges
+
+const T0 = Date.parse("2026-05-10T12:00:00Z");
+const MIN = 60_000;
+const reading = (minutes: number, inHg: number) => obs({ observedAt: new Date(T0 + minutes * MIN), pressureInHg: inHg });
+
+/** Feed readings in order and return the trend reported for the last one. */
+async function trendAfter(readings: Observation[]): Promise<Observation["pressureTrend"]> {
+  const svc = serviceReturning(readings);
+  let last: Observation | null = null;
+  for (let i = 0; i < readings.length; i++) last = await fetchFresh(svc, PLACE);
+  return last!.pressureTrend;
+}
+
+test("exactly 40 minutes apart is far enough to compare", async () => {
+  assert.equal(await trendAfter([reading(0, 29.9), reading(40, 30.0)]), "rising");
+});
+
+test("exactly six hours apart is still recent enough to compare", async () => {
+  assert.equal(await trendAfter([reading(0, 29.9), reading(360, 30.0)]), "rising");
+  assert.equal(await trendAfter([reading(0, 29.9), reading(361, 30.0)]), null);
+});
+
+test("a change of exactly 0.02 inHg counts as a trend, whatever the two values", async () => {
+  // In floating point 30.00 - 29.98 is 0.0199999…, but 29.92 - 29.90 is
+  // 0.0200000…3. Both are 0.02 on the barometer.
+  assert.equal(await trendAfter([reading(0, 30.0), reading(60, 29.98)]), "falling");
+  assert.equal(await trendAfter([reading(0, 30.0), reading(60, 30.02)]), "rising");
+  assert.equal(await trendAfter([reading(0, 29.9), reading(60, 29.92)]), "rising");
+  assert.equal(await trendAfter([reading(0, 29.92), reading(60, 29.9)]), "falling");
+});
+
+test("a reading that arrives late is filed in time order", async () => {
+  // Compared against the newest reading at least 40 minutes old: minute 60
+  // (no change), not the late-arriving minute 30.
+  assert.equal(await trendAfter([reading(0, 29.9), reading(60, 30.0), reading(30, 29.95), reading(100, 30.0)]), "steady");
+});
+
+test("the log keeps the last 24 readings", async () => {
+  // Minute 0 is the only reading old enough to compare with minute 40.
+  const closelySpaced = (from: number) => Array.from({ length: 40 - from }, (_, i) => reading(from + i, 30.0));
+  assert.equal(await trendAfter([reading(0, 29.0), ...closelySpaced(18), reading(40, 30.0)]), "rising",
+    "24 readings: minute 0 must still be there");
+  assert.equal(await trendAfter([reading(0, 29.0), ...closelySpaced(17), reading(40, 30.0)]), null,
+    "25 readings: minute 0 must be gone");
+});
+
+test("layers with no amount are skipped, and a higher layer never replaces a lower one", async () => {
+  const { __test_ceilingFrom: ceilingFrom } = await import("../src/core/weather/NwsClient");
+  const at = (m: number, amount: string | null) => ({ base: { value: m }, amount });
+  assert.equal(ceilingFrom([at(150, null), at(300, "bkn"), at(900, "OVC")]), 1000);
+  assert.equal(ceilingFrom([null as never, at(600, "VV")]), 2000);
+});
+
+test("re-reading one observation many times does not push older readings out", async () => {
+  // Thirty polls of the same hourly observation are one reading, not thirty,
+  // or the 24-reading cap would evict minute 0 and lose the trend.
+  const readings = [reading(0, 29.9), ...Array.from({ length: 30 }, () => reading(60, 30.0))];
+  assert.equal(await trendAfter(readings), "rising");
+});

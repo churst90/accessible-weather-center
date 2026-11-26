@@ -39,7 +39,7 @@ const targets = {
   places: { mutate: ["src/core/places/PlacesStore.ts"], tests: ["PlacesStore"] },
   weather: {
     mutate: ["src/core/weather/WeatherService.ts", "src/core/weather/NwsClient.ts"],
-    tests: ["WeatherService", "ceilingAndPressure", "cityTicker", "monthPrecip"]
+    tests: ["NwsClient", "WeatherService", "ceilingAndPressure", "cityTicker", "monthPrecip"]
   },
   // Mostly wording. With string mutants on, thousands of "changed a word"
   // survivors would bury the logic ones.

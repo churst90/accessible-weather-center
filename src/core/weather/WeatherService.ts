@@ -165,7 +165,11 @@ export class WeatherService {
                 && at - e.at <= WeatherService.PRESSURE_MAX_SPAN_MS);
     if (!earlier) return null;
 
-    const delta = obs.pressureInHg - earlier.inHg;
+    // Readings are hundredths, so the difference is too. Unrounded, a change
+    // of exactly 0.02 came out as 0.0199999… or 0.0200000…3 depending on the
+    // two values, so 30.00 -> 30.02 read "steady" while 29.90 -> 29.92 read
+    // "rising".
+    const delta = Math.round((obs.pressureInHg - earlier.inHg) * 100) / 100;
     if (Math.abs(delta) < WeatherService.PRESSURE_STEADY_INHG) return "steady";
     return delta > 0 ? "rising" : "falling";
   }

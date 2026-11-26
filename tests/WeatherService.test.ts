@@ -178,3 +178,119 @@ test("observations refetch once their short TTL expires", async () => {
     Date.now = realNow;
   }
 });
+
+// ─── Cache lifetimes, grids and the pressure log ───
+//
+// Mutation testing scored WeatherService at 57%. Every TTL could be changed
+// to anything, three of the six getters could return nothing, and
+// lastFetchedAt could read the wrong cache, without a test failing.
+
+/** A service whose every NWS call is counted, on a mock clock starting at 0. */
+function counted(t: import("node:test").TestContext) {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const calls: string[] = [];
+  const log = (name: string, value: unknown) => async (...args: unknown[]) => {
+    calls.push(`${name} ${JSON.stringify(args[0])}`);
+    return value;
+  };
+  const { service } = makeService({
+    resolveGridpoint: log("grid", GRID),
+    getForecast: log("forecast", []),
+    getHourlyForecast: log("hourly", ["hour"]),
+    getLatestObservation: log("obs", null),
+    getActiveAlerts: log("alerts", ["alert"]),
+    reverseGeocode: log("geo", { city: "Testville" }),
+    getNearbyObservations: log("nearby", ["city"]),
+    getMonthToDatePrecipIn: log("climate", 1.2)
+  });
+  const count = (name: string) => calls.filter((c) => c.startsWith(`${name} `)).length;
+  return { service, calls, count };
+}
+
+test("each kind of data is cached for exactly its own lifetime", async (t) => {
+  const { service, count } = counted(t);
+  const MIN = 60_000;
+  const kinds: Array<[string, number, () => Promise<unknown>]> = [
+    ["obs", 45_000, () => service.getObservation(PLACE)],
+    ["alerts", 45_000, () => service.getActiveAlerts(PLACE)],
+    ["hourly", 5 * MIN, () => service.getHourly(PLACE)],
+    ["forecast", 10 * MIN, () => service.getForecast(PLACE)],
+    ["nearby", 10 * MIN, () => service.getNearbyObservations(PLACE)],
+    ["geo", 60 * MIN, () => service.reverseGeocode(PLACE.coord)],
+    ["climate", 180 * MIN, () => service.getMonthToDatePrecipIn("KGCY")]
+  ];
+  for (const [name, ttl, get] of kinds) {
+    const start = Date.now();
+    await get();
+    t.mock.timers.tick(ttl - 1);
+    await get();
+    assert.equal(count(name), 1, `${name} refetched before ${ttl} ms`);
+    t.mock.timers.tick(1);
+    await get();
+    assert.equal(count(name), 2, `${name} still cached at ${ttl} ms`);
+    t.mock.timers.tick(start + 1_000_000_000 - Date.now()); // well clear of every TTL
+  }
+});
+
+test("the getters pass the right thing to the client and return its answer", async (t) => {
+  const { service, calls } = counted(t);
+  assert.deepEqual(await service.getHourly(PLACE), ["hour"]);
+  assert.deepEqual(await service.getActiveAlerts(PLACE), ["alert"]);
+  assert.deepEqual(await service.reverseGeocode(PLACE.coord), { city: "Testville" });
+  assert.deepEqual(await service.getNearbyObservations(PLACE), ["city"]);
+  assert.equal(await service.getMonthToDatePrecipIn("KGCY"), 1.2);
+  assert.deepEqual(calls.filter((c) => !c.startsWith("grid")), [
+    `hourly ${JSON.stringify(GRID)}`,
+    `alerts ${JSON.stringify(PLACE.coord)}`,
+    `geo ${JSON.stringify(PLACE.coord)}`,
+    `nearby ${JSON.stringify(GRID)}`,
+    `climate "KGCY"`
+  ]);
+});
+
+test("nearby points share one reverse-geocode lookup", async (t) => {
+  const { service, count } = counted(t);
+  await service.reverseGeocode({ lat: 36.161, lon: -82.831 });
+  await service.reverseGeocode({ lat: 36.164, lon: -82.834 });
+  assert.equal(count("geo"), 1, "0.003° apart is the same place");
+  await service.reverseGeocode({ lat: 36.2, lon: -82.83 });
+  assert.equal(count("geo"), 2);
+});
+
+test("a place that already has its grid is not resolved again", async (t) => {
+  const { service, count } = counted(t);
+  await service.getForecast({ ...PLACE, nwsGrid: GRID as unknown as Place["nwsGrid"] });
+  assert.equal(count("grid"), 0);
+});
+
+test("one grid lookup serves every request for the place", async (t) => {
+  const { service, count } = counted(t);
+  await Promise.all([service.getForecast(PLACE), service.getHourly(PLACE), service.getObservation(PLACE)]);
+  await service.getNearbyObservations(PLACE);
+  assert.equal(count("grid"), 1);
+});
+
+test("the place's own zone wins over the grid's, which fills a gap", async () => {
+  const resolved = async (placeZone: string | undefined, gridZone: string | null | undefined) => {
+    const { service } = makeService({ resolveGridpoint: async () => ({ ...GRID, timeZone: gridZone }) });
+    return (await service.ensureGrid({ ...PLACE, timeZone: placeZone })).timeZone;
+  };
+  assert.equal(await resolved("America/New_York", "America/Chicago"), "America/New_York");
+  assert.equal(await resolved(undefined, "America/Chicago"), "America/Chicago");
+  assert.equal(await resolved(undefined, null), undefined);
+});
+
+test("lastFetchedAt reads the cache for the kind asked about", async (t) => {
+  const { service } = counted(t);
+  const at = (kind: Parameters<WeatherService["lastFetchedAt"]>[0]) => service.lastFetchedAt(kind, PLACE.id)?.getTime() ?? null;
+  t.mock.timers.tick(1000);
+  await service.getForecast(PLACE);
+  t.mock.timers.tick(1000);
+  await service.getHourly(PLACE);
+  t.mock.timers.tick(1000);
+  await service.getObservation(PLACE);
+  assert.deepEqual([at("forecast"), at("hourly"), at("observation"), at("alerts")], [1000, 2000, 3000, null]);
+  t.mock.timers.tick(1000);
+  await service.getActiveAlerts(PLACE);
+  assert.equal(at("alerts"), 4000);
+});
