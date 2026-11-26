@@ -26,14 +26,14 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 ### S1. Keyboard and focus one-liners
 - [x] **Settings steals focus every 10-30 seconds.** Fixed 2026-11-26: `ModalDialog` reads `onClose` through a ref and keys its focus effect on `[open]` only, so no call site has to remember `useCallback`.
 - [x] **Submitting a ZIP drops focus to `<body>`.** Fixed 2026-11-26: the field is `readOnly` during the lookup (not `aria-disabled`, which NVDA would read as "unavailable" on a field you can still arrow through) and the button is `aria-disabled`. A short ZIP in favorites is now refused out loud. Open from the review: FirstRunSetup speaks its error and also renders it as `role="alert"`, so NVDA may say it twice; favorites shows no visible error text.
-- [ ] **`,` and `?` don't pause the rotation** the way `m` and `n` do (`App.tsx:612,635`).
-- [ ] **`Space` is missing from the startup announcement.** It is the pause key.
-- [ ] **No `isEditable` bail** in `useArrowList.ts:84` and `useArrowGrid.ts:97`.
+- [x] **`,` and `?` don't pause the rotation** the way `m` and `n` do. Fixed 2026-11-26 (`usePauseWhileOpen`): the dialog pauses and silences the loop, and closing it resumes only a pause it took.
+- [x] **`Space` is missing from the startup announcement.** Fixed 2026-11-26.
+- [x] **No `isEditable` bail** in `useArrowList` and `useArrowGrid`. Fixed 2026-11-26. The review also found Enter on Favorites' Add button opening the highlighted place instead of clicking; fixed with `isActivatable`.
 - [x] **Turning voice clips off shortens every scene by 3 s.** Fixed 2026-11-26: the delay now applies with or without narration.
 - [x] **A scene that failed gets a 5-second hold, the shortest in the app.** Fixed 2026-11-26: it gets the scene's own `defaultHoldMs`.
 - [x] **A stalled narration clip freezes the loop.** Fixed 2026-11-26: the scheduler waits at most 90 s for narration, and a failed clip counts as finished.
 - [x] **`storm-approaching` re-announces the same storm on every scan.** Already guarded: `StormScanner.emitPerStormEvents` keys every announcement on the tracker's persistent storm id. Pinned by `tests/StormScanner.test.ts` (2026-11-26).
-- [ ] **No keyboard path to quit, and hide-to-tray is silent.** Register a quit accelerator and announce the hide.
+- [x] **No keyboard path to quit, and hide-to-tray is silent.** Fixed 2026-11-26: Ctrl+Q (Command+Q on Mac) in the main process, listed in Help; the first hide each session shows an OS notification saying where the app went.
 
 ### S2. Visual and motion one-liners
 - [ ] **WS4000-v2 radar on a near-white basemap.** Heavy returns are 1.04:1 against it. Switching to `dark_all` (`sceneRegistry.tsx:103`) is one line, but it is a period-accuracy trade; see archive "Visual layer".
@@ -63,6 +63,7 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 - [ ] **No `sr-only` sentence states the radar's scale and range.** The map attribution sits inside `aria-hidden`.
 
 ### S4. Desktop shell one-liners (do these first in L1)
+- [ ] **Closing the window on a desktop with no tray strands the app.** GNOME has no tray by default, so an Orca user who closes the window has a hidden app with no way back. Hide to the tray only when one exists; otherwise quit or minimize. Raised by the accessibility review, 2026-11-26.
 - [ ] **Single-instance lock missing** (`requestSingleInstanceLock`).
 - [ ] **`force-renderer-accessibility` missing on Linux.**
 - [ ] **The runtime app name is the slug,** so Orca reads "accessible dash weather dash center" as the source of every toast.

@@ -79,6 +79,13 @@ export function HelpDialog({ router, open, onClose }: Props) {
           ["Escape or N", "Return to scenes"]
         ]}
       />
+      <KeyTable
+        title="Application"
+        rows={[
+          // Handled in the main process, so it works even with a dialog open.
+          [/Mac/.test(navigator.platform) ? "Command+Q" : "Ctrl+Q", "Quit. Closing the window only hides the app to the system tray"]
+        ]}
+      />
       <button onClick={onClose} style={{ padding: "8px 16px", marginTop: 8 }}>
         Close (Esc)
       </button>

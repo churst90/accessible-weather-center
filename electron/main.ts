@@ -186,6 +186,13 @@ function installCrashHandlers(): void {
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+/** Set by before-quit, so every quit path (tray menu, Ctrl+Q, OS shutdown
+ *  or logoff) gets past the close handler that otherwise hides to the tray. */
+let isQuitting = false;
+/** The "still running in the tray" notice is shown once per session. Every
+ *  Alt+F4 would make it noise; never would leave a user who forgot where the
+ *  app went with no clue. */
+let trayHintShown = false;
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -236,10 +243,22 @@ function createWindow(): void {
     mainWindow?.show();
   });
 
+  // The app menu is null, so there is no built-in Quit accelerator. Taken
+  // here rather than through the renderer's KeyboardRouter, which ignores
+  // keys while a dialog is open.
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    const mod = process.platform === "darwin" ? input.meta : input.control;
+    if (input.type === "keyDown" && mod && !input.shift && !input.alt && input.key.toLowerCase() === "q") {
+      event.preventDefault();
+      app.quit();
+    }
+  });
+
   mainWindow.on("close", (event) => {
-    if (!(app as unknown as { isQuitting?: boolean }).isQuitting) {
+    if (!isQuitting) {
       event.preventDefault();
       mainWindow?.hide();
+      showTrayHintOnce();
     }
   });
 
@@ -278,6 +297,21 @@ function resolveTrayIcon(): Electron.NativeImage {
   return nativeImage.createEmpty();
 }
 
+/**
+ * Closing the window only hides it, which a screen reader user hears as the
+ * app vanishing. Say where it went, once. An OS notification only: no click
+ * handler, nothing raised or focused.
+ */
+function showTrayHintOnce(): void {
+  if (trayHintShown || !Notification.isSupported()) return;
+  trayHintShown = true;
+  const quitKey = process.platform === "darwin" ? "Command+Q" : "Ctrl+Q";
+  new Notification({
+    title: "Accessible Weather Center is still running",
+    body: `It is in the system tray. To quit, choose Quit from the tray icon menu, or press ${quitKey} while the app window is open.`
+  }).show();
+}
+
 function createTray(): void {
   tray = new Tray(resolveTrayIcon());
   tray.setToolTip("Accessible Weather Center");
@@ -288,10 +322,7 @@ function createTray(): void {
       { type: "separator" },
       {
         label: "Quit",
-        click: () => {
-          (app as unknown as { isQuitting?: boolean }).isQuitting = true;
-          app.quit();
-        }
+        click: () => app.quit()
       }
     ])
   );
@@ -399,5 +430,5 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
-  (app as unknown as { isQuitting?: boolean }).isQuitting = true;
+  isQuitting = true;
 });
