@@ -116,7 +116,9 @@ function normalizeKeySpec(spec: string): string {
   return spec
     .toLowerCase()
     .split("+")
-    .map((p) => p.trim())
+    // `|| p` keeps Space: " " is a key, and trimming it to "" made the
+    // off-switch miss it (isCharacterShortcut saw a zero-length key).
+    .map((p) => p.trim() || p)
     .sort((a, b) => weight(a) - weight(b))
     .join("+");
 }
