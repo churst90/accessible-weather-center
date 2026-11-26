@@ -310,7 +310,10 @@ export class SceneScheduler {
    * hold timer starts its countdown.
    */
   setNarrationPromise(p: Promise<void>): void {
-    this.narrationPromise = p;
+    // Caught here rather than where it is awaited: that is a timer tick
+    // later, and a clip that fails first is an unhandled rejection. A failed
+    // clip counts as finished narration.
+    this.narrationPromise = p.catch(() => {});
   }
 
   private async enter(index: number): Promise<void> {
@@ -331,7 +334,10 @@ export class SceneScheduler {
         title: scene.title,
         data: { error: String(err) },
         speech: `${scene.title} is unavailable right now.`,
-        holdMs: 5000
+        // The scene's own hold, not a short fixed one: this used to be 5 s,
+        // the shortest hold in the app, so the screen with the least on it
+        // was also the one most likely to go by before anyone could read it.
+        holdMs: scene.defaultHoldMs
       };
     }
     // Stale-result guard: if a newer enter() has started (user pressed
@@ -348,33 +354,54 @@ export class SceneScheduler {
       // setNarrationPromise(). Without this, the promise would always
       // be null because useEffect runs after the render commit.
       const holdMs = this.current.holdMs;
+      const stillHere = () =>
+        myGen === this.generation && this.status === "running" && this.autoCycle;
       setTimeout(() => {
-        if (this.index !== index || this.status !== "running") return;
-        if (this.narrationPromise) {
-          this.narrationPromise.then(() => {
-            if (this.index !== index || this.status !== "running" || !this.autoCycle) return;
-            // Wait the configured post-narration delay before starting
-            // the hold timer, so the screen lingers after clips finish.
-            const delayMs = this.postNarrationDelaySec * 1000;
-            if (delayMs > 0) {
-              setTimeout(() => {
-                if (this.index === index && this.status === "running" && this.autoCycle) {
-                  this.scheduleAdvance(holdMs);
-                }
-              }, delayMs);
-            } else {
-              this.scheduleAdvance(holdMs);
-            }
-          });
-        } else {
-          this.scheduleAdvance(holdMs);
-        }
+        if (!stillHere()) return;
+        // With voice clips off there is no narration promise. The delay
+        // still applies: it used to sit inside the narration branch, so
+        // turning clips off cut 3 s from every scene.
+        void this.narrationDone().then(() => {
+          if (!stillHere()) return;
+          const delayMs = this.postNarrationDelaySec * 1000;
+          if (delayMs > 0) {
+            setTimeout(() => {
+              if (stillHere()) this.scheduleAdvance(holdMs);
+            }, delayMs);
+          } else {
+            this.scheduleAdvance(holdMs);
+          }
+        });
       }, 0);
     }
   }
 
+  /**
+   * Resolves when the scene's narration ends, fails, or overruns.
+   *
+   * A clip whose audio never fires `ended` used to leave this promise
+   * pending forever, and the loop sat on that scene until the user pressed
+   * Tab. The longest narration in the app (Extended Forecast) runs about
+   * 45 s, so 90 s only ever cuts off a stall.
+   */
+  private narrationDone(): Promise<void> {
+    const p = this.narrationPromise;
+    if (!p) return Promise.resolve();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const overrun = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, SceneScheduler.NARRATION_TIMEOUT_MS);
+    });
+    return Promise.race([p, overrun]).finally(() => clearTimeout(timer));
+  }
+
+  /** Longest a scene waits on its narration before holding anyway. */
+  static NARRATION_TIMEOUT_MS = 90_000;
+
   private scheduleAdvance(ms: number): void {
     if (!this.autoCycle) return;
+    // Never two timers at once: resume() can schedule while a narration
+    // wait from before the pause is still due to schedule its own.
+    if (this.holdTimer) clearTimeout(this.holdTimer);
     this.holdTimer = setTimeout(() => {
       void this.next();
     }, ms);

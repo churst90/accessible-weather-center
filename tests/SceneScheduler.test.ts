@@ -202,3 +202,83 @@ test("refreshCurrent() is a no-op before start and after stop", async () => {
   sched.stop();
   assert.equal(await sched.refreshCurrent(), false, "loop stopped");
 });
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * When each scene was entered, in ms since this was called. These tests use
+ * 50 ms holds, so polling getCurrent() can catch the loop after it has
+ * wrapped back to the first scene; the entry times can't be fooled that way.
+ */
+function entryTimes(sched: SceneScheduler) {
+  const t0 = Date.now();
+  const seen: { id: string; at: number }[] = [];
+  let token = -1;
+  sched.subscribe((e) => {
+    if (e.scene && e.sceneToken !== token) {
+      token = e.sceneToken;
+      seen.push({ id: e.scene.id, at: Date.now() - t0 });
+    }
+  });
+  return (id: string) => seen.find((s) => s.id === id)?.at;
+}
+
+test("a failed scene holds for the scene's own time, not a short fixed one", async () => {
+  const broken = { ...fakeScene("broken", { failWith: "NWS down" }), defaultHoldMs: 12_000 };
+  const sched = new SceneScheduler([broken], CTX);
+  sched.setAutoCycle(false);
+  await sched.start();
+  assert.equal(sched.getCurrent()!.holdMs, 12_000);
+  sched.stop();
+});
+
+test("the post-narration delay applies with voice clips off too", async () => {
+  // No setNarrationPromise(): that is what the loop sees with clips off.
+  const sched = new SceneScheduler([fakeScene("a"), fakeScene("b")], CTX);
+  sched.setPostNarrationDelay(0.2);
+  const enteredAt = entryTimes(sched);
+  try {
+    await sched.start();
+    await wait(400);
+    const b = enteredAt("b");
+    assert.ok(b !== undefined, "b was never entered");
+    assert.ok(b >= 240, `200 ms delay + 50 ms hold, but b came at ${b} ms`);
+  } finally {
+    sched.stop();
+  }
+});
+
+test("a narration clip that never ends doesn't freeze the loop", async () => {
+  const saved = SceneScheduler.NARRATION_TIMEOUT_MS;
+  SceneScheduler.NARRATION_TIMEOUT_MS = 100;
+  const sched = new SceneScheduler([fakeScene("a"), fakeScene("b")], CTX);
+  sched.setPostNarrationDelay(0);
+  const enteredAt = entryTimes(sched);
+  try {
+    await sched.start();
+    // App sets this in an effect after the scene renders, before the
+    // scheduler's zero-delay timer looks for it.
+    sched.setNarrationPromise(new Promise<void>(() => {}));
+    await wait(300);
+    const b = enteredAt("b");
+    assert.ok(b !== undefined, "stuck on a behind the stalled clip");
+    assert.ok(b >= 140, `100 ms timeout + 50 ms hold, but b came at ${b} ms`);
+  } finally {
+    sched.stop();
+    SceneScheduler.NARRATION_TIMEOUT_MS = saved;
+  }
+});
+
+test("a narration clip that fails doesn't freeze the loop", async () => {
+  const sched = new SceneScheduler([fakeScene("a"), fakeScene("b")], CTX);
+  sched.setPostNarrationDelay(0);
+  const enteredAt = entryTimes(sched);
+  try {
+    await sched.start();
+    sched.setNarrationPromise(Promise.reject(new Error("clip 404")));
+    await wait(150);
+    assert.ok(enteredAt("b") !== undefined, "stuck on a behind the failed clip");
+  } finally {
+    sched.stop();
+  }
+});
