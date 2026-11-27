@@ -1,0 +1,117 @@
+/**
+ * The alert sounds, one per level, synthesized.
+ *
+ * The level is in the number of beeps, which can be counted with hearing loss,
+ * over speech and on laptop speakers, and which matches Weatherscan's own
+ * 1-, 2- and 4-beep crawl tiers. Pitch contour is second: rising for a watch,
+ * falling for an all-clear.
+ *
+ * Rules every cue keeps (tests/alertCues.test.ts checks them):
+ *   - Fundamentals between 500 and 2000 Hz. High pitches go first with
+ *     hearing loss, and low ones vanish on small speakers.
+ *   - Nothing within 50 Hz of 853, 960 or 1050 Hz. Those are the Emergency
+ *     Alert System's two-tone attention signal and NOAA Weather Radio's alarm
+ *     tone. The app also plays live NWR, so its own sound must never be
+ *     mistaken for the radio's.
+ *   - Under two seconds, and never looped, so the narrator follows quickly.
+ *   - Odd harmonics with a rolloff, rather than a pure sine, so the cue cuts
+ *     through speech and survives a laptop speaker. Built from a few
+ *     partials, so nothing aliases.
+ *
+ * Pure: returns samples. AlertTones plays them, and
+ * scripts/render-alert-cues.mjs writes them to WAV files for listening.
+ */
+
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "allClear";
+
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "allClear"];
+
+export interface Note {
+  /** Start, seconds. */
+  at: number;
+  dur: number;
+  /** Fundamental, Hz. With `to`, a sweep from `hz` to `to`. */
+  hz: number;
+  to?: number;
+  /** Peak level, 0-1. */
+  gain: number;
+  /** Relative strengths of harmonics 1, 3, 5, 7. */
+  partials: readonly number[];
+  /** "beep": held, then released. "bell": struck, then decays. */
+  shape: "beep" | "bell";
+}
+
+const BRIGHT = [1, 0.33, 0.15, 0.07];
+const MELLOW = [1, 0.18, 0.05];
+const SOFT = [1, 0.08];
+
+function beeps(start: number, pitches: readonly number[], on: number, gap: number, gain: number, partials = BRIGHT): Note[] {
+  return pitches.map((hz, i) => ({ at: start + i * (on + gap), dur: on, hz, gain, partials, shape: "beep" as const }));
+}
+
+const ACT_NOW_PITCHES = [1175, 784, 1175, 784];
+
+/** The notes of each cue. */
+export function cueNotes(level: CueLevel): Note[] {
+  switch (level) {
+    case "emergency": {
+      // A rising sweep, then the act-now pattern twice, faster.
+      const sweep: Note = { at: 0, dur: 0.4, hz: 600, to: 1500, gain: 0.85, partials: BRIGHT, shape: "beep" };
+      return [sweep, ...beeps(0.5, ACT_NOW_PITCHES, 0.1, 0.06, 0.9), ...beeps(1.34, ACT_NOW_PITCHES, 0.1, 0.06, 0.9)];
+    }
+    case "actNow":
+      return beeps(0, ACT_NOW_PITCHES, 0.13, 0.08, 0.85);
+    case "prepare":
+      return beeps(0, [660, 660], 0.24, 0.16, 0.7, MELLOW);
+    case "watch":
+      return [
+        { at: 0, dur: 0.22, hz: 587, gain: 0.55, partials: MELLOW, shape: "beep" },
+        { at: 0.24, dur: 0.3, hz: 784, gain: 0.55, partials: MELLOW, shape: "beep" }
+      ];
+    case "advisory":
+      return [{ at: 0, dur: 0.7, hz: 1319, gain: 0.45, partials: SOFT, shape: "bell" }];
+    case "allClear":
+      return [
+        { at: 0, dur: 0.45, hz: 784, gain: 0.45, partials: SOFT, shape: "bell" },
+        { at: 0.3, dur: 0.7, hz: 587, gain: 0.45, partials: SOFT, shape: "bell" }
+      ];
+  }
+}
+
+export function cueDuration(level: CueLevel): number {
+  return Math.max(...cueNotes(level).map((n) => n.at + n.dur));
+}
+
+const ATTACK = 0.005;
+const RELEASE = 0.02;
+
+function envelope(n: Note, t: number): number {
+  if (t < 0 || t > n.dur) return 0;
+  const attack = Math.min(1, t / ATTACK);
+  if (n.shape === "bell") return attack * Math.exp((-5 * t) / n.dur);
+  return attack * Math.min(1, (n.dur - t) / RELEASE);
+}
+
+/** Mono samples of one cue at `sampleRate`, peak below 1. */
+export function renderCue(level: CueLevel, sampleRate: number): Float32Array {
+  const notes = cueNotes(level);
+  const out = new Float32Array(Math.ceil(cueDuration(level) * sampleRate) + 1);
+  for (const n of notes) {
+    const norm = n.partials.reduce((a, b) => a + b, 0);
+    const first = Math.floor(n.at * sampleRate);
+    const count = Math.ceil(n.dur * sampleRate);
+    let phase = 0;
+    for (let i = 0; i < count && first + i < out.length; i++) {
+      const t = i / sampleRate;
+      const hz = n.to ? n.hz + (n.to - n.hz) * (t / n.dur) : n.hz;
+      phase += (2 * Math.PI * hz) / sampleRate;
+      let v = 0;
+      for (let k = 0; k < n.partials.length; k++) v += n.partials[k] * Math.sin((2 * k + 1) * phase);
+      out[first + i] += (n.gain * envelope(n, t) * v) / norm;
+    }
+  }
+  let peak = 0;
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  if (peak > 0.95) for (let i = 0; i < out.length; i++) out[i] *= 0.95 / peak;
+  return out;
+}

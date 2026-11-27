@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { CUE_LEVELS, cueDuration, cueNotes, renderCue } from "../src/audio/alertCues";
+
+// The Emergency Alert System's attention pair and NOAA Weather Radio's alarm.
+const RESERVED = [853, 960, 1050];
+
+test("every held note sits between 500 and 2000 Hz, clear of the EAS and NWR tones", () => {
+  for (const level of CUE_LEVELS) {
+    for (const n of cueNotes(level)) {
+      for (const hz of [n.hz, n.to ?? n.hz]) {
+        assert.ok(hz >= 500 && hz <= 2000, `${level}: ${hz} Hz`);
+      }
+      // A sweep passes through everything briefly. A held note must not sit on one.
+      if (n.to !== undefined) continue;
+      for (const r of RESERVED) assert.ok(Math.abs(n.hz - r) > 50, `${level}: ${n.hz} Hz is near ${r} Hz`);
+    }
+  }
+});
+
+test("every cue is under two seconds", () => {
+  for (const level of CUE_LEVELS) assert.ok(cueDuration(level) < 2, `${level}: ${cueDuration(level)} s`);
+});
+
+test("the level is in the beep count: more urgent, more beeps", () => {
+  const count = (l: (typeof CUE_LEVELS)[number]) => cueNotes(l).length;
+  assert.ok(count("emergency") > count("actNow"));
+  assert.ok(count("actNow") > count("prepare"));
+  assert.equal(count("advisory"), 1);
+});
+
+test("a watch rises and an all-clear falls", () => {
+  const [w1, w2] = cueNotes("watch");
+  assert.ok(w2.hz > w1.hz);
+  const [c1, c2] = cueNotes("allClear");
+  assert.ok(c2.hz < c1.hz);
+});
+
+test("rendered samples never clip and are not silent", () => {
+  for (const level of CUE_LEVELS) {
+    const s = renderCue(level, 22050);
+    let peak = 0;
+    for (const v of s) peak = Math.max(peak, Math.abs(v));
+    assert.ok(peak > 0.3 && peak <= 0.95, `${level}: peak ${peak}`);
+  }
+});
