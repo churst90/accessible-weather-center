@@ -185,7 +185,7 @@ The mixer is started lazily on first user gesture because browsers/Electron bloc
 
 The window hides on close instead of quitting — the app keeps running in the tray so `AlertWatcher` (`core/alerts/`) can keep polling and firing notifications. `before-quit` flips an `isQuitting` flag that lets the close handler skip the hide step. The tray menu's "Quit" item flips the same flag.
 
-`window.awc` (context-bridged preload API) currently exposes `notify(title, body)`, `minimizeToTray()` and `fetchActiveNwrStations()`. New IPCs should be added in pairs: handler in `electron/main.ts`, declaration in `electron/preload.ts`, type re-exported via `AwcBridge`.
+`window.awc` (context-bridged preload API) currently exposes `notify({title, body, urgency, silent})`, which resolves to whether the system showed it (see `src/core/alerts/desktopNotify.ts`), `setTrayStatus({tooltip, status})` and `fetchActiveNwrStations()`. New IPCs should be added in pairs: handler in `electron/main.ts`, declaration in `electron/preload.ts`, type re-exported via `AwcBridge`.
 
 ### The tray icon comes from the bundle, not the media library
 

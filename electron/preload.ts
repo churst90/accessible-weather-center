@@ -6,16 +6,20 @@ export interface NwrActiveStation {
   name: string;
 }
 
+export type NotifyResult =
+  | { ok: true; confirmed: boolean }
+  | { ok: false; reason: string };
+
 export type NwrFetchResult =
   | { ok: true; stations: NwrActiveStation[] }
   | { ok: false; error: string };
 
 const bridge = {
-  notify(title: string, body: string): Promise<void> {
-    return ipcRenderer.invoke("notify", { title, body });
+  notify(n: { title: string; body: string; urgency: "critical" | "normal"; silent: boolean }): Promise<NotifyResult> {
+    return ipcRenderer.invoke("notify", n);
   },
-  minimizeToTray(): Promise<void> {
-    return ipcRenderer.invoke("window:minimize-to-tray");
+  setTrayStatus(s: { tooltip: string; status: string }): Promise<void> {
+    return ipcRenderer.invoke("tray:status", s);
   },
   /** Fetch the list of currently-streaming NWR mount points from
    *  weatherUSA's Icecast status endpoint. Done in main to bypass CORS

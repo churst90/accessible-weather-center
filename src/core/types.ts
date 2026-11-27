@@ -141,6 +141,17 @@ export interface WeatherAlert {
   sent: Date;
   effective: Date;
   expires: Date;
+  /** When the hazard itself ends. Unlike `expires`, which is when this
+   *  message lapses and moves with every reissue. Null: until further notice. */
+  ends?: Date | null;
+  /** Ids of the earlier messages this one updates or replaces. */
+  references?: string[];
+  /** CAP message type: "Alert", "Update", "Cancel", ... */
+  messageType?: string;
+  /** The NWS impact tags that can rise within one warning:
+   *  tornadoDetection, tornadoDamageThreat, thunderstormDamageThreat,
+   *  flashFloodDamageThreat. A Tornado Emergency arrives this way. */
+  threatTags?: Record<string, string>;
   /** GeoJSON polygon (lon/lat). NWS sometimes omits this — use affectedZones as a fallback. */
   polygon: number[][] | null;
   affectedZones: string[];

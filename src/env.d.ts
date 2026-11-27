@@ -30,8 +30,9 @@ type NwrFetchResult =
   | { ok: false; error: string };
 
 interface AwcBridge {
-  notify(title: string, body: string): Promise<void>;
-  minimizeToTray(): Promise<void>;
+  notify(n: import("./core/alerts/desktopNotify").DesktopNotification): Promise<import("./core/alerts/desktopNotify").NotifyResult>;
+  /** The tray's tooltip and the first line of its menu. */
+  setTrayStatus(s: { tooltip: string; status: string }): Promise<void>;
   fetchActiveNwrStations(): Promise<NwrFetchResult>;
 }
 

@@ -1,9 +1,37 @@
-import { app, BrowserWindow, Tray, Menu, nativeImage, Notification, ipcMain, protocol, net } from "electron";
+import { app, BrowserWindow, Tray, Menu, nativeImage, Notification, ipcMain, protocol, net, screen } from "electron";
+import type { NotificationConstructorOptions } from "electron";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const isDev = process.env.NODE_ENV === "development";
+
+const PRODUCT_NAME = "Accessible Weather Center";
+/** Must match electron-builder.yml's appId: Windows matches toasts to the
+ *  Start-menu shortcut the installer creates with this id. */
+const APP_ID = "com.codyhurst.accessibleweathercenter";
+
+// The runtime name was the package slug, so Orca read "accessible dash
+// weather dash center" as the source of every notification. setName also
+// moves the default userData directory, which holds the settings and the
+// media library, so it is pinned to where it was.
+{
+  const userData = app.getPath("userData");
+  app.setName(PRODUCT_NAME);
+  app.setPath("userData", userData);
+}
+// Without an AppUserModelID, Windows may drop the toasts. The portable build
+// installs no Start-menu shortcut, so it may drop them anyway; the tray menu
+// says so when Windows reports it.
+if (process.platform === "win32") app.setAppUserModelId(isDev ? process.execPath : APP_ID);
+// Chromium on Linux turns its accessibility tree on only when it detects a
+// screen reader, and that detection is unreliable. Orca needs the tree.
+if (process.platform === "linux") app.commandLine.appendSwitch("force-renderer-accessibility");
+
+/** A second launch reveals this instance rather than starting another one,
+ *  which would poll, sound and notify twice. */
+const isPrimaryInstance = app.requestSingleInstanceLock();
+if (!isPrimaryInstance) app.quit();
 
 /**
  * Custom scheme the packaged app is served from.
@@ -194,13 +222,23 @@ let isQuitting = false;
  *  app went with no clue. */
 let trayHintShown = false;
 
+/**
+ * Stock GNOME shows no tray icons, so a window hidden there could not be got
+ * back. Ubuntu's GNOME ("ubuntu:GNOME") and MATE, KDE, Xfce and Cinnamon
+ * have a tray. A heuristic: Electron cannot ask whether a tray host exists.
+ */
+const hasNoTray = process.platform === "linux" && process.env.XDG_CURRENT_DESKTOP === "GNOME";
+
 function createWindow(): void {
+  // The minimum used to be a fixed 800x600, more than a 1366x768 screen at
+  // 150% scaling has room for.
+  const work = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
-    title: "Accessible Weather Center",
+    width: Math.min(1280, work.width),
+    height: Math.min(800, work.height),
+    minWidth: Math.min(800, work.width),
+    minHeight: Math.min(600, work.height),
+    title: PRODUCT_NAME,
     backgroundColor: "#0a1f4a",
     show: false,
     autoHideMenuBar: true,
@@ -257,10 +295,15 @@ function createWindow(): void {
   mainWindow.on("close", (event) => {
     if (!isQuitting) {
       event.preventDefault();
-      mainWindow?.hide();
+      if (hasNoTray) mainWindow?.minimize();
+      else mainWindow?.hide();
       showTrayHintOnce();
     }
   });
+
+  for (const e of ["show", "hide", "minimize", "restore"] as const) {
+    mainWindow.on(e as "show", () => updateTray());
+  }
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -303,35 +346,120 @@ function resolveTrayIcon(): Electron.NativeImage {
  * handler, nothing raised or focused.
  */
 function showTrayHintOnce(): void {
-  if (trayHintShown || !Notification.isSupported()) return;
+  if (trayHintShown) return;
   trayHintShown = true;
   const quitKey = process.platform === "darwin" ? "Command+Q" : "Ctrl+Q";
-  new Notification({
-    title: "Accessible Weather Center is still running",
-    body: `It is in the system tray. To quit, choose Quit from the tray icon menu, or press ${quitKey} while the app window is open.`
-  }).show();
+  void notify({
+    title: `${PRODUCT_NAME} is still running`,
+    body: hasNoTray
+      ? `It is minimized, so alerts keep coming. To quit, press ${quitKey} while the app window is open.`
+      : `It is in the system tray. To quit, choose Quit from the tray icon menu, or press ${quitKey} while the app window is open.`
+  });
+}
+
+/** Bring the window back: shown, restored if minimized, focused. Only ever
+ *  called for something the user did; an alert never calls it. */
+function revealWindow(): void {
+  if (!mainWindow) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+/** Shown, and not minimized. `isVisible()` alone is true for a minimized
+ *  window, so the tray hid it instead of bringing it back. */
+function isWindowShown(): boolean {
+  return !!mainWindow && mainWindow.isVisible() && !mainWindow.isMinimized();
+}
+
+type NotifyResult = { ok: true; confirmed: boolean } | { ok: false; reason: string };
+
+/** The last refusal, for the tray menu. Cleared by a confirmed toast. */
+let notifyProblem: string | null = null;
+/** Windows collects a notification that nothing references, and its click
+ *  handler with it, so each is held until it closes. */
+const liveNotifications = new Set<Notification>();
+
+/**
+ * Show a notification and report what became of it. "failed" is a refusal.
+ * Some Linux daemons never confirm, so five seconds with no word either way
+ * counts as sent but unconfirmed, not as a failure.
+ */
+function notify(opts: NotificationConstructorOptions, onClick?: () => void): Promise<NotifyResult> {
+  const settle = (r: NotifyResult): NotifyResult => {
+    const next = r.ok ? (r.confirmed ? null : notifyProblem) : r.reason;
+    if (next !== notifyProblem) {
+      notifyProblem = next;
+      updateTray();
+    }
+    return r;
+  };
+  if (!Notification.isSupported()) {
+    return Promise.resolve(settle({ ok: false, reason: "no notification service was found" }));
+  }
+  return new Promise((resolve) => {
+    const n = new Notification(opts);
+    let done = false;
+    const finish = (r: NotifyResult) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(settle(r));
+    };
+    const timer = setTimeout(() => finish({ ok: true, confirmed: false }), 5000);
+    liveNotifications.add(n);
+    n.on("close", () => liveNotifications.delete(n));
+    n.on("show", () => finish({ ok: true, confirmed: true }));
+    n.on("failed", (_e, error) => {
+      console.warn("[awc] notification failed:", error);
+      liveNotifications.delete(n);
+      finish({ ok: false, reason: "the system refused the notification" });
+    });
+    if (onClick) n.on("click", onClick);
+    n.show();
+  });
+}
+
+/** What the renderer last reported about alerts. */
+let trayStatus = { tooltip: `${PRODUCT_NAME}: no alerts`, status: "No alerts in effect" };
+
+/** "&" marks a mnemonic in a menu label; a literal one is doubled. */
+const literal = (label: string) => label.replace(/&/g, "&&");
+
+/**
+ * The tray menu carries the alert state, because a status-notifier tooltip
+ * is not reliably read aloud. The status lines are enabled, not greyed out:
+ * GTK menus skip insensitive items when arrowing, so Orca would never reach
+ * them. Choosing one opens the window, which the user asked for.
+ */
+function updateTray(): void {
+  if (!tray) return;
+  tray.setToolTip(trayStatus.tooltip);
+  const shown = isWindowShown();
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: literal(trayStatus.status), click: revealWindow },
+      ...(notifyProblem
+        ? [{ label: literal(`Desktop notifications may not be working. Last problem: ${notifyProblem}.`), click: revealWindow }]
+        : []),
+      { type: "separator" },
+      shown
+        ? { label: "&Hide window", click: () => mainWindow?.hide() }
+        : { label: "&Show window", click: revealWindow },
+      { label: "&Quit", click: () => app.quit() }
+    ])
+  );
 }
 
 function createTray(): void {
   tray = new Tray(resolveTrayIcon());
-  tray.setToolTip("Accessible Weather Center");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Show", click: () => mainWindow?.show() },
-      { label: "Hide", click: () => mainWindow?.hide() },
-      { type: "separator" },
-      {
-        label: "Quit",
-        click: () => app.quit()
-      }
-    ])
-  );
+  updateTray();
   tray.on("click", () => {
-    if (mainWindow?.isVisible()) {
-      mainWindow.hide();
-    } else {
-      mainWindow?.show();
-    }
+    if (isWindowShown()) mainWindow?.hide();
+    else revealWindow();
   });
 }
 
@@ -384,34 +512,36 @@ ipcMain.handle("nwr:fetchActiveStations", async () => {
   }
 });
 
-ipcMain.handle("notify", (_evt, payload: { title: string; body: string }) => {
-  if (Notification.isSupported()) {
-    const notification = new Notification({
-      title: payload.title,
-      body: payload.body,
-      urgency: "critical"
-    });
-    // Clicking the toast brings the app window to the front.
-    notification.on("click", () => {
-      if (mainWindow) {
-        mainWindow.show();
-        mainWindow.focus();
-      }
-    });
-    notification.show();
-  }
+const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
+
+ipcMain.handle("notify", (_evt, payload: { title?: unknown; body?: unknown; urgency?: unknown; silent?: unknown }) => {
+  return notify(
+    {
+      title: str(payload?.title, 200),
+      body: str(payload?.body, 1000),
+      urgency: payload?.urgency === "critical" ? "critical" : "normal",
+      silent: payload?.silent === true
+    },
+    // Clicking the toast is the user asking for the window.
+    revealWindow
+  );
 });
 
-ipcMain.handle("window:minimize-to-tray", () => {
-  mainWindow?.hide();
+ipcMain.handle("tray:status", (_evt, payload: { tooltip?: unknown; status?: unknown }) => {
+  // Windows cuts a tray tooltip at 127 characters.
+  trayStatus = { tooltip: str(payload?.tooltip, 127), status: str(payload?.status, 200) };
+  updateTray();
 });
 
 // Installed before `whenReady` so a failure during startup is still caught.
 installCrashHandlers();
 
+app.on("second-instance", () => revealWindow());
+
 app.whenReady().then(() => {
+  if (!isPrimaryInstance) return;
   // Kill the default native menu entirely — this app is keyboard-driven
-  // and the menu just clutters the frame. Set DevTools can still be opened
+  // and the menu just clutters the frame. DevTools can still be opened
   // with AWC_DEVTOOLS=1 at launch.
   Menu.setApplicationMenu(null);
   // Dev loads from the Vite server, which already serves /assets via its own

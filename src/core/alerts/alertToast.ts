@@ -1,0 +1,143 @@
+import type { WeatherAlert } from "../types";
+import { formatLocalDateTime, formatLocalTime } from "../time";
+import { severityRank, type FreshChange } from "./AlertWatcher";
+
+/**
+ * The words of an alert's desktop notification, and of the tray's summary.
+ *
+ * A tray user hears the app's tone and gets this toast, and nothing else: a
+ * hidden window has no accessibility tree, so the screen-reader announcement
+ * never reaches them. So the toast carries what to know at a glance, in the
+ * order it matters: what, until when, what to do, where.
+ *
+ * The NWS headline is left out. It repeats the event and the times in NWS's
+ * own shouting format, and when NWS omits it NwsClient falls back to the
+ * event, which made the toast read "Tornado Warning / Tornado Warning".
+ */
+
+export interface AlertToast {
+  title: string;
+  body: string;
+  /** Critical stays on screen until dismissed on most Linux daemons, and
+   *  breaks through Focus Assist on Windows. Warnings only. */
+  urgency: "critical" | "normal";
+}
+
+/** Longer than this, the instruction is left out: half an instruction is
+ *  worse than none, and the full text is in the app. */
+const INSTRUCTION_MAX = 300;
+const AREA_MAX = 120;
+
+/** The first sentence of NWS prose, which arrives hard-wrapped. */
+function firstSentence(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const m = flat.match(/^.*?[.!?](?=\s|$)/);
+  return m ? m[0] : `${flat}.`;
+}
+
+/**
+ * NWS's "Smith, TX; Jones, TX; ..." list, cut between areas rather than
+ * inside one, with the count of what was left out. Never "…": screen readers
+ * say "dot dot dot", "ellipsis" or nothing.
+ */
+function areaLine(desc: string): string {
+  const areas = desc.split(";").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  let shown = areas.length;
+  while (shown > 1 && areas.slice(0, shown).join("; ").length > AREA_MAX) shown--;
+  const rest = areas.length - shown;
+  const head = areas.slice(0, shown).join("; ");
+  return rest === 0 ? `${head}.` : `${head}; and ${rest} more area${rest === 1 ? "" : "s"}.`;
+}
+
+function dayKey(d: Date, timeZone: string | null | undefined): string {
+  return formatLocalDateTime(d, timeZone, { year: "numeric", month: "numeric", day: "numeric" });
+}
+
+/**
+ * "Until 4:00 PM CST", in the place's zone. A later day adds the weekday, and
+ * one more than six days out adds the date. The hazard's end when NWS gives
+ * one, else the message's expiry; "Until further notice" only with neither.
+ */
+export function untilText(a: WeatherAlert, timeZone: string | null | undefined, now: Date = new Date()): string {
+  const end = a.ends ?? a.expires;
+  if (!end || Number.isNaN(end.getTime())) return "Until further notice";
+  const time = { hour: "numeric", minute: "2-digit", timeZoneName: "short" } as const;
+  if (dayKey(end, timeZone) === dayKey(now, timeZone)) {
+    return `Until ${formatLocalTime(end, timeZone, time)}`;
+  }
+  const far = end.getTime() - now.getTime() > 6 * 86_400_000;
+  const day = far ? { weekday: "long", month: "long", day: "numeric" } as const : { weekday: "long" } as const;
+  return `Until ${formatLocalDateTime(end, timeZone, { ...day, ...time })}`;
+}
+
+/** Linux only: Windows ignores urgency. */
+export function isWarning(a: WeatherAlert): boolean {
+  return /\bwarning$/i.test(a.event.trim()) || a.severity === "Extreme";
+}
+
+function title(a: WeatherAlert, change: FreshChange): string {
+  switch (change.kind) {
+    case "cancelled": return `${a.event}, cancelled`;
+    case "extended": return `${a.event}, extended`;
+    case "upgraded": return `${a.event}, upgraded`;
+    case "replaced": return change.fromEvent ? `${a.event}, replaces ${change.fromEvent}` : a.event;
+    default: return a.event;
+  }
+}
+
+/**
+ * Every line ends in punctuation, because Narrator and NVDA often run the
+ * lines together and do not speak the break.
+ *
+ * `placeName` is the home place the alert was fetched for. It says more to
+ * the user than NWS's county list, which is the fallback.
+ */
+export function alertToast(
+  a: WeatherAlert,
+  change: FreshChange,
+  timeZone: string | null | undefined,
+  placeName?: string | null,
+  now: Date = new Date()
+): AlertToast {
+  const cancelled = change.kind === "cancelled";
+  const lines: string[] = [];
+  if (!cancelled) {
+    lines.push(`${untilText(a, timeZone, now)}.`);
+    const instruction = a.instruction?.trim() ? firstSentence(a.instruction) : "";
+    if (instruction && instruction.length <= INSTRUCTION_MAX) lines.push(instruction);
+  }
+  if (placeName?.trim()) lines.push(`For ${placeName.trim()}.`);
+  else if (a.affectedAreaDescription.trim()) lines.push(areaLine(a.affectedAreaDescription));
+  return {
+    title: title(a, change),
+    body: lines.join("\n"),
+    urgency: !cancelled && isWarning(a) ? "critical" : "normal"
+  };
+}
+
+/** Spoken, politely, for an update that changed nothing the user acts on. */
+export function continuedText(a: WeatherAlert, timeZone: string | null | undefined, now: Date = new Date()): string {
+  const until = untilText(a, timeZone, now);
+  return `${a.event} continues ${until[0].toLowerCase()}${until.slice(1)}.`;
+}
+
+export interface TraySummary {
+  /** The tray icon's tooltip. */
+  tooltip: string;
+  /** The first line of the tray menu. */
+  status: string;
+}
+
+export function traySummary(all: readonly WeatherAlert[]): TraySummary {
+  const alerts = all.filter((a) => a.messageType !== "Cancel");
+  const events = [...alerts]
+    .sort((x, y) => severityRank(y.severity) - severityRank(x.severity))
+    .map((a) => a.event)
+    .filter((e, i, all) => all.indexOf(e) === i);
+  const app = "Accessible Weather Center";
+  if (events.length === 0) return { tooltip: `${app}: no alerts`, status: "No alerts in effect" };
+  if (alerts.length === 1) {
+    return { tooltip: `${app}: ${events[0]} in effect`, status: `${events[0]} in effect` };
+  }
+  return { tooltip: `${app}: ${alerts.length} alerts in effect`, status: `Alerts in effect: ${events.join(", ")}` };
+}

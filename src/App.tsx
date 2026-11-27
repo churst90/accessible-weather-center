@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buildServices, FLAVORS } from "./bootstrap";
 import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
-import { isSevereAlert, type AlertUpdate } from "./core/alerts/AlertWatcher";
+import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
+import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
+import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
 import { getTheme, applyTheme, getSceneOrder, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
 import type { NarratorId } from "./audio/manifests/narratorSchema";
@@ -546,31 +548,45 @@ export default function App() {
       // first few words of each and the whole of none. Event names carry the
       // urgency; the headlines follow on the polite channel, where the
       // screen reader queues rather than cuts.
+      // A cancellation is said as one, and sounds no tone.
+      const named = (a: import("./core/types").WeatherAlert) => (a.messageType === "Cancel" ? `${a.event}, cancelled` : a.event);
+      const sounding = u.fresh.filter((a) => a.messageType !== "Cancel");
       if (u.fresh.length > 0) {
         const bySeverity = [...u.fresh].sort(
           (a, b) => severityRank(b.severity) - severityRank(a.severity)
         );
         if (bySeverity.length === 1) {
           const a = bySeverity[0];
-          void services.announcer.announce(`${a.event}. ${a.headline}`, "alert");
+          void services.announcer.announce(`${named(a)}. ${a.headline}`, "alert");
         } else {
           void services.announcer.announce(
-            `${bySeverity.length} new weather alerts: ${bySeverity.map((a) => a.event).join(", ")}.`,
+            `${bySeverity.length} new weather alerts: ${bySeverity.map(named).join(", ")}.`,
             "alert"
           );
           for (const a of bySeverity) {
-            void services.announcer.announce(`${a.event}. ${a.headline}`, "polite");
+            void services.announcer.announce(`${named(a)}. ${a.headline}`, "polite");
           }
         }
       }
 
-      for (const a of u.fresh) {
-        // OS-level toast so the user sees it even when minimized to the
-        // tray. The IPC bridge no-ops when Notification isn't supported.
-        if (window.awc?.notify) {
-          void window.awc.notify(a.event, `${a.headline}\n${a.affectedAreaDescription}`);
-        }
+      const home = services.places.home();
+      // An update that changed nothing the user acts on: same event, no
+      // rise in the threat, no later end. Said once, politely, with no tone
+      // and no toast, so a warning reissued every half hour does not sound
+      // like a new one each time.
+      for (const a of u.continued) {
+        void services.announcer.announce(continuedText(a, home?.timeZone), "polite");
       }
+
+      // The OS notification, for a user with the window hidden in the tray,
+      // where the announcer cannot reach. Most severe first, and silent: the
+      // app's own tone below is the sound. Nothing is raised or focused.
+      const where = home ? [home.name, home.state].filter(Boolean).join(", ") : null;
+      for (const a of [...u.fresh].sort((x, y) => severityRank(y.severity) - severityRank(x.severity))) {
+        const t = alertToast(a, u.changes.get(a.id) ?? { kind: "new" }, home?.timeZone, where);
+        void sendDesktopNotification({ ...t, silent: true });
+      }
+      void window.awc?.setTrayStatus?.(traySummary(u.alerts));
 
       const freshSevere = u.fresh.some(isSevereAlert);
 
@@ -599,7 +615,7 @@ export default function App() {
       const alreadyOnAlerts = services.scheduler.isInterrupted();
       if (freshSevere && !alreadyOnAlerts) {
         void services.scheduler.interrupt("alerts");
-      } else if (u.fresh.length > 0) {
+      } else if (sounding.length > 0) {
         // No transition is coming — either this is an advisory, or a further
         // severe alert arrived while the alerts scene was already up. Nothing
         // else will make a sound, so the cue has to come from here. One tone
@@ -614,6 +630,29 @@ export default function App() {
         void services.scheduler.clearInterrupt();
       }
     });
+  }, [services]);
+
+  // A refused notification is told to the user where they will hear it: at
+  // once if the window is open, else the next time they open it. A hidden
+  // window has no accessibility tree, so saying it while hidden reaches no
+  // one. Settings shows it too, beside the test button.
+  useEffect(() => {
+    let told: string | null = null;
+    const tell = () => {
+      const p = notificationProblem();
+      if (!p || p === told || document.visibilityState !== "visible") return;
+      told = p;
+      void services.announcer.announce(`${p} Settings has a test button.`, "polite");
+    };
+    document.addEventListener("visibilitychange", tell);
+    const off = onNotificationProblem((p) => {
+      if (!p) told = null;
+      tell();
+    });
+    return () => {
+      document.removeEventListener("visibilitychange", tell);
+      off();
+    };
   }, [services]);
 
   usePauseWhileOpen(settingsOpen || helpOpen, services);
@@ -1143,17 +1182,6 @@ export default function App() {
       />
     </AnnouncerContext.Provider>
   );
-}
-
-/** Severity rank for sorting alert announcements (highest first). */
-function severityRank(s: import("./core/types").AlertSeverity): number {
-  switch (s) {
-    case "Extreme": return 4;
-    case "Severe": return 3;
-    case "Moderate": return 2;
-    case "Minor": return 1;
-    default: return 0;
-  }
 }
 
 /** Apply a delta to the music or NWR volume and announce the new level.

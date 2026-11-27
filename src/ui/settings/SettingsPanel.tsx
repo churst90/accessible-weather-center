@@ -8,6 +8,7 @@ import { getDevice, absentNote, canNarrate, isAuthenticVoice, type ProductId } f
 import { NARRATORS } from "../../audio/manifests/narratorSchema";
 import { BUNDLED_STATIONS, fetchActiveNwrStations, type NwrStation } from "../../audio/nwrStations";
 import { ModalDialog } from "../semantic/ModalDialog";
+import { canNotify, notificationProblem, sendDesktopNotification } from "../../core/alerts/desktopNotify";
 
 interface Props {
   store: SettingsStore;
@@ -26,6 +27,8 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
   const [settings, setSettings] = useState<Settings>(store.get());
   const [stations, setStations] = useState<NwrStation[]>(BUNDLED_STATIONS);
   const [stationFetchError, setStationFetchError] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState("");
+  const [testing, setTesting] = useState(false);
 
   useEffect(() => store.subscribe(setSettings), [store]);
 
@@ -34,6 +37,28 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
   // bundled snapshot. The bundled list stays as the initial render and
   // as the fallback if the IPC fetch fails (e.g. when running in the
   // Vite browser preview with no Electron bridge).
+  useEffect(() => {
+    if (open) setTestResult(notificationProblem() ?? "");
+  }, [open]);
+
+  async function sendTest() {
+    setTesting(true);
+    setTestResult("Sending.");
+    const r = await sendDesktopNotification({
+      title: "Test notification",
+      body: "Weather alerts will appear like this while the window is hidden.",
+      urgency: "normal",
+      silent: false
+    });
+    setTesting(false);
+    setTestResult(
+      !r ? "This build has no desktop notifications."
+      : !r.ok ? `Desktop notifications may not be working. Last problem: ${r.reason}.`
+      : r.confirmed ? "Sent. The system reports it was shown."
+      : "Sent. The system did not say whether it was shown, so check that it appeared."
+    );
+  }
+
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -269,6 +294,21 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
             />
           </label>
         </fieldset>
+
+        {canNotify() && (
+          <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+            <legend>Notifications</legend>
+            <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+              New and upgraded alerts appear as desktop notifications, so they reach you while the window is hidden in the tray.
+            </p>
+            {/* aria-disabled rather than disabled, so focus stays on the
+                button while it sends. */}
+            <button type="button" aria-disabled={testing} onClick={() => { if (!testing) void sendTest(); }}>
+              Send test notification
+            </button>
+            <p role="status" style={{ marginBottom: 0, fontSize: 12 }}>{testResult}</p>
+          </fieldset>
+        )}
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
           <legend>Scene Cycle</legend>

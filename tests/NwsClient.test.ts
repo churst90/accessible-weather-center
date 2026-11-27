@@ -369,7 +369,13 @@ const ALERT = {
   id: "urn:oid:2.49.0.1.840.0.1", event: "Tornado Warning", headline: "Tornado Warning issued November 26",
   description: "At 1:05 PM CST...", instruction: "TAKE COVER NOW!", severity: "Extreme", certainty: "Observed",
   urgency: "Immediate", sent: "2026-11-26T13:05:00-06:00", effective: "2026-11-26T13:05:00-06:00",
-  expires: "2026-11-26T13:45:00-06:00", affectedZones: [`${API}/zones/county/TNC037`], areaDesc: "Davidson, TN"
+  expires: "2026-11-26T13:45:00-06:00", ends: "2026-11-26T13:45:00-06:00",
+  affectedZones: [`${API}/zones/county/TNC037`], areaDesc: "Davidson, TN", messageType: "Update",
+  references: [{ "@id": `${API}/alerts/urn:oid:2.49.0.1.840.0.0`, identifier: "urn:oid:2.49.0.1.840.0.0", sender: "w-nws.webmaster@noaa.gov", sent: "2026-11-26T12:58:00-06:00" }],
+  parameters: {
+    VTEC: ["/O.CON.KOHX.TO.W.0042.000000T0000Z-261126T1945Z/"],
+    tornadoDetection: ["OBSERVED"], tornadoDamageThreat: ["CONSIDERABLE"], maxHailSize: ["1.00"]
+  }
 };
 
 test("alerts are read for the point, outer ring only", async (t) => {
@@ -383,8 +389,10 @@ test("alerts are read for the point, outer ring only", async (t) => {
     id: ALERT.id, event: "Tornado Warning", headline: ALERT.headline, description: ALERT.description,
     instruction: "TAKE COVER NOW!", severity: "Extreme", certainty: "Observed", urgency: "Immediate",
     sent: new Date("2026-11-26T19:05:00Z"), effective: new Date("2026-11-26T19:05:00Z"),
-    expires: new Date("2026-11-26T19:45:00Z"), polygon: RING, affectedZones: ALERT.affectedZones,
-    affectedAreaDescription: "Davidson, TN"
+    expires: new Date("2026-11-26T19:45:00Z"), ends: new Date("2026-11-26T19:45:00Z"), polygon: RING,
+    affectedZones: ALERT.affectedZones, affectedAreaDescription: "Davidson, TN",
+    references: ["urn:oid:2.49.0.1.840.0.0"], messageType: "Update",
+    threatTags: { tornadoDetection: "OBSERVED", tornadoDamageThreat: "CONSIDERABLE" }
   }]);
   assert.equal(calls.length, 1);
 });
@@ -395,14 +403,16 @@ test("an alert's missing fields get safe defaults", async (t) => {
       features: [{
         geometry: null,
         properties: { ...ALERT, headline: null, description: null, instruction: null, severity: null,
-          certainty: null, urgency: null, affectedZones: null, areaDesc: null }
+          certainty: null, urgency: null, affectedZones: null, areaDesc: null, ends: null, references: null,
+          messageType: null, parameters: null }
       }]
     }
   });
   const [a] = await new NwsClient(UA).getActiveAlerts(NASHVILLE);
   assert.deepEqual(
-    [a.headline, a.description, a.instruction, a.severity, a.certainty, a.urgency, a.affectedZones, a.affectedAreaDescription, a.polygon],
-    ["Tornado Warning", "", null, "Unknown", "Unknown", "Unknown", [], "", null]
+    [a.headline, a.description, a.instruction, a.severity, a.certainty, a.urgency, a.affectedZones, a.affectedAreaDescription, a.polygon,
+      a.ends, a.references, a.messageType, a.threatTags],
+    ["Tornado Warning", "", null, "Unknown", "Unknown", "Unknown", [], "", null, null, [], undefined, {}]
   );
 });
 

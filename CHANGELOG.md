@@ -6,6 +6,21 @@ All notable changes to this project will be documented in this file.
 
 The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), plus the first batch off the accessibility audit (`docs/TODO.md`).
 
+### Changed — desktop notifications and the tray
+
+A hidden window has no accessibility tree, so for a user with the app in the tray, the notification and the app's tone are the whole warning.
+
+- NWS issues a new message for every update. Each one used to be a new toast saying only the event twice ("Tornado Warning / Tornado Warning"). Updates are now compared with the message they replace. A different event, or any rise in severity, certainty, urgency or an NWS impact tag (a radar-indicated tornado becoming an observed, catastrophic one), is said as an upgrade: "Tornado Warning, upgraded". A later end is "extended", and a cancellation is "cancelled", with no tone, no interruption and no severe state. Only an update that changes none of that is quiet: one polite line, "Tornado Warning continues until 4:00 PM CDT.", with no toast and no tone. When the earlier message was never seen here, the update counts as new.
+- The toast says until when, in the place's own time zone; the instruction's first sentence, when it is short enough to give whole; and the home place. It has no ellipses, and every line ends in punctuation. It is silent, because the app plays its own tone. Warnings are critical urgency, which on Linux keeps them on screen until dismissed.
+- The app reports whether the system showed each notification. A refusal goes in the tray menu and is said the next time the window is open. Settings has a "Send test notification" button that reports what happened.
+- The tray menu's first item says which alerts are in effect. It is enabled, so a GTK menu does not skip it, and choosing it opens the window. A Show/Hide window toggle and Quit follow, with mnemonics.
+- The app now runs as "Accessible Weather Center" rather than its package name, so a screen reader no longer reads "accessible dash weather dash center" as the source of each toast. Its settings directory is unchanged.
+- A second launch brings back the running window instead of starting a second app that polls and sounds twice. The tray, a toast click and a second launch all restore a minimized window; the tray used to hide it instead.
+- On Linux, Chromium's accessibility tree is always on, rather than only when a screen reader is detected.
+- On stock GNOME, which has no tray, closing the window minimizes it instead of hiding it beyond reach.
+- The minimum window size no longer exceeds a small screen's work area.
+- Windows gets an AppUserModelID so its toasts are shown. Untested on Windows; the portable build may still lose them.
+
 ### Fixed — the radar called snow "rain"
 
 Reported during a snowstorm: the radar said "light rain" and "heavy rain". The tiles the app decodes were fetched with RainViewer's snow colouring off, because the snow and rain colour ramps share 49 colours at different strengths, and every label was hard-coded as rain. The map sighted users see already had snow colouring on, so only the spoken and text readouts were wrong.

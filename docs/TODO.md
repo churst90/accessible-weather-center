@@ -10,7 +10,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 ## Cody's list (2026-11-26)
 
 - [x] **Radar says "rain" during snow.** Fixed; see CHANGELOG `[Unreleased]`. The radar now reads rain, snow, and rain-and-snow.
-- [ ] **Desktop notifications on Windows and Linux.** → L1.
+- [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27; still to try on a real Windows install and the MATE desktop.
 - [ ] **All visual correctness fixes.** → S2 for the one-liners, M2 for the rest.
 - [ ] **The whole keyboard batch.** → M1.
 - [x] **Mutation testing.** Every planned target done 2026-11-26; scores and follow-ups in M10.
@@ -63,13 +63,13 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 - [ ] **No `sr-only` sentence states the radar's scale and range.** The map attribution sits inside `aria-hidden`.
 
 ### S4. Desktop shell one-liners (do these first in L1)
-- [ ] **Closing the window on a desktop with no tray strands the app.** GNOME has no tray by default, so an Orca user who closes the window has a hidden app with no way back. Hide to the tray only when one exists; otherwise quit or minimize. Raised by the accessibility review, 2026-11-26.
-- [ ] **Single-instance lock missing** (`requestSingleInstanceLock`).
-- [ ] **`force-renderer-accessibility` missing on Linux.**
-- [ ] **The runtime app name is the slug,** so Orca reads "accessible dash weather dash center" as the source of every toast.
-- [ ] **Tray restore uses `isVisible()`.** Add one `revealWindow()` helper that calls `restore()`.
-- [ ] **`minimizeToTray` on the preload bridge is never called.** Delete it.
-- [ ] **`minWidth`/`minHeight` exceed the workspace** on a 1366×768 screen at 150% scaling.
+- [x] **Closing the window on a desktop with no tray strands the app.** Closing now minimizes when `XDG_CURRENT_DESKTOP` is exactly `GNOME` (stock GNOME has no tray; Ubuntu's `ubuntu:GNOME` does). A heuristic: Electron cannot ask whether a tray host exists.
+- [x] **Single-instance lock.** A second launch reveals the first window.
+- [x] **`force-renderer-accessibility` on Linux.**
+- [x] **The runtime app name was the slug.** Now "Accessible Weather Center"; `userData` is pinned to its old directory so settings and the media library stay put.
+- [x] **Tray restore used `isVisible()`.** One `revealWindow()` (restore, show, focus) serves the tray, a toast click and a second launch.
+- [x] **`minimizeToTray` deleted** from the bridge and main.
+- [x] **`minWidth`/`minHeight` are capped to the work area.** Whether the scenes reflow that small is L2.
 - [ ] **Auto-launch on login** (`setLoginItemSettings`), as a setting.
 
 ### S5. Housekeeping
@@ -197,12 +197,13 @@ The design notes in the archive ("Next session — start here", item 5) came out
 
 ### L1. Desktop notifications and the tray (Cody's item)
 Tray-minimised is the everyday mode, and a hidden window has no accessibility tree. The toast *is* the warning. Start with S4.
-- [ ] **Windows:** `app.setAppUserModelId()`. Without it toasts may not show, especially from the portable build, which installs no shortcut.
-- [ ] **Linux:** check that toasts reach a notification daemon, and report when none is present. The `notify` IPC currently returns nothing either way; have it return `{ok, error}` like `nwr:fetchActiveStations`. Test the tray on both AppIndicator and StatusNotifier desktops.
-- [ ] **Throttle per event and area.** NWS mints a new id per update, so each update is a new toast today. Use `critical` urgency for warnings only.
-- [ ] **Toast text:** headline, expiry and instruction. Today it can read "Tornado Warning / Tornado Warning".
-- [ ] **Tray menu:** state, mnemonics, and a tooltip that says when a warning is in effect.
-- [ ] **Custom alert sound on the toast.** Decided 2026-11-26: the app never pops up or takes focus on an alert. The notification, with its own sound, is the whole tray-user path. Windows toasts take a custom sound only through the toast XML's `audio` element, and libnotify's `sound-file` hint is honoured by some daemons and not others. So play the sound from the app itself (the window is hidden, not closed) and keep the toast silent, so it is never doubled.
+- [x] **Windows:** `app.setAppUserModelId()`, matching the installer's appId. Untested on Windows. The portable build installs no Start-menu shortcut, so Windows may still drop its toasts; the tray menu and the window say so if it reports a failure.
+- [x] **Linux:** `notify` returns shown, refused, or unconfirmed (five seconds with no word; some daemons never confirm). A refusal is put in the tray menu and said when the window is next open; Settings has a "Send test notification" button.
+- [ ] **Try the tray and toasts on a real desktop:** MATE (mate-notification-daemon 1.28 has no persistence, so a critical toast stays until dismissed; check that suits a long Flood Warning), an AppIndicator desktop, and Windows.
+- [x] **Updates are classified** through NWS `references`: new, replaced (another event), upgraded (any rise in severity, certainty, urgency or an impact tag such as `tornadoDamageThreat`), extended, cancelled, or continued. Only continued is quiet: one polite line, no tone, no toast. A forgotten or unseen earlier message counts as new. `critical` urgency for warnings only (Linux; Windows ignores it).
+- [x] **Toast text:** the event and what changed, then until when (in the place's zone), the instruction's first sentence if it is 300 characters or less, and the home place, or the county list cut between counties. No ellipses; every line ends in punctuation.
+- [x] **Tray menu:** the alerts in effect as the first, enabled item (GTK skips disabled items), a notification problem if there is one, a Show/Hide toggle and Quit, with mnemonics. The tooltip says the same.
+- [x] **Custom alert sound on the toast.** Toasts are silent and the app plays its own tone. Not yet heard with the window hidden on a real desktop. Decided 2026-11-26: the app never pops up or takes focus on an alert. The notification, with its own sound, is the whole tray-user path. Windows toasts take a custom sound only through the toast XML's `audio` element, and libnotify's `sound-file` hint is honoured by some daemons and not others. So play the sound from the app itself (the window is hidden, not closed) and keep the toast silent, so it is never doubled.
 - [ ] **Zoom accelerators** were lost with `Menu.setApplicationMenu(null)`; on macOS so were Cmd+Q, Cmd+W and the clipboard commands.
 - [ ] **macOS needs a one-colour template tray icon.**
 

@@ -313,6 +313,10 @@ export class NwsClient {
         sent: new Date(p.sent),
         effective: new Date(p.effective),
         expires: new Date(p.expires),
+        ends: p.ends ? new Date(p.ends) : null,
+        references: (p.references ?? []).map((r) => r.identifier),
+        messageType: p.messageType ?? undefined,
+        threatTags: threatTags(p.parameters),
         polygon,
         affectedZones: p.affectedZones ?? [],
         affectedAreaDescription: p.areaDesc ?? ""
@@ -575,10 +579,25 @@ interface NwsAlertsResponse {
       sent: string;
       effective: string;
       expires: string;
+      ends?: string | null;
+      references?: Array<{ identifier: string }> | null;
+      messageType?: string | null;
+      parameters?: Record<string, string[] | undefined> | null;
       affectedZones: string[] | null;
       areaDesc: string | null;
     };
   }>;
+}
+
+const THREAT_TAGS = ["tornadoDetection", "tornadoDamageThreat", "thunderstormDamageThreat", "flashFloodDamageThreat"];
+
+function threatTags(parameters: Record<string, string[] | undefined> | null | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of THREAT_TAGS) {
+    const v = parameters?.[k]?.[0];
+    if (v) out[k] = v.toUpperCase();
+  }
+  return out;
 }
 
 function sleep(ms: number): Promise<void> {
