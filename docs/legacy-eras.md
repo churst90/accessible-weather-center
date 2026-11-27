@@ -154,7 +154,7 @@ Narrator audio clips are tagged by era in `narratorSchema.ts` using the buckets 
 ## Era 3 — WeatherStar Jr (1993/94–2014)
 
 **Hardware:** Wegener budget unit for small cable/SMATV headends.
-**Narration:** No source found for any narration on the Jr. Allan Jackson is the current default, but it is a guess; see [Vocal Local](reference/vocal-local.md).
+**Narration:** No source found for any narration on the Jr. The app defaults it to silent; see [Vocal Local](reference/vocal-local.md).
 **Typography:** Star4000-family (our `StarJR.ttf` — very close to Star4000).
 **Music bed:** Shared Trammell Starks pool with WS4000 flagship.
 

@@ -283,7 +283,7 @@ test("every narrating device has a voice with clips for its core products", () =
       if (d.products[product]?.availability !== "core") continue;
       // Amy Bargeron's nine clips are the complete set TWC ever recorded, so
       // Weatherscan legitimately has gaps. Everyone else must cover core.
-      if (d.voice === "amy-bargeron") continue;
+      if (d.voice === "amy-bargeron" || d.voice === "silent") continue;
       if (KNOWN_SILENT.has(`${d.id}:${product}`)) continue;
       // Resolve exactly the way the app does, era included — a 5-day machine
       // asking a 7-day-only pool is the other way this fails silently.
@@ -305,6 +305,18 @@ test("IntelliStar 1 speaks with Allen Jackson, IntelliStar 2 with Jim Cantore", 
   // same doppler/LRADAR_DEFAULT filenames as the Allen Jackson library.
   assert.equal(getDevice("intellistar1").voice, "allan-jackson");
   assert.equal(getDevice("intellistar2").voice, "jim-cantore");
+});
+
+test("Allen Jackson is heard only on the machines that had Vocal Local", () => {
+  // Wikipedia, Local on the 8s: Jackson was "Only on IntelliStar and
+  // WeatherSTAR XL". The 4000's narration was Dan Chandler's product intros,
+  // which ended in 1995, and no source gives the Jr any voice. Weatherscan
+  // Local ran on XL hardware, so it is left as it is until a source says.
+  // docs/reference/vocal-local.md has the rest.
+  assert.equal(getDevice("ws4000-v2").voice, "silent");
+  assert.equal(getDevice("wsjr").voice, "silent");
+  assert.equal(resolveNarrator("ws4000-v2", null), "silent");
+  assert.equal(resolveNarrator("ws4000-v2", "allan-jackson"), "allan-jackson", "still a choice in Settings");
 });
 
 test("no post-2004 machine is voiced by a pre-2004 narrator", () => {
@@ -344,6 +356,9 @@ test("every narrating machine marks exactly one voice authentic", () => {
   for (const d of DEVICES) {
     if (!d.capabilities.narration) continue;
     const authentic = NARRATORS.filter((n) => n.id !== "silent" && isAuthenticVoice(d.id, n.id));
+    // A machine whose own voice is silent offers none (Settings then omits
+    // the group rather than show it empty).
+    if (d.voice === "silent") { assert.equal(authentic.length, 0, d.id); continue; }
     assert.equal(authentic.length, 1, `${d.id} should have exactly one authentic voice`);
     assert.equal(authentic[0].id, d.voice);
   }

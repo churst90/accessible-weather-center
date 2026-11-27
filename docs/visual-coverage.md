@@ -51,20 +51,20 @@ and audio prerequisite present. 6 fall short.
 
 ## WeatherStar Jr (1993-2014)
 
-`wsjr` · 1993-2014 · pre-2004 · voice allan-jackson
+`wsjr` · 1993-2014 · pre-2004 · voice silent
 
 - own backgrounds: **0** · own icons: **0** · own chrome: **0**
 - background pool: **0** · icon set `/assets/shared/icons`: **1549** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
-| current | core | yes | n/a | yes | yes |
-| localforecast | core | yes | n/a | yes | yes |
-| extended | core | yes | n/a | yes | yes |
+| current | core | yes | n/a | yes | n/a |
+| localforecast | core | yes | n/a | yes | n/a |
+| extended | core | yes | n/a | yes | n/a |
 | hourly | absent | — | — | — | — |
 | radar | absent | — | — | — | — |
-| travel | core | yes | n/a | yes | **NO** |
-| almanac | core | yes | n/a | yes | **NO** |
+| travel | core | yes | n/a | yes | n/a |
+| almanac | core | yes | n/a | yes | n/a |
 | detailed | absent | — | — | — | — |
 | feelslike | absent | — | — | — | — |
 | stormtracker | absent | — | — | — | — |
@@ -74,12 +74,12 @@ and audio prerequisite present. 6 fall short.
 | temptrend | absent | — | — | — | — |
 | traffic | absent | — | — | — | — |
 | airport | absent | — | — | — | — |
-| alerts | core | yes | n/a | yes | yes |
+| alerts | core | yes | n/a | yes | n/a |
 
 **Recorded gaps** (from the device profile):
 
 - Shares the unbuilt WS3000 text-page renderer stack.
-- Narrator assignment (Allan Jackson) is inferred, not source-confirmed.
+- No source says whether the Jr had any narration; it defaults to silent.
 - Needs one Current Conditions still to confirm the layout.
 
 ## WeatherStar 4000 v1 (2001-2004)
@@ -117,22 +117,22 @@ and audio prerequisite present. 6 fall short.
 
 ## WeatherStar 4000 v2 (2005-2009)
 
-`ws4000-v2` · 2005-2009 · post-2004 · voice allan-jackson
+`ws4000-v2` · 2005-2009 · post-2004 · voice silent
 
 - own backgrounds: **0** · own icons: **0** · own chrome: **0**
 - background pool: **0** · icon set `/assets/shared/icons`: **1549** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
-| current | core | yes | yes | yes | yes |
-| localforecast | core | yes | yes | yes | yes |
-| extended | core | yes | yes | yes | yes |
-| hourly | optional | yes | yes | yes | yes |
-| radar | core | yes | yes | yes | yes |
-| travel | core | yes | yes | yes | **NO** |
-| almanac | core | yes | yes | yes | **NO** |
-| detailed | optional | yes | yes | yes | yes |
-| feelslike | optional | yes | yes | yes | yes |
+| current | core | yes | yes | yes | n/a |
+| localforecast | core | yes | yes | yes | n/a |
+| extended | core | yes | yes | yes | n/a |
+| hourly | optional | yes | yes | yes | n/a |
+| radar | core | yes | yes | yes | n/a |
+| travel | core | yes | yes | yes | n/a |
+| almanac | core | yes | yes | yes | n/a |
+| detailed | optional | yes | yes | yes | n/a |
+| feelslike | optional | yes | yes | yes | n/a |
 | stormtracker | absent | — | — | — | — |
 | overnight | absent | — | — | — | — |
 | weekend | absent | — | — | — | — |
@@ -140,7 +140,7 @@ and audio prerequisite present. 6 fall short.
 | temptrend | absent | — | — | — | — |
 | traffic | absent | — | — | — | — |
 | airport | absent | — | — | — | — |
-| alerts | core | yes | yes | yes | yes |
+| alerts | core | yes | yes | yes | n/a |
 
 **Recorded gaps** (from the device profile):
 
@@ -370,11 +370,7 @@ gap. Do not go looking for the audio.
 
 | device | scene |
 |---|---|
-| wsjr | travel |
-| wsjr | almanac |
 | ws4000-v1 | almanac |
-| ws4000-v2 | travel |
-| ws4000-v2 | almanac |
 | weatherstarxl | travel |
 | weatherstarxl | almanac |
 | weatherscan-local | travel |

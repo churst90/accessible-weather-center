@@ -8,16 +8,16 @@ import type { Device } from "../types";
  * typeface — NOT a 4000 variant. Text-only pages, no on-unit radar, no
  * cartoon icons, no graphical moon-phase almanac.
  *
- * Narrator note: allan-jackson is used but is NOT source-confirmed for this
- * unit — Allan Jackson is documented for WS XL and IS1. Revisit if aircheck
- * audio surfaces. Tracked in gaps below.
+ * Voice: none by default. Allen Jackson was "only on IntelliStar and
+ * WeatherSTAR XL" (Wikipedia, Local on the 8s), and no source gives the Jr
+ * any narration. Revisit if aircheck audio surfaces. Tracked in gaps below.
  */
 export const WSJR: Device = {
   id: "wsjr",
   label: "WeatherStar Jr (1993-2014)",
   years: "1993-2014",
   era: "pre-2004",
-  voice: "allan-jackson",
+  voice: "silent",
   musicTags: ["trammell-starks"],
   // 3-day. The old themes table said 5-day; docs/legacy-eras.md is explicit:
   // "Not 5 columns — WS3000 never had a 5-day Extended." Corrected here.
@@ -57,7 +57,7 @@ export const WSJR: Device = {
   },
   gaps: [
     "Shares the unbuilt WS3000 text-page renderer stack.",
-    "Narrator assignment (Allan Jackson) is inferred, not source-confirmed.",
+    "No source says whether the Jr had any narration; it defaults to silent.",
     "Needs one Current Conditions still to confirm the layout."
   ]
 };

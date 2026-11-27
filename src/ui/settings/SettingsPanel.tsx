@@ -61,6 +61,11 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
     return () => { cancelled = true; };
   }, [open]);
 
+  const machineVoice = getDevice(settings.theme).voice;
+  const voices = NARRATORS.filter((n) => n.id !== "silent");
+  const authenticVoices = voices.filter((n) => isAuthenticVoice(settings.theme, n.id));
+  const otherVoices = voices.filter((n) => !isAuthenticVoice(settings.theme, n.id));
+
   return (
     <ModalDialog open={open} onClose={onClose} labelledBy="awc-settings-title">
       <h2 id="awc-settings-title" style={{ marginTop: 0 }}>Settings</h2>
@@ -152,7 +157,7 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
                   onChange={(e) => store.update({ narrator: e.target.value || null })}
                 >
                   <option value="">
-                    This machine&apos;s voice ({getDevice(settings.theme).voice.replace(/-/g, " ")})
+                    This machine&apos;s voice ({machineVoice === "silent" ? "none on record" : machineVoice.replace(/-/g, " ")})
                   </option>
                   {/* Grouped rather than filtered. Hearing Jim Cantore on a
                       WeatherStar 4000 is ahistorical, not harmful, and someone
@@ -160,16 +165,23 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
                       equally correct, because a list that treats every voice as
                       interchangeable is how the IntelliStar spent months
                       assigned to a narrator who never recorded for it. */}
-                  <optgroup label="Authentic for this machine">
-                    {NARRATORS.filter((n) => n.id !== "silent" && isAuthenticVoice(settings.theme, n.id)).map((n) => (
-                      <option key={n.id} value={n.id}>{n.label}</option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Other voices — not historically accurate">
-                    {NARRATORS.filter((n) => n.id !== "silent" && !isAuthenticVoice(settings.theme, n.id)).map((n) => (
-                      <option key={n.id} value={n.id}>{n.label}</option>
-                    ))}
-                  </optgroup>
+                  {/* A machine whose own voice is silent has no authentic
+                      voice to offer, and an empty group is still announced
+                      by some screen readers as if it held one. */}
+                  {authenticVoices.length > 0 && (
+                    <optgroup label="Authentic for this machine">
+                      {authenticVoices.map((n) => (
+                        <option key={n.id} value={n.id}>{n.label}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {otherVoices.length > 0 && (
+                    <optgroup label="Other voices — not historically accurate">
+                      {otherVoices.map((n) => (
+                        <option key={n.id} value={n.id}>{n.label}</option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </label>
               <label style={{ display: "block", marginBottom: 8 }}>

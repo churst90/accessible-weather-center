@@ -16,13 +16,19 @@ import type { Device } from "../types";
  * of that is built; see `gaps` for what the captures could not settle.
  *
  * Post-rename, so "Local Forecast" and "Daypart Forecast".
+ *
+ * Voice: none. The 4000's only narration was Dan Chandler's product intros,
+ * dropped in 1995, and Allen Jackson's Vocal Local was "only on IntelliStar
+ * and WeatherSTAR XL" (Wikipedia, Local on the 8s). The hardware once had a
+ * voice track, so a voice can still be chosen in Settings, filed under the
+ * not-historically-accurate group. See docs/reference/vocal-local.md.
  */
 export const WS4000_V2: Device = {
   id: "ws4000-v2",
   label: "WeatherStar 4000 v2 (2005-2009)",
   years: "2005-2009",
   era: "post-2004",
-  voice: "allan-jackson",
+  voice: "silent",
   musicTags: ["trammell-starks"],
   // 3-day, not 5. The WeatherStar 4000 Extended became a 3-day graphical
   // format in the February 1991 redesign and stayed that way; v2 is the same

@@ -19,8 +19,8 @@ There are three kinds of evidence, and they are not equally strong:
 | Machine | Voice | Confidence | What the app has |
 |---|---|---|---|
 | WeatherStar III / 3000 | **None.** Warning tone only. | Wikipedia; our era guide | silent ✓ |
-| WeatherStar 4000 | **Dan Chandler until 1995, then nothing.** It was a "narration track" that *introduced products* and never read data. Wikipedia: "Until 1995, the Star 4000 incorporated a narration track provided by Dan Chandler"; it "introduced forecast products presented in each flavor". Vocal Local was "technologically different" and came with the XL. | Wikipedia | v1 (labelled 2001–04): **Chandler ✗** (he had stopped by then). v2 (2005–09): **Allan Jackson ✗** (the 4000 never had Vocal Local) |
-| WeatherStar Jr | **No source for any narration.** It was a WS3000-class budget unit. | Absence of evidence | **Allan Jackson ✗ (unsourced)** |
+| WeatherStar 4000 | **Dan Chandler until 1995, then nothing.** It was a "narration track" that *introduced products* and never read data. Wikipedia: "Until 1995, the Star 4000 incorporated a narration track provided by Dan Chandler"; it "introduced forecast products presented in each flavor". Vocal Local was "technologically different" and came with the XL. | Wikipedia | v1 (labelled 2001–04): **Chandler, undecided** (right voice for the machine, wrong for its label). v2 (2005–09): silent ✓ (was Allan Jackson) |
+| WeatherStar Jr | **No source for any narration.** It was a WS3000-class budget unit. | Absence of evidence | silent ✓ (was Allan Jackson) |
 | WeatherStar XL | **Allen Jackson, from March 2000.** It was the first Vocal Local unit, and "not all XL systems have had this feature". | Wikipedia; TWC Archive excerpt | Allan Jackson ✓ |
 | IntelliStar 1 | **Allen Jackson**, until retirement in 2014–15. He recorded an expanded set for the 2004 domestic launch. | Wikipedia; TWC Archive; the configs | Allan Jackson ✓ |
 | IntelliStar 2 / 2 Jr | **Jim Cantore**. The ALPHA had no narration. | Wikipedia | Jim Cantore ✓ |
@@ -70,10 +70,9 @@ These come from the clip library's folder structure and the TWC Archive excerpts
 
 None of this is done yet. It is ordered by how far the app is from the record.
 
-1. **Voices per machine.**
-   - The WeatherStar 4000 v1 (2001–04) and v2 (2005–09) should be silent. Chandler had stopped by then, and the 4000 never had Jackson.
+1. **Voices per machine.** Partly done 2026-11-26: the 4000 v2 and the Jr now default to silent. A voice can still be picked in Settings, under "not historically accurate". What's left:
+   - The 4000 v1 is a modelling decision, not a research one. Its label says 2001–04, when no 4000 spoke. Its cited milestones (1991–94) are Chandler's years, but it also uses the 1998 icon set. Either relabel it as an early-90s 4000 and keep Chandler, or keep the label and make it silent.
    - Chandler fits only a pre-1995 4000, which the app doesn't model. Even then, it isn't clear that the app's "chandler" library is the 4000 track. Its clips say "your local 36 hour forecast" and "the five day forecast", and the 4000 had neither (its extended was three days from 1991). The library may come from another machine.
-   - The WeatherStar Jr should be silent unless a source turns up.
    - Weatherscan Local (1999–2003) has no source for Jackson. It should get either intros only or silence.
 2. **Which screens speak (Jackson and Cantore machines).**
    - Read the data only on Current Conditions, the Local (36-hour) Forecast, the 5-day Extended Forecast, and alerts and bulletins.

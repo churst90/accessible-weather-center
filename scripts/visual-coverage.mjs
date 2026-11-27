@@ -183,7 +183,9 @@ for (const d of devices) {
     const aliases = LAYOUT_ALIASES[product] ?? [];
     const hasLayout = aliases.some((a) => layoutProducts.has(a));
     const clip = m.pickSceneIntro(m.resolveNarrator(d.id, null), product, era);
-    const hasNarration = !d.capabilities.narration ? null : Boolean(clip);
+    // A machine whose own voice is silent (the later 4000, the Jr) has
+    // nothing to introduce a scene with, and that is the record, not a gap.
+    const hasNarration = !d.capabilities.narration || d.voice === "silent" ? null : Boolean(clip);
 
     const tick = (v) => (v === null ? "n/a" : v ? "yes" : "**NO**");
     lines.push(
