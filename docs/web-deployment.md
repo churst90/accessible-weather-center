@@ -100,7 +100,7 @@ sudo DOMAIN=weather.example.com DEPLOY_USER=cody EMAIL=you@example.com \
 Vite fingerprints the CSS-referenced fonts into the bundle *at build time*,
 reading them from `assets/`. Since `assets/` is gitignored, a `git clone` on
 the server followed by `npm run build` produces a bundle whose font URLs are
-still absolute `/assets/fonts/...` paths. Those 404, and every theme renders
+still absolute `/assets/shared/fonts/...` paths. Those 404, and every theme renders
 in system fonts — with no error anywhere in the build output. `publish.sh`
 now refuses to build in that state, and `vite build` prints a loud warning.
 
@@ -157,7 +157,7 @@ plain `<a href="/app/">`.
 
 ```bash
 curl -I https://weather.codyhurst.com/app/                        # 200
-curl -I https://weather.codyhurst.com/assets/sounds/TWC_Mnemonic.mp3  # 200, audio/mpeg
+curl -I https://weather.codyhurst.com/assets/shared/sounds/TWC_Mnemonic.mp3  # 200, audio/mpeg
 curl -I https://weather.codyhurst.com/nwr/status-json.xsl         # 200, application/json
 curl -I https://weather.codyhurst.com/assets/nope.mp3             # 404, NOT 200 html
 ```
@@ -170,7 +170,7 @@ Check a byte range works, since audio seeking depends on it:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -r 0-1023 \
-     https://weather.codyhurst.com/assets/sounds/TWC_Mnemonic.mp3   # 206
+     https://weather.codyhurst.com/assets/shared/sounds/TWC_Mnemonic.mp3   # 206
 ```
 
 ---

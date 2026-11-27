@@ -65,13 +65,13 @@ cd "$REPO_DIR"
 #
 # Vite fingerprints the CSS-referenced fonts into the bundle AT BUILD TIME,
 # reading them from assets/. Build without the library and it silently leaves
-# absolute /assets/fonts/... URLs in the CSS; they 404 at runtime and every
+# absolute /assets/shared/fonts/... URLs in the CSS; they 404 at runtime and every
 # theme renders in system fonts. The build reports no error. This is exactly
 # what happens when you `git clone` on a server and build there, because
 # assets/ is gitignored.
 if [ "$DO_BUILD" = "1" ] && [ "$DO_APP" = "1" ]; then
-    if [ ! -d assets/fonts ] || [ -z "$(ls -A assets/fonts 2>/dev/null)" ]; then
-        die "assets/fonts is missing or empty — refusing to build.
+    if [ ! -d assets/shared/fonts ] || [ -z "$(ls -A assets/shared/fonts 2>/dev/null)" ]; then
+        die "assets/shared/fonts is missing or empty — refusing to build.
 
        A build without the media library produces an app that renders in
        system fonts no matter what is on the server.
@@ -177,7 +177,7 @@ if [ -z "$DRY" ]; then
     rc=0
     check "${base}/app/" 200 || rc=1
     # A known-good media file proves the library is readable end to end.
-    check "${base}/assets/sounds/TWC_Mnemonic.mp3" 200 || rc=1
+    check "${base}/assets/shared/sounds/TWC_Mnemonic.mp3" 200 || rc=1
     check "${base}/nwr/status-json.xsl" 200 || rc=1
     # A missing clip must 404, not fall through to the SPA shell.
     check "${base}/assets/definitely-not-a-real-file.mp3" 404 || rc=1

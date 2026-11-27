@@ -51,7 +51,7 @@ function serveAssetsPlugin(): Plugin {
 /**
  * Warns loudly when a production build runs without the media library.
  *
- * This is not cosmetic. Vite resolves the `url("/assets/fonts/...")`
+ * This is not cosmetic. Vite resolves the `url("/assets/shared/fonts/...")`
  * references in weatherscan.css against the project root AT BUILD TIME: with
  * the library present it fingerprints 26 font files into the bundle and
  * rewrites the URLs to relative ones; with it absent it silently leaves the
@@ -67,7 +67,7 @@ function warnMissingAssetsPlugin(): Plugin {
     name: "warn-missing-assets",
     apply: "build",
     buildStart() {
-      const fontsDir = path.resolve(__dirname, "assets", "fonts");
+      const fontsDir = path.resolve(__dirname, "assets", "shared", "fonts");
       let fontCount = 0;
       try {
         fontCount = fs.readdirSync(fontsDir).length;
@@ -78,12 +78,12 @@ function warnMissingAssetsPlugin(): Plugin {
         this.warn(
           "\n" +
           "  ******************************************************************\n" +
-          "  *  assets/fonts is missing or empty.                             *\n" +
+          "  *  assets/shared/fonts is missing or empty.                      *\n" +
           "  *                                                                *\n" +
           "  *  Fonts will NOT be bundled. The built CSS will keep absolute    *\n" +
-          "  *  /assets/fonts/... URLs, which 404 unless the media library is  *\n" +
-          "  *  served from the same origin — every theme falls back to        *\n" +
-          "  *  system fonts.                                                  *\n" +
+          "  *  /assets/shared/fonts/... URLs, which 404 unless the media      *\n" +
+          "  *  library is served from the same origin — every theme falls   *\n" +
+          "  *  back to system fonts.                                          *\n" +
           "  *                                                                *\n" +
           "  *  Build on a machine that has assets/, or use:                   *\n" +
           "  *      bash deploy/publish.sh --host user@host                    *\n" +
