@@ -45,7 +45,7 @@ export type ProductEra = "pre-2004" | "post-2004";
  * Per-theme product era.
  *
  * Straddling themes and why they land where they do:
- *   - `ws4000-v1` (2001-2004) ends at the rename, so it keeps the old names.
+ *   - `ws4000-v1` (1992-1995) is wholly before the rename, so it keeps the old names.
  *   - `intellistar1` (2003-2013) — the theme deliberately reproduces the
  *     2007-era look (see docs/legacy-eras.md, "Suggest single intellistar1 =
  *     2007-era look"), which is after the rename.

@@ -154,9 +154,9 @@ Ten themes across seven TWC hardware families. Each represents a specific broadc
 | Theme | Era | Narrator | Visual signature |
 |---|---|---|---|
 | WeatherStar 3000 | 1988–1990 | Silent (no local voice) | Blue/purple, blocky Star3000 text, no radar, no icons |
-| WeatherStar 4000 v1 | 2001–2004 | Allan Jackson | Flat orange header, solid blue content, 3-day Extended, 1998 cartoon icons |
-| WeatherStar 4000 v2 | 2005–2009 | Allan Jackson | Skewed orange header, floating cyan-glow pane on orange-to-purple gradient, footer bar |
-| WeatherStar Jr | 1993–2014 | Allan Jackson (unverified) | WS3000 layout in WS4000 font — text-only pages, no radar, no icons |
+| WeatherStar 4000 v1 | 1992–1995 | Dan Chandler (product intros) | Flat orange header, solid blue content, 3-day Extended, 1992 4000 icons |
+| WeatherStar 4000 v2 | 2005–2009 | Silent | Skewed orange header, floating cyan-glow pane on orange-to-purple gradient, footer bar |
+| WeatherStar Jr | 1993–2014 | Silent (no source for any voice) | WS3000 layout in WS4000 font — text-only pages, no radar, no icons |
 | WeatherStar XL | 1998–2014 | Allan Jackson | Cloud wallpaper, gold Akzidenz, persistent LDL crawl |
 | Weatherscan Local | 1999–2003 | Allan Jackson | Regional photo backgrounds, Akzidenz-Grotesk, Trammell Starks music |
 | Weatherscan V1 | 2003–2005 | Amy Bargeron | City-skyline backgrounds, Frutiger, yellow-wedge chrome, in-house jazz |

@@ -38,7 +38,7 @@ Phrases wanted: "Your Almanac" / "Sunrise and sunset for your area"
 | Allan Jackson (Weatherscan) | WeatherStar XL; Weatherscan Local (1999-2003) |
 | Jim Cantore (IntelliStar) | IntelliStar 2 / 2 Jr HD (2013+) |
 | Amy Bargeron (Weatherscan) | Weatherscan V1 (2003-2005); Weatherscan V2 L-bar (2005-2022) |
-| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (2001-2004) |
+| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (1992-1995) |
 
 ## extended
 
@@ -57,7 +57,7 @@ Phrases wanted: "Your overnight forecast"
 | Allan Jackson (Weatherscan) | WeatherStar XL; Weatherscan Local (1999-2003); IntelliStar 1 (2003-2013) |
 | Jim Cantore (IntelliStar) | IntelliStar 2 / 2 Jr HD (2013+) |
 | Amy Bargeron (Weatherscan) | Weatherscan V1 (2003-2005); Weatherscan V2 L-bar (2005-2022) |
-| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (2001-2004) |
+| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (1992-1995) |
 
 ## precip
 
@@ -68,7 +68,7 @@ Phrases wanted: "Your precipitation outlook" / "Rainfall totals for your area"
 | Allan Jackson (Weatherscan) | WeatherStar XL; Weatherscan Local (1999-2003); IntelliStar 1 (2003-2013) |
 | Jim Cantore (IntelliStar) | IntelliStar 2 / 2 Jr HD (2013+) |
 | Amy Bargeron (Weatherscan) | Weatherscan V1 (2003-2005); Weatherscan V2 L-bar (2005-2022) |
-| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (2001-2004) |
+| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (1992-1995) |
 
 ## radar
 
@@ -87,7 +87,7 @@ Phrases wanted: "Storms in your area"
 | Allan Jackson (Weatherscan) | WeatherStar XL; Weatherscan Local (1999-2003); IntelliStar 1 (2003-2013) |
 | Jim Cantore (IntelliStar) | IntelliStar 2 / 2 Jr HD (2013+) |
 | Amy Bargeron (Weatherscan) | Weatherscan V1 (2003-2005); Weatherscan V2 L-bar (2005-2022) |
-| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (2001-2004) |
+| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (1992-1995) |
 
 ## traffic
 
@@ -96,7 +96,7 @@ Phrases wanted: "Traffic for your area"
 | Narrator | Machines that would use it |
 |---|---|
 | Jim Cantore (IntelliStar) | IntelliStar 2 / 2 Jr HD (2013+) |
-| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (2001-2004) |
+| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (1992-1995) |
 
 ## travel
 
@@ -115,7 +115,7 @@ Phrases wanted: "Your weekend forecast" / "Heading into the weekend"
 | Narrator | Machines that would use it |
 |---|---|
 | Amy Bargeron (Weatherscan) | Weatherscan V1 (2003-2005); Weatherscan V2 L-bar (2005-2022) |
-| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (2001-2004) |
+| Dan Chandler (1987-1990s) | WeatherStar 4000 v1 (1992-1995) |
 
 ## Library sizes, for context
 

@@ -89,7 +89,7 @@ Radar, satellite, maps, icons, weekend forecast, hourly.
 ## Era 2 — WeatherStar 4000 (1990–2014 in some markets)
 
 **Status (2026-04-15):** split into two theme variants in `themes.ts`:
-- **`ws4000-v1`** — 2001–2004 look (flat orange header, solid blue content, no footer)
+- **`ws4000-v1`** — 1992–1995, the Chandler years (flat orange header, solid blue content, no footer). Labelled 2001–2004 until 2026-11-27, after the captures below; see the note under **Icon set**.
 - **`ws4000-v2`** — 2005–2009 look (skewed orange header, floating cyan-glow pane on orange-to-purple gradient, always-on footer, light-basemap radar)
 
 Both share scene lineup, fonts, icon set, music pool, and narrator. Layout deltas measured from `docs/reference/ws4000/` captures the user supplied.
@@ -98,11 +98,11 @@ Both share scene lineup, fonts, icon set, music pool, and narrator. Layout delta
 **Narration:** Dan Chandler's narration track until 1995, and it introduced products without reading any data. After that the unit was silent. The 4000 never had Vocal Local or Allan Jackson; see [Vocal Local](reference/vocal-local.md).
 **Typography:** Star4000, Star4000 Extended, Star4000 Large (LED), Star4000 Small.
 **Music bed:** Trammell Starks *Music for Local Forecast* (1995 catalog) for flagship Local on the 8s segments.
-**Icon set:** 1998 cartoon set — confirmed in-repo `assets/icons/1998/` matches both v1 and v2 broadcast captures. Icon set did **not** change between v1 and v2.
+**Icon set:** both themes serve the GIF pool at `assets/shared/icons/`, which is the 4000's March 1992 set: 32 of its 36 files are byte-identical to `legacy/1992-cc` and `legacy/1992-ef`, and the other four are the same artwork. That is right for v1 (1992–1995). The `docs/reference/ws4000/` captures, dated Monday 17 November 2003, show the 1998 cartoon set instead. That set is in `assets/shared/icons/1998/` but no theme uses it, so v2 (2005–2009) is showing icons about a decade too early.
 
 ### v1 vs v2 deltas (measured from reference captures)
 
-| Element | v1 (2001-2004) | v2 (2005-2009) |
+| Element | v1 captures (2003; theme is 1992-1995) | v2 (2005-2009) |
 |---|---|---|
 | Frame background | Solid blue gradient (top light, bottom dark) | Orange-to-purple vertical gradient |
 | Content pane | Full-bleed with cyan inner border | Floating rounded rect, cyan glow + drop shadow |
@@ -133,7 +133,7 @@ Both share scene lineup, fonts, icon set, music pool, and narrator. Layout delta
 - **v2 Local Forecast** — no capture yet. Likely narrative text in the floating pane with footer showing current temp/conditions, but not visually confirmed.
 - **v2 Intro splash** — no capture yet; v1 uses the orange-to-purple wordmark splash, may or may not have survived into v2.
 - **Radar with active precipitation** (either era) — all captures are dry days; we can infer the intensity legend colors but haven't seen a storm-active radar frame to measure tile rendering.
-- **Moon-phase photos used in v1 Almanac** — we have moon phase icons at `assets/themes/weatherscan/backgrounds/local-era/moon/` but haven't validated they match the broadcast photo set used in 2001-2004.
+- **Moon-phase photos used in v1 Almanac** — we have moon phase icons at `assets/themes/weatherscan/backgrounds/local-era/moon/` but haven't validated they match the broadcast photo set.
 
 ### Pre-2001 / post-2009 WS4000 eras
 - Earlier (1990–2000) — no captures in repo; TWC Classics timeline page lists the 1991 redesign dates but has no stills. A "v0" era covering the earliest WS4000 look could be added later if captures surface.

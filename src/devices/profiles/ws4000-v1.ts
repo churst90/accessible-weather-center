@@ -1,54 +1,41 @@
 import type { Device } from "../types";
 
 /**
- * WeatherStar 4000 v1 — approx 2001-2004.
+ * WeatherStar 4000 v1 — 1992-1995, the 4000 while Dan Chandler narrated it.
  *
  * Flat orange header strip with a dark-blue diagonal cut, full-bleed solid
  * blue content pane with a cyan inner border, yellow Star4000 Extended
- * titles, gold Star4000 Large temps, 1998 cartoon icon set. No persistent
- * footer. Almanac has its own orange/purple split background.
+ * titles, gold Star4000 Large temps. No persistent footer. Almanac has its
+ * own orange/purple split background.
  *
  * Dated hardware milestones (docs/legacy-eras.md background timeline):
  *   Feb 1991  Extended became the 3-day graphical format
+ *   Mar 1992  The icon set this profile draws (see below)
  *   Nov 1992  Local radar with 6-image loop (J, K, M flavors)
  *   Aug 1994  Radar upgraded to 8 intensity levels
+ *   Spring 1995  Chandler's narration ended with the Local Update
  *
- * Ends at the September 2004 rename, so it keeps "36 Hour Forecast" and
- * "Daily Planner".
+ * Icons: the GIF pool at /assets/shared/icons is the 4000's March 1992 set.
+ * Its files are byte-identical to assets/shared/icons/legacy/1992-cc and
+ * 1992-ef. The reference screenshots in docs/reference/ws4000 ("4000-v1-*")
+ * are from November 2003 and show the 1998 cartoon icons, which this
+ * profile does not use. Its layout is the same one the 4000 had from 1990.
  *
- * Voice: Dan Chandler, not Allen Jackson
- * ---------------------------------------
- * Two independent reasons, one negative and one positive.
+ * Voice: Dan Chandler. Until 1995 the 4000 "incorporated a narration track
+ * provided by Dan Chandler" that "introduced forecast products presented in
+ * each flavor" (Wikipedia, WeatherStar). That is the library we hold: 4000
+ * flavor intros only, `hasTemps: false`, `hasConditions: false`. Allen
+ * Jackson's Vocal Local arrived with the XL and was never on a 4000. See
+ * docs/reference/vocal-local.md.
  *
- * Allen Jackson cannot be right here. Vocal Local — the feature that
- * assembles his recordings — arrived with the WeatherStar XL in 1998; a 4000
- * running "36 Hour Forecast" and "Daily Planner" predates it.
- *
- * Chandler fits on every axis. He narrated the Local Forecast from 1987 and
- * on the 4000 specifically from 1990 until it was discontinued in April 1995,
- * across four recorded sets (debut 1990, July 1990, July 1991, August 1992).
- * The sources describe his 4000 narration as used *only to introduce products
- * in the forecast segment* — which is exactly the shape of the library we
- * hold: 202 clips, all scene intros, `hasTemps: false`, `hasConditions:
- * false`. It also dates itself to this machine: "your local 36 hour forecast"
- * and "the five day forecast", both retired in September 2004.
- *
- * And it rules out the 3000, which he also re-recorded for (July 1991, Fall
- * 1992). His library contains radar intros — "the current local radar,
- * showing any precipitation in your area" — and Local Radar was a 4000
- * product added in November 1992. The 3000 could not render radar at all.
- *
- * Unresolved, and left alone deliberately: this profile is labelled
- * "approx 2001-2004" while every hardware milestone its own docblock cites is
- * 1991-1994, and Chandler stopped in 1995. The date range looks like the
- * guess and the milestones look like the sourced part, but confirming that
- * means deciding whether the project wants a separate early-4000 machine.
- * That is a modelling decision, not a research one.
+ * Until 2026-11-27 this profile was labelled 2001-2004 after the
+ * screenshots. No 4000 spoke then, and every milestone above is 1991-95,
+ * so the years moved to match the voice, the icons and the milestones.
  */
 export const WS4000_V1: Device = {
   id: "ws4000-v1",
-  label: "WeatherStar 4000 v1 (2001-2004)",
-  years: "2001-2004",
+  label: "WeatherStar 4000 v1 (1992-1995)",
+  years: "1992-1995",
   era: "pre-2004",
   voice: "chandler",
   musicTags: ["trammell-starks"],
@@ -89,6 +76,7 @@ export const WS4000_V1: Device = {
   gaps: [
     "Extended Forecast should be 3 vertical day-panels with the louvered blue gradient.",
     "Current Conditions wants the icon-left / fields-right layout from the broadcast stills.",
-    "Almanac needs its scene-specific orange-top / purple-bottom split background."
+    "Almanac needs its scene-specific orange-top / purple-bottom split background.",
+    "Some product titles may be later than the 1992-1995 label: \"Local Doppler Radar\", \"Travel Cities Forecast\" and the optional \"Daily Planner\" are unconfirmed for those years."
   ]
 };

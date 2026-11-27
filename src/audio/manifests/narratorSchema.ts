@@ -298,15 +298,15 @@ export const NARRATORS: NarratorDef[] = [
     // National Weather Service" (1991 wording). The "Coming up... but first"
     // pairs match the TWC Archive's per-flavor wording too.
     //
-    // Two parts may not be off a real 4000:
+    // Two parts are left out of every pool, because they may not be off a
+    // real 4000:
     // - The `lu` clips name the Local Update, which arrived as his
     //   narration ended. He recorded new lines for the WeatherSTAR 4000
     //   Simulator in 2011-12, and these are probably those.
     // - The single `xf` "five-day forecast" doesn't match, because the 4000's
     //   extended was always three days.
     //
-    // ws4000-v1 claims him under a 2001-04 label, after his narration
-    // ended (docs/reference/vocal-local.md).
+    // He narrates ws4000-v1, the 1992-95 4000 (docs/reference/vocal-local.md).
     label: "Dan Chandler (1987-1990s)",
     hasTemps: false,
     hasConditions: false,
@@ -359,11 +359,8 @@ export const NARRATORS: NarratorDef[] = [
       regionalConditions: chandlerRange("rc", "current-regional-conditions", "Current regional conditions", 1, 6),
       // Travel / cities
       travelForecast: chandlerRange("tf", "forecast-cities-nationwide", "The forecast for cities nationwide", 1, 10),
-      // Local update (NWS)
-      localUpdate: chandlerClips("lu", [
-        [3, "local-update-nws", "An update on local weather conditions from the National Weather Service"],
-        [4, "local-update-nws", "An update on local weather conditions from the National Weather Service"],
-      ]),
+      // No localUpdate: the Local Update began in April 1995 as his narration
+      // ended, so the lu/ clips are later recordings, not the 4000's track.
     },
   },
   // Silent narrator — for eras that predate TWC's local-voice overlay

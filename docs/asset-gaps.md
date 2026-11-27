@@ -46,9 +46,9 @@ current rendering and a faithful one.
 - No source says whether the Jr had any narration; it defaults to silent.
 - Needs one Current Conditions still to confirm the layout.
 
-## WeatherStar 4000 v1 (2001-2004)
+## WeatherStar 4000 v1 (1992-1995)
 
-- **Years:** 2001-2004
+- **Years:** 1992-1995
 - **Voice:** chandler
 - **Product era:** pre-2004
 - **Extended forecast:** 3-day
@@ -63,6 +63,7 @@ current rendering and a faithful one.
 - Extended Forecast should be 3 vertical day-panels with the louvered blue gradient.
 - Current Conditions wants the icon-left / fields-right layout from the broadcast stills.
 - Almanac needs its scene-specific orange-top / purple-bottom split background.
+- Some product titles may be later than the 1992-1995 label: "Local Doppler Radar", "Travel Cities Forecast" and the optional "Daily Planner" are unconfirmed for those years.
 
 ## WeatherStar 4000 v2 (2005-2009)
 

@@ -6,7 +6,7 @@
  *
  * Themes:
  *   - ws3000:            WeatherStar 3000 (1988-1990) — blocky text, no radar, silent
- *   - ws4000-v1:         WeatherStar 4000 v1 (~2001-2004) — flat orange header,
+ *   - ws4000-v1:         WeatherStar 4000 v1 (1992-1995) — flat orange header,
  *                        solid blue content, full-bleed, no footer bar
  *   - ws4000-v2:         WeatherStar 4000 v2 (~2005-2009) — skewed orange header,
  *                        floating cyan-glow content box on orange-to-purple
