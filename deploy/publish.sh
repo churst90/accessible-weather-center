@@ -4,7 +4,7 @@
 #
 # Run this from your WORKSTATION, in a repo checkout:
 #
-#     bash deploy/publish.sh --host cody@weather.codyhurst.com
+#     bash deploy/publish.sh --host debian@codyhurst.com --url https://weather.codyhurst.com
 #
 # Options:
 #   --host USER@HOST   ssh destination (required, or set AWC_HOST)
@@ -12,7 +12,7 @@
 #   --assets-only      upload only the media library
 #   --dry-run          show what rsync would transfer, change nothing
 #   --no-build         skip `npm run build` and publish the existing dist/
-#   --webroot PATH     remote web root (default /var/www/weather.codyhurst.com)
+#   --webroot PATH     remote web root (default /var/www/html/weather.codyhurst.com)
 #   --url URL          public base URL for the post-upload checks. Defaults to
 #                      https://<host part of --host>, which is wrong if you
 #                      connect via an ssh alias or a bare IP.
@@ -28,7 +28,7 @@
 set -euo pipefail
 
 HOST="${AWC_HOST:-}"
-WEBROOT="/var/www/weather.codyhurst.com"
+WEBROOT="/var/www/html/weather.codyhurst.com"
 PUBLIC_URL="${AWC_URL:-}"
 DO_APP=1
 DO_ASSETS=1

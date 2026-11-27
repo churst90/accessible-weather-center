@@ -15,7 +15,7 @@ The landing page is yours and neither script overwrites it.
 ## What ends up where
 
 ```
-/var/www/weather.codyhurst.com/
+/var/www/html/weather.codyhurst.com/
   index.html      your landing page          -> https://weather.codyhurst.com/
   app/            the application (dist/)    -> https://weather.codyhurst.com/app/
     static/       hashed JS/CSS/font bundle
@@ -108,7 +108,7 @@ The intended flow builds locally and uploads both halves. From your
 workstation, in a repo checkout:
 
 ```bash
-bash deploy/publish.sh --host cody@weather.codyhurst.com
+bash deploy/publish.sh --host debian@codyhurst.com --url https://weather.codyhurst.com
 ```
 
 This builds the app, uploads `dist/` to `app/`, uploads `assets/`, then runs
@@ -145,7 +145,7 @@ bash deploy/publish.sh --host myalias --url https://weather.codyhurst.com
 not already exist**. Replace it with your own page whenever you like:
 
 ```bash
-scp mypage.html cody@weather.codyhurst.com:/var/www/weather.codyhurst.com/index.html
+scp mypage.html debian@codyhurst.com:/var/www/html/weather.codyhurst.com/index.html
 ```
 
 Nothing in the deploy pipeline touches it again. Link into the app with a
@@ -179,15 +179,15 @@ curl -s -o /dev/null -w '%{http_code}\n' -r 0-1023 \
 
 ```bash
 git pull
-bash deploy/publish.sh --host cody@weather.codyhurst.com --app-only
+bash deploy/publish.sh --host debian@codyhurst.com --url https://weather.codyhurst.com --app-only
 ```
 
 If you change the nginx config, copy it up and reload:
 
 ```bash
 scp deploy/nginx/weather.codyhurst.com.conf \
-    cody@weather.codyhurst.com:/tmp/
-ssh cody@weather.codyhurst.com \
+    debian@codyhurst.com:/tmp/
+ssh debian@codyhurst.com \
     'sudo install -m644 /tmp/weather.codyhurst.com.conf /etc/nginx/sites-available/ \
      && sudo nginx -t && sudo systemctl reload nginx'
 ```
@@ -210,7 +210,7 @@ and that nothing upstream is filtering port 80. Re-run `server-setup.sh`.
 successful issuance. Run `server-setup.sh` again once DNS resolves.
 
 **Media 404s but the app loads.** The library didn't upload, or landed in the
-wrong place. Check `ls /var/www/weather.codyhurst.com/assets/` on the server;
+wrong place. Check `ls /var/www/html/weather.codyhurst.com/assets/` on the server;
 it should contain `narration/`, `backgrounds/`, `music/`, etc. directly — not
 a nested `assets/` directory.
 
