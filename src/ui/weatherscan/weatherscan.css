@@ -541,6 +541,24 @@ body[data-contrast="high"] .ws-map-nav-tab-active {
   color: #000000 !important;
 }
 body[data-contrast="high"] .ws-trend-bar-fill { background: #00ffff !important; }
+
+/* Forced colours (Windows High Contrast) repaint every background and text
+   colour with the system's, !important or not, so the yellow active tab and
+   the navy focused cell above both vanish. Use the system's own selection
+   colours there; outlines survive, but take Highlight so they match. */
+@media (forced-colors: active) {
+  body .ws-map-nav-tab-active,
+  body[data-contrast="high"] .ws-map-nav-tab-active {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  body [data-focused="true"],
+  body .ws-readout-row[data-focused="true"] :is(th, td) {
+    outline: 3px solid Highlight !important;
+    outline-offset: -3px;
+  }
+}
 body[data-contrast="high"] :is(
   .ws-alert-banner, .ws-bug, .ws-cc-temp, .ws-city-ticker-stop, .ws-clock,
   .ws-extended-cond, .ws-extended-day, .ws-extended-hi, .ws-extended-lo,
