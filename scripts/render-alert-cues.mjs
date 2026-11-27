@@ -1,7 +1,7 @@
 /**
  * Write each alert sound to a WAV file, to listen to outside the app.
  *
- * Usage: node scripts/render-alert-cues.mjs [out-dir]   (default: scripts/out/alert-cues)
+ * Usage: node scripts/render-alert-cues.mjs [out-dir]   (default: inbox/alert-cues, which git ignores)
  *
  * The samples come from src/audio/alertCues.ts, the same code the app plays.
  */
@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = path.resolve(process.argv[2] ?? path.join(root, "scripts/out/alert-cues"));
+const outDir = path.resolve(process.argv[2] ?? path.join(root, "inbox/alert-cues"));
 const bundle = path.join(root, `.cues-${process.pid}.mjs`);
 
 await build({
