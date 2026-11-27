@@ -6,7 +6,7 @@ import { Lot8sFrame, LOT8S, toCssRect } from "../src/ui/weatherscan/Lot8sFrame";
 import { WeatherscanFrame } from "../src/ui/weatherscan/WeatherscanFrame";
 import { DEVICES, getDevice } from "../src/devices";
 import { SceneScheduler } from "../src/core/scenes/SceneScheduler";
-import type { Scene, RenderedScene, SceneContext } from "../src/core/scenes/Scene";
+import type { Scene, RenderedScene } from "../src/core/scenes/Scene";
 
 /**
  * The IntelliStar 2 LOT8s frame.
@@ -166,7 +166,7 @@ function fakeScene(id: string, title: string): Scene {
     id,
     title,
     defaultHoldMs: 1000,
-    async prepare(_ctx: SceneContext): Promise<RenderedScene> {
+    async prepare(): Promise<RenderedScene> {
       return { id, title, data: null, speech: "", holdMs: 1000 };
     }
   } as unknown as Scene;

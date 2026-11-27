@@ -50,7 +50,7 @@ class FakeAudio {
     // the bug entirely.
     setTimeout(() => this.onerror?.(), 0);
   }
-  removeAttribute(_n: string): void { this._src = ""; }
+  removeAttribute(): void { this._src = ""; }
 }
 
 function makeMixer(): AudioMixer {

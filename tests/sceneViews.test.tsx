@@ -60,7 +60,6 @@ test("LocalRadarView survives storms appearing under it", () => {
   // exact scene on every completed scan, so `storm` flips null -> object on a
   // mounted instance as a matter of course.
   const q = new AnnouncementQueue();
-  const empty = { place: PLACE, storm: null, totalStorms: 0, summary: "No storms detected. All clear." };
   const view = mount(withAnnouncer(radar({ place: PLACE, capturedAt: null, storms: [], summary: "No precipitation within 150 miles. All clear.", error: null }), q));
   assert.match(view.text(), /No precipitation within 150 miles/);
 

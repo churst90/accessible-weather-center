@@ -71,7 +71,7 @@ class FakeAudio {
   }
   pause(): void { this.paused = true; }
   load(): void { /* no-op */ }
-  removeAttribute(_name: string): void { this.src = ""; }
+  removeAttribute(): void { this.src = ""; }
 }
 
 function makeMixer(): AudioMixer {
