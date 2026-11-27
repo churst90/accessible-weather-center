@@ -139,11 +139,14 @@ export function WeatherscanFrame({ sceneTitle, alertCount, children, statusHint,
             the <h2> and again by each scene's own <section aria-label>, and
             this used to be a third copy with twenty words of instructions
             bolted on, re-read on every focus. The instructions live in the
-            startup announcement, the status bar and the Help dialog. */}
+            startup announcement, the status bar and the Help dialog.
+            aria-keyshortcuts names the scene keys for a screen reader that
+            reports it, at no cost to one that does not. */}
         <div
           className="ws-stage-app"
           role="application"
           aria-label="Weather display"
+          aria-keyshortcuts="PageDown PageUp Control+ArrowRight Control+ArrowLeft"
           tabIndex={-1}
           ref={stageRef}
         >

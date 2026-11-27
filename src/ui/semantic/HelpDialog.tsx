@@ -51,7 +51,6 @@ export function HelpDialog({ router, open, onClose }: Props) {
           ["Up / Down", "Walk the current scene's readings one at a time"],
           ["Left / Right", "Walk columns on scenes laid out as a grid (forecast days, hours)"],
           ["Home / End", "First / last item in the row"],
-          ["Page Up / Page Down", "Jump a row at a time on grid scenes"],
           ["Enter", "Full detail for the focused item, where the scene offers one"]
         ]}
       />
@@ -134,8 +133,18 @@ function prettyKey(keys: string): string {
   if (keys === ",") return ",";
   return keys
     .split("+")
-    .map((p) => (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)))
+    .map((p) => KEY_NAMES[p.toLowerCase()] ?? (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)))
     .join(" + ");
 }
+
+/** Names as they are printed on a keyboard, and as a screen reader should say them. */
+const KEY_NAMES: Record<string, string> = {
+  pagedown: "Page Down",
+  pageup: "Page Up",
+  arrowright: "Right Arrow",
+  arrowleft: "Left Arrow",
+  arrowup: "Up Arrow",
+  arrowdown: "Down Arrow"
+};
 
 export type { Shortcut };

@@ -116,8 +116,8 @@ test("a handled key has its default prevented; an unbound key is left alone", ()
 });
 
 test("shouldHandle false leaves the key to the browser: no handler, no preventDefault", () => {
-  // Tab is registered for scene switching. Outside scene mode it must move
-  // focus as normal, or focus is trapped on whatever button holds it.
+  // Tab was once registered for scene switching. Outside the stage it had to
+  // move focus as normal, or focus was trapped on whatever button held it.
   let inScenes = false;
   const { fired, press, prevented } = wired(["tab"], { shouldHandle: () => inScenes });
   press({ key: "Tab", code: "Tab" });

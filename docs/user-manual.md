@@ -110,9 +110,11 @@ You can change your home location at any time afterwards with `M` (see [Favorite
 
 The application continuously cycles through weather scenes. Each is displayed and narrated, then advances once narration finishes plus a configurable delay.
 
-- `Tab` — next scene
-- `Shift+Tab` — previous scene
-- `Space` — pause or resume automatic cycling. Paused, the current scene stays put until you Tab.
+- `Page Down` — next scene (or `Ctrl+→`, for keyboards without Page keys)
+- `Page Up` — previous scene (or `Ctrl+←`)
+- `Space` — pause or resume automatic cycling. Paused, the current scene stays put until you press Page Down.
+
+These work while the weather display has focus, which it does from startup. If focus has wandered, `Escape` brings it back. Tab does not change scenes: in the desktop app it stays on the display and tells you which keys do. `Alt+←` and `Alt+→` are not used, because a browser takes them for Back and Forward.
 - `Escape` — silence the current narration
 
 Which scenes appear, and in what order, depends on your **theme** — each generation of TWC hardware had its own rundown, and the app reproduces it — and on which scenes you've enabled in Settings. A core set is on by default; the rest are opt-in.
@@ -167,7 +169,7 @@ Scenes with tabular or list content support arrow navigation:
 
 Every move announces the newly focused cell. Narrative scenes (Local Forecast, Overnight) use Up/Down to walk forecast periods.
 
-Arrow keys are free for this because scene switching lives on Tab/Shift+Tab. That's a deliberate trade: it means in-scene navigation gets the keys that feel natural for it.
+Arrow keys are free for this because scene switching lives on Page Down and Page Up. That's a deliberate trade: it means in-scene navigation gets the keys that feel natural for it.
 
 ## Favorites: managing your locations
 
@@ -303,7 +305,7 @@ Audio runs on three independent buses: **music**, **voice**, and **radio**.
 Music pools are era-matched to the theme: Trammell Starks' *Music for Local Forecast* for the WeatherStar and Weatherscan Local eras, the Weatherscan in-house jazz catalogue for V1 and V2, and dedicated IntelliStar 1 and 2 pools.
 
 - `Ctrl+M` — mute/unmute music
-- `Ctrl+→` — skip to the next track
+- `Ctrl+Shift+→` — skip to the next track
 - `1` / `Shift+1` — music volume up / down 5%
 
 ## Settings reference
@@ -324,7 +326,7 @@ Open with `,` (comma). Close with Escape. It's a proper modal: focus moves insid
 - *Clip confidence threshold* — confirmed / likely / guess
 - *Alert tone* — bundled recorded tone vs. synthesised
 - *Post-narration delay* — how long a scene lingers after speech finishes, in seconds. Raise it if scenes advance faster than you can read them with a screen reader; the loop waits for narration to finish, then waits this long on top.
-- *Auto-cycle* — turn off to make the loop fully manual (Tab only)
+- *Auto-cycle* — turn off to make the loop fully manual (Page Down and Page Up only)
 
 **NOAA Weather Radio**
 - *Enable*, *station* (autocomplete over the live list), *volume*
@@ -340,7 +342,7 @@ Press `?` at any time for this list in-app.
 
 | Key | Action |
 |-----|--------|
-| `Tab` / `Shift+Tab` | Next / previous scene (or switch mode in Map Nav) |
+| `Page Down` / `Page Up` | Next / previous scene. `Ctrl+→` / `Ctrl+←` do the same |
 | `←` `→` `↑` `↓` | Navigate within the current scene or mode |
 | `Home` / `End` | First / last item in row or list |
 | `Space` | Pause / resume the scene loop |
@@ -348,7 +350,7 @@ Press `?` at any time for this list in-app.
 | `N` | Map Navigation — `Tab` switches Storms / Alerts / Grid |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |
-| `Ctrl+→` | Next music track |
+| `Ctrl+Shift+→` | Next music track |
 | `0` | Weather Radio on / off |
 | `1` / `Shift+1` | Music volume up / down 5% |
 | `2` / `Shift+2` | Weather Radio volume up / down 5% |
@@ -357,7 +359,7 @@ Press `?` at any time for this list in-app.
 | `?` | Help |
 | `Esc` | Exit Favorites / Map Nav; close a dialog; otherwise silence speech |
 
-Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Tab or two.
+Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
 
 ## Accessibility design notes
 
@@ -405,7 +407,7 @@ Audio is served as MP3 and images as WebP — chosen because they are the two fo
 
 **Two voices talking over each other.** The app has no built-in TTS, so this is your screen reader plus the recorded narrator clips — by design. If the clips get in the way, turn off "Use voice clips for narration" in Settings → Audio, or drop the voice level.
 
-**Scenes advance before I finish reading.** Raise *Post-narration delay* in Settings → Audio, or turn off *Auto-cycle* and drive the loop yourself with Tab.
+**Scenes advance before I finish reading.** Raise *Post-narration delay* in Settings → Audio, or turn off *Auto-cycle* and drive the loop yourself with Page Down.
 
 **Scenes say "unavailable".** The NWS API is unreachable. The app retries automatically and serves the last good data where it has any, announcing it as stale. A scene that errored shows a retry note and heals on the next cycle.
 

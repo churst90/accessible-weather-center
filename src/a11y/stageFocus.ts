@@ -44,13 +44,27 @@ export function focusStage(el: HTMLElement | null, opts: { onlyIfLost?: boolean 
 }
 
 /**
- * Tab means "next scene" only while the stage itself holds focus.
+ * The scene keys (Page Down / Page Up, Ctrl+Right / Ctrl+Left) change scene
+ * only while the stage itself holds focus.
  *
  * The router cancels the browser default as soon as a registered spec matches,
  * so this has to be decided BEFORE the handler runs — see Shortcut.shouldHandle.
- * Anywhere other than the stage, Tab has to keep meaning "next control", or
- * focus is trapped.
+ * Anywhere else those keys keep their own meanings: Page Down scrolls a
+ * dialog, and Ctrl+arrows move a word at a time in a field.
  */
-export function tabBelongsToScenes(stage: HTMLElement | null): boolean {
+export function stageHasFocus(stage: HTMLElement | null): boolean {
   return !!stage && document.activeElement === stage;
+}
+
+/**
+ * True when nothing but the stage can take focus from Tab. In the scene loop
+ * that is the normal case: the L-bar and the tickers are deliberately not tab
+ * stops. Tab there would leave focus on <body>, which drops a screen reader
+ * out of the application silently.
+ */
+export function stageIsOnlyTabStop(stage: HTMLElement): boolean {
+  const others = document.querySelectorAll<HTMLElement>(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  );
+  return [...others].every((el) => el === stage || el.closest("[inert]") !== null);
 }

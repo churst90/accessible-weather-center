@@ -48,7 +48,7 @@ import type { TrackedStorm } from "../../core/radar/StormTracker";
  *      60 seconds underneath the user; if any of it were live, every scene
  *      narration would be interrupted by a temperature. The scene stage owns
  *      the speech channels and the L-bar never speaks.
- *   2. Not in the tab order. Tab cycles scenes. The column is reachable by
+ *   2. Not in the tab order: the stage is the only stop. The column is reachable by
  *      landmark navigation (it is a labelled `complementary`) and by browse
  *      mode, which is how a persistent sidebar should be reached.
  *   3. The radar canvas is `aria-hidden` and carries a text summary beside it.

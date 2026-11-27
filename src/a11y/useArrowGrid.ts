@@ -6,8 +6,8 @@ import { isModalOpen } from "./modality";
 /**
  * 2-D arrow navigation for scenes laid out as a grid of cells (columnar
  * Extended Forecast, Hourly, Travel Cities table, etc.). Left/right walks
- * columns; up/down walks rows. Home/End jump to row ends; PageUp/PageDown
- * jump rows.
+ * columns; up/down walks rows. Home/End jump to row ends. Page Up / Page
+ * Down are not used: they change scenes.
  *
  * Accepts items as a flat array plus a `columns` count — index math handles
  * 2-D movement. For a single-row layout (columns = items.length) left/right
@@ -49,6 +49,8 @@ export function useArrowGrid<T>(
       // field's form. This listener is on window, so without the check the
       // Favorites ZIP field also walked the list behind it.
       if (isEditable(e.target)) return;
+      // Ctrl+Left / Ctrl+Right change scenes, so a modified arrow is not a move.
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       const len = itemsRef.current.length;
       const cols = Math.max(1, columnsRef.current);
       if (len === 0) return;
@@ -70,13 +72,13 @@ export function useArrowGrid<T>(
           const col = i % cols;
           return row * cols + Math.max(col - 1, 0);
         });
-      } else if (e.key === "ArrowDown" || e.key === "PageDown") {
+      } else if (e.key === "ArrowDown") {
         setIndex((i) => {
           if (i < 0) return 0;
           const next = i + cols;
           return next < len ? next : Math.min(len - 1, (rows - 1) * cols + (i % cols));
         });
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+      } else if (e.key === "ArrowUp") {
         setIndex((i) => {
           if (i < 0) return 0;
           const next = i - cols;

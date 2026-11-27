@@ -370,6 +370,8 @@ export function MapNavView({
         return;
       }
 
+      // Ctrl+Shift+Right skips the music track; a modified arrow is not a move.
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.key === "ArrowUp") {
         e.preventDefault();
         newCursor = { lat: cursor.lat + latStep, lon: cursor.lon };

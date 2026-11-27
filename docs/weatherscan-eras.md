@@ -172,7 +172,7 @@ column is bound by three rules, all covered by `tests/lbar.test.tsx`:
 1. **No `aria-live` anywhere in the subtree.** The observations refresh every
    60 seconds; a live region there would interrupt every scene narration in
    the app with a temperature.
-2. **No tab stops.** Tab changes scenes. The column is a labelled
+2. **No tab stops.** The stage is the only one. The column is a labelled
    `complementary` landmark, reached by landmark navigation or browse mode.
 3. **The radar canvas is `aria-hidden`** with a one-line text summary beside
    it. Storms are enumerated in the Local Doppler scene and nowhere else, so

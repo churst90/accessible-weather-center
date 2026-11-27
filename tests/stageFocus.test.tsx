@@ -24,7 +24,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assertFocused, mount, React } from "./dom";
 import { WeatherscanFrame } from "../src/ui/weatherscan/WeatherscanFrame";
-import { focusStage, tabBelongsToScenes } from "../src/a11y/stageFocus";
+import { focusStage, stageHasFocus, stageIsOnlyTabStop } from "../src/a11y/stageFocus";
 import { pushModal, popModal, resetModality } from "../src/a11y/modality";
 
 function frame(sceneTitle = "Current Conditions") {
@@ -202,11 +202,11 @@ test("focusStage does nothing while a dialog owns the keyboard", () => {
   view.unmount();
 });
 
-test("Tab means 'next scene' only while the stage holds focus", () => {
+test("the scene keys change scene only while the stage holds focus", () => {
   // The router cancels the browser default the moment a registered spec
-  // matches, and Tab is registered. Claiming it unconditionally is what
-  // trapped focus on the Add button in Favorites, with Escape — which leaves
-  // the mode entirely — the only way out.
+  // matches. Claiming a key unconditionally is what once trapped focus on the
+  // Add button in Favorites, when the scene key was Tab. Page Down has to keep
+  // scrolling a dialog, and Ctrl+arrows keep moving by word in a field.
   resetModality();
   const view = frame();
   const stage = stageOf(view.container);
@@ -215,12 +215,39 @@ test("Tab means 'next scene' only while the stage holds focus", () => {
   document.body.appendChild(button);
 
   focusStage(stage);
-  assert.equal(tabBelongsToScenes(stage), true, "on the stage, Tab changes scene");
+  assert.equal(stageHasFocus(stage), true, "on the stage, the scene keys change scene");
 
   button.focus();
-  assert.equal(tabBelongsToScenes(stage), false,
-    "anywhere else Tab must keep meaning 'next control', or focus is trapped");
+  assert.equal(stageHasFocus(stage), false, "anywhere else they keep their own meaning");
 
   button.remove();
+  view.unmount();
+});
+
+test("the stage names its scene keys", () => {
+  const view = frame();
+  assert.equal(stageOf(view.container).getAttribute("aria-keyshortcuts"),
+    "PageDown PageUp Control+ArrowRight Control+ArrowLeft");
+  view.unmount();
+});
+
+test("the stage is the only tab stop in the scene loop, until something else can take focus", () => {
+  // In the desktop app Tab is held on the stage only when there is nowhere
+  // else for it to go, or focus would land on <body>.
+  const view = frame();
+  const stage = stageOf(view.container);
+  assert.equal(stageIsOnlyTabStop(stage), true, "the frame, tickers and L-bar add no tab stops");
+
+  const button = document.createElement("button");
+  document.body.appendChild(button);
+  assert.equal(stageIsOnlyTabStop(stage), false, "a real control must be reachable with Tab");
+
+  const inert = document.createElement("div");
+  inert.setAttribute("inert", "");
+  document.body.appendChild(inert);
+  inert.appendChild(button);
+  assert.equal(stageIsOnlyTabStop(stage), true, "an inert control is not reachable");
+
+  inert.remove();
   view.unmount();
 });

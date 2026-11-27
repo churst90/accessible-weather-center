@@ -6,6 +6,15 @@ All notable changes to this project will be documented in this file.
 
 The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), plus the first batch off the accessibility audit (`docs/TODO.md`).
 
+### Changed — Page Down and Page Up change scenes, not Tab
+
+- Page Down and Page Up move to the next and previous scene. Ctrl+Right Arrow and Ctrl+Left Arrow do the same, for keyboards without Page keys. Alt+arrows are left alone, since a browser takes them for Back and Forward. All four work only while the weather display has focus, so Page Down still scrolls a dialog and Ctrl+arrows still move by word in a field.
+- Tab no longer changes scenes. In the desktop app's scene loop the display is the only thing Tab could reach, so Tab stays there and says "Page Down for the next scene, Page Up for the previous." It used to be possible for focus to drop to the page itself, which takes a screen reader out of the app without a word.
+- Skip music track moved from Ctrl+Right Arrow to Ctrl+Shift+Right Arrow.
+- Escape in the scene loop also brings focus back to the weather display.
+- On grid scenes, Page Up and Page Down no longer jump a row. Up and Down Arrow always did the same. A Ctrl+arrow no longer moves the grid cursor as well as changing scene.
+- The display reports its scene keys through `aria-keyshortcuts`, and the Help dialog names keys as they are printed: "Page Down", "Right Arrow".
+
 ### Changed — desktop notifications and the tray
 
 A hidden window has no accessibility tree, so for a user with the app in the tray, the notification and the app's tone are the whole warning.

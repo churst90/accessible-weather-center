@@ -43,7 +43,7 @@ The visual view never inspects the speech string; the announcer never inspects t
 Version 0.8 introduced a two-axis keyboard model:
 
 ```
-Tab / Shift+Tab    ───▶  change scenes  (scheduler.next/prev)
+PgDn/PgUp Ctrl+←/→ ───▶  change scenes  (scheduler.next/prev)
 Arrow keys         ───▶  navigate WITHIN the current scene
   ← →              ───▶  columns (or linear list in 1-D scenes)
   ↑ ↓              ───▶  rows (or linear list in 1-D scenes)
@@ -57,7 +57,7 @@ Two hooks implement the within-scene nav:
 - **`a11y/useArrowList.ts`** — 1-D list. Used by Alerts, Airport Delays, Local Forecast narrative (walks periods).
 - **`a11y/useArrowGrid.ts`** — 2-D grid with explicit `columns` count. Used by Extended / Hourly / Weekend (single-row columnar), Current Conditions (3×2 readouts), Almanac (2 × 3), Travel Cities (3 × N), Feels Like (1×2), Temp Trend bars (1 × N).
 
-The scheduler-level handlers (`Tab`, `1`–`5`, `Space`, `M`, `N`, `,`, `?`, `Esc`) live in `App.tsx` and route through `a11y/KeyboardRouter`. Per-scene arrow handlers attach on mount in their view component.
+The scheduler-level handlers (`PageDown`/`PageUp`, `Ctrl+→`/`Ctrl+←`, the digits, `Space`, `M`, `N`, `,`, `?`, `Esc`) live in `App.tsx` and route through `a11y/KeyboardRouter`. Per-scene arrow handlers attach on mount in their view component.
 
 ## The radar legend invariant
 

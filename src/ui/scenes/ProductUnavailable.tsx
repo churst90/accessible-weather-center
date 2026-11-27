@@ -88,7 +88,7 @@ export function ProductUnavailable({ title, deviceLabel, reason }: Props) {
           marginTop: 24
         }}
       >
-        Press Tab for the next screen, or comma to choose another unit.
+        Press Page Down for the next screen, or comma to choose another unit.
       </p>
     </section>
   );

@@ -39,8 +39,8 @@ export class ErrorBoundary extends React.Component<
           <h2 className="ws-unavailable-title">Display problem</h2>
           <p className="ws-unavailable-reason">
             This screen hit an error and could not be shown. The rest of the
-            application is still running — press Tab to move to the next
-            scene.
+            application is still running — press Page Down to move to the
+            next scene.
           </p>
         </section>
       );

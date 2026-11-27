@@ -140,14 +140,14 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 
 | Key | Action |
 |-----|--------|
-| `Tab` / `Shift+Tab` | Next / previous scene (skips disabled flavors) |
+| `Page Down` / `Page Up` | Next / previous scene (skips disabled flavors). `Ctrl+→` / `Ctrl+←` do the same |
 | `←` `→` `↑` `↓` | Navigate within the current scene (columns / rows / list) |
 | `Home` / `End` | Jump to the start / end of the current row or list |
 | `Space` | Pause or resume the scene loop |
 | `M` | Toggle Favorites mode (place picker) |
 | `N` | Toggle Map Navigation mode |
 | `Ctrl+M` | Mute / unmute background music |
-| `Ctrl+→` | Skip to the next music track |
+| `Ctrl+Shift+→` | Skip to the next music track |
 | `0` | Toggle NOAA Weather Radio stream on / off |
 | `1` / `Shift+1` | Music volume up / down (5%) |
 | `2` / `Shift+2` | Weather Radio volume up / down (5%) |

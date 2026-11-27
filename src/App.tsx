@@ -18,9 +18,10 @@ import type { OvernightForecastData } from "./core/scenes/scenes/OvernightForeca
 import type { WeekendForecastData } from "./core/scenes/scenes/WeekendForecastScene";
 
 import { AnnouncerContext } from "./a11y/AnnouncerContext";
-import { focusStage, tabBelongsToScenes } from "./a11y/stageFocus";
+import { focusStage, stageHasFocus, stageIsOnlyTabStop } from "./a11y/stageFocus";
 import { usePauseWhileOpen } from "./a11y/usePauseWhileOpen";
 import { isActivatable } from "./a11y/KeyboardRouter";
+import { isModalOpen } from "./a11y/modality";
 import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
 
@@ -97,6 +98,24 @@ export default function App() {
    *  re-subscribing them on every scene change. */
   const currentSceneIdRef = useRef<string | null>(null);
   currentSceneIdRef.current = event.scene?.id ?? null;
+
+  // In the scene loop the stage is the only tab stop, so in the desktop app
+  // Tab would leave focus on <body>, which drops a screen reader out of the
+  // application without a word. There Tab stays on the stage and says which
+  // keys change scenes, which also answers anyone with the old Tab habit.
+  // Where there is somewhere to go (a browser's toolbar, a control) Tab goes.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return;
+      const stage = stageRef.current;
+      if (!stage || !window.awc || isModalOpen() || viewModeRef.current !== "scenes") return;
+      if (!stageHasFocus(stage) || !stageIsOnlyTabStop(stage)) return;
+      e.preventDefault();
+      void services.announcer.announce("Page Down for the next scene, Page Up for the previous.", "ui");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [services]);
 
   // Wire scheduler subscription.
   useEffect(() => services.scheduler.subscribe(setEvent), [services]);
@@ -401,7 +420,7 @@ export default function App() {
     if (!mnemonicDone) return;
     startedRef.current = true;
     void services.announcer.announce(
-      "Accessible Weather Center is ready. Tab and Shift+Tab change scenes. " +
+      "Accessible Weather Center is ready. Page Down and Page Up change scenes. " +
       "Space pauses or resumes. " +
       "Arrow keys navigate within the current scene. Press M for favorites, " +
       "N for map navigation, comma for settings, question mark for help.",
@@ -409,7 +428,7 @@ export default function App() {
     );
     void services.scheduler.start();
     // The one unconditional focus in the app. Everything the startup
-    // announcement just promised — Tab, the arrows, M, N — only works once
+    // announcement just promised — Page Down, the arrows, M, N — only works once
     // focus is inside the application region.
     focusStage(stageRef.current);
   }, [services, mnemonicDone, needsSetup]);
@@ -662,33 +681,31 @@ export default function App() {
     const r = services.router;
     const detach = r.attach(window);
     const offs = [
+      // Page Down / Page Up change scenes, with Ctrl+Right / Ctrl+Left for
+      // keyboards without them (Alt+arrows are a browser's back and forward).
+      // Tab used to, which took the one key everyone moves between controls
+      // with and made it mean something else.
+      //
       // `shouldHandle` rather than an early return in the handler: the router
       // cancels the browser default as soon as a spec matches, so a guard
-      // inside the handler runs too late and Tab is swallowed for everyone.
-      // Claim Tab only when the stage itself holds focus; anywhere else it
-      // has to keep meaning "move to the next control".
-      r.register({
-        id: "next-scene", keys: "Tab", group: "Scenes",
-        description: "Next scene",
-        shouldHandle: () => tabBelongsToScenes(stageRef.current),
-        handler: () => {
-          void services.scheduler.next();
-          focusStage(stageRef.current);
-        }
-      }),
-      r.register({
-        id: "prev-scene", keys: "shift+Tab", group: "Scenes",
-        description: "Previous scene",
-        shouldHandle: () => tabBelongsToScenes(stageRef.current),
-        handler: () => {
-          void services.scheduler.prev();
-          focusStage(stageRef.current);
-        }
-      }),
+      // inside the handler runs too late and the key is swallowed for
+      // everyone. Claimed only on the stage, in the scene loop: in a dialog
+      // Page Down scrolls, in a field Ctrl+arrows move by word, and Map
+      // Navigation and Favorites have keys of their own.
+      ...([["next-scene", "PageDown", "Next scene"], ["next-scene-alt", "ctrl+ArrowRight", "Next scene"],
+           ["prev-scene", "PageUp", "Previous scene"], ["prev-scene-alt", "ctrl+ArrowLeft", "Previous scene"]] as const)
+        .map(([id, keys, description]) => r.register({
+          id, keys, group: "Scenes", description,
+          shouldHandle: () => viewModeRef.current === "scenes" && stageHasFocus(stageRef.current),
+          handler: () => {
+            void (id.startsWith("next") ? services.scheduler.next() : services.scheduler.prev());
+            focusStage(stageRef.current);
+          }
+        })),
       r.register({
         id: "toggle-pause", keys: " ", group: "Scenes",
         description: "Pause or resume the loop",
-        // Decided before the router cancels the default, as with Tab above.
+        // Decided before the router cancels the default, as with the scene keys above.
         // An early return in the handler left Space cancelled everywhere, so
         // no focused button could be pressed with it, and in the scene loop
         // Space on a button paused instead of pressing. Checkboxes, radios
@@ -705,8 +722,8 @@ export default function App() {
           }
         }
       }),
-      // Scene-jump shortcuts on 1-5 retired in v0.9.4. Tab/Shift+Tab walks
-      // every scene in order. The digit keys are reserved for instant audio
+      // Scene-jump shortcuts on 1-5 retired in v0.9.4. Page Down / Page Up
+      // walk every scene in order. The digit keys are reserved for instant audio
       // controls: 1 / Shift+1 = music vol, 2 / Shift+2 = NWR vol, 3 = read
       // active alerts on demand, 0 = toggle NWR.
       r.register({
@@ -768,7 +785,7 @@ export default function App() {
         }
       }),
       r.register({
-        id: "skip-music", keys: "ctrl+ArrowRight", group: "Audio",
+        id: "skip-music", keys: "ctrl+shift+ArrowRight", group: "Audio",
         description: "Skip to next music track",
         handler: () => {
           void services.music.skip();
@@ -867,9 +884,12 @@ export default function App() {
             return;
           }
           // Priority 2: in scene mode, Escape silences the current
-          // announcement and any playing narration clip.
+          // announcement and any playing narration clip, and brings focus
+          // back to the scenes if it had wandered off (the scene keys only
+          // work there).
           services.announcer.cancel();
           services.sequencer.abort();
+          focusStage(stageRef.current);
         }
       })
     ];
