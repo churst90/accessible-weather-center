@@ -188,7 +188,7 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Three modes; `Tab` and `Shift+Tab` cycle between them, and each switch is announced.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Three modes; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and moves focus into the new mode. The modes are also tabs above the list: `Tab` reaches them, and `←` and `→` switch between them.
 
 ### Storms mode
 
@@ -328,9 +328,10 @@ Music pools are era-matched to the theme: Trammell Starks' *Music for Local Fore
 
 ## Settings reference
 
-Open with `,` (comma). Close with Escape. It's a proper modal: focus moves inside, Tab cycles within it, the app behind is marked inert, and Escape is captured so it closes the dialog rather than exiting whatever mode you were in. This was specifically tested with NVDA.
+Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech. It's a proper modal: focus moves inside, Tab cycles within it, the app behind is marked inert, and Escape is captured so it closes the dialog rather than exiting whatever mode you were in. This was specifically tested with NVDA.
 
 **Accessibility**
+- *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings and `Ctrl+/` opens Help.
 - *Map grid step* — default cursor step for Grid Explorer (1, 3, 5, 10 or 25 miles). Also changeable live with `[` and `]`.
 
 **Theme**
@@ -370,7 +371,7 @@ Press `?` at any time for this list in-app.
 | `Home` / `End` | First / last item in row or list |
 | `Space` | Pause / resume the scene loop |
 | `M` | Favorites — `Z` add ZIP, `Enter` set home, `Delete` remove |
-| `N` | Map Navigation — `Tab` switches Storms / Alerts / Grid |
+| `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Grid |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |
@@ -378,9 +379,9 @@ Press `?` at any time for this list in-app.
 | `1` / `Shift+1` | Music volume up / down 5% |
 | `2` / `Shift+2` | Weather Radio volume up / down 5% |
 | `3` | Speak active weather alerts |
-| `,` | Settings |
-| `?` | Help |
-| `Esc` | Exit Favorites / Map Nav; close a dialog; otherwise silence speech |
+| `,` or `Ctrl+,` | Settings |
+| `?` or `Ctrl+/` | Help |
+| `Esc` | Exit Favorites / Map Nav; in a dialog, silence speech and close it; otherwise silence speech |
 
 Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
 

@@ -669,6 +669,50 @@ body[data-theme="intellistar2"] .ws-ticker {
   border-bottom-color: var(--ws-accent);
 }
 
+/* The tabs are buttons now; keep the look they had as spans. */
+button.ws-map-nav-tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.ws-map-nav-tab-active {
+  border-bottom-color: var(--ws-accent);
+}
+
+.ws-list[role="listbox"]:focus-visible,
+.ws-map-nav-tab:focus-visible,
+.ws-map-nav-list:focus-visible,
+.ws-map-nav-grid-group:focus-visible,
+.ws-map-nav-tabpanel:focus-visible {
+  outline: 3px solid var(--ws-accent-warm);
+  outline-offset: 2px;
+}
+
+/* An alert's level, by shape: diamond, triangle, square, dot, ring. */
+.ws-map-nav-level {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  background: currentColor;
+}
+.ws-level-emergency { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ws-level-actNow { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.ws-level-watch { border-radius: 50%; }
+.ws-level-advisory {
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.ws-map-nav-code {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 .ws-map-nav-empty {
   color: var(--ws-text-dim);
   font-size: 16px;
@@ -730,6 +774,11 @@ body[data-theme="intellistar2"] .ws-ticker {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin: 0;
+}
+
+.ws-map-nav-grid-rows dd {
+  margin: 0;
 }
 
 .ws-map-nav-grid-row {

@@ -1,0 +1,177 @@
+// Import the DOM shim before anything that touches React or `document`.
+import { act, assertFocused, mount, React, settle } from "./dom";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { MapNavView } from "../src/ui/mapnav/MapNavView";
+import { PlacesMode } from "../src/ui/mapnav/PlacesMode";
+import { SettingsStore } from "../src/core/settings/SettingsStore";
+import type { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
+import type { StormScanner } from "../src/core/radar/StormScanner";
+import type { RainViewerClient } from "../src/core/weather/RainViewerClient";
+import type { WeatherService } from "../src/core/weather/WeatherService";
+import type { PlacesStore } from "../src/core/places/PlacesStore";
+import type { TrackedStorm } from "../src/core/radar/StormTracker";
+import type { Place, WeatherAlert } from "../src/core/types";
+
+/**
+ * Map Navigation's keys, after Tab was given back to the browser: Page Down
+ * and Page Up change mode, the modes are real tabs, and the lists take focus
+ * so a screen reader can read the selection from aria-activedescendant.
+ */
+
+const PLACE: Place = { id: "p1", name: "Testville", state: "TN", coord: { lat: 36, lon: -82 }, isHome: true };
+
+const STORM = {
+  id: "track_1", band: "heavy", precipType: "rain", centroid: { lat: 36.4, lon: -82.2 },
+  cells: [], peakMmPerHour: 12.4, radiusMi: 6.2, distanceFromHomeMi: 28.5,
+  bearingFromHomeDeg: 315, movementDeg: 90, movementMph: 22, etaMinutes: 41,
+  isNew: false, intensifiedBands: 0,
+} as unknown as TrackedStorm;
+const STORMS = [STORM, { ...STORM, id: "track_2", band: "moderate", distanceFromHomeMi: 41 } as unknown as TrackedStorm];
+
+const ALERT = {
+  id: "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.abc", event: "Tornado Warning",
+  headline: "Tornado Warning issued May 20 at 2:40PM CDT by NWS Norman OK", description: "", instruction: null,
+  severity: "Extreme", certainty: "Observed", urgency: "Immediate", sent: new Date(0), effective: new Date(0),
+  expires: new Date(3_600_000), polygon: null, affectedZones: [], affectedAreaDescription: "Cleveland, OK"
+} as unknown as WeatherAlert;
+
+function mapNav() {
+  const said: string[] = [];
+  const announcer = { announce: (t: string) => { said.push(t); }, cancel() {} } as unknown as AnnouncementQueue;
+  const scanner = {
+    getSnapshot: () => ({ storms: STORMS }),
+    subscribe: () => () => {},
+    probeAt: () => ({ cell: null, nearestStorm: null, stormDistanceMi: null })
+  } as unknown as StormScanner;
+  const weather = {
+    getActiveAlerts: async () => [ALERT],
+    reverseGeocode: () => new Promise(() => {})
+  } as unknown as WeatherService;
+  const rv = { getManifest: async () => ({ host: "", radar: { past: [], nowcast: [] } }) } as unknown as RainViewerClient;
+  const m = mount(
+    <MapNavView place={PLACE} stormScanner={scanner} rainviewer={rv} weather={weather}
+      announcer={announcer} settings={new SettingsStore()} active />
+  );
+  return { m, said };
+}
+
+function keyOn(target: EventTarget, key: string, init: Partial<KeyboardEventInit> = {}): KeyboardEvent {
+  const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+  act(() => { target.dispatchEvent(e); });
+  return e;
+}
+
+const tab = (name: string) =>
+  [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name) as HTMLElement;
+
+test("entering Map Navigation focuses the storm list, which names its selection", async () => {
+  const { m, said } = mapNav();
+  try {
+    await settle();
+    const list = document.querySelector('[role="listbox"]') as HTMLElement;
+    assertFocused(list, "focus on entry");
+    assert.equal(list.getAttribute("aria-label"), "Storms");
+    const active = document.getElementById(list.getAttribute("aria-activedescendant")!);
+    assert.equal(active?.getAttribute("aria-selected"), "true");
+    assert.doesNotMatch(active!.getAttribute("aria-label")!, /\d+ of \d+/, "the screen reader gives the position");
+    assert.match(said[0], /Page Down or Page Up to switch modes/);
+    assert.doesNotMatch(said.join(" "), /Tab to switch/);
+  } finally {
+    m.unmount();
+  }
+});
+
+test("Page Down and Page Up change mode and move focus into it; Tab is left alone", async () => {
+  const { m, said } = mapNav();
+  try {
+    await settle();
+    const tabKey = keyOn(document.activeElement!, "Tab");
+    assert.equal(tabKey.defaultPrevented, false, "Tab belongs to the browser");
+    assert.equal(tab("Storms").getAttribute("aria-selected"), "true");
+
+    const pd = keyOn(document.activeElement!, "PageDown");
+    assert.equal(pd.defaultPrevented, true);
+    await settle();
+    assert.equal(tab("Alerts").getAttribute("aria-selected"), "true");
+    const list = document.querySelector('[role="listbox"]') as HTMLElement;
+    assert.equal(list.getAttribute("aria-label"), "Alerts");
+    assertFocused(list, "focus follows the mode");
+    // A URL id is no good as an IDREF; the option's own id is.
+    const opt = document.getElementById(list.getAttribute("aria-activedescendant")!);
+    assert.ok(opt, "activedescendant points at a real option");
+    assert.match(opt!.textContent!, /Act now/, "the level is a word, not only a colour");
+    assert.ok(said.some((t) => /Alerts mode/.test(t)));
+
+    keyOn(document.activeElement!, "ArrowLeft", { ctrlKey: true });
+    await settle();
+    assert.equal(tab("Storms").getAttribute("aria-selected"), "true");
+
+    keyOn(document.activeElement!, "PageUp");
+    await settle();
+    assert.equal(tab("Grid Explorer").getAttribute("aria-selected"), "true", "wraps around");
+    assertFocused(document.querySelector('[role="group"][aria-label="Grid explorer"]')!);
+    assert.ok(document.querySelector('[role="group"] dl dt'), "the readout is label and value pairs");
+  } finally {
+    m.unmount();
+  }
+});
+
+test("on the tabs, arrows switch and focus stays on the tab; they do not walk the list", async () => {
+  const { m } = mapNav();
+  try {
+    await settle();
+    const storms = tab("Storms");
+    act(() => storms.focus());
+    assert.equal(storms.getAttribute("tabindex"), "0");
+    assert.equal(tab("Alerts").getAttribute("tabindex"), "-1", "one tab stop for the set");
+    keyOn(storms, "ArrowRight");
+    await settle();
+    assertFocused(tab("Alerts"));
+    assert.equal(tab("Alerts").getAttribute("aria-selected"), "true");
+    assert.equal(document.getElementById("mapnav-panel")!.getAttribute("aria-labelledby"), tab("Alerts").id);
+    keyOn(tab("Alerts"), "End");
+    await settle();
+    assertFocused(tab("Grid Explorer"));
+  } finally {
+    m.unmount();
+  }
+});
+
+test("walking a focused list leaves the reading to the screen reader, except at the ends", async () => {
+  const { m, said } = mapNav();
+  try {
+    await settle();
+    const list = document.querySelector('[role="listbox"]') as HTMLElement;
+    said.length = 0;
+    keyOn(list, "ArrowDown");
+    await settle();
+    assert.equal(said.length, 0, "the option is read from aria-activedescendant");
+    assert.equal(list.getAttribute("aria-activedescendant"), "storm-opt-track_2");
+    keyOn(list, "ArrowDown");
+    assert.match(said.join(" "), /2 of 2/, "a press that moved nothing still answers");
+    keyOn(document.body, "ArrowUp");
+    assert.match(said.at(-1)!, /1 of 2\.$/, "unfocused, the readout speaks, with the position");
+  } finally {
+    m.unmount();
+  }
+});
+
+test("the Favorites list takes focus on entry and is not read twice", async () => {
+  const said: string[] = [];
+  const announcer = { announce: (t: string) => { said.push(t); } } as unknown as AnnouncementQueue;
+  const m = mount(
+    <PlacesMode places={[PLACE]} weather={{ getObservation: () => new Promise(() => {}) } as unknown as WeatherService}
+      announcer={announcer} store={{} as unknown as PlacesStore} active onDrillIn={() => {}} />
+  );
+  try {
+    await settle();
+    const list = document.querySelector('[role="listbox"]') as HTMLElement;
+    assertFocused(list);
+    assert.equal(list.getAttribute("aria-label"), "Favorite places");
+    assert.equal(said.filter((t) => /^Testville/.test(t)).length, 0);
+    assert.match(list.textContent!, /Home: Testville/);
+  } finally {
+    m.unmount();
+  }
+});

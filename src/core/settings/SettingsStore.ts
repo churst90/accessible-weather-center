@@ -25,6 +25,10 @@ export interface Settings {
   useAjVoice: boolean;
   /** Use high-contrast theme. */
   highContrast: boolean;
+  /** Single-key shortcuts (M, N, digits, Space, comma, ?). Off for speech
+   *  recognition users and anyone who presses keys by accident; keys with
+   *  Ctrl, the arrows, Page Up/Down and Escape still work (WCAG 2.1.4). */
+  singleKeyShortcuts: boolean;
   /** Automatically advance scenes on their hold timer. When false, scenes
    *  only change on explicit user input (left/right/1-5). */
   autoCycle: boolean;
@@ -96,6 +100,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clipConfidence: "likely",
   useAjVoice: true,
   highContrast: false,
+  singleKeyShortcuts: true,
   autoCycle: true,
   alertVolume: 0.8,
   machineAlertBeeps: false,

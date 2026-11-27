@@ -12,7 +12,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - [x] **Radar says "rain" during snow.** Fixed; see CHANGELOG `[Unreleased]`. The radar now reads rain, snow, and rain-and-snow.
 - [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27; still to try on a real Windows install and the MATE desktop.
 - [ ] **All visual correctness fixes.** → S2 for the one-liners, M2 for the rest.
-- [ ] **The whole keyboard batch.** → M1.
+- [x] **The whole keyboard batch.** → M1. Done 2026-11-27.
 - [x] **Mutation testing.** Every planned target done 2026-11-26; scores and follow-ups in M10.
 - [x] **Release archives.** Checked; nothing needed tidying. Windows ships a `-setup.exe` installer and a single-file `-portable.exe`. Linux ships an AppImage (portable), a `.deb` (installer) and a `.tar.gz` with one top-level folder.
 - [ ] **Dead-code and comment cleanup.** This is ongoing: do it in the files each task touches. The radar decoder was done with the snow fix. → M11 for a whole-tree pass.
@@ -82,11 +82,11 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 
 ### M1. Keyboard batch (Cody's item)
 The design notes in the archive ("Next session — start here", item 5) came out of the keyboard review and aren't derivable from the code. Read them before starting.
-- [ ] **Make the three listboxes reachable:** `tabIndex={0}`, stable option ids, and `aria-activedescendant` on the two MapNav lists. `PlacesMode.tsx:183` needs only the `tabIndex`. **No per-container keydown handlers.**
-- [ ] **Map Nav swallows `Tab`** (`MapNavView.tsx:251`). This must ship with the listboxes or it becomes a trap. Make the mode strip a real `tablist`, which also un-hides the mode tabs (`:464`).
-- [ ] **Grid Explorer readout becomes a `<dl>`** (`MapNavView.tsx:588`).
-- [ ] **"Single-key shortcuts" checkbox in Settings** that calls `KeyboardRouter.setEnabled()`. This is the WCAG 2.1.4 answer.
-- [ ] **Escape while a dialog is open** should silence speech, not close the dialog. In Favorites and Map Nav, it shouldn't eject the user either.
+- [x] **Make the three listboxes reachable:** `tabIndex={0}`, stable option ids, and `aria-activedescendant` on the two MapNav lists. `PlacesMode.tsx:183` needs only the `tabIndex`. **No per-container keydown handlers.**
+- [x] **Map Nav swallows `Tab`** (`MapNavView.tsx:251`). This must ship with the listboxes or it becomes a trap. Make the mode strip a real `tablist`, which also un-hides the mode tabs (`:464`).
+- [x] **Grid Explorer readout becomes a `<dl>`** (`MapNavView.tsx:588`).
+- [x] **"Single-key shortcuts" checkbox in Settings** that calls `KeyboardRouter.setEnabled()`. This is the WCAG 2.1.4 answer.
+- [x] **Escape while a dialog is open** should silence speech. Done 2026-11-27 as silence *and* close: the dialog pattern says Escape closes, and a dialog that ignored it would strand keyboard users. Favorites and Map Nav already silenced on the way out; Escape stays their exit, since with single-key shortcuts off it is the only one.
 
 ### M2. Visual batch, the parts that aren't one-liners
 - [ ] **High contrast misses ~60 hard-coded colours** (header bands, alert chrome, tickers, LDL, LOT8s, the radar canvas). Add a test that asserts coverage.

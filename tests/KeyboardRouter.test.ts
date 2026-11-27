@@ -282,3 +282,15 @@ test("shouldHandle sees the event, and a refusal leaves the key's default alone"
   assert.equal(press(stage), true, "the stage still pauses");
   assert.equal(paused, 1);
 });
+
+test("Settings and Help stay reachable with single-key shortcuts off", () => {
+  // Comma and ? are single keys, so the off switch takes them. Ctrl+comma
+  // and Ctrl+slash are the way back in to turn it on again.
+  const { router, fired, press } = wired([",", "?", "ctrl+,", "ctrl+/"]);
+  router.setEnabled(false);
+  press({ key: ",", code: "Comma" });
+  press({ key: "?", code: "Slash", shiftKey: true });
+  press({ key: ",", code: "Comma", ctrlKey: true });
+  press({ key: "/", code: "Slash", ctrlKey: true });
+  assert.deepEqual(fired, ["ctrl+,", "ctrl+/"]);
+});

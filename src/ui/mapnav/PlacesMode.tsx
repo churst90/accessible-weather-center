@@ -37,6 +37,14 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   const [zipInput, setZipInput] = useState("");
   const [adding, setAdding] = useState(false);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+
+  // Focus the list on entry, so the screen reader reads the selected place
+  // from aria-activedescendant and can read it again. Before the announce
+  // effect below, which checks where focus is.
+  useEffect(() => {
+    if (active) listRef.current?.focus();
+  }, [active]);
 
   // Clamp focus into range on activation or when the list shrinks.
   useEffect(() => {
@@ -58,7 +66,11 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     const place = places[focusIdx];
     if (!place) return;
     const known = obsRef.current[place.id];
-    announcer.announce(describePlace(place, known ?? null), "navigation");
+    // With the list focused the screen reader reads the option itself;
+    // saying it here as well read every place twice.
+    if (document.activeElement !== listRef.current) {
+      announcer.announce(describePlace(place, known ?? null), "navigation");
+    }
     if (known !== undefined) return;
     let cancelled = false;
     void weather.getObservation(place).then((o) => {
@@ -184,18 +196,15 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           Enter a five digit US ZIP code and press Add to save the location.
         </span>
       </form>
-      {/* TODO (keyboard batch, see docs/TODO.md "Next session"): ONE ATTRIBUTE
-          away from working. The aria-activedescendant below is completely
-          inert because this <ul> can never take focus — the attribute only
-          means anything on the focused element. Add tabIndex={0} here and
-          focus it on mode entry.
-
-          DECISION, do not undo: this container must get NO keydown handler of
+      {/* DECISION, do not undo: this container must get NO keydown handler of
           its own. Arrow handling stays in the window-level listener above; a
           per-container handler would double-fire against it. */}
       <ul
+        ref={listRef}
         className="ws-list"
         role="listbox"
+        aria-label="Favorite places"
+        tabIndex={0}
         aria-activedescendant={places[focusIdx] ? `place-${places[focusIdx].id}` : undefined}
       >
         {places.map((p, i) => (
@@ -208,7 +217,8 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             data-focused={i === focusIdx}
           >
             <span className="ws-list-row-name">
-              {p.isHome ? "★ " : ""}{p.name}, {p.state}
+              {p.isHome ? <><span aria-hidden="true">★ </span><span className="sr-only">Home: </span></> : ""}
+              {p.name}, {p.state}
             </span>
             <span className="ws-list-row-detail">
               {obs[p.id]?.temperatureF != null ? `${obs[p.id]!.temperatureF}°F` : "…"}

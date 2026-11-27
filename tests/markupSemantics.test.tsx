@@ -1,5 +1,5 @@
 // Import the DOM shim before anything that touches React or `document`.
-import { mount, React } from "./dom";
+import { act, mount, React } from "./dom";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AnnouncerContext } from "../src/a11y/AnnouncerContext";
@@ -8,6 +8,8 @@ import { LocalRadarView } from "../src/ui/scenes/LocalRadarView";
 import { SceneUnavailable } from "../src/ui/scenes/SceneUnavailable";
 import { SettingsPanel } from "../src/ui/settings/SettingsPanel";
 import { SettingsStore } from "../src/core/settings/SettingsStore";
+import { HelpDialog } from "../src/ui/semantic/HelpDialog";
+import { KeyboardRouter } from "../src/a11y/KeyboardRouter";
 import { bandCode, radarKeySentence } from "../src/core/radar/IntensityLegend";
 import type { RainViewerClient } from "../src/core/weather/RainViewerClient";
 
@@ -74,4 +76,36 @@ test("each intensity has letters, and the key sentence names them all", () => {
   assert.equal(new Set(codes).size, codes.length);
   const s = radarKeySentence();
   for (const c of codes) assert.match(s, new RegExp(`\\b${c} `));
+});
+
+test("Settings has a single-key shortcuts switch, described, and it updates the store", () => {
+  const store = new SettingsStore();
+  const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} playAlertSound={async () => {}} />);
+  try {
+    const box = [...document.querySelectorAll('input[type="checkbox"]')]
+      .find((b) => /Single-key shortcuts/.test(b.closest("label")?.textContent ?? "")) as HTMLInputElement;
+    assert.ok(box, "the checkbox is labelled");
+    assert.equal(box.checked, true, "on by default");
+    assert.match(document.getElementById(box.getAttribute("aria-describedby")!)!.textContent!, /Ctrl\+comma opens settings/);
+    act(() => box.click());
+    assert.equal(store.get().singleKeyShortcuts, false);
+  } finally {
+    m.unmount();
+  }
+});
+
+test("Escape in a dialog silences speech, then closes it", () => {
+  const calls: string[] = [];
+  const router = new KeyboardRouter();
+  router.register({ id: "s", keys: "ctrl+,", group: "Settings", description: "Open settings panel", handler: () => {} });
+  const m = mount(
+    <HelpDialog router={router} open onClose={() => calls.push("close")} onEscape={() => calls.push("silence")} />
+  );
+  try {
+    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+    assert.deepEqual(calls, ["silence", "close"]);
+    assert.match(document.body.textContent!, /Ctrl \+ Comma/, "the help list names the key a screen reader would skip");
+  } finally {
+    m.unmount();
+  }
 });

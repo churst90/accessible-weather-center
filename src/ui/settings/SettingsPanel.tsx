@@ -15,6 +15,8 @@ interface Props {
   store: SettingsStore;
   open: boolean;
   onClose: () => void;
+  /** Escape closes the panel; this silences speech first. */
+  onEscape?: () => void;
   flavors: ReadonlyArray<{ id: string; title: string }>;
   /** Play one alert sound as an alert would, honouring the settings. */
   playAlertSound: (level: CueLevel) => Promise<void>;
@@ -32,7 +34,7 @@ const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as cons
 
 const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
 
-export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }: Props) {
+export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAlertSound }: Props) {
   const [settings, setSettings] = useState<Settings>(store.get());
   const [stations, setStations] = useState<NwrStation[]>(BUNDLED_STATIONS);
   const [stationFetchError, setStationFetchError] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
   const otherVoices = voices.filter((n) => !isAuthenticVoice(settings.theme, n.id));
 
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy="awc-settings-title">
+    <ModalDialog open={open} onClose={onClose} onEscape={onEscape} labelledBy="awc-settings-title">
       <h2 id="awc-settings-title" style={{ marginTop: 0 }}>Settings</h2>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
@@ -111,6 +113,19 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
             All announcements go to your screen reader (NVDA, JAWS, Narrator, Orca, VoiceOver) via
             aria-live regions. The only speech the app itself produces is the recorded narrator clips —
             there is no built-in text-to-speech.
+          </p>
+          <label style={{ display: "block", marginTop: 8 }}>
+            <input
+              type="checkbox"
+              checked={settings.singleKeyShortcuts}
+              onChange={(e) => store.update({ singleKeyShortcuts: e.target.checked })}
+              aria-describedby="awc-single-key-help"
+            />{" "}
+            Single-key shortcuts (M, N, Space, digits, comma, question mark)
+          </label>
+          <p id="awc-single-key-help" style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            Turn off if you use speech recognition or press keys by accident. Keys with Ctrl, the arrows,
+            Page Up and Page Down, and Escape keep working: Ctrl+comma opens settings, Ctrl+slash opens help.
           </p>
           <label style={{ display: "block", marginTop: 8 }}>
             Map grid step:{" "}
@@ -124,7 +139,7 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
             </select>
           </label>
           <p style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
-            How far the cursor moves per arrow press in Map Navigation's grid explorer (N, then Tab to
+            How far the cursor moves per arrow press in Map Navigation's grid explorer (N, then Page Down to
             Grid Explorer). You can also change it live with the left and right bracket keys.
           </p>
         </fieldset>

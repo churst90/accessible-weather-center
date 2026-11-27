@@ -6,6 +6,8 @@ interface Props {
   router: KeyboardRouter;
   open: boolean;
   onClose: () => void;
+  /** Escape closes the dialog; this silences speech first. */
+  onEscape?: () => void;
 }
 
 /**
@@ -13,10 +15,10 @@ interface Props {
  * shortcut or the help button. Focus, Escape, Tab trap, portal, and
  * background inert live in ModalDialog.
  */
-export function HelpDialog({ router, open, onClose }: Props) {
+export function HelpDialog({ router, open, onClose, onEscape }: Props) {
   const groups = open ? groupBy(router.list(), (s) => s.group) : {};
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy="awc-help-title" minWidth={520}>
+    <ModalDialog open={open} onClose={onClose} onEscape={onEscape} labelledBy="awc-help-title" minWidth={520}>
       <h2 id="awc-help-title" style={{ marginTop: 0 }}>Keyboard shortcuts</h2>
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         All keys below are global — you don't need to focus a specific element. If arrow
@@ -69,7 +71,8 @@ export function HelpDialog({ router, open, onClose }: Props) {
       <KeyTable
         title="Inside Map Navigation (N)"
         rows={[
-          ["Tab / Shift+Tab", "Switch mode: Storms, Alerts, Grid Explorer"],
+          ["Page Down / Page Up", "Switch mode: Storms, Alerts, Grid Explorer (or Ctrl+Right / Ctrl+Left)"],
+          ["Tab", "Between the mode tabs and the list; Left / Right on the tabs also switch"],
           ["Up / Down", "Walk storms or alerts"],
           ["Arrows", "Grid Explorer: move the cursor across the map"],
           ["Home / End", "First / last storm or alert"],
@@ -137,7 +140,6 @@ function groupBy<T>(items: T[], key: (t: T) => string): Record<string, T[]> {
 
 function prettyKey(keys: string): string {
   if (keys === " ") return "Space";
-  if (keys === ",") return ",";
   return keys
     .split("+")
     .map((p) => KEY_NAMES[p.toLowerCase()] ?? (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)))
@@ -151,7 +153,11 @@ const KEY_NAMES: Record<string, string> = {
   arrowright: "Right Arrow",
   arrowleft: "Left Arrow",
   arrowup: "Up Arrow",
-  arrowdown: "Down Arrow"
+  arrowdown: "Down Arrow",
+  // Screen readers at their default punctuation level say nothing for a
+  // bare comma or slash.
+  ",": "Comma",
+  "/": "Slash"
 };
 
 export type { Shortcut };

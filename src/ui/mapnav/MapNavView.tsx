@@ -7,7 +7,8 @@ import type { WeatherService } from "../../core/weather/WeatherService";
 import type { AnnouncementQueue } from "../../a11y/AnnouncementQueue";
 import { GRID_STEP_PRESETS_MI, type SettingsStore } from "../../core/settings/SettingsStore";
 import { pointInPolygon } from "../../core/radar/TileMath";
-import { bandColor, hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
+import { bandCode, bandColor, hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
+import { alertLevel, LEVEL_WORD, type AlertLevel } from "../../core/alerts/alertLevel";
 import { isModalOpen } from "../../a11y/modality";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
 import { useReducedMotion } from "../useReducedMotion";
@@ -36,6 +37,11 @@ const MODE_LABELS: Record<NavMode, string> = {
   alerts: "Alerts",
   grid: "Grid Explorer"
 };
+
+function cycleMode(m: NavMode, dir: 1 | -1): NavMode {
+  const i = NAV_MODES.indexOf(m);
+  return NAV_MODES[(i + dir + NAV_MODES.length) % NAV_MODES.length];
+}
 
 /** Snap an arbitrary mile value to the closest allowed grid-step preset. */
 function nearestPreset(mi: number): number {
@@ -75,6 +81,12 @@ export function MapNavView({
 }: Props) {
   const [mode, setMode] = useState<NavMode>("storms");
   const reducedMotion = useReducedMotion();
+  /** Where focus goes after the next render: into the panel (a mode switch
+   *  by Page Down, or entering Map Navigation) or onto the selected tab
+   *  (arrows within the tabs). Done after commit so the target exists and
+   *  already says it is selected. */
+  const [focusReq, setFocusReq] = useState<{ to: "panel" | "tab"; n: number }>({ to: "panel", n: 0 });
+  const panelRef = useRef<HTMLDivElement>(null);
   const [stormIdx, setStormIdx] = useState(0);
   const [alertIdx, setAlertIdx] = useState(0);
   const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
@@ -242,25 +254,68 @@ export function MapNavView({
     };
   }, []);
 
+  /**
+   * Change mode. From Page Down (or on entry) focus goes into the new
+   * panel and the mode is announced; from the tabs focus stays on the tab,
+   * which the screen reader reads itself, so only the grid's key hint is
+   * said.
+   */
+  const switchMode = (next: NavMode, focusTo: "panel" | "tab") => {
+    modeRef.current = next;
+    setMode(next);
+    setFocusReq((r) => ({ to: focusTo, n: r.n + 1 }));
+    const gridHint = next === "grid"
+      ? ` Arrow keys move ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}; press left or right bracket to change the step.`
+      : "";
+    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}`, "ui");
+    else if (gridHint) void announcer.announce(gridHint.trim(), "ui");
+  };
+  const switchModeRef = useRef(switchMode);
+  switchModeRef.current = switchMode;
+
+  useEffect(() => {
+    if (focusReq.n === 0) return;
+    if (focusReq.to === "tab") {
+      document.getElementById(`mapnav-tab-${modeRef.current}`)?.focus();
+      return;
+    }
+    const panel = panelRef.current;
+    if (!panel) return;
+    (panel.querySelector<HTMLElement>('[tabindex="0"]') ?? panel).focus();
+  }, [focusReq]);
+
   // Keyboard handler.
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       if (isModalOpen()) return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (target && (target.isContentEditable || target.matches?.("input, textarea, select"))) return;
 
-      if (e.key === "Tab") {
+      // Page Down / Page Up switch modes, as they switch scenes outside Map
+      // Navigation; Ctrl+Right / Ctrl+Left for keyboards without them. Tab
+      // is the browser's again: it moves between the tabs and the panel.
+      const plain = !e.shiftKey && !e.altKey && !e.metaKey;
+      const page = (e.key === "PageDown" || e.key === "PageUp") && !e.ctrlKey && plain;
+      const ctrlArrow = e.ctrlKey && plain && (e.key === "ArrowRight" || e.key === "ArrowLeft");
+      if (page || ctrlArrow) {
         e.preventDefault();
-        const dir = e.shiftKey ? -1 : 1;
-        const curIdx = NAV_MODES.indexOf(modeRef.current);
-        const nextIdx = ((curIdx + dir) % NAV_MODES.length + NAV_MODES.length) % NAV_MODES.length;
-        const next = NAV_MODES[nextIdx];
-        setMode(next);
-        const gridHint = next === "grid"
-          ? ` Arrow keys move ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}; press left or right bracket to change the step.`
-          : "";
-        void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}`, "ui");
+        switchModeRef.current(cycleMode(modeRef.current, e.key === "PageDown" || e.key === "ArrowRight" ? 1 : -1), "panel");
+        return;
+      }
+
+      // On the tabs, arrows move between them; nothing else is theirs.
+      if (target?.closest?.('[role="tablist"]')) {
+        const to =
+          e.key === "ArrowRight" ? cycleMode(modeRef.current, 1)
+          : e.key === "ArrowLeft" ? cycleMode(modeRef.current, -1)
+          : e.key === "Home" ? NAV_MODES[0]
+          : e.key === "End" ? NAV_MODES[NAV_MODES.length - 1]
+          : null;
+        if (to && !e.ctrlKey) {
+          e.preventDefault();
+          switchModeRef.current(to, "tab");
+        }
         return;
       }
 
@@ -321,9 +376,13 @@ export function MapNavView({
         : items.length - 1;
       idxRef.current = next;
       setIdx(next);
-      // Speaks even when the press clamped at an end — an unmoved cursor
-      // still needs to confirm where it is.
-      announcer.announce(describeNav(items[next], next, items.length), "navigation");
+      // With the list focused, the screen reader reads the new option (and
+      // its position) from aria-activedescendant; saying it here too would
+      // read it twice. Otherwise, or when the press clamped at an end and
+      // nothing changed, the readout is the only voice.
+      const listFocused = (e.target as HTMLElement | null)?.getAttribute?.("role") === "listbox";
+      if (listFocused && next !== cur) return;
+      announcer.announce(`${describeNav(items[next], next, items.length)} ${next + 1} of ${items.length}.`, "navigation");
     };
 
     const handleStormKeys = (e: KeyboardEvent) => {
@@ -434,10 +493,11 @@ export function MapNavView({
     announcer.announce(
       `Map navigation for ${place.name}. ${stormCount} storm${stormCount === 1 ? "" : "s"}, ` +
       `${alertCount} alert${alertCount === 1 ? "" : "s"}. ` +
-      `Currently in ${MODE_LABELS[mode]} mode. Tab to switch modes. ` +
+      `Currently in ${MODE_LABELS[mode]} mode. Page Down or Page Up to switch modes. ` +
       `Arrow keys to navigate. Escape or N to return to scenes.`,
       "ui"
     );
+    setFocusReq((r) => ({ to: "panel", n: r.n + 1 }));
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Probe the initial cursor position when entering grid mode. Silent: the
@@ -451,6 +511,8 @@ export function MapNavView({
       scheduleGeocode(gridCursorRef.current, { silent: true });
     }
   }, [mode, active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const panelEmpty = (mode === "storms" && storms.length === 0) || (mode === "alerts" && alerts.length === 0);
 
   return (
     <section aria-label={`Map navigation for ${place.name}`}>
@@ -467,26 +529,43 @@ export function MapNavView({
       />
 
       <div className="ws-map-nav-panel">
-        <div className="ws-map-nav-tabs" aria-hidden="true">
+        <div className="ws-map-nav-tabs" role="tablist" aria-label="Map navigation modes">
           {NAV_MODES.map((m) => (
-            <span
+            <button
+              type="button"
               key={m}
+              id={`mapnav-tab-${m}`}
+              role="tab"
+              aria-selected={m === mode}
+              aria-controls="mapnav-panel"
+              tabIndex={m === mode ? 0 : -1}
               className={`ws-map-nav-tab ${m === mode ? "ws-map-nav-tab-active" : ""}`}
+              onClick={() => { if (m !== mode) switchMode(m, "tab"); }}
             >
               {MODE_LABELS[m]}
-            </span>
+            </button>
           ))}
         </div>
 
-        {mode === "storms" && (
-          <StormNavPanel storms={storms} focusIdx={stormIdx} />
-        )}
-        {mode === "alerts" && (
-          <AlertNavPanel alerts={alerts} focusIdx={alertIdx} timeZone={place.timeZone} />
-        )}
-        {mode === "grid" && (
-          <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />
-        )}
+        <div
+          ref={panelRef}
+          id="mapnav-panel"
+          role="tabpanel"
+          aria-labelledby={`mapnav-tab-${mode}`}
+          // Focusable itself only when it holds nothing that is.
+          tabIndex={panelEmpty ? 0 : -1}
+          className="ws-map-nav-tabpanel"
+        >
+          {mode === "storms" && (
+            <StormNavPanel storms={storms} focusIdx={stormIdx} />
+          )}
+          {mode === "alerts" && (
+            <AlertNavPanel alerts={alerts} focusIdx={alertIdx} timeZone={place.timeZone} />
+          )}
+          {mode === "grid" && (
+            <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />
+          )}
+        </div>
       </div>
     </section>
   );
@@ -502,24 +581,28 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
       </p>
     );
   }
-  // TODO (keyboard batch, see docs/TODO.md "Next session"): this listbox can
-  // never receive focus — no tabIndex, no aria-activedescendant — so its
-  // selection state is announced to nobody, and the transient live-region
-  // readout is the only channel, with no way to re-read it. Needs
-  // tabIndex={0}, option ids, aria-activedescendant driven by the existing
-  // index, and focus on mode entry.
-  //
   // DECISION, do not undo: this container gets NO keydown handler of its own.
   // Arrow handling stays in the window-level listener; a per-container
-  // handler would double-fire against it.
+  // handler would double-fire against it. Focus and aria-activedescendant
+  // are what let a screen reader read the selection and re-read it.
+  const active = storms[Math.min(Math.max(focusIdx, 0), storms.length - 1)];
   return (
-    <div className="ws-map-nav-list" role="listbox" aria-label="Storms near you">
-      <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-        {storms.length} storm{storms.length === 1 ? "" : "s"} detected. Up/down to navigate, Enter for details.
-      </p>
+    <>
+    <p id="mapnav-storms-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
+      {storms.length} storm{storms.length === 1 ? "" : "s"} detected. Up/down to navigate, Enter for details.
+    </p>
+    <div
+      className="ws-map-nav-list"
+      role="listbox"
+      aria-label="Storms"
+      aria-describedby="mapnav-storms-hint"
+      tabIndex={0}
+      aria-activedescendant={optionId("storm", active.id)}
+    >
       {storms.map((s, i) => (
         <div
           key={s.id}
+          id={optionId("storm", s.id)}
           className="ws-map-nav-item"
           role="option"
           aria-selected={i === focusIdx}
@@ -528,11 +611,12 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
           // is all a sighted user needs next to the map but leaves a screen
           // reader reading the list itself with nothing but the position
           // ("1 of 4"). The label carries the same sentence the arrow-key
-          // readout speaks.
-          aria-label={describeStormNav(s, i, storms.length)}
+          // readout speaks; the screen reader adds the position.
+          aria-label={describeStormNav(s)}
         >
           <span className="ws-map-nav-item-primary">
             <span className="ws-map-nav-dot" style={{ background: bandColor(s.band) }} />
+            <span className="ws-map-nav-code">{bandCode(s.band)}</span>
             {intensityLabel(s)} — {Math.round(s.distanceFromHomeMi)} mi {bearingShort(s.bearingFromHomeDeg)}
           </span>
           <span className="ws-map-nav-item-secondary">
@@ -546,7 +630,13 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
         </div>
       ))}
     </div>
+    </>
   );
+}
+
+/** An id safe to point aria-activedescendant at: NWS alert ids are URLs. */
+function optionId(kind: "storm" | "alert", id: string): string {
+  return `${kind}-opt-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 }
 
 function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[]; focusIdx: number; timeZone?: string }) {
@@ -557,32 +647,39 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
       </p>
     );
   }
-  // TODO (keyboard batch, see docs/TODO.md "Next session"): this listbox can
-  // never receive focus — no tabIndex, no aria-activedescendant — so its
-  // selection state is announced to nobody, and the transient live-region
-  // readout is the only channel, with no way to re-read it. Needs
-  // tabIndex={0}, option ids, aria-activedescendant driven by the existing
-  // index, and focus on mode entry.
-  //
-  // DECISION, do not undo: this container gets NO keydown handler of its own.
-  // Arrow handling stays in the window-level listener; a per-container
-  // handler would double-fire against it.
+  // No keydown handler of its own either; see StormNavPanel.
+  const active = alerts[Math.min(Math.max(focusIdx, 0), alerts.length - 1)];
   return (
-    <div className="ws-map-nav-list" role="listbox" aria-label="Active weather alerts">
-      <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-        {alerts.length} active alert{alerts.length === 1 ? "" : "s"}. Up/down to navigate, Enter for full description.
-      </p>
+    <>
+    <p id="mapnav-alerts-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
+      {alerts.length} active alert{alerts.length === 1 ? "" : "s"}. Up/down to navigate, Enter for full description.
+    </p>
+    <div
+      className="ws-map-nav-list"
+      role="listbox"
+      aria-label="Alerts"
+      aria-describedby="mapnav-alerts-hint"
+      tabIndex={0}
+      aria-activedescendant={optionId("alert", active.id)}
+    >
       {alerts.map((a, i) => (
         <div
           key={a.id}
+          id={optionId("alert", a.id)}
           className="ws-map-nav-item"
           role="option"
           aria-selected={i === focusIdx}
           data-focused={i === focusIdx}
-          aria-label={describeAlertNav(a, i, alerts.length)}
+          aria-label={describeAlertNav(a)}
         >
           <span className="ws-map-nav-item-primary">
-            <span className="ws-map-nav-dot" style={{ background: severityColor(a.severity) }} />
+            {/* The level by shape and word, never colour alone. */}
+            <span
+              className={`ws-map-nav-level ws-level-${alertLevel(a)}`}
+              style={{ color: levelColor(alertLevel(a)) }}
+              aria-hidden="true"
+            />
+            <span className="ws-map-nav-code">{LEVEL_WORD[alertLevel(a)]}</span>
             {a.event}
           </span>
           <span className="ws-map-nav-item-secondary">
@@ -593,6 +690,7 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
         </div>
       ))}
     </div>
+    </>
   );
 }
 
@@ -611,87 +709,92 @@ function GridNavPanel({
 
   return (
     <div className="ws-map-nav-grid">
-      <p style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
+      <p id="mapnav-grid-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
         Arrow keys move {stepMi} mile{stepMi === 1 ? "" : "s"} per press; left and right
         bracket change the step. Home returns to your location. Enter repeats full context.
       </p>
 
-      <div className="ws-map-nav-grid-rows">
+      {/* Focusable so focus has somewhere to be in this mode, and so a
+          screen reader can read the readout as label-value pairs. Arrow
+          keys stay with the window listener. */}
+      <div role="group" aria-label="Grid explorer" aria-describedby="mapnav-grid-hint" tabIndex={0} className="ws-map-nav-grid-group">
+      <dl className="ws-map-nav-grid-rows">
         {/* Location */}
         <div className="ws-map-nav-grid-row">
-          <span className="ws-map-nav-grid-label">Location</span>
-          <span className="ws-map-nav-grid-value">
+          <dt className="ws-map-nav-grid-label">Location</dt>
+          <dd className="ws-map-nav-grid-value">
             {locationLoading
               ? "Locating…"
               : location
               ? `Near ${location.city}, ${location.state}`
               : "—"}
-          </span>
+          </dd>
         </div>
 
         {/* County */}
         {location?.county && (
           <div className="ws-map-nav-grid-row">
-            <span className="ws-map-nav-grid-label">County</span>
-            <span className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
+            <dt className="ws-map-nav-grid-label">County</dt>
+            <dd className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
               {location.county}
-            </span>
+            </dd>
           </div>
         )}
 
         {/* From home */}
         <div className="ws-map-nav-grid-row">
-          <span className="ws-map-nav-grid-label">From {place.name}</span>
-          <span className="ws-map-nav-grid-value">
+          <dt className="ws-map-nav-grid-label">From {place.name}</dt>
+          <dd className="ws-map-nav-grid-value">
             {describeRelativePosition(cursor, place.coord)}
-          </span>
+          </dd>
         </div>
 
         {/* Precipitation */}
         <div className="ws-map-nav-grid-row">
-          <span className="ws-map-nav-grid-label">Precipitation</span>
-          <span className="ws-map-nav-grid-value" style={{ color: probe.cell ? precipColor(probe.cell.band) : "var(--ws-text-dim)" }}>
+          <dt className="ws-map-nav-grid-label">Precipitation</dt>
+          <dd className="ws-map-nav-grid-value" style={{ color: probe.cell ? precipColor(probe.cell.band) : "var(--ws-text-dim)" }}>
             {probe.cell
               ? intensityLabel(probe.cell) +
                 (hasMeaningfulRate(probe.cell.precipType) ? ` — ${probe.cell.mmPerHour.toFixed(1)} mm/hr` : "")
               : "Clear"}
-          </span>
+          </dd>
         </div>
 
         {/* Nearest storm */}
         {probe.nearestStorm && (
           <div className="ws-map-nav-grid-row">
-            <span className="ws-map-nav-grid-label">Nearest Storm</span>
-            <span className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
+            <dt className="ws-map-nav-grid-label">Nearest Storm</dt>
+            <dd className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
               {intensityLabel(probe.nearestStorm)} — {probe.stormDistanceMi} mi away
               {probe.nearestStorm.movementMph != null && probe.nearestStorm.movementMph > 0 && probe.nearestStorm.movementDeg != null
                 ? `, moving ${bearingShort(probe.nearestStorm.movementDeg)} at ${probe.nearestStorm.movementMph} mph`
                 : ""}
-            </span>
+            </dd>
           </div>
         )}
 
         {/* Alerts at cursor */}
         <div className="ws-map-nav-grid-row">
-          <span className="ws-map-nav-grid-label">Alerts Here</span>
-          <span
+          <dt className="ws-map-nav-grid-label">Alerts Here</dt>
+          <dd
             className="ws-map-nav-grid-value"
             style={{ color: alertsAtCursor.length > 0 ? "var(--ws-alert)" : "var(--ws-text-dim)" }}
           >
             {alertsAtCursor.length === 0
               ? "None"
               : alertsAtCursor.map((a) => a.event).join(", ")}
-          </span>
+          </dd>
         </div>
 
         {/* Coordinates */}
         <div className="ws-map-nav-grid-row">
-          <span className="ws-map-nav-grid-label">Coordinates</span>
-          <span className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
+          <dt className="ws-map-nav-grid-label">Coordinates</dt>
+          <dd className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
             {Math.abs(cursor.lat).toFixed(2)}°{cursor.lat >= 0 ? "N" : "S"},{" "}
             {Math.abs(cursor.lon).toFixed(2)}°{cursor.lon >= 0 ? "E" : "W"}
-          </span>
+          </dd>
         </div>
+      </dl>
       </div>
     </div>
   );
@@ -794,7 +897,7 @@ function buildFullGridAnnouncement(
  * already know — before anything that distinguishes one storm from another,
  * and has to sit through it on every press.
  */
-function describeStormNav(storm: TrackedStorm, i: number, total: number): string {
+function describeStormNav(storm: TrackedStorm): string {
   const intensity = intensityLabel(storm);
   const distance = `${Math.round(storm.distanceFromHomeMi)} miles`;
   const direction = bearingLong(storm.bearingFromHomeDeg);
@@ -805,7 +908,7 @@ function describeStormNav(storm: TrackedStorm, i: number, total: number): string
     movement = ", stationary";
   }
   const eta = storm.etaMinutes != null ? `, ${storm.etaMinutes} minutes away` : "";
-  return `${intensity}, ${distance} to the ${direction}${movement}${eta}. ${i + 1} of ${total}.`;
+  return `${intensity}, ${distance} to the ${direction}${movement}${eta}.`;
 }
 
 function describeStormDetail(storm: TrackedStorm, i: number): string {
@@ -828,8 +931,8 @@ function describeStormDetail(storm: TrackedStorm, i: number): string {
   return parts.join(" ");
 }
 
-function describeAlertNav(alert: WeatherAlert, i: number, total: number): string {
-  return `${alert.event}. ${alert.headline}. Areas: ${alert.affectedAreaDescription}. ${i + 1} of ${total}.`;
+function describeAlertNav(alert: WeatherAlert): string {
+  return `${LEVEL_WORD[alertLevel(alert)]}: ${alert.event}. ${alert.headline.replace(/\.$/, "")}. Areas: ${alert.affectedAreaDescription}.`;
 }
 
 function describeAlertDetail(alert: WeatherAlert, timeZone?: string): string {
@@ -926,12 +1029,12 @@ function precipColor(band: string): string {
   return band === "none" ? "var(--ws-text-dim)" : bandColor(band);
 }
 
-function severityColor(severity: string): string {
-  switch (severity) {
-    case "Extreme": return "#ff0000";
-    case "Severe":  return "#ff6600";
-    case "Moderate": return "#ffcc00";
-    case "Minor":   return "#66cc00";
-    default:        return "#aaaaaa";
+function levelColor(level: AlertLevel): string {
+  switch (level) {
+    case "emergency": return "#ff3df0";
+    case "actNow":    return "#ff3b30";
+    case "prepare":   return "#ff8c00";
+    case "watch":     return "#ffcc00";
+    default:          return "#7fd4ff";
   }
 }

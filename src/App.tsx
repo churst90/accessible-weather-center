@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildServices, FLAVORS } from "./bootstrap";
 import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
@@ -65,6 +65,12 @@ export default function App() {
   const [alertTickerText, setAlertTickerText] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Escape in a dialog closes it, and the dialog keeps the key from the
+  // router's own Escape. So it silences here, as Escape does on the scenes.
+  const silence = useCallback(() => {
+    services.announcer.cancel();
+    services.sequencer.abort();
+  }, [services]);
   const [placesList, setPlacesList] = useState(services.places.list());
   // Fresh install / fresh browser profile: nothing is in storage, so the
   // places list is a placeholder. Hold the scene cycle and every poller
@@ -257,6 +263,7 @@ export default function App() {
   useEffect(() => {
     return services.settings.subscribe((s) => {
       services.music.setEnabled(s.musicEnabled);
+      services.router.setEnabled(s.singleKeyShortcuts);
       services.scheduler.setAutoCycle(s.autoCycle);
       services.scheduler.setPostNarrationDelay(s.postNarrationDelay);
     });
@@ -771,7 +778,7 @@ export default function App() {
               // No announcement here on the way IN. MapNavView announces
               // itself on activation with the storm and alert counts and the
               // same key hints; saying a generic version first meant the
-              // user heard "Tab to switch modes, arrows to navigate, N or
+              // user heard "Page Down to switch modes, arrows to navigate, N or
               // Escape to exit" twice in a row on every N press.
             } else {
               void services.scheduler.resume();
@@ -871,6 +878,18 @@ export default function App() {
       }),
       r.register({
         id: "open-help", keys: "?", group: "Help", description: "Open help dialog",
+        handler: () => setHelpOpen(true)
+      }),
+      // Not single keys, so they still work with single-key shortcuts
+      // turned off. Without them that setting could only be turned back on
+      // by a key it had just turned off.
+      r.register({
+        id: "open-settings-alt", keys: "ctrl+,", group: "Settings",
+        description: "Open settings panel",
+        handler: () => setSettingsOpen(true)
+      }),
+      r.register({
+        id: "open-help-alt", keys: "ctrl+/", group: "Help", description: "Open help dialog",
         handler: () => setHelpOpen(true)
       }),
       r.register({
@@ -1189,12 +1208,14 @@ export default function App() {
         playAlertSound={(level) => playAlertCue(services, level)}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        onEscape={silence}
         flavors={FLAVORS}
       />
       <HelpDialog
         router={services.router}
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
+        onEscape={silence}
       />
       <FirstRunSetup
         open={needsSetup}

@@ -5,6 +5,10 @@ import { pushModal, popModal } from "../../a11y/modality";
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** Runs on Escape, before onClose. The capture handler below keeps Escape
+   *  from the app's own "stop talking" key, so the caller silences speech
+   *  here instead. */
+  onEscape?: () => void;
   /** The `aria-labelledby` id on the dialog's heading. */
   labelledBy: string;
   children: ReactNode;
@@ -40,6 +44,7 @@ interface Props {
 export function ModalDialog({
   open,
   onClose,
+  onEscape,
   labelledBy,
   children,
   minWidth = 480,
@@ -52,6 +57,8 @@ export function ModalDialog({
   // the first control mid-typing.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onEscapeRef = useRef(onEscape);
+  onEscapeRef.current = onEscape;
 
   useEffect(() => {
     if (!open) return;
@@ -91,6 +98,7 @@ export function ModalDialog({
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
+        onEscapeRef.current?.();
         onCloseRef.current();
         return;
       }

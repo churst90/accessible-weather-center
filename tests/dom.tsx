@@ -58,6 +58,14 @@ function installDom(): void {
   g.getComputedStyle = win.getComputedStyle.bind(win);
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0) as unknown as number;
   g.cancelAnimationFrame = (id: number) => clearTimeout(id);
+  // An async act() queues its flush through a MessageChannel, because in an
+  // ESM bundle it cannot require("timers"). A real port is a handle Node
+  // waits on, so any file that awaited settle() never exited. setImmediate
+  // does the same job and lets go.
+  g.MessageChannel = class {
+    port1: { onmessage: ((e: unknown) => void) | null } = { onmessage: null };
+    port2 = { postMessage: () => { setImmediate(() => this.port1.onmessage?.({})); } };
+  };
   // React 18 checks for this to decide whether act() warnings apply.
   g.IS_REACT_ACT_ENVIRONMENT = true;
 }
