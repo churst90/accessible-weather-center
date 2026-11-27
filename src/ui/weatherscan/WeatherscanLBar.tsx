@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
+import { useReducedMotion } from "../useReducedMotion";
 import type { Observation, LatLon, WeatherAlert } from "../../core/types";
 import type { RainViewerClient } from "../../core/weather/RainViewerClient";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
@@ -98,35 +99,11 @@ function windText(o: Observation): string {
   return `${dir}${Math.round(o.windSpeedMph)} mph${gust}`;
 }
 
-/**
- * `prefers-reduced-motion`, as a value JavaScript can act on.
- *
- * The radar loop is drawn frame by frame onto a canvas, so the CSS media
- * query that freezes the ticker crawl cannot reach it. On the Local Doppler
- * scene an unstoppable loop is at least bounded by how long you stay on that
- * scene; in the L-bar it would sweep for the entire session, in the corner of
- * the eye, on every screen. That is exactly what the preference is for.
- */
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    // Safari below 14 has no addEventListener on MediaQueryList.
-    if (mq.addEventListener) {
-      mq.addEventListener("change", onChange);
-      return () => mq.removeEventListener("change", onChange);
-    }
-    mq.addListener(onChange);
-    return () => mq.removeListener(onChange);
-  }, []);
-  return reduced;
-}
-
 export function WeatherscanLBar({ place, observation, rainviewer, storms, alerts }: Props) {
-  const reducedMotion = usePrefersReducedMotion();
+  // The radar loop is drawn frame by frame onto a canvas, out of reach of the
+  // CSS query that freezes the crawl, and in the L-bar it would sweep for the
+  // whole session in the corner of the eye.
+  const reducedMotion = useReducedMotion();
   // With seconds, per the era notes. One interval for both readouts; they are
   // aria-hidden, so a per-second re-render costs the screen reader nothing.
   const [now, setNow] = useState(() => new Date());
