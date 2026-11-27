@@ -28,7 +28,8 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         Up and down arrows to walk through hours.
       </p>
-      <table className="ws-readout-table" aria-label="Hourly precipitation outlook">
+      <table className="ws-readout-table">
+        <caption className="sr-only">Hourly precipitation outlook for {place.name}</caption>
         <thead>
           <tr>
             <th scope="col">Time</th>

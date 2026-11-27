@@ -118,9 +118,9 @@ export function Lot8sFrame({ children, placeName, rundown = [] }: Props) {
             list so browse mode can read what is coming up, which is the one
             thing the strip tells you that the scene itself does not. */}
         {rundown.length > 0 && (
-          <div className="lot8s-rundown" aria-label="Coming up">
+          <div className="lot8s-rundown" role="list" aria-label="Coming up">
             {rundown.slice(0, 2).map((name, i) => (
-              <span key={name} className="lot8s-rundown-item" data-current={i === 0}>
+              <span key={name} role="listitem" className="lot8s-rundown-item" data-current={i === 0}>
                 {name}
               </span>
             ))}

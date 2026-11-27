@@ -73,7 +73,9 @@ function speak(data: AirportDelaysData): string {
       const reopen = d.closureReopen ? `, reopens ${d.closureReopen}` : "";
       return `${d.name} closed${reopen}`;
     }
-    const mins = d.avgDelayMinutes != null ? `${d.avgDelayMinutes} minute` : "unspecified";
+    const mins = d.avgDelayMinutes != null
+      ? `${d.avgDelayMinutes} minute${d.avgDelayMinutes === 1 ? "" : "s"}`
+      : "unspecified";
     return `${d.name}, ${d.kind.replace("-", " ")}, ${mins} delay`;
   });
   return `Airport delays: ${top.join(". ")}.`;

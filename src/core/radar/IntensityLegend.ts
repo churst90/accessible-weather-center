@@ -89,6 +89,29 @@ export function hasMeaningfulRate(type: StormPrecipType): boolean {
   return type === "rain" || type === "unknown";
 }
 
+const CODE: Record<PrecipBand, string> = {
+  "none": "",
+  "trace": "VL",
+  "light": "L",
+  "moderate": "M",
+  "heavy": "H",
+  "very-heavy": "VH",
+  "extreme": "X",
+};
+
+/** The letters drawn beside a storm marker and in the map's key, so the
+ *  band does not rest on colour alone. */
+export function bandCode(band: PrecipBand | string): string {
+  return CODE[band as PrecipBand] ?? "";
+}
+
+/** Radar map key as one sentence, for the text beside the map. */
+export function radarKeySentence(): string {
+  const bands = (["trace", "light", "moderate", "heavy", "very-heavy", "extreme"] as const)
+    .map((b) => `${CODE[b]} ${INTENSITY[b].toLowerCase()}`);
+  return `Storm markers are lettered by intensity: ${bands.join(", ")}.`;
+}
+
 const BAND_COLOR: Record<PrecipBand, string> = {
   "none": "#3a3a3a",
   "trace": "#7fce6b",

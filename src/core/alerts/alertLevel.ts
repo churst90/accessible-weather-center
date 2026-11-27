@@ -25,6 +25,16 @@ import type { FreshChange } from "./AlertWatcher";
 
 export type AlertLevel = Exclude<CueLevel, "allClear">;
 
+/** The level as a word, for speech and beside the shape on screen. The same
+ *  names as the sounds (CUE_GUIDE in alertCues.ts). */
+export const LEVEL_WORD: Record<AlertLevel, string> = {
+  emergency: "Emergency",
+  actNow: "Act now",
+  prepare: "Prepare",
+  watch: "Watch",
+  advisory: "Advisory"
+};
+
 const RANK: Record<CueLevel, number> = { allClear: 0, advisory: 1, watch: 2, prepare: 3, actNow: 4, emergency: 5 };
 
 /** Seconds to minutes of warning: the threat is already happening or about to. */

@@ -56,12 +56,11 @@ export function OvernightForecastView({ data }: { data: OvernightForecastData })
           <div className="ws-hero-cond">{period.shortForecast}</div>
         </div>
       </div>
-      <dl className="ws-hero-stats" role="list">
+      <dl className="ws-hero-stats">
         {details.map((d, i) => (
           <div
             key={d.label}
             className="ws-hero-stat"
-            role="listitem"
             data-focused={i === index}
             aria-current={i === index ? "true" : undefined}
           >

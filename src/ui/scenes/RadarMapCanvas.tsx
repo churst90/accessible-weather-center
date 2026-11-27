@@ -3,7 +3,8 @@ import type { LatLon, WeatherAlert } from "../../core/types";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { RainViewerClient, RainViewerManifest, RainViewerFrame } from "../../core/weather/RainViewerClient";
 import { MapTileCache, type BaseMapStyle } from "../../core/radar/MapTileCache";
-import { bandColor, intensityWord } from "../../core/radar/IntensityLegend";
+import { bandCode, bandColor, intensityWord, radarKeySentence } from "../../core/radar/IntensityLegend";
+import { alertLevel, type AlertLevel } from "../../core/alerts/alertLevel";
 import { formatLocalTime } from "../../core/time";
 import {
   TILE_SIZE,
@@ -63,6 +64,17 @@ interface Props {
    * it. The L-bar passes the user's preference in.
    */
   animate?: boolean;
+  /**
+   * Put a text version of the map's key, range and credits next to it.
+   * For the radar screens, where the map is the subject. Not the L-bar,
+   * which mounts the map beside every scene.
+   */
+  describe?: boolean;
+}
+
+/** High contrast is a body attribute (App.tsx); the canvas reads it per frame. */
+function highContrast(): boolean {
+  return typeof document !== "undefined" && document.body?.dataset.contrast === "high";
 }
 
 const DEFAULT_ZOOM = 7;
@@ -81,7 +93,8 @@ export function RadarMapCanvas({
   highlightCoord,
   animate: shouldAnimate = true,
   baseMap = "dark",
-  timeZone
+  timeZone,
+  describe = false
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cacheRef = useRef(new MapTileCache());
@@ -244,7 +257,7 @@ export function RadarMapCanvas({
           ctx.textBaseline = "top";
           const metrics = ctx.measureText(tag);
           const pad = 6;
-          ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+          ctx.fillStyle = highContrast() ? "#000000" : "rgba(0, 0, 0, 0.7)";
           ctx.fillRect(8, 8, metrics.width + pad * 2, 24);
           ctx.fillStyle = isNowcast ? "#ffcc00" : "#ffffff";
           ctx.fillText(tag, 8 + pad, 12);
@@ -333,6 +346,7 @@ export function RadarMapCanvas({
   }, [storms, alerts, highlightCoord, drawFrame, getFrames]);
 
   return (
+    <>
     <div className={`ws-radar-map ${className ?? ""}`} aria-hidden="true">
       <canvas
         ref={canvasRef}
@@ -348,6 +362,15 @@ export function RadarMapCanvas({
           beside every scene on some machines. */}
       <div className="ws-map-attribution">© OpenStreetMap contributors © CARTO</div>
     </div>
+    {describe && (
+      <p className="sr-only">
+        Radar map centered on your location, with rings at 50, 100 and {RADIUS_MI} miles.{" "}
+        {radarKeySentence()} Warning areas are outlined, solid for warnings, dashed for
+        watches, dotted for advisories. Map © OpenStreetMap contributors © CARTO, radar
+        from RainViewer.
+      </p>
+    )}
+    </>
   );
 }
 
@@ -365,6 +388,8 @@ function drawAlertPolygon(
   if (poly.length < 3) return;
 
   const color = alertPolygonColor(alert);
+  const hc = highContrast();
+  const level = alertLevel(alert);
 
   ctx.save();
   ctx.beginPath();
@@ -377,14 +402,19 @@ function drawAlertPolygon(
   }
   ctx.closePath();
 
-  // Semi-transparent fill.
-  ctx.fillStyle = color.fill;
-  ctx.fill();
+  // Semi-transparent fill. None in high contrast, where it only muddies
+  // the radar under it.
+  if (!hc) {
+    ctx.fillStyle = color.fill;
+    ctx.fill();
+  }
 
-  // Solid outline.
+  // The line's pattern carries the level, so it does not rest on colour.
+  ctx.setLineDash?.(LEVEL_DASH[level]);
   ctx.strokeStyle = color.stroke;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = hc ? 4 : level === "emergency" || level === "actNow" ? 3.5 : 2.5;
   ctx.stroke();
+  ctx.setLineDash?.([]);
 
   // Label at centroid.
   let cx = 0, cy = 0;
@@ -402,9 +432,9 @@ function drawAlertPolygon(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const m = ctx.measureText(shortLabel);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+    ctx.fillStyle = hc ? "#000000" : "rgba(0, 0, 0, 0.7)";
     ctx.fillRect(cx - m.width / 2 - 3, cy - 7, m.width + 6, 14);
-    ctx.fillStyle = color.stroke;
+    ctx.fillStyle = hc ? "#ffffff" : color.stroke;
     ctx.fillText(shortLabel, cx, cy);
   }
 
@@ -434,7 +464,18 @@ function alertPolygonColor(alert: WeatherAlert): { stroke: string; fill: string 
   return { stroke: "#ffcc00", fill: "rgba(255, 204, 0, 0.08)" };
 }
 
-function alertShortLabel(event: string): string {
+/** Solid for warnings, dashed for watches, dotted for advisories. */
+const LEVEL_DASH: Record<AlertLevel, number[]> = {
+  emergency: [],
+  actNow: [],
+  prepare: [],
+  watch: [10, 6],
+  advisory: [2, 5]
+};
+
+/** The NWS product code, or the event's initials for one not listed: every
+ *  outlined area gets a name, not only a colour. */
+export function alertShortLabel(event: string): string {
   const ev = event.toLowerCase();
   if (/tornado warning/.test(ev)) return "TOR";
   if (/severe thunderstorm warning/.test(ev)) return "SVR";
@@ -451,7 +492,7 @@ function alertShortLabel(event: string): string {
   if (/heat advisory/.test(ev)) return "HT";
   if (/freeze/.test(ev)) return "FRZ";
   if (/fog/.test(ev)) return "FOG";
-  return "";
+  return event.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").join("").slice(0, 3);
 }
 
 /** Draw radar range rings and crosshairs centered on home. */
@@ -461,8 +502,9 @@ function drawRadarOverlay(
   h: number,
   homePos: { x: number; y: number }
 ): void {
+  const hc = highContrast();
   ctx.save();
-  ctx.strokeStyle = "rgba(0, 200, 100, 0.15)";
+  ctx.strokeStyle = hc ? "rgba(255, 255, 255, 0.6)" : "rgba(0, 200, 100, 0.15)";
   ctx.lineWidth = 1;
 
   const maxR = Math.min(w, h) * 0.48;
@@ -483,7 +525,7 @@ function drawRadarOverlay(
 
   // Compass labels.
   ctx.font = "10px sans-serif";
-  ctx.fillStyle = "rgba(0, 200, 100, 0.30)";
+  ctx.fillStyle = hc ? "#ffffff" : "rgba(0, 200, 100, 0.30)";
   ctx.textAlign = "center";
   const labelR = maxR * 0.66 + 12;
   ctx.fillText("N", homePos.x, homePos.y - labelR);
@@ -496,7 +538,7 @@ function drawRadarOverlay(
   // Range labels.
   ctx.textAlign = "left";
   ctx.font = "9px sans-serif";
-  ctx.fillStyle = "rgba(0, 200, 100, 0.25)";
+  ctx.fillStyle = hc ? "#ffffff" : "rgba(0, 200, 100, 0.25)";
   ctx.fillText("50 mi", homePos.x + maxR * 0.33 + 3, homePos.y - 3);
   ctx.fillText("100 mi", homePos.x + maxR * 0.66 + 3, homePos.y - 3);
   ctx.fillText("150 mi", homePos.x + maxR + 3, homePos.y - 3);
@@ -530,16 +572,72 @@ function drawStormMarker(
   band: string
 ): void {
   const color = bandColor(band);
-  ctx.beginPath();
-  ctx.moveTo(x, y - 8);
-  ctx.lineTo(x - 6, y + 4);
-  ctx.lineTo(x + 6, y + 4);
-  ctx.closePath();
+  const strong = band === "heavy" || band === "very-heavy" || band === "extreme";
+  ctx.save();
+  markerPath(ctx, x, y, band);
   ctx.fillStyle = color;
   ctx.fill();
+  if (band === "very-heavy" || band === "extreme") hatch(ctx, x - 9, y - 9, 18, 18);
+  // A dark halo first, so heavy and worse stand out on any radar colour.
+  if (strong) {
+    markerPath(ctx, x, y, band);
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  markerPath(ctx, x, y, band);
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 1;
   ctx.stroke();
+
+  // The band's letters, so intensity does not rest on colour.
+  const code = bandCode(band);
+  if (code) {
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.strokeText(code, x + 9, y);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(code, x + 9, y);
+  }
+  ctx.restore();
+}
+
+/** Triangle for most bands; a square for very heavy, a diamond for extreme. */
+function markerPath(ctx: CanvasRenderingContext2D, x: number, y: number, band: string): void {
+  ctx.beginPath();
+  if (band === "very-heavy") {
+    ctx.rect(x - 7, y - 7, 14, 14);
+  } else if (band === "extreme") {
+    ctx.moveTo(x, y - 9);
+    ctx.lineTo(x + 9, y);
+    ctx.lineTo(x, y + 9);
+    ctx.lineTo(x - 9, y);
+    ctx.closePath();
+  } else {
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x - 6, y + 4);
+    ctx.lineTo(x + 6, y + 4);
+    ctx.closePath();
+  }
+}
+
+/** Diagonal black lines over the current path's box, clipped to the path. */
+function hatch(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let d = -h; d < w; d += 4) {
+    ctx.moveTo(x + d, y + h);
+    ctx.lineTo(x + d + h, y);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Draw an arrow from a storm marker showing its movement direction and speed. */
@@ -613,24 +711,25 @@ function drawHighlightMarker(
   ctx.stroke();
 }
 
-/** Keys the storm marker colours, which encode intensity for rain and snow alike. */
+/** Keys the storm marker colours, which encode intensity for rain and snow
+ *  alike, with the same letters and shapes the markers carry. */
 function drawPrecipLegend(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const entries = (["trace", "light", "moderate", "heavy", "very-heavy", "extreme"] as const)
-    .map((band) => ({ color: bandColor(band), label: intensityWord(band) }));
+  const bands = ["trace", "light", "moderate", "heavy", "very-heavy", "extreme"] as const;
+  const hc = highContrast();
 
-  const boxW = 90;
-  const rowH = 14;
+  const boxW = 118;
+  const rowH = 16;
   const pad = 6;
-  const totalH = entries.length * rowH + pad * 2 + 14; // +14 for title
+  const totalH = bands.length * rowH + pad * 2 + 14; // +14 for title
   const x0 = w - boxW - 12;
   const y0 = h - totalH - 12;
 
   ctx.save();
 
   // Background.
-  ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+  ctx.fillStyle = hc ? "#000000" : "rgba(0, 0, 0, 0.7)";
   ctx.fillRect(x0, y0, boxW, totalH);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+  ctx.strokeStyle = hc ? "#ffffff" : "rgba(255, 255, 255, 0.2)";
   ctx.lineWidth = 1;
   ctx.strokeRect(x0, y0, boxW, totalH);
 
@@ -641,16 +740,28 @@ function drawPrecipLegend(ctx: CanvasRenderingContext2D, w: number, h: number): 
   ctx.textBaseline = "top";
   ctx.fillText("PRECIP", x0 + pad, y0 + pad);
 
-  // Entries.
-  ctx.font = "9px sans-serif";
-  for (let i = 0; i < entries.length; i++) {
+  // Entries: the marker itself, its letters, its word.
+  for (let i = 0; i < bands.length; i++) {
     const ey = y0 + pad + 14 + i * rowH;
-    // Color swatch.
-    ctx.fillStyle = entries[i].color;
-    ctx.fillRect(x0 + pad, ey + 1, 10, 10);
-    // Label.
-    ctx.fillStyle = "#cccccc";
-    ctx.fillText(entries[i].label, x0 + pad + 14, ey + 1);
+    ctx.save();
+    ctx.translate(x0 + pad + 6, ey + 7);
+    ctx.scale(0.75, 0.75);
+    markerPath(ctx, 0, 0, bands[i]);
+    ctx.fillStyle = bandColor(bands[i]);
+    ctx.fill();
+    if (bands[i] === "very-heavy" || bands[i] === "extreme") hatch(ctx, -9, -9, 18, 18);
+    markerPath(ctx, 0, 0, bands[i]);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    ctx.font = "bold 9px sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.textBaseline = "top";
+    ctx.fillText(bandCode(bands[i]), x0 + pad + 16, ey + 2);
+    ctx.font = "9px sans-serif";
+    ctx.fillStyle = hc ? "#ffffff" : "#cccccc";
+    ctx.fillText(intensityWord(bands[i]), x0 + pad + 34, ey + 2);
   }
 
   ctx.restore();

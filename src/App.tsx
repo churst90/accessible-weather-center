@@ -468,6 +468,11 @@ export default function App() {
       document.documentElement.style.setProperty("--ws-bg-image", "var(--ws-theme-bg-image, none)");
     }
 
+    // A product this machine never had shows ProductUnavailable (SceneStage),
+    // which says so itself. Reading and narrating the scene first, then
+    // "not available", contradicted itself.
+    if (productAvailability(settings.theme as ThemeId, scene.id as ProductId) === "absent") return;
+
     // NVDA / announcer always reads the full scene text.
     void services.announcer.announce(scene.speech, "polite");
 

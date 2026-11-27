@@ -27,6 +27,9 @@ interface Props {
  * all live in ModalDialog. This component is just the content.
  */
 /** A control's description, under it. */
+const GROUP = { border: "none", padding: 0, margin: "8px 0 0" } as const;
+const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as const;
+
 const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
 
 export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }: Props) {
@@ -152,13 +155,14 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
             Play background music
           </label>
           <label style={{ display: "block", marginBottom: 8 }}>
-            Music volume: {Math.round(settings.musicVolume * 100)}%{" "}
+            Music volume<span aria-hidden="true">: {Math.round(settings.musicVolume * 100)}%</span>{" "}
             <input
               type="range"
               min={0}
               max={100}
               step={5}
               value={Math.round(settings.musicVolume * 100)}
+              aria-valuetext={`${Math.round(settings.musicVolume * 100)} percent`}
               onChange={(e) => store.update({ musicVolume: Number(e.target.value) / 100 })}
               style={{ verticalAlign: "middle" }}
             />
@@ -230,13 +234,14 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
             </>
           )}
           <label style={{ display: "block" }}>
-            Post-narration delay: {settings.postNarrationDelay}s{" "}
+            Post-narration delay<span aria-hidden="true">: {settings.postNarrationDelay}s</span>{" "}
             <input
               type="range"
               min={0}
               max={10}
               step={1}
               value={settings.postNarrationDelay}
+              aria-valuetext={`${settings.postNarrationDelay} second${settings.postNarrationDelay === 1 ? "" : "s"}`}
               onChange={(e) => store.update({ postNarrationDelay: Number(e.target.value) })}
               style={{ verticalAlign: "middle" }}
             />
@@ -361,13 +366,14 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
               : `${stations.length} stations listed — live mount list refreshed from weatherUSA on open. Unlisted call signs can be typed directly.`}
           </p>
           <label style={{ display: "block" }}>
-            Weather Radio volume: {Math.round(settings.nwrVolume * 100)}%{" "}
+            Weather Radio volume<span aria-hidden="true">: {Math.round(settings.nwrVolume * 100)}%</span>{" "}
             <input
               type="range"
               min={0}
               max={100}
               step={5}
               value={Math.round(settings.nwrVolume * 100)}
+              aria-valuetext={`${Math.round(settings.nwrVolume * 100)} percent`}
               onChange={(e) => store.update({ nwrVolume: Number(e.target.value) / 100 })}
               style={{ verticalAlign: "middle" }}
             />
@@ -425,9 +431,9 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
             const alertsFlavor = flavorMap.get("alerts");
             return (
               <>
-                <div style={{ marginTop: 8, marginBottom: 4, fontWeight: "bold", color: "var(--ws-accent)" }}>
-                  Core Loop
-                </div>
+                {/* Real groups, so a screen reader names the group on entry. */}
+                <fieldset style={GROUP}>
+                <legend style={{ ...GROUP_LEGEND, color: "var(--ws-accent)" }}>Core Loop</legend>
                 {coreScenes.map((f) => {
                   const enabled = settings.enabledFlavors[f.id] ?? true;
                   return (
@@ -441,10 +447,11 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
                     </label>
                   );
                 })}
+                </fieldset>
 
-                <div style={{ marginTop: 12, marginBottom: 4, fontWeight: "bold", color: "var(--ws-accent-warm, var(--ws-accent))" }}>
-                  Value-Add Scenes
-                </div>
+                {valueAddScenes.length > 0 && (
+                <fieldset style={GROUP}>
+                <legend style={{ ...GROUP_LEGEND, color: "var(--ws-accent-warm, var(--ws-accent))" }}>Value-Add Scenes</legend>
                 {valueAddScenes.map((f) => {
                   const enabled = settings.enabledFlavors[f.id] ?? false;
                   return (
@@ -458,10 +465,14 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
                     </label>
                   );
                 })}
+                </fieldset>
+                )}
 
                 {alertsFlavor && (
                   <>
-                    <div style={{ marginTop: 12, marginBottom: 4, fontWeight: "bold", color: "var(--ws-alert)" }}>
+                    {/* One checkbox, already called Alerts: a group around
+                        it would only say the word twice. */}
+                    <div aria-hidden="true" style={{ marginTop: 12, marginBottom: 4, fontWeight: "bold", color: "var(--ws-alert)" }}>
                       Alerts
                     </div>
                     <label style={{ display: "block", marginBottom: 4 }}>
@@ -477,9 +488,9 @@ export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }:
 
                 {absentScenes.length > 0 && (
                   <>
-                    <div style={{ marginTop: 12, marginBottom: 4, fontWeight: "bold", color: "var(--ws-text-dim)" }}>
+                    <h3 style={{ fontSize: "1em", marginTop: 12, marginBottom: 4, color: "var(--ws-text-dim)" }}>
                       Not available on this unit
-                    </div>
+                    </h3>
                     {/* Listed rather than hidden: part of the point of an
                         emulator is knowing what the hardware could not do.
                         Read by screen readers as a plain list, not controls. */}

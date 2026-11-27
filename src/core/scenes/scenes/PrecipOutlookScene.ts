@@ -96,7 +96,8 @@ function speak(data: PrecipOutlookData): string {
   }
 
   const parts: string[] = [`Precipitation outlook for ${place.name}, ${place.state}.`];
-  parts.push(summary);
+  // The summary is also the visible line, where "%" belongs.
+  parts.push(summary.replace(/(\d)%/g, "$1 percent"));
 
   return parts.join(" ");
 }

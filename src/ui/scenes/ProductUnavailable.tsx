@@ -24,9 +24,8 @@ interface Props {
  *
  * Announced because a scene changing to "nothing here" is exactly the kind
  * of silent state a screen-reader user would otherwise have to infer from the
- * absence of speech. On the polite channel, behind the scene narration App
- * already emits for the same scene — the two are sequential now rather than
- * one cutting off the other.
+ * absence of speech. App says nothing else for the scene: no scene text,
+ * no narration.
  */
 export function ProductUnavailable({ title, deviceLabel, reason }: Props) {
   const announcer = useAnnouncer();

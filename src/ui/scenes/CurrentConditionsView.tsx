@@ -53,9 +53,12 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
           <WeatherIcon name={icon} size={180} />
         </div>
         <div className="ws-cc-main">
-          <div className="ws-cc-temp" aria-label={`${observation.temperatureF} degrees`}>
-            {observation.temperatureF}
-            <span className="ws-cc-deg">°</span>
+          <div className="ws-cc-temp">
+            <span aria-hidden="true">
+              {observation.temperatureF}
+              <span className="ws-cc-deg">°</span>
+            </span>
+            <span className="sr-only">{observation.temperatureF} degrees</span>
           </div>
           {observation.conditionText && (
             <div className="ws-cc-cond">{observation.conditionText}</div>

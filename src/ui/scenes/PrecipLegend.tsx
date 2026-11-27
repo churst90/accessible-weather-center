@@ -43,7 +43,11 @@ export const INCOMPLETE_DATA_COLOR = "#ffaaee";
 
 export function PrecipLegend() {
   return (
-    <div className="ws4000-precip" aria-label="Precipitation intensity scale, light to heavy">
+    <div
+      className="ws4000-precip"
+      role="img"
+      aria-label="Precipitation intensity scale, light to heavy. Pink means incomplete data."
+    >
       <span className="ws4000-precip-title" aria-hidden="true">PRECIP</span>
       <span className="ws4000-precip-end" aria-hidden="true">Light</span>
       <span className="ws4000-precip-ramp" aria-hidden="true">

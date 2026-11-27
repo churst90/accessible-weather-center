@@ -78,7 +78,7 @@ export function CityTicker({ cities, label = "Current Conditions" }: Props) {
   const seconds = Math.max(5, Math.round((chars * 9) / 84));
 
   return (
-    <div className="ws-city-ticker" aria-label="Conditions in nearby cities">
+    <div className="ws-city-ticker" role="group" aria-label="Conditions in nearby cities">
       <span className="ws-city-ticker-tab" aria-hidden="true">{label.toUpperCase()}</span>
       <div className="ws-city-ticker-track" aria-hidden="true">
         <div

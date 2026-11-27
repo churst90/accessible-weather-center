@@ -51,7 +51,12 @@ export function TemperatureTrendView({ data }: { data: TemperatureTrendData }) {
         {readouts.map((r) => (
           <div key={r.label} className="ws-trend-readout" data-tone={r.tone}>
             <div className="ws-trend-label">{r.label}</div>
-            <div className="ws-trend-value" aria-label={r.speech ?? r.value}>{r.value}</div>
+            {/* A div's aria-label is dropped, so the arrow glyph was all a
+                screen reader got. The speech goes in text of its own. */}
+            <div className="ws-trend-value">
+              <span aria-hidden={r.speech ? "true" : undefined}>{r.value}</span>
+              {r.speech && <span className="sr-only">{r.speech}</span>}
+            </div>
           </div>
         ))}
       </div>

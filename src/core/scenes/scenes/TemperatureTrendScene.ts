@@ -38,7 +38,7 @@ export class TemperatureTrendScene implements Scene<TemperatureTrendData> {
 
     const currentStr = currentF != null ? `Currently ${currentF} degrees` : "Current temperature unavailable";
     const summary = hours.length > 0
-      ? `Temperature ${trend} over the next 12 hours. ${currentStr}, reaching a high of ${highF} and a low of ${lowF}.`
+      ? `Temperature ${trend} over the next 12 hours. ${currentStr}, reaching a high of ${highF} degrees and a low of ${lowF} degrees.`
       : `Temperature trend for ${ctx.place.name} is not available.`;
 
     const data: TemperatureTrendData = {

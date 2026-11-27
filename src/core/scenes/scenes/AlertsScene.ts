@@ -1,6 +1,7 @@
 import type { Place, WeatherAlert } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { formatLocalTime } from "../../time";
+import { alertLevel, LEVEL_WORD } from "../../alerts/alertLevel";
 
 export interface AlertsData {
   place: Place;
@@ -45,7 +46,13 @@ function speak(data: AlertsData): string {
     // The location's zone, on purpose: "expires 8:00 PM" must mean 8 PM
     // where the warning is in force, not where the viewer happens to sit.
     const expiresAt = formatLocalTime(a.expires, data.place.timeZone);
-    parts.push(`${a.event}, severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${a.headline}.`);
+    // What to do first, then what it is and when it ends. NWS's own ratings
+    // go last: they are often Unknown, and they are not what the level
+    // means (alertLevel.ts).
+    parts.push(
+      `${LEVEL_WORD[alertLevel(a)]}: ${a.event}, until ${expiresAt}. ${a.headline.replace(/\.$/, "")}. ` +
+        `NWS rates it severity ${a.severity}, urgency ${a.urgency}, certainty ${a.certainty}.`
+    );
   }
   return parts.join(" ");
 }

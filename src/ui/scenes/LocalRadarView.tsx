@@ -8,6 +8,8 @@ import { hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { RadarMapCanvas } from "./RadarMapCanvas";
 import type { BaseMapStyle } from "../../core/radar/MapTileCache";
+import { useReducedMotion } from "../useReducedMotion";
+import { useHighContrast } from "../useHighContrast";
 import { formatLocalTime } from "../../core/time";
 
 /**
@@ -48,6 +50,9 @@ export function LocalRadarView({
     ? `Captured ${formatLocalTime(data.capturedAt, data.place.timeZone)}`
     : "Waiting for first radar scan…";
 
+  const reducedMotion = useReducedMotion();
+  const highContrast = useHighContrast();
+
   return (
     <section aria-label={`Local radar for ${data.place.name}`}>
       <RadarMapCanvas
@@ -55,7 +60,11 @@ export function LocalRadarView({
         storms={data.storms}
         rainviewer={rainviewer}
         alerts={alerts}
-        baseMap={baseMap}
+        // The light map (WeatherStar 4000 v2) washes out the bright radar
+        // colours; high contrast always gets the dark one.
+        baseMap={highContrast ? "dark" : baseMap}
+        animate={!reducedMotion}
+        describe
         timeZone={data.place.timeZone}
         className="ws-radar-map-scene"
       />
@@ -80,11 +89,10 @@ export function LocalRadarView({
           <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
             Up and down arrows to walk through detected storms. Enter for details.
           </p>
-          <table className="ws-readout-table" aria-label="Detected storms">
-            <caption className="sr-only">
-              Live radar storms near {data.place.name}. Sorted closest first.
-              Use up and down arrows to walk the list.
-            </caption>
+          {/* The caption names the table; an aria-label would hide it. The
+              arrow-key hint is the visible line above. */}
+          <table className="ws-readout-table">
+            <caption className="sr-only">Detected storms near {data.place.name}, closest first</caption>
             <thead>
               <tr>
                 <th scope="col">#</th>

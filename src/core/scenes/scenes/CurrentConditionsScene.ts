@@ -33,7 +33,7 @@ function speak(data: CurrentConditionsData): string {
   if (observation.conditionText) parts.push(`${observation.conditionText}.`);
   if (observation.temperatureF != null) parts.push(`Temperature ${observation.temperatureF} degrees.`);
   if (observation.feelsLikeF != null && observation.feelsLikeF !== observation.temperatureF) {
-    parts.push(`Feels like ${observation.feelsLikeF}.`);
+    parts.push(`Feels like ${observation.feelsLikeF} degrees.`);
   }
   if (observation.humidityPct != null) parts.push(`Humidity ${observation.humidityPct} percent.`);
   if (observation.windSpeedMph != null && observation.windSpeedMph > 0) {

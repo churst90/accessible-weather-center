@@ -27,14 +27,12 @@ export function LocalForecastView({ data }: { data: LocalForecastData }) {
 
   return (
     <section aria-label={`Local forecast for ${place.name}`} className="ws-narrative">
-      <div className="ws-narrative-period" aria-live="off">
+      <div className="ws-narrative-period">
         {active.name}
       </div>
-      <p
-        className="ws-narrative-temp"
-        aria-label={`${active.isDaytime ? "High" : "Low"} ${active.temperatureF} degrees`}
-      >
-        {active.isDaytime ? "HIGH" : "LOW"} {active.temperatureF}°
+      <p className="ws-narrative-temp">
+        <span aria-hidden="true">{active.isDaytime ? "HIGH" : "LOW"} {active.temperatureF}°</span>
+        <span className="sr-only">{active.isDaytime ? "High" : "Low"} {active.temperatureF} degrees</span>
       </p>
       <p className="ws-narrative-text">{active.detailedForecast}</p>
       <p className="ws-narrative-pager" aria-hidden="true">

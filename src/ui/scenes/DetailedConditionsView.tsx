@@ -31,10 +31,8 @@ export function DetailedConditionsView({ data }: { data: DetailedConditionsData 
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         Up and down arrows to walk measurements.
       </p>
-      <table className="ws-readout-table" aria-label={`Detailed conditions for ${place.name}`}>
-        <caption className="sr-only">
-          Detailed weather conditions. Use up and down arrows to walk the list.
-        </caption>
+      <table className="ws-readout-table">
+        <caption className="sr-only">Detailed conditions for {place.name}</caption>
         <thead>
           <tr>
             <th scope="col">Measurement</th>

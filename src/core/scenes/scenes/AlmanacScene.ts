@@ -50,7 +50,7 @@ function speak(data: AlmanacData): string {
     `Sunrise at ${data.sunrise}.`,
     `Sunset at ${data.sunset}.`,
     `Day length ${data.dayLengthHrs} hours ${data.dayLengthMin} minutes.`,
-    `Moon phase: ${data.moonPhase}, ${data.moonIllumination}% illuminated.`
+    `Moon phase: ${data.moonPhase}, ${data.moonIllumination} percent illuminated.`
   ];
   return parts.join(" ");
 }

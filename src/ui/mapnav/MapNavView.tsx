@@ -10,6 +10,7 @@ import { pointInPolygon } from "../../core/radar/TileMath";
 import { bandColor, hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
 import { isModalOpen } from "../../a11y/modality";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
+import { useReducedMotion } from "../useReducedMotion";
 import { formatLocalTime, formatLocalDateTime } from "../../core/time";
 
 /**
@@ -73,6 +74,7 @@ export function MapNavView({
   active
 }: Props) {
   const [mode, setMode] = useState<NavMode>("storms");
+  const reducedMotion = useReducedMotion();
   const [stormIdx, setStormIdx] = useState(0);
   const [alertIdx, setAlertIdx] = useState(0);
   const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
@@ -459,6 +461,8 @@ export function MapNavView({
         alerts={alerts}
         highlightCoord={highlightCoord}
         timeZone={place.timeZone}
+        animate={!reducedMotion}
+        describe
         className="ws-radar-map-nav"
       />
 

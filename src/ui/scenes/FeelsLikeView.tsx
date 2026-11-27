@@ -37,7 +37,7 @@ export function FeelsLikeView({ data }: { data: FeelsLikeData }) {
       <p className="ws-feels-hint">
         Left and right arrows compare the actual and perceived temperature.
       </p>
-      <div className="ws-feels-pair" data-driver={driver}>
+      <div className="ws-feels-pair" role="list" data-driver={driver}>
         {cells.map((c, i) => (
           <div
             key={c.label}
@@ -54,7 +54,7 @@ export function FeelsLikeView({ data }: { data: FeelsLikeData }) {
         ))}
       </div>
       {advisory && (
-        <p className="ws-feels-advisory" aria-live="polite">
+        <p className="ws-feels-advisory">
           {advisory}
         </p>
       )}
