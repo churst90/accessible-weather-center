@@ -58,12 +58,8 @@ export interface ThemeDef {
   label: string;
   /** Default narrator voice for this theme. User can override in settings. */
   defaultNarrator: NarratorId;
-  /** Icon set path prefix for this theme's weather icons (GIF pool). */
+  /** Weather icon set, one of those in src/ui/weatherscan/iconSets.ts. */
   iconSet: string;
-  /** Optional HD WEBP icon resolution. When set, the renderer uses
-   *  /assets/shared/icons/{NN}x{NN}/ for conditions that have a WEBP mapping;
-   *  unmapped conditions fall back to the GIF pool at iconSet. */
-  iconResolution?: 28 | 42 | 68;
   /** Music collection tags that match this theme. */
   musicTags: string[];
   /** CSS custom property overrides applied to :root. */
@@ -91,7 +87,6 @@ export const THEMES: ThemeDef[] = DEVICES.map((d) => ({
   label: d.label,
   defaultNarrator: d.voice,
   iconSet: d.visuals.iconSet,
-  ...(d.visuals.iconResolution ? { iconResolution: d.visuals.iconResolution } : {}),
   musicTags: [...d.musicTags],
   vars: d.visuals.vars,
   backgroundImage: d.visuals.backgroundImage,

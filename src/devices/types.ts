@@ -115,10 +115,9 @@ export interface DeviceCapabilities {
  * one place alongside its products and capabilities.
  */
 export interface DeviceVisuals {
-  /** Icon pool root. The 3000 and Jr point at legacy text-era sets. */
+  /** Weather icon set (see src/ui/weatherscan/iconSets.ts). The 3000 and Jr,
+   *  which showed no icons, point at a set anyway. */
   iconSet: string;
-  /** HD WEBP icon resolution where the era had one. */
-  iconResolution?: 28 | 42 | 68;
   /** Theme-level background, or "" when the unit uses a rotating pool. */
   backgroundImage: string;
   /** What this unit called its multi-day forecast on screen. */

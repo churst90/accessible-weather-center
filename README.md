@@ -117,6 +117,21 @@ it installed, `npm run icons` falls back to system fonts and the letterforms
 will differ — another reason the PNGs are committed rather than generated at
 build time.
 
+### Weather icon stills
+
+Under reduced motion each theme shows a still of its own icon set rather than
+an animation. Two sets, the WeatherStar 4000's GIFs and the IntelliStar 2's
+WEBPs, have no static copy, so the stills are generated into the media library
+(`assets/shared/icons/stills/`) once after fetching it. It needs Pillow
+(`scripts/requirements.txt`):
+
+```bash
+python3 -I scripts/build-icon-stills.py   # or pass the assets directory
+```
+
+Without them, a reduced-motion viewer on those themes sees no icon; every
+scene still states the condition in text.
+
 ### Configure your NWS User-Agent
 
 The NWS API requires a real `User-Agent` identifying you. If you fork this project, edit `src/bootstrap.ts` (`buildServices`) and replace the contact email with your own before using anything beyond local dev. The version half of that string is injected from `package.json` at build time, so only the contact needs changing.
@@ -155,14 +170,14 @@ Ten themes across seven TWC hardware families. Each represents a specific broadc
 |---|---|---|---|
 | WeatherStar 3000 | 1988–1990 | Silent (no local voice) | Blue/purple, blocky Star3000 text, no radar, no icons |
 | WeatherStar 4000 v1 | 1992–1995 | Dan Chandler (product intros) | Flat orange header, solid blue content, 3-day Extended, 1992 4000 icons |
-| WeatherStar 4000 v2 | 2005–2009 | Silent | Skewed orange header, floating cyan-glow pane on orange-to-purple gradient, footer bar |
+| WeatherStar 4000 v2 | 2005–2009 | Silent | Skewed orange header, floating cyan-glow pane on orange-to-purple gradient, footer bar, 1992 4000 icons |
 | WeatherStar Jr | 1993–2014 | Silent (no source for any voice) | WS3000 layout in WS4000 font — text-only pages, no radar, no icons |
-| WeatherStar XL | 1998–2014 | Allan Jackson | Cloud wallpaper, gold Akzidenz, persistent LDL crawl |
-| Weatherscan Local | 1999–2003 | Allan Jackson | Regional photo backgrounds, Akzidenz-Grotesk, Trammell Starks music |
-| Weatherscan V1 | 2003–2005 | Amy Bargeron | City-skyline backgrounds, Frutiger, yellow-wedge chrome, in-house jazz |
-| Weatherscan V2 | 2005–2022 | Amy Bargeron | Same skylines, Interstate chrome, L-bar layout (pending) |
-| IntelliStar 1 | 2003–2013 | Jim Cantore | Interstate, city-gradient backgrounds, LDL (sub-era splits pending) |
-| IntelliStar 2 / 2 Jr HD | 2013+ | Chandler | HD, Interstate/Frutiger, glass panels, LDL (airport data via crawl) |
+| WeatherStar XL | 1998–2014 | Allan Jackson | Cloud wallpaper, gold Akzidenz, persistent LDL crawl, animated 1998 icons |
+| Weatherscan Local | 1999–2003 | Allan Jackson | Regional photo backgrounds, Akzidenz-Grotesk, Trammell Starks music, 1998 icons |
+| Weatherscan V1 | 2003–2005 | Amy Bargeron | City-skyline backgrounds, Frutiger, yellow-wedge chrome, in-house jazz, 1998 icons |
+| Weatherscan V2 | 2005–2022 | Amy Bargeron | Same skylines, Interstate chrome, L-bar layout (pending), 2006 icons |
+| IntelliStar 1 | 2003–2013 | Allan Jackson | Interstate, city-gradient backgrounds, LDL (sub-era splits pending), 2006 icons |
+| IntelliStar 2 / 2 Jr HD | 2013+ | Jim Cantore | HD, Interstate/Frutiger, glass panels, LDL (airport data via crawl), 2013 flat icons |
 
 An accessibility **high-contrast overlay** (boolean setting, not its own theme) can layer on top of any theme.
 

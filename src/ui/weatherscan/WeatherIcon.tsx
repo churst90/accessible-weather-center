@@ -1,159 +1,26 @@
 /**
- * Weather icons — uses animated GIFs from the WeatherStar 4000 community
- * asset library (MIT licensed). 41 condition icons with authentic period-
- * correct animations.
+ * Weather icons, in the art of the machine the viewer picked.
  *
- * The icon base path can be overridden per theme (IntelliStar uses /large,
- * 1990s Classic uses /legacy/1990-regional, etc.). The default is the
- * WS4000 GIF set at /assets/shared/icons.
+ * The theme sets the icon set (setIconBase, from the device profile's
+ * `iconSet`); iconSets.ts says which file each set uses for each condition
+ * and which still replaces it under prefers-reduced-motion.
  *
- * Under prefers-reduced-motion: reduce, swaps animated GIFs for static
- * PNGs from /assets/shared/icons/stills/ when a still exists for the condition;
- * unmapped conditions fall back to the GIF. Coverage gap is tracked in
- * TODO — a full STILLS_MAP from /stills/mv/ and /stills/wxl/ closes it.
- *
- * Icons are decorative and aria-hidden by default; scene views provide
- * semantic labels separately.
+ * Icons are decorative and aria-hidden by default; scene views state the
+ * condition in text.
  */
 
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "../useReducedMotion";
+import { iconCandidates, type IconName } from "./iconSets";
+
+export type { IconName } from "./iconSets";
 
 let _iconBase = "/assets/shared/icons";
-let _iconResolution: 28 | 42 | 68 | null = null;
 
 /** Set the icon base path. Called when the theme changes. */
 export function setIconBase(base: string): void {
   _iconBase = base;
 }
-
-/**
- * Opt a theme into the higher-resolution WEBP icon pools at /assets/shared/icons/
- * {28x28,42x42,68x68}/. WEBP coverage is narrower than the GIF set —
- * unmapped conditions transparently fall back to the GIF pool.
- */
-export function setIconResolution(res: 28 | 42 | 68 | null): void {
-  _iconResolution = res;
-}
-
-const STILLS_BASE = "/assets/shared/icons/stills";
-
-/** Map of condition key → WEBP filename stem (no extension).
- *  Same stem works in 28x28/, 42x42/, 68x68/. */
-const WEBP_MAP: Record<string, string> = {
-  "sunny":                      "sunnyday",
-  "clear":                      "clearnight",
-  "mostly-clear":               "sunnyday",
-  "partly-cloudy":              "partlycloudyday",
-  "partly-clear":               "partlycloudynight",
-  "mostly-cloudy":              "cloudy",
-  "cloudy":                     "cloudy",
-  "rain":                       "rain",
-  "showers":                    "showers",
-  "shower":                     "showers",
-  "scattered-showers":          "sctdshowers",
-  "thunderstorm":               "tstorm",
-  "thunderstorms":              "tstorm",
-  "scattered-thunderstorms":    "tstorm",
-  "isolated-tstorms":           "tstorm",
-  "thunder":                    "tstorm",
-  "snow":                       "snow",
-  "light-snow":                 "flurries",
-  "heavy-snow":                 "heavysnow",
-  "scattered-snow-showers":     "snowshowers",
-  "blowing-snow":               "blowingsnow",
-  "thundersnow":                "snowthunder",
-  "rain-snow":                  "rainsnow",
-  "snow-to-rain":               "rainsnow",
-  "ice-snow":                   "snowice",
-  "fog":                        "fog",
-  "smoke":                      "smoke",
-  "windy":                      "windy",
-  "no-data":                    "na",
-};
-
-/** Map of condition key → still PNG filename (for prefers-reduced-motion).
- *  Keys missing from this map fall back to the animated GIF. */
-const STILLS_MAP: Record<string, string> = {
-  "sunny":                      "sun.png",
-  "clear":                      "Clear.png",
-  "mostly-clear":               "Fair day.png",
-  "partly-cloudy":              "partlyCloudy Day.png",
-  "partly-clear":               "Partly Cloudy night.png",
-  "mostly-cloudy":              "Mostly cloudy day.png",
-  "cloudy":                     "cldy.png",
-  "rain":                       "rain.png",
-  "showers":                    "showers.png",
-  "shower":                     "showers.png",
-  "scattered-showers":          "showers.png",
-  "thunderstorm":               "Thunder.png",
-  "thunderstorms":              "Thunder.png",
-  "scattered-thunderstorms":    "Thunder.png",
-  "isolated-tstorms":           "Strongtstorm.png",
-  "thunder":                    "Thunder.png",
-  "snow":                       "snow.png",
-  "light-snow":                 "Flurries.png",
-  "heavy-snow":                 "snow.png",
-  "scattered-snow-showers":     "Snowshowers.png",
-  "fog":                        "fog.png",
-  "smoke":                      "smoke.png",
-};
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  });
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
-/** Map of condition key → GIF filename (without path). */
-const GIF_MAP: Record<string, string> = {
-  "sunny":                      "Sunny.gif",
-  "clear":                      "Clear.gif",
-  "mostly-clear":               "Mostly-Clear.gif",
-  "partly-cloudy":              "Partly-Cloudy.gif",
-  "partly-clear":               "Partly-Clear.gif",
-  "mostly-cloudy":              "Mostly-Cloudy.gif",
-  "cloudy":                     "Cloudy.gif",
-  "rain":                       "Rain.gif",
-  "showers":                    "Showers.gif",
-  "shower":                     "Shower.gif",
-  "scattered-showers":          "Scattered-Showers.gif",
-  "thunderstorm":               "Thunderstorm.gif",
-  "thunderstorms":              "Thunderstorms.gif",
-  "scattered-thunderstorms":    "Scattered-Tstorms.gif",
-  "isolated-tstorms":           "Isolated-Tstorms.gif",
-  "thunder":                    "Thunder.gif",
-  "snow":                       "Heavy-Snow.gif",
-  "light-snow":                 "Light-Snow.gif",
-  "heavy-snow":                 "Heavy-Snow.gif",
-  "scattered-snow-showers":     "Scattered-Snow-Showers.gif",
-  "blowing-snow":               "Blowing-Snow.gif",
-  "thundersnow":                "ThunderSnow.gif",
-  "sleet":                      "Sleet.gif",
-  "freezing-rain":              "Freezing-Rain.gif",
-  "freezing-rain-sleet":        "Freezing-Rain-Sleet.gif",
-  "freezing-rain-snow":         "Freezing-Rain-Snow.gif",
-  "rain-sleet":                 "Rain-Sleet.gif",
-  "rain-snow":                  "Rain-Snow.gif",
-  "snow-sleet":                 "Snow-Sleet.gif",
-  "snow-to-rain":               "Snow-to-Rain.gif",
-  "ice-snow":                   "Ice-Snow.gif",
-  "wintry-mix":                 "Wintry-Mix.gif",
-  "fog":                        "Fog.gif",
-  "smoke":                      "Smoke.gif",
-  "windy":                      "Windy.gif",
-  "no-data":                    "No-Data.gif",
-};
-
-export type IconName = string;
 
 interface Props {
   name: IconName;
@@ -163,22 +30,14 @@ interface Props {
 
 export function WeatherIcon({ name, size = 64, title }: Props) {
   const reduced = useReducedMotion();
-  // Ordered fallback chain: still (reduced motion) → resolution WEBP →
-  // GIF pool. A candidate that 404s advances to the next at runtime via
-  // onError; when everything fails, render nothing — a broken-image
-  // placeholder is worse than no icon (and some theme icon dirs don't
-  // cover every condition).
-  const candidates: string[] = [];
-  if (reduced && STILLS_MAP[name]) {
-    candidates.push(`${STILLS_BASE}/${encodeURIComponent(STILLS_MAP[name])}`);
-  }
-  if (_iconResolution && WEBP_MAP[name]) {
-    candidates.push(`/assets/shared/icons/${_iconResolution}x${_iconResolution}/${WEBP_MAP[name]}.webp`);
-  }
-  candidates.push(`${_iconBase}/${GIF_MAP[name] ?? "No-Data.gif"}`);
+  // Tried in order, advancing on a load error. When everything fails, render
+  // nothing: a broken-image placeholder is worse than no icon, and the
+  // condition is in the scene's text either way.
+  const candidates = iconCandidates(_iconBase, name, reduced);
+  const key = candidates.join("|");
 
   const [failed, setFailed] = useState(0);
-  useEffect(() => setFailed(0), [name, reduced]);
+  useEffect(() => setFailed(0), [key]);
 
   if (failed >= candidates.length) return null;
   return (

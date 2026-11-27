@@ -38,7 +38,7 @@ export const WEATHERSCAN_LOCAL: Device = {
     traffic:       { availability: "optional" }
   },
   visuals: {
-    iconSet: "/assets/shared/icons",
+    iconSet: "/assets/shared/icons/large",
     backgroundImage: "/assets/devices/weatherscan-local/backgrounds/neighborhood/now.webp",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "ws-local-neighborhood",

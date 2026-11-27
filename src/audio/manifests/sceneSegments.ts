@@ -92,7 +92,7 @@ export const ERA_INTRO_KEYS: Record<string, Record<ProductEra, readonly string[]
  * Active product era, set when the theme changes.
  *
  * Module-level rather than threaded through every composer, matching the
- * existing `setIconBase` / `setIconResolution` pattern in WeatherIcon. The
+ * existing `setIconBase` pattern in WeatherIcon. The
  * composers are already deep call chains; adding an era parameter to each one
  * would touch a dozen signatures to carry a value that is constant for the
  * lifetime of a theme.

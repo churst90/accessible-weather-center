@@ -80,8 +80,7 @@ export const INTELLISTAR1: Device = {
     feelslike:     { availability: "optional", narration: "none" },
   },
   visuals: {
-    iconSet: "/assets/shared/icons/large",
-    iconResolution: 42,
+    iconSet: "/assets/shared/icons/2006",
     backgroundImage: "",
     extendedTitle: "Week Ahead",
     backgroundPool: "is1-city-gradients",

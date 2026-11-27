@@ -36,7 +36,6 @@ export const WEATHERSTAR_XL: Device = {
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",
-    iconResolution: 42,
     backgroundImage: "",
     extendedTitle: "Extended Forecast",
     backgroundPool: "xl-clouds",

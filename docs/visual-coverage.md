@@ -54,7 +54,7 @@ and audio prerequisite present. 6 fall short.
 `wsjr` · 1993-2014 · pre-2004 · voice silent
 
 - own backgrounds: **0** · own icons: **0** · own chrome: **0**
-- background pool: **0** · icon set `/assets/shared/icons`: **1549** files
+- background pool: **0** · icon set `/assets/shared/icons`: **1637** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -87,7 +87,7 @@ and audio prerequisite present. 6 fall short.
 `ws4000-v1` · 1992-1995 · pre-2004 · voice chandler
 
 - own backgrounds: **0** · own icons: **0** · own chrome: **0**
-- background pool: **0** · icon set `/assets/shared/icons`: **1549** files
+- background pool: **0** · icon set `/assets/shared/icons`: **1637** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -121,7 +121,7 @@ and audio prerequisite present. 6 fall short.
 `ws4000-v2` · 2005-2009 · post-2004 · voice silent
 
 - own backgrounds: **0** · own icons: **0** · own chrome: **0**
-- background pool: **0** · icon set `/assets/shared/icons`: **1549** files
+- background pool: **0** · icon set `/assets/shared/icons`: **1637** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -186,7 +186,7 @@ and audio prerequisite present. 6 fall short.
 `weatherscan-local` · 1999-2003 · pre-2004 · voice allan-jackson
 
 - own backgrounds: **77** · own icons: **0** · own chrome: **0**
-- background pool: **5** · icon set `/assets/shared/icons`: **1549** files
+- background pool: **5** · icon set `/assets/shared/icons/large`: **75** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -219,7 +219,7 @@ and audio prerequisite present. 6 fall short.
 `weatherscan-v1` · 2003-2005 · post-2004 · voice amy-bargeron
 
 - own backgrounds: **67** · own icons: **0** · own chrome: **77**
-- background pool: **36** · icon set `/assets/shared/icons`: **1549** files
+- background pool: **36** · icon set `/assets/shared/icons/large`: **75** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -252,7 +252,7 @@ and audio prerequisite present. 6 fall short.
 `weatherscan-v2` · 2005-2022 · post-2004 · voice amy-bargeron
 
 - own backgrounds: **151** · own icons: **0** · own chrome: **120**
-- background pool: **36** · icon set `/assets/shared/icons`: **1549** files
+- background pool: **36** · icon set `/assets/shared/icons/2006`: **86** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -287,7 +287,7 @@ and audio prerequisite present. 6 fall short.
 `intellistar1` · 2003-2013 · post-2004 · voice allan-jackson
 
 - own backgrounds: **508** · own icons: **69** · own chrome: **5**
-- background pool: **254** · icon set `/assets/shared/icons/large`: **75** files
+- background pool: **254** · icon set `/assets/shared/icons/2006`: **86** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|
@@ -321,7 +321,7 @@ and audio prerequisite present. 6 fall short.
 `intellistar2` · 2013-2022 · post-2004 · voice jim-cantore
 
 - own backgrounds: **1335** · own icons: **24** · own chrome: **0**
-- background pool: **282** · icon set `/assets/shared/icons/large`: **75** files
+- background pool: **282** · icon set `/assets/shared/icons/68x68`: **47** files
 
 | scene | availability | background | icons | layout ref | narration |
 |---|---|---|---|---|---|

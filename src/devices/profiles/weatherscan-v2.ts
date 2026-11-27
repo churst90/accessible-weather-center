@@ -42,7 +42,7 @@ export const WEATHERSCAN_V2: Device = {
     feelslike:     { availability: "optional" }
   },
   visuals: {
-    iconSet: "/assets/shared/icons",
+    iconSet: "/assets/shared/icons/2006",
     backgroundImage: "/assets/devices/weatherscan-v2/backgrounds/city_bg.webp",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "ws-city-skylines",

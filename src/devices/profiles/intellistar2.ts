@@ -63,8 +63,7 @@ export const INTELLISTAR2: Device = {
     temptrend:     { availability: "optional" },
   },
   visuals: {
-    iconSet: "/assets/shared/icons/large",
-    iconResolution: 68,
+    iconSet: "/assets/shared/icons/68x68",
     backgroundImage: "",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "is2-generics",

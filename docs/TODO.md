@@ -44,7 +44,7 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 - [ ] **The "Incomplete Data" swatch is invisible on the pink header** (1.24:1).
 - [ ] **Radar animation ignores reduced motion** in `LocalRadarView` and `MapNavView`. Pass the existing preference through.
 - [ ] **`ws-severe-pulse` and four transitions have no reduced-motion guard** (`weatherscan.css:445,665,896,1477,1920`).
-- [ ] **Seven conditions have no reduced-motion still** (freezing rain, sleet, wintry mix family) in `WeatherIcon.tsx` `STILLS_MAP`.
+- [x] **Seven conditions have no reduced-motion still.** Fixed 2026-11-27: every set has a still of its own art for every condition (`iconSets.ts`, tested), and under reduced motion a theme shows that still or nothing, never an animation.
 - [ ] **Two low-contrast elements: the IntelliStar 2 LOT8s window wash and the WeatherStar XL `.ws-status-bar`.** Each needs a scrim or a text shadow.
 - [ ] **WS4000-v2 header text runs from 1.48:1 to 2.84:1.** High contrast doesn't reach `.ws-header::before`.
 
@@ -139,7 +139,7 @@ The design notes in the archive ("Next session — start here", item 5) came out
 - [ ] **Weatherscan Local transition slides.** Six files, unused. This is the cheapest authentic win.
 - [ ] **Alert icons,** 43 files, unused. They must be `aria-hidden`.
 - [ ] **Moon-phase icons for the Almanac.** The sets have the four primary phases only; decide whether to round the others.
-- [ ] **Weatherscan Local is on the wrong icon set.** The period XL icons are unused; map `WI00-47` and `xl-icons` to conditions.
+- [x] **Weatherscan Local is on the wrong icon set.** Fixed 2026-11-27, with the XL, IS1 and the other two Weatherscans; see the icon table in `legacy-eras.md`. `WI00-47` stay unused: they are Apple CgBI PNGs that browsers cannot decode.
 - [ ] **Traffic flow colours and highway shields.**
 - [ ] **HD WebP coverage is 29 of 47 conditions;** the rest fall back to low-res GIFs. Fidelity only, as the fallback chain is sound.
 - [ ] **`check-asset-refs.mjs --unused`** with an allowlist for interpolated pools, so the asset audit stops being done by hand.
