@@ -28,8 +28,14 @@ export interface Settings {
   /** Automatically advance scenes on their hold timer. When false, scenes
    *  only change on explicit user input (left/right/1-5). */
   autoCycle: boolean;
-  /** Use the bundled Severe Weather Alert tone.mp3 instead of synthesized chime. */
-  useBundledAlertTone: boolean;
+  /** Alert sound bus volume, 0..1. 0: alerts are announced and notified, silently. */
+  alertVolume: number;
+  /** Play the machine's own recorded alert beep, where its voice recorded
+   *  one, instead of the synthesized alert sound. */
+  machineAlertBeeps: boolean;
+  /** After an Act now or Emergency sound, the narrator's recorded "A tornado
+   *  warning has been issued" clip opens the alerts scene. */
+  narratorAlertClips: boolean;
   /** Active visual theme. */
   theme:
     | "ws3000"
@@ -91,7 +97,9 @@ export const DEFAULT_SETTINGS: Settings = {
   useAjVoice: true,
   highContrast: false,
   autoCycle: true,
-  useBundledAlertTone: false,
+  alertVolume: 0.8,
+  machineAlertBeeps: false,
+  narratorAlertClips: true,
   theme: "ws4000-v2" as const,
   narrator: null,
   postNarrationDelay: 3,
@@ -169,6 +177,12 @@ export class SettingsStore {
       // High Contrast was never a TWC hardware unit — retired as a theme.
       // The `highContrast` boolean remains as an overlay on any theme.
       if (retired === "highcontrast") parsed.theme = "weatherscan-v1";
+      // The bundled-tone checkbox was never wired to anything. Someone who
+      // ticked it wanted the recorded tone, which is what the setting that
+      // replaced it does.
+      const legacy = parsed as Record<string, unknown>;
+      if (legacy.useBundledAlertTone === true && legacy.machineAlertBeeps === undefined) parsed.machineAlertBeeps = true;
+      delete legacy.useBundledAlertTone;
       this.state = {
         ...DEFAULT_SETTINGS,
         ...parsed,

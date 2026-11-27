@@ -242,8 +242,9 @@ Alerts flow through two independent channels that can both fire simultaneously:
 **Tier 1: NWS Alerts (authoritative)**
 - Polled from `api.weather.gov` every 60 seconds
 - New alerts detected by ID diffing against the previous poll
-- Severity drives the tone: Extreme/Severe → `warning_beep` (NWS 4-beep), others → `playAdvisory()`
-- Headlines announced assertively
+- `AlertWatcher` classifies each fresh message (new, upgraded, replaced, extended, cancelled) and reports alerts that ran out as `ended`
+- `core/alerts/alertLevel.ts` gives each alert a level from what to do, not NWS severity: emergency, actNow, prepare, watch, advisory. Each poll plays the loudest `cueFor` its batch, plus allClear for a warning that ended
+- The name is announced assertively, the headline politely, and the sound starts 250 ms later
 - `ws-alert-banner` shows static count at the top of the frame
 - Alerts scene shows full details with NOAA attribution
 
@@ -252,18 +253,19 @@ Alerts flow through two independent channels that can both fire simultaneously:
 - Real-time proximity awareness NWS alerts don't cover
 - Polite priority (never interrupts NWS announcements)
 
-**Severe interrupt:** On an Extreme/Severe alert, `App.tsx` calls `scheduler.interrupt("alerts")` which suspends the cycle, remembers the current index, and jumps to Alerts. `WeatherscanFrame` receives `severeInterrupt={true}` which applies `ws-severe` — orange takeover background, pulsing red banner, and the scrolling EAS ticker (with per-theme color tinting). `scheduler.clearInterrupt()` resumes the cycle when no severe alerts remain.
+**Severe interrupt:** When a fresh alert is prepare or above (`interrupts()`), after its sound has finished, `App.tsx` calls `scheduler.interrupt("alerts")` which suspends the cycle, remembers the current index, and jumps to Alerts. `WeatherscanFrame` receives `severeInterrupt={true}` which applies `ws-severe` — orange takeover background, pulsing red banner, and the scrolling EAS ticker (with per-theme color tinting). `scheduler.clearInterrupt()` resumes the cycle when no prepare-or-above alerts remain.
 
 ## Audio pipeline
 
 ```
 MusicPlayer ────────────────▶ musicGain (0.6 baseline) ─┐
                                                          ├──▶ destination
-ClipLibrary / PhraseSequencer ▶ voiceGain (1.0) ────────┘
-AlertTones (oscillators) ──────▶ voiceGain ──────────────┘
+ClipLibrary / PhraseSequencer ▶ voiceGain (1.0) ────────┤
+NWR stream ────────────────────▶ radioGain ──────────────┤
+AlertTones (buffers) ──────────▶ alertGain (alertVolume) ┘
 ```
 
-**Ducking:** When voice content plays, `mixer.duck()` ramps music to 0.15 over 150 ms. On end, `unduck()` ramps back over 400 ms.
+**Ducking:** When voice content plays, `mixer.duck()` ramps music to 0.15 over 150 ms. On end, `unduck()` ramps back over 400 ms. An alert sound calls the counted `holdForAlert()` / `releaseAlert()`, which hold music, voice and radio down until the last sound ends; a narration `unduck()` or volume change under a hold waits for it.
 
 **PhraseComposer → PhraseSequencer:** For scenes with narrator voice enabled:
 1. `PhraseComposer` builds a `PhraseScript` — an ordered array of `{ clip, fallbackText }` segments
@@ -271,12 +273,9 @@ AlertTones (oscillators) ──────▶ voiceGain ───────�
 3. Each segment: if clip exists and meets the confidence threshold → play audio; else → TTS fallback
 4. 80 ms inter-segment gap; abortable via `abort()`
 
-**AlertTones:** Synthesizes chimes via Web Audio oscillators (not the bundled MP3):
-- `playNwr1050()` — 1050 Hz NOAA tone (8 sec)
-- `playAdvisory()` — 3-note rising chime
-- `playWarning()` — 4-note urgent pattern
+**AlertTones:** `playCue(level)` plays one of six sounds rendered by `alertCues.ts` into a cached `AudioBuffer`, as a buffer source on the alert bus, outside the PhraseSequencer so entering the Alerts scene cannot cut it off. Every held note is 500–2000 Hz, clear of the EAS two-tone and NWR's 1050 Hz; neither is ever synthesized. With "machine's own alert beeps" on, `machineBeepSrc()` substitutes the narrator's recording (AJ's `warning_beep`, JC's 4/2/1 crawl beeps) where one exists. A new sound stops the one playing. To preview them: `node scripts/render-alert-cues.mjs` writes WAVs to `inbox/alert-cues`.
 
-The bundled `severe_weather_tone.mp3` is mapped to the `warning_beep` intent and plays on severe alert detection. Narrator-specific severe intros (AJ's 4-beep + spoken warning, JC's tier-based crawl beeps) route through `getSevereAlertIntroClips` in `PhraseComposer`.
+The Alerts scene's narration no longer has a beep. For actNow and emergency alerts, `getSevereAlertIntroClips` in `PhraseComposer` returns only the narrator's spoken announcement (AJ's "A tornado warning has been issued", JC's crawl clips), and only while "Spoken narrator alert clips" is on.
 
 ## Fan-sourced assets
 

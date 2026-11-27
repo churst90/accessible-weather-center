@@ -224,8 +224,26 @@ Steps are true miles in both directions — the app compensates for the fact tha
 
 The application polls NWS alerts for your home location every minute.
 
-- **Any new alert** is announced assertively, interrupting other speech, with its event name and headline, plus an attention tone. On desktop, it also raises an OS notification, so you get it while minimised to the tray.
-- **Severe or Extreme alerts** (Tornado Warning, Severe Thunderstorm Warning, and similar) additionally interrupt the scene loop: the app jumps to the Alerts scene, the visual theme switches to the emergency takeover, and a crawl runs the alert text. Severe alerts get the NWS four-beep attention tone; lesser alerts get a softer advisory tone. The interrupt clears when the severe alerts expire.
+- **Any new alert** is announced assertively, interrupting other speech, with just its name: "Tornado Warning." The headline follows politely, so it does not cut the name off. A quarter second later the app plays an alert sound (below). On desktop it also shows a notification, so you get it while the window is in the tray. Nothing ever takes focus or raises the window.
+- **Warnings** (and particularly dangerous watches) also take over the scene loop once the sound has finished: the app goes to the Alerts scene, the theme switches to the emergency takeover, and a crawl runs the alert text. For a Tornado, Severe Thunderstorm, Flash Flood or other short-notice warning, the narrator then says it, such as "A tornado warning has been issued for our area." The takeover ends when the warnings do.
+- **Updates** say what changed: upgraded, extended, replaced or cancelled. An update that changes nothing is one polite line, with no sound.
+- **When an alert runs out**, the app says "Tornado Warning has ended." For a warning it also plays the All clear sound and shows a notification.
+
+### Alert sounds
+
+The level is what you should do, not NWS's severity field. The app plays one sound per poll, the most urgent of the batch. Settings → Alert sounds has a button to hear each one, and Help lists them too.
+
+| Sound | Level | For |
+| --- | --- | --- |
+| A rising sweep, then eight fast high-low beeps | Emergency | A Tornado or Flash Flood Emergency, or a destructive or particularly dangerous warning |
+| Four high-low beeps | Act now | Tornado, severe thunderstorm, flash flood and other short-notice warnings |
+| Two steady low beeps | Prepare | Other warnings, such as winter storm or flood warnings, and particularly dangerous watches |
+| Two rising notes | Watch | Watches |
+| One soft high chime | Advisory | Advisories and statements, and a warning extended |
+| Two falling chimes | All clear | A warning was cancelled or has ended |
+
+The sounds play on their own channel, at their own volume, whether or not voice clips are on. Music, voice and Weather Radio dip while one plays. None of them is the EAS Attention Signal or Weather Radio's 1050 Hz alarm, so the app's alerts can't be mistaken for a real broadcast.
+
 - `3` — speak the currently active alerts on demand, at any time, sorted most severe first. Says "No active weather alerts" when there are none.
 
 **Changing your home location resets alert tracking**, so alerts already in effect at the new location are announced as if fresh. You will never silently sit inside a warning you were never told about because it was already active when you arrived.
@@ -324,9 +342,14 @@ Open with `,` (comma). Close with Escape. It's a proper modal: focus moves insid
 - *Use voice clips for narration* — turn the recorded narrators off entirely and rely on your screen reader
 - *Voice narrator* — override the theme's default
 - *Clip confidence threshold* — confirmed / likely / guess
-- *Alert tone* — bundled recorded tone vs. synthesised
 - *Post-narration delay* — how long a scene lingers after speech finishes, in seconds. Raise it if scenes advance faster than you can read them with a screen reader; the loop waits for narration to finish, then waits this long on top.
 - *Auto-cycle* — turn off to make the loop fully manual (Page Down and Page Up only)
+
+**Alert sounds**
+- *Alert sound volume* — separate from music volume. At 0, alerts reach you through your screen reader and notifications only.
+- *Use the weather machine's own alert beeps* — off by default. Plays the theme's recorded beep, such as the NWS four-beep, instead of the standard sounds. Themes without one use the standard sounds.
+- *Spoken narrator alert clips* — on by default, on themes with a narrator. After an Act now or Emergency sound, the narrator says the warning.
+- *Play buttons* — hear each sound, with what it means
 
 **NOAA Weather Radio**
 - *Enable*, *station* (autocomplete over the live list), *volume*

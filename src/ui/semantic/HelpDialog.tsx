@@ -1,5 +1,6 @@
 import type { KeyboardRouter, Shortcut } from "../../a11y/KeyboardRouter";
 import { ModalDialog } from "./ModalDialog";
+import { CUE_GUIDE } from "../../audio/alertCues";
 
 interface Props {
   router: KeyboardRouter;
@@ -77,6 +78,12 @@ export function HelpDialog({ router, open, onClose }: Props) {
           ["Enter", "Full detail for the current storm, alert, or grid position"],
           ["Escape or N", "Return to scenes"]
         ]}
+      />
+      {/* Not keys, but where people look to learn what the app's sounds
+          mean. Settings has a button to hear each one. */}
+      <KeyTable
+        title="Alert sounds (hear each one in Settings)"
+        rows={CUE_GUIDE.map((g) => [g.name, `${g.sound}. ${g.meaning}.`])}
       />
       <KeyTable
         title="Application"

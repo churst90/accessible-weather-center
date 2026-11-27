@@ -223,7 +223,7 @@ If a transmitter is offline or your network blocks the Icecast feed, the player 
 
 ### Legal
 
-NWR audio is US government public domain. The FCC permits rebroadcast within 1 hour of receipt (47 CFR 73.1207). EAS Attention Signals embedded in the stream are passed through as-is — this app is not an EAS originator and does not synthesize EAS tones (47 CFR Part 11 prohibits that outside genuine alerts).
+NWR audio is US government public domain. The FCC permits rebroadcast within 1 hour of receipt (47 CFR 73.1207). EAS Attention Signals embedded in the stream are passed through as-is — this app is not an EAS originator and does not synthesize EAS tones (47 CFR Part 11 prohibits that outside genuine alerts). The app's own alert sounds are six synthesized cues, one per level from Emergency to All clear, kept clear of both the EAS signal and Weather Radio's 1050 Hz alarm. The [user manual](docs/user-manual.md#alert-sounds) lists them.
 
 ## Architecture at a glance
 

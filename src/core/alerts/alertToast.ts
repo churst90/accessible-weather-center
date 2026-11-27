@@ -75,9 +75,13 @@ export function isWarning(a: WeatherAlert): boolean {
   return /\bwarning$/i.test(a.event.trim()) || a.severity === "Extreme";
 }
 
-function title(a: WeatherAlert, change: FreshChange): string {
+/** What happened to an alert: a fresh message, or its time running out. */
+export type ToastChange = FreshChange | { kind: "ended" };
+
+function title(a: WeatherAlert, change: ToastChange): string {
   switch (change.kind) {
     case "cancelled": return `${a.event}, cancelled`;
+    case "ended": return `${a.event}, ended`;
     case "extended": return `${a.event}, extended`;
     case "upgraded": return `${a.event}, upgraded`;
     case "replaced": return change.fromEvent ? `${a.event}, replaces ${change.fromEvent}` : a.event;
@@ -94,12 +98,13 @@ function title(a: WeatherAlert, change: FreshChange): string {
  */
 export function alertToast(
   a: WeatherAlert,
-  change: FreshChange,
+  change: ToastChange,
   timeZone: string | null | undefined,
   placeName?: string | null,
   now: Date = new Date()
 ): AlertToast {
-  const cancelled = change.kind === "cancelled";
+  // Over either way: when it ran until no longer matters, nor what to do.
+  const cancelled = change.kind === "cancelled" || change.kind === "ended";
   const lines: string[] = [];
   if (!cancelled) {
     lines.push(`${untilText(a, timeZone, now)}.`);

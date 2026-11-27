@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 
 The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), plus the first batch off the accessibility audit (`docs/TODO.md`).
 
+### Changed — six alert sounds, by what to do
+
+- Every alert now gets one of six synthesized sounds, chosen by what to do rather than NWS's severity field: Emergency, Act now, Prepare, Watch, Advisory and All clear. A Tornado Emergency, which NWS sends as an ordinary Tornado Warning, is found from its impact tags or its text and gets the Emergency sound. Help and the user manual list the sounds, and Settings has a button to hear each one.
+- The sounds play on their own channel with their own volume, "Alert sound volume". Music, voice and Weather Radio dip under them. With voice clips off there used to be no tone at all.
+- A sound is no longer cut off a few hundred milliseconds in when the Alerts scene starts. The scene now waits for it.
+- Warnings, and particularly dangerous watches, take over the scene loop. Watches and advisories no longer do. An extension or a cancellation never does.
+- The assertive announcement is just the alert's name, with the headline after it politely, and the sound starts 250 ms later so it does not cover the name.
+- An alert that runs out is said: "Tornado Warning has ended." A warning that ends also plays All clear and shows a notification. A cancelled one plays All clear once, for the cancellation.
+- New setting, "Use the weather machine's own alert beeps", off by default: plays the theme's recorded beep instead. It replaces "Use bundled severe weather alert tone", and an existing choice carries over.
+- New setting, "Spoken narrator alert clips": the narrator's "A tornado warning has been issued" after an Act now or Emergency sound. The Alerts scene no longer opens with a beep of its own.
+
 ### Changed — Page Down and Page Up change scenes, not Tab
 
 - Page Down and Page Up move to the next and previous scene. Ctrl+Right Arrow and Ctrl+Left Arrow do the same, for keyboards without Page keys. Alt+arrows are left alone, since a browser takes them for Back and Forward. All four work only while the weather display has focus, so Page Down still scrolls a dialog and Ctrl+arrows still move by word in a field.

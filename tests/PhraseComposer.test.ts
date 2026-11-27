@@ -103,7 +103,9 @@ test("an alert never plays a sentence tail without naming the event", () => {
     affectedAreaDescription: "Testville",
   } as unknown as WeatherAlert);
 
-  const TAIL = /is in effect for your area|has been issued for your area/i;
+  // Anchored: "A tornado warning has been issued for your area." is a whole
+  // sentence that names its event, and opens a tornado warning's script.
+  const TAIL = /^\s*(is in effect|has been issued) for your area/i;
 
   for (const event of [
     "Excessive Heat Warning", "Dense Fog Advisory", "High Surf Advisory",

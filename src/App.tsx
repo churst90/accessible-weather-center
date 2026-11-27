@@ -4,6 +4,9 @@ import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
+import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLevel";
+import { machineBeepSrc } from "./audio/AlertTones";
+import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
 import { getTheme, applyTheme, getSceneOrder, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
@@ -514,7 +517,7 @@ export default function App() {
         script = composeRadar(narrator);
       } else if (scene.id === "alerts") {
         const data = scene.data as AlertsData;
-        script = composeAlerts(data.alerts, data.place.name, narrator, data.place.timeZone);
+        script = composeAlerts(data.alerts, data.place.name, narrator, data.place.timeZone, { narratorClips: settings.narratorAlertClips });
       } else if (scene.id === "localforecast") {
         const data = scene.data as LocalForecastData;
         if (data.periods.length > 0) {
@@ -558,56 +561,59 @@ export default function App() {
 
       // Screen reader first, and without waiting on any audio. It is the
       // primary channel for the users this application exists for, and a
-      // tone must never delay the words.
+      // sound must never delay the words.
       //
-      // ONE utterance for the whole batch, most severe first. NWS routinely
-      // issues a Tornado Warning and a Severe Thunderstorm Warning in the
-      // same poll, and the alert channel is assertive — announcing them
-      // separately means each one interrupts the last, so the user hears the
-      // first few words of each and the whole of none. Event names carry the
-      // urgency; the headlines follow on the polite channel, where the
-      // screen reader queues rather than cuts.
-      // A cancellation is said as one, and sounds no tone.
+      // ONE short utterance for the whole batch, most severe first: just the
+      // event names. NWS routinely issues a Tornado Warning and a Severe
+      // Thunderstorm Warning in the same poll, and the alert channel is
+      // assertive — announcing them separately means each one interrupts the
+      // last, so the user hears the first few words of each and the whole of
+      // none. Short, too, so it is done before the narrator speaks. The
+      // headlines follow on the polite channel, where the screen reader
+      // queues rather than cuts.
       const named = (a: import("./core/types").WeatherAlert) => (a.messageType === "Cancel" ? `${a.event}, cancelled` : a.event);
-      const sounding = u.fresh.filter((a) => a.messageType !== "Cancel");
       if (u.fresh.length > 0) {
         const bySeverity = [...u.fresh].sort(
           (a, b) => severityRank(b.severity) - severityRank(a.severity)
         );
-        if (bySeverity.length === 1) {
-          const a = bySeverity[0];
-          void services.announcer.announce(`${named(a)}. ${a.headline}`, "alert");
-        } else {
-          void services.announcer.announce(
-            `${bySeverity.length} new weather alerts: ${bySeverity.map(named).join(", ")}.`,
-            "alert"
-          );
-          for (const a of bySeverity) {
-            void services.announcer.announce(`${named(a)}. ${a.headline}`, "polite");
-          }
+        void services.announcer.announce(
+          bySeverity.length === 1
+            ? `${named(bySeverity[0])}.`
+            : `${bySeverity.length} new weather alerts: ${bySeverity.map(named).join(", ")}.`,
+          "alert"
+        );
+        for (const a of bySeverity) {
+          void services.announcer.announce(`${named(a)}. ${a.headline}`, "polite");
         }
       }
 
       const home = services.places.home();
       // An update that changed nothing the user acts on: same event, no
-      // rise in the threat, no later end. Said once, politely, with no tone
+      // rise in the threat, no later end. Said once, politely, with no sound
       // and no toast, so a warning reissued every half hour does not sound
       // like a new one each time.
       for (const a of u.continued) {
         void services.announcer.announce(continuedText(a, home?.timeZone), "polite");
       }
+      // Run out, rather than cancelled. Only a warning's end is worth a
+      // sound and a toast; an advisory lapsing is said and nothing more.
+      const endedWarnings = u.ended.filter((a) => interrupts(alertLevel(a)));
+      for (const a of u.ended) {
+        void services.announcer.announce(`${a.event} has ended.`, "polite");
+      }
 
       // The OS notification, for a user with the window hidden in the tray,
       // where the announcer cannot reach. Most severe first, and silent: the
-      // app's own tone below is the sound. Nothing is raised or focused.
+      // app's own sound below is the sound. Nothing is raised or focused.
       const where = home ? [home.name, home.state].filter(Boolean).join(", ") : null;
       for (const a of [...u.fresh].sort((x, y) => severityRank(y.severity) - severityRank(x.severity))) {
         const t = alertToast(a, u.changes.get(a.id) ?? { kind: "new" }, home?.timeZone, where);
         void sendDesktopNotification({ ...t, silent: true });
       }
+      for (const a of endedWarnings) {
+        void sendDesktopNotification({ ...alertToast(a, { kind: "ended" }, home?.timeZone, where), silent: true });
+      }
       void window.awc?.setTrayStatus?.(traySummary(u.alerts));
-
-      const freshSevere = u.fresh.some(isSevereAlert);
 
       // Severe ticker text.
       const severeAlerts = u.alerts.filter(isSevereAlert);
@@ -617,35 +623,31 @@ export default function App() {
           : ""
       );
 
-      // Who plays the attention tone.
+      // One sound for the batch, the most urgent, then the takeover.
       //
-      // This used to fire a tone here AND interrupt to the alerts scene at
-      // the same moment. Two things went wrong. Entering a scene runs the
-      // narration effect, whose first act is sequencer.stop(), so the tone
-      // was cut a few hundred milliseconds in — the user heard a blip, not
-      // the four-tone pattern. And composeAlerts already opens the alerts
-      // scene with the full per-narrator beep followed by the spoken
-      // warning, so even uninterrupted it was queueing a second one.
+      // The sound plays on its own bus, whatever the voice setting; it used
+      // to live in the alerts scene's narration, so with voice off a Tornado
+      // Warning made no sound at all. It starts a quarter second after the
+      // announcement is sent, so the screen reader's first word is not
+      // masked. The scene change waits for it to finish: entering the scene
+      // starts the narrator, who must follow the sound, not talk over it.
       //
-      // So the scene owns the audio whenever there is going to be a scene.
-      // It plays beep-then-warning as one uninterrupted script, which is
-      // both the authentic Weatherscan treatment and the only way the tone
-      // reliably finishes.
-      const alreadyOnAlerts = services.scheduler.isInterrupted();
-      if (freshSevere && !alreadyOnAlerts) {
-        void services.scheduler.interrupt("alerts");
-      } else if (sounding.length > 0) {
-        // No transition is coming — either this is an advisory, or a further
-        // severe alert arrived while the alerts scene was already up. Nothing
-        // else will make a sound, so the cue has to come from here. One tone
-        // for the batch: every tone routes through playOne(), which stops
-        // whatever is playing first, so a loop of four played three fragments.
-        void (freshSevere
-          ? services.clips.play("warning_beep")
-          : services.alertTones.playAdvisory());
+      // Only Prepare and above take over, and only a new, upgraded or
+      // replacing message: an extension or a cancellation changes nothing
+      // the user has to do now.
+      const freshCue = loudest(u.fresh.map((a) => cueFor(a, u.changes.get(a.id) ?? { kind: "new" })));
+      const cue = loudest([freshCue, endedWarnings.length > 0 ? "allClear" : null]);
+      const takeover = interrupts(freshCue);
+      if (cue) {
+        void (async () => {
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, cue).catch(() => {});
+          if (takeover && !services.scheduler.isInterrupted()) void services.scheduler.interrupt("alerts");
+        })();
       }
 
-      if (!u.severeActive && services.scheduler.isInterrupted()) {
+      const takeoverActive = u.alerts.some((a) => a.messageType !== "Cancel" && interrupts(alertLevel(a)));
+      if (!takeoverActive && services.scheduler.isInterrupted()) {
         void services.scheduler.clearInterrupt();
       }
     });
@@ -985,6 +987,10 @@ export default function App() {
   // volumes, and connects/disconnects the NWR stream as needed. The call
   // sign defaults to a fuzzy match against the home favorite location
   // when the user has not picked one explicitly.
+  // The alert sound's volume applies from the start, before audio is
+  // started or a home is set: an alert can arrive at any time.
+  useEffect(() => services.settings.subscribe((s) => services.mixer.setAlertLevel(s.alertVolume)), [services]);
+
   useEffect(() => {
     if (!audioStarted) return;
     // Don't fuzzy-match a call sign against the setup placeholder — that
@@ -1175,6 +1181,7 @@ export default function App() {
       <StartupSplash visible={audioStarted && !mnemonicDone && !needsSetup} themeId={activeThemeId} />
       <SettingsPanel
         store={services.settings}
+        playAlertSound={(level) => playAlertCue(services, level)}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         flavors={FLAVORS}
@@ -1202,6 +1209,18 @@ export default function App() {
       />
     </AnnouncerContext.Provider>
   );
+}
+
+/** The gap between sending an alert's announcement and its sound, so the
+ *  screen reader's first word is not masked. */
+const CUE_DELAY_MS = 250;
+
+/** Play an alert sound: the machine's own recorded beep when the user asked
+ *  for it and the machine's voice recorded one, else the synthesized one. */
+function playAlertCue(services: ReturnType<typeof buildServices>, level: CueLevel): Promise<void> {
+  const s = services.settings.get();
+  const machineSrc = s.machineAlertBeeps ? machineBeepSrc(getDevice(s.theme).voice, level) : null;
+  return services.alertTones.playCue(level, { machineSrc });
 }
 
 /** Apply a delta to the music or NWR volume and announce the new level.

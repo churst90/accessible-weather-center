@@ -57,6 +57,9 @@ export interface AlertUpdate {
   changes: ReadonlyMap<string, FreshChange>;
   /** Updates of alerts already reported that change nothing above. */
   continued: WeatherAlert[];
+  /** Alerts on the previous poll that are gone now because their time ran
+   *  out. Not ones NWS replaced or cancelled: those arrive as fresh. */
+  ended: WeatherAlert[];
   /** True while any active alert is Severe or Extreme. */
   severeActive: boolean;
 }
@@ -73,6 +76,8 @@ const URGENCY_RANK: Record<string, number> = { Immediate: 4, Expected: 3, Future
 /** NWS impact-tag values, lowest first. Unknown values rank above all of
  *  these, so a tag NWS adds later reads as a rise rather than nothing. */
 const TAG_ORDER = ["NONE", "RADAR INDICATED", "POSSIBLE", "BASE", "OBSERVED", "CONSIDERABLE", "DESTRUCTIVE", "CATASTROPHIC"];
+
+const ENDED_GRACE_MS = 60_000;
 
 const LOUDNESS: Record<FreshChange["kind"], number> = { cancelled: 0, extended: 1, new: 2, upgraded: 3, replaced: 4 };
 
@@ -188,6 +193,32 @@ export class AlertWatcher {
     return best;
   }
 
+  /**
+   * Which alerts from the previous poll have run out.
+   *
+   * An alert that leaves the feed has not necessarily ended. NWS drops a
+   * message when a newer one replaces it, and a feed hiccup can drop
+   * everything. So it counts only when nothing current references it and its
+   * time is up: the hazard's end if NWS gave one, else the message's expiry.
+   * A minute's grace covers NWS removing it a little early. One already
+   * reported cancelled does not end a second time.
+   */
+  private endedSince(current: readonly WeatherAlert[], now: number): WeatherAlert[] {
+    const present = new Set(current.map((a) => a.id));
+    const referenced = new Set(current.flatMap((a) => a.references ?? []));
+    // Already told as cancelled; the all-clear must not sound twice.
+    for (const k of this.known.values()) if (k.messageType === "Cancel") for (const r of k.references ?? []) referenced.add(r);
+    const ended: WeatherAlert[] = [];
+    for (const id of this.seenIds) {
+      if (present.has(id) || referenced.has(id)) continue;
+      const a = this.known.get(id);
+      if (!a || a.messageType === "Cancel") continue;
+      const end = a.ends ?? a.expires;
+      if (end && end.getTime() <= now + ENDED_GRACE_MS) ended.push(a);
+    }
+    return ended;
+  }
+
   async refresh(): Promise<void> {
     const place = this.place;
     if (!place) return;
@@ -214,8 +245,9 @@ export class AlertWatcher {
         changes.set(a.id, change);
       }
     }
-    this.seenIds = new Set(alerts.map((a) => a.id));
     const now = Date.now();
+    const ended = this.endedSince(alerts, now);
+    this.seenIds = new Set(alerts.map((a) => a.id));
     for (const [id, a] of this.known) {
       const end = a.ends ?? a.expires;
       if (end && end.getTime() < now && !this.seenIds.has(id)) this.known.delete(id);
@@ -226,6 +258,7 @@ export class AlertWatcher {
       fresh,
       changes,
       continued,
+      ended,
       severeActive: alerts.some(isSevereAlert)
     };
     for (const fn of this.listeners) fn(update);

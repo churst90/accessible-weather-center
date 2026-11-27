@@ -8,6 +8,7 @@ import { getDevice, absentNote, canNarrate, isAuthenticVoice, type ProductId } f
 import { NARRATORS } from "../../audio/manifests/narratorSchema";
 import { BUNDLED_STATIONS, fetchActiveNwrStations, type NwrStation } from "../../audio/nwrStations";
 import { ModalDialog } from "../semantic/ModalDialog";
+import { CUE_GUIDE, type CueLevel } from "../../audio/alertCues";
 import { canNotify, notificationProblem, sendDesktopNotification } from "../../core/alerts/desktopNotify";
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   open: boolean;
   onClose: () => void;
   flavors: ReadonlyArray<{ id: string; title: string }>;
+  /** Play one alert sound as an alert would, honouring the settings. */
+  playAlertSound: (level: CueLevel) => Promise<void>;
 }
 
 /**
@@ -23,12 +26,16 @@ interface Props {
  * Focus management, Tab trap, Escape handling, portal, and inert-on-root
  * all live in ModalDialog. This component is just the content.
  */
-export function SettingsPanel({ store, open, onClose, flavors }: Props) {
+/** A control's description, under it. */
+const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
+
+export function SettingsPanel({ store, open, onClose, flavors, playAlertSound }: Props) {
   const [settings, setSettings] = useState<Settings>(store.get());
   const [stations, setStations] = useState<NwrStation[]>(BUNDLED_STATIONS);
   const [stationFetchError, setStationFetchError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState("");
   const [testing, setTesting] = useState(false);
+  const [cueNote, setCueNote] = useState("");
 
   useEffect(() => store.subscribe(setSettings), [store]);
 
@@ -222,14 +229,6 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
               </label>
             </>
           )}
-          <label style={{ display: "block", marginBottom: 8 }}>
-            <input
-              type="checkbox"
-              checked={settings.useBundledAlertTone}
-              onChange={(e) => store.update({ useBundledAlertTone: e.target.checked })}
-            />{" "}
-            Use bundled severe weather alert tone (instead of synthesized chime)
-          </label>
           <label style={{ display: "block" }}>
             Post-narration delay: {settings.postNarrationDelay}s{" "}
             <input
@@ -242,6 +241,86 @@ export function SettingsPanel({ store, open, onClose, flavors }: Props) {
               style={{ verticalAlign: "middle" }}
             />
           </label>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>Alert sounds</legend>
+          <label style={{ display: "block" }}>
+            {/* The value is shown, not said: aria-valuetext says it once. */}
+            Alert sound volume<span aria-hidden="true">: {Math.round(settings.alertVolume * 100)}%</span>{" "}
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(settings.alertVolume * 100)}
+              aria-valuetext={`${Math.round(settings.alertVolume * 100)} percent`}
+              aria-describedby="awc-alert-volume-desc"
+              onChange={(e) => store.update({ alertVolume: Number(e.target.value) / 100 })}
+              style={{ verticalAlign: "middle" }}
+            />
+          </label>
+          <p id="awc-alert-volume-desc" style={HINT}>
+            Loudness of alert cues. Not affected by music volume. At 0, alerts are announced by your
+            screen reader and shown as notifications only.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.machineAlertBeeps}
+              aria-describedby="awc-machine-beeps-desc"
+              onChange={(e) => store.update({ machineAlertBeeps: e.target.checked })}
+            />{" "}
+            Use the weather machine&apos;s own alert beeps
+          </label>
+          <p id="awc-machine-beeps-desc" style={HINT}>
+            Plays the selected theme&apos;s recorded alert beep, such as the NWS four-beep, instead of
+            the standard alert sounds. Themes without a recorded beep use the standard sounds.
+          </p>
+          {/* A machine with no voice has no narrator to say the warning. */}
+          {canNarrate(settings.theme) && (
+            <>
+              <label style={{ display: "block" }}>
+                <input
+                  type="checkbox"
+                  checked={settings.narratorAlertClips}
+                  aria-describedby="awc-narrator-clips-desc"
+                  onChange={(e) => store.update({ narratorAlertClips: e.target.checked })}
+                />{" "}
+                Spoken narrator alert clips
+              </label>
+              <p id="awc-narrator-clips-desc" style={HINT}>
+                After an Act now or Emergency sound, the narrator says the warning, such as
+                &ldquo;A tornado warning has been issued for our area.&rdquo; Needs &ldquo;Use voice
+                clips for narration&rdquo; on.
+              </p>
+            </>
+          )}
+          <h3 style={{ fontSize: "1em", margin: "12px 0 4px" }}>Hear each sound</h3>
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {CUE_GUIDE.map((g) => (
+              <li key={g.level} style={{ marginBottom: 6 }}>
+                <button
+                  type="button"
+                  aria-describedby={`awc-cue-${g.level}`}
+                  onClick={() => {
+                    // The sound is its own feedback. Speak only when there
+                    // will be none, so a press is never met with silence.
+                    if (settings.alertVolume === 0) {
+                      setCueNote("Alert sound volume is 0, so nothing will play.");
+                      return;
+                    }
+                    setCueNote("");
+                    void playAlertSound(g.level).catch(() => setCueNote("Couldn't play the sound."));
+                  }}
+                >
+                  Play {g.name} sound
+                </button>{" "}
+                <span id={`awc-cue-${g.level}`}>{g.meaning}.</span>
+              </li>
+            ))}
+          </ul>
+          <p role="status" style={{ ...HINT, marginBottom: 0 }}>{cueNote}</p>
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>

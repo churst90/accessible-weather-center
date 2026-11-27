@@ -72,82 +72,97 @@ test("no clip announces a warning that is not in effect", () => {
   assert.deepEqual(wrong, [], `\n${wrong.join("\n")}`);
 });
 
-test("each warning opens with its own beep and announcement", () => {
-  const ajWarning = (event: string) => {
-    const clips = clipsOf([alert(event)], "allan-jackson");
-    assert.match(clips[0].src, /severe_weather_tone/, `${event}: four-beep tone first`);
-    return clips[1].text;
-  };
-  assert.match(ajWarning("Tornado Warning"), /tornado warning has been issued/i);
-  assert.match(ajWarning("Severe Thunderstorm Warning"), /severe thunderstorm warning has been issued/i);
-  assert.match(ajWarning("Flash Flood Warning"), /flash flood warning has been issued/i);
+const clipsWith = (alerts: WeatherAlert[], n: NarratorId, narratorClips: boolean) =>
+  composeAlerts(alerts, "Testville", n, undefined, { narratorClips }).filter((s) => s.clip).map((s) => s.clip!);
 
-  const jc: Array<[string, string, string]> = [
-    ["Tornado Warning", "4_Beep", "4_TOW"],
-    ["Severe Thunderstorm Warning", "4_Beep", "4_SVW"],
-    ["Flash Flood Warning", "4_Beep", "4_FFW"],
-    ["Flood Warning", "4_Beep", "4_FAW"],
-    ["Extreme Wind Warning", "4_Beep", "4_EWW"],
-    ["Hurricane Warning", "2_Beep", "2_HUW"],
-    ["Blizzard Warning", "2_Beep", "2_BZW"],
-    ["Ice Storm Warning", "2_Beep", "2_ISW"],
-    ["Tsunami Warning", "2_Beep", "2_TSW"],
-    ["Earthquake Warning", "2_Beep", "2_TEQW"]
-  ];
-  for (const [event, beep, spoken] of jc) {
-    const clips = clipsOf([alert(event)], "jim-cantore");
-    assert.deepEqual(
-      clips.slice(0, 2).map((c) => c.src.split("/").pop()),
-      [`${beep}.mp3`, `${spoken}.mp3`],
-      event
-    );
-    assert.equal(clips[0].text, "", `${event}: the beep has no words`);
-    assert.match(clips[1].text, new RegExp(event, "i"), `${event}: the announcement names it`);
+test("the alerts scene plays no beep or tone: the alert sound is played once, on arrival", () => {
+  const events = ["Tornado Warning", "Flood Warning", "Hurricane Warning", "Winter Storm Warning",
+    "Tornado Watch", "Dense Fog Advisory", "Wind Advisory"];
+  for (const n of NARRATORS) {
+    for (const event of events) {
+      for (const severity of ["Extreme", "Severe", "Moderate", "Minor"] as const) {
+        for (const c of clipsOf([alert(event, severity)], n)) {
+          assert.doesNotMatch(c.src, /severe_weather_tone|_Beep\.mp3|Mnemonic/, `${n} "${event}" ${severity}: ${c.src}`);
+        }
+      }
+    }
   }
+});
+
+test("an Act now warning opens with the narrator's own announcement", () => {
+  const aj = (event: string) => clipsOf([alert(event)], "allan-jackson")[0].text;
+  assert.match(aj("Tornado Warning"), /tornado warning has been issued/i);
+  assert.match(aj("Severe Thunderstorm Warning"), /severe thunderstorm warning has been issued/i);
+  assert.match(aj("Flash Flood Warning"), /flash flood warning has been issued/i);
+
+  const jc: Array<[string, string]> = [
+    ["Tornado Warning", "4_TOW"],
+    ["Severe Thunderstorm Warning", "4_SVW"],
+    ["Flash Flood Warning", "4_FFW"],
+    ["Extreme Wind Warning", "4_EWW"],
+    ["Tsunami Warning", "2_TSW"],
+    ["Earthquake Warning", "2_TEQW"]
+  ];
+  for (const [event, spoken] of jc) {
+    const clips = clipsOf([alert(event)], "jim-cantore");
+    assert.equal(clips[0].src.split("/").pop(), `${spoken}.mp3`, event);
+    assert.match(clips[0].text, new RegExp(event, "i"), `${event}: the announcement names it`);
+  }
+});
+
+test("a Prepare warning does not get the crawl announcement, unless NWS rates it Extreme and Immediate", () => {
+  // The crawl's "has been issued for our area" is for warnings that need
+  // action now. A hurricane warning a day out is named, not announced.
+  for (const event of ["Flood Warning", "Hurricane Warning", "Blizzard Warning", "Ice Storm Warning"]) {
+    const clips = clipsOf([alert(event)], "jim-cantore");
+    assert.ok(!clips.some((c) => /Crawl audio/.test(c.src)), `${event}: ${clips.map((c) => c.src).join(", ")}`);
+  }
+  const extreme = { ...alert("Hurricane Warning", "Extreme"), urgency: "Immediate" as const };
+  assert.match(clipsOf([extreme], "jim-cantore")[0].src, /2_HUW\.mp3$/);
+});
+
+test("with narrator alert clips off, no recording announces an urgent warning", () => {
+  for (const n of NARRATORS) {
+    for (const event of ["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"]) {
+      const clips = clipsWith([alert(event)], n, false);
+      assert.ok(!clips.some((c) => warningsSaid(c.text ?? "").length > 0), `${n} "${event}": ${clips.map((c) => c.text).join(" | ")}`);
+      assert.ok(!clips.some((c) => /Crawl audio|severe_warnings/i.test(c.src)), `${n} "${event}"`);
+    }
+  }
+  // The screen-reader text is untouched.
+  const text = composeAlerts([alert("Tornado Warning")], "Testville", "jim-cantore", undefined, { narratorClips: false })
+    .map((s) => s.fallbackText);
+  assert.ok(text.includes("1 active alert for Testville."));
 });
 
 test("a warning is announced even when a watch is listed first", () => {
   const set = [alert("Tornado Watch"), alert("Coastal Flood Advisory"), alert("Flash Flood Warning")];
-  assert.match(clipsOf(set, "allan-jackson")[1].text, /flash flood warning/i);
-  assert.match(clipsOf(set, "jim-cantore")[1].src, /4_FFW\.mp3$/);
+  assert.match(clipsOf(set, "allan-jackson")[0].text, /flash flood warning/i);
+  assert.match(clipsOf(set, "jim-cantore")[0].src, /4_FFW\.mp3$/);
 });
 
 test("a more dangerous warning wins over a less dangerous one", () => {
-  const order = ["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Flood Warning",
-    "Extreme Wind Warning", "Hurricane Warning", "Blizzard Warning", "Ice Storm Warning",
-    "Tsunami Warning", "Earthquake Warning"];
+  const order = ["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning",
+    "Extreme Wind Warning", "Tsunami Warning", "Earthquake Warning"];
   for (let i = 0; i < order.length - 1; i++) {
     // The later (lower-priority) one listed first must not take the announcement.
     const clips = clipsOf([alert(order[i + 1]), alert(order[i])], "jim-cantore");
-    assert.match(clips[1].text, new RegExp(order[i], "i"), `${order[i]} over ${order[i + 1]}`);
+    assert.match(clips[0].text, new RegExp(order[i], "i"), `${order[i]} over ${order[i + 1]}`);
   }
-  const aj = (events: string[]) => clipsOf(events.map((e) => alert(e)), "allan-jackson")[1].text;
+  const aj = (events: string[]) => clipsOf(events.map((e) => alert(e)), "allan-jackson")[0].text;
   assert.match(aj(["Flash Flood Warning", "Tornado Warning"]), /tornado/i);
   assert.match(aj(["Flash Flood Warning", "Severe Thunderstorm Warning"]), /thunderstorm/i);
 });
 
-test("Jim Cantore: other severe alerts get the single beep, minor ones none", () => {
-  const severe = clipsOf([alert("Winter Storm Warning", "Severe")], "jim-cantore");
-  assert.match(severe[0].src, /1_Beep\.mp3$/);
-  const extreme = clipsOf([alert("Fire Weather Watch", "Extreme")], "jim-cantore");
-  assert.match(extreme[0].src, /1_Beep\.mp3$/);
-  const minor = clipsOf([alert("Dense Fog Advisory", "Minor")], "jim-cantore");
-  assert.ok(!minor.some((c) => /Crawl audio/.test(c.src)), "no crawl beep for a minor advisory");
-});
-
-test("Allan Jackson: without an announcement, the tone follows the severity", () => {
-  // A river flood warning has no AJ recording: his flood clip says "flash flood".
+test("Allan Jackson: a river flood warning is not announced as a flash flood", () => {
+  // His flood clip says "flash flood".
   const flood = clipsOf([alert("Flood Warning", "Severe")], "allan-jackson");
-  assert.match(flood[0].src, /severe_weather_tone/);
   assert.ok(!flood.some((c) => /flash flood/i.test(c.text ?? "")), "a river flood is not a flash flood");
-  assert.match(clipsOf([alert("Tornado Watch", "Extreme")], "allan-jackson")[0].src, /severe_weather_tone/);
-  assert.match(clipsOf([alert("Dense Fog Advisory", "Minor")], "allan-jackson")[0].src, /Mnemonic/);
-  assert.match(clipsOf([alert("Wind Advisory", "Moderate")], "allan-jackson")[0].src, /Mnemonic/);
 });
 
 test("event names are matched whole, whatever their case or padding", () => {
   const clips = clipsOf([alert("  TORNADO WARNING ")], "jim-cantore");
-  assert.match(clips[1].src, /4_TOW\.mp3$/);
+  assert.match(clips[0].src, /4_TOW\.mp3$/);
 });
 
 test("the spoken summary counts the alerts and reads each one", () => {

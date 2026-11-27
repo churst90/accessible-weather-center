@@ -16,6 +16,7 @@ import { groupDaySpans, getSpanClip } from "./manifests/extendedSpanSchema";
 import { findLongformMatch } from "./manifests/longformSchema";
 import { getSunTimes } from "../core/weather/SunCalc";
 import { formatLocalTime } from "../core/time";
+import { alertLevel } from "../core/alerts/alertLevel";
 import { getLibrary, Sem, precipKindNoun, type CompassDir, type WindRange, type PeriodKey, type Weekday, type PrecipKind } from "./manifests/semanticRegistry";
 
 /**
@@ -535,16 +536,27 @@ export function composeRadar(narrator: NarratorId = "allan-jackson"): PhraseScri
 /**
  * Compose narration for the alerts scene.
  *
- * Enhanced narration flow:
- *   1. Alert tone (tornado/tstorm/flood/generic)
- *   2. Headline clips for each alert event using pre-recorded narrator clips:
+ * No beep or tone. The alert sound plays once, on its own bus, when the
+ * alert arrives (App.tsx, AlertTones); a tone here sounded again on every
+ * visit to the scene, and only for users with narration on.
+ *
+ *   1. For an Act now or Emergency alert, the narrator's own warning
+ *      announcement, if they recorded one for the event, and if
+ *      `narratorClips` is on:
+ *      - AJ: "A tornado warning has been issued for your area" (VocalLocal)
+ *      - JC: "A tornado warning has been issued for our area" (Crawl audio)
+ *   2. Otherwise, headline clips naming each event:
  *      - AJ: "A Winter Storm Warning" + "has been issued" (from Headline_* dirs)
  *      - JC: "Winter Storm Warning" (from Headline_Event_Phrases/ via VTEC)
- *   3. Fallback to Default_Phrases_Severe/ for severe weather announcements
- *      when headline clips aren't available
- *   4. Alert details (TTS)
+ *   3. Alert details (TTS)
  */
-export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrator: NarratorId = "allan-jackson", timeZone?: string): PhraseScript {
+export function composeAlerts(
+  alerts: WeatherAlert[],
+  placeName: string,
+  narrator: NarratorId = "allan-jackson",
+  timeZone?: string,
+  opts: { narratorClips?: boolean } = {}
+): PhraseScript {
   const script: PhraseScript = [];
 
   if (alerts.length === 0) {
@@ -555,22 +567,18 @@ export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrato
     return script;
   }
 
-  // Authentic Weatherscan severe-alert opening: [N-beep warning tone] →
-  // [spoken warning]. AJ uses the NWS 4-beep (severe_weather_tone.mp3)
-  // followed by the short VocalLocal announcement; JC uses the matching
-  // pair from his Crawl audio/ folder keyed to alert event type.
-  const intro = getSevereAlertIntroClips(alerts, narrator);
+  // With the clips off, no recording names an urgent alert at all, here or
+  // in the headline fallback below: the screen reader has already said it.
+  const urgent = alerts.filter(isUrgent);
+  const nameable = opts.narratorClips === false ? alerts.filter((a) => !isUrgent(a)) : alerts;
+  const intro = opts.narratorClips === false ? [] : getSevereAlertIntroClips(urgent, narrator);
   for (const clip of intro) {
     script.push({ clip, fallbackText: "" });
   }
 
-  // If the intro didn't find a narrator-specific pair, fall back to the
-  // generic scheme: attention tone + headline/severe-announcement clips.
-  if (intro.length === 0) {
-    const toneIntent = pickAlertTone(alerts);
-    script.push({ clip: getNamedClip(toneIntent), fallbackText: "" });
-
-    const eventTexts = alerts.map(a => a.event);
+  // No recorded warning announcement: name the events from the headline clips.
+  if (intro.length === 0 && nameable.length > 0) {
+    const eventTexts = nameable.map(a => a.event);
     const headlineSegs = getMultiHeadlineClips(eventTexts, narrator);
     if (headlineSegs.length > 0) {
       for (const hc of headlineSegs) {
@@ -587,18 +595,17 @@ export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrato
       // What must NOT happen here is playing the alerts "scene intro" on its
       // own. Those entries are sentence TAILS — "is in effect for your area",
       // "has been issued for your area" — miscategorised as intros. Alone
-      // they produce four attention beeps followed by a voice saying "is in
-      // effect for your area", naming nothing. For a weather alert that is
-      // worse than silence: the tone says something urgent happened and the
-      // voice withholds what.
+      // they produce a voice saying "is in effect for your area", naming
+      // nothing. For a weather alert that is worse than silence: the voice
+      // says something urgent happened and withholds what.
       //
       // So the tail is used only when something can name the event first.
       // Otherwise the clip is dropped and the spoken fallback below carries
       // the whole thing, which the screen reader reads in full.
-      const named = pickEventNameClip(alerts, narrator);
+      const named = pickEventNameClip(nameable, narrator);
       if (named) {
         script.push({ clip: named, fallbackText: "" });
-        const tail = pickSevereAnnouncementClip(alerts, narrator);
+        const tail = pickSevereAnnouncementClip(nameable, narrator);
         if (tail) script.push({ clip: tail, fallbackText: "" });
       }
     }
@@ -632,67 +639,52 @@ export function composeAlerts(alerts: WeatherAlert[], placeName: string, narrato
   return script;
 }
 
+/** Act now and Emergency: the levels that get the narrator's announcement. */
+function isUrgent(a: WeatherAlert): boolean {
+  if (a.messageType === "Cancel") return false;
+  const level = alertLevel(a);
+  return level === "actNow" || level === "emergency";
+}
+
 /**
- * Pick the crawl-audio beep tier + matching spoken warning for an alert
- * set. Weatherscan's crawl-audio library pairs a beep-count prefix with a
- * spoken event announcement — higher tiers (more beeps) signal greater
- * urgency. Tier 4 covers the life-safety warnings (tornado / severe
- * thunderstorm / flash flood / flood / extreme wind); tier 2 covers the
- * slower-onset severe events (hurricane / blizzard / ice storm / tsunami
- * / earthquake). Tier 1 is the fallback "generic alert" beep.
+ * The narrator's recorded warning announcement for the most dangerous of
+ * these alerts, or [] when they recorded none for it.
  *
- * AJ uses the NWS four-beep tone (severe_weather_tone.mp3) for all
- * severe events and routes the spoken half through AJ_NAMED_MAP's
- * alert_tornado / alert_tstorm / alert_flood. Returns [] for alert sets
- * with no narrator-specific severe clip pair — caller falls through to
- * the legacy headline/fallback scheme.
+ * Only the spoken half. Weatherscan's crawl paired each announcement with a
+ * 4-, 2- or 1-beep tone; those beeps are now the alert sound's to play
+ * (AlertTones, "Use the weather machine's own alert beeps").
  */
 function getSevereAlertIntroClips(alerts: WeatherAlert[], narrator: NarratorId): ClipResolution[] {
   const has = (event: string) => hasWarning(alerts, event);
-  const hasTornado = has("tornado warning");
-  const hasTstorm  = has("severe thunderstorm warning");
-  const hasFlash   = has("flash flood warning");
-  const hasFlood   = has("flood warning");
-  const hasExtWind = has("extreme wind warning");
-  const hasHurr    = has("hurricane warning");
-  const hasBlizz   = has("blizzard warning");
-  const hasIce     = has("ice storm warning");
-  const hasTsunami = has("tsunami warning");
-  const hasQuake   = has("earthquake warning");
 
   if (narrator === "allan-jackson") {
-    // AJ: NWS 4-beep → VocalLocal spoken announcement. AJ's flood clip says
-    // "flash flood", so a river flood warning doesn't get it.
-    const beep = getNamedClip("warning_beep");
+    // AJ's flood clip says "flash flood", so a river flood warning doesn't get it.
     const library = getLibrary(narrator);
     let spoken: ClipResolution | null = null;
-    if (hasTornado)     spoken = library.resolve(Sem.named("alert_tornado"));
-    else if (hasTstorm) spoken = library.resolve(Sem.named("alert_tstorm"));
-    else if (hasFlash)  spoken = library.resolve(Sem.named("alert_flood"));
-    if (!beep || !spoken) return [];
-    return [beep, spoken];
+    if (has("tornado warning"))                  spoken = library.resolve(Sem.named("alert_tornado"));
+    else if (has("severe thunderstorm warning")) spoken = library.resolve(Sem.named("alert_tstorm"));
+    else if (has("flash flood warning"))         spoken = library.resolve(Sem.named("alert_flood"));
+    return spoken ? [spoken] : [];
   }
 
   if (narrator === "jim-cantore") {
-    // JC: Crawl audio/{tier}_Beep.mp3 → Crawl audio/{tier}_{EVENT}.mp3.
     const JC_CRAWL = "/assets/shared/narration/Jim Cantore/Crawl audio";
     const crawlClip = (file: string, text: string): ClipResolution => ({
       src: `${JC_CRAWL}/${file}`, text, confidence: "confirmed",
     });
-
-    if (hasTornado) return [crawlClip("4_Beep.mp3", ""), crawlClip("4_TOW.mp3", "A tornado warning has been issued for our area.")];
-    if (hasTstorm)  return [crawlClip("4_Beep.mp3", ""), crawlClip("4_SVW.mp3", "A severe thunderstorm warning has been issued for our area.")];
-    if (hasFlash)   return [crawlClip("4_Beep.mp3", ""), crawlClip("4_FFW.mp3", "A flash flood warning has been issued for our area.")];
-    if (hasFlood)   return [crawlClip("4_Beep.mp3", ""), crawlClip("4_FAW.mp3", "A flood warning has been issued for our area.")];
-    if (hasExtWind) return [crawlClip("4_Beep.mp3", ""), crawlClip("4_EWW.mp3", "An extreme wind warning has been issued for our area.")];
-    if (hasHurr)    return [crawlClip("2_Beep.mp3", ""), crawlClip("2_HUW.mp3", "A hurricane warning has been issued for our area.")];
-    if (hasBlizz)   return [crawlClip("2_Beep.mp3", ""), crawlClip("2_BZW.mp3", "A blizzard warning has been issued for our area.")];
-    if (hasIce)     return [crawlClip("2_Beep.mp3", ""), crawlClip("2_ISW.mp3", "An ice storm warning has been issued for our area.")];
-    if (hasTsunami) return [crawlClip("2_Beep.mp3", ""), crawlClip("2_TSW.mp3", "A tsunami warning is in effect.")];
-    if (hasQuake)   return [crawlClip("2_Beep.mp3", ""), crawlClip("2_TEQW.mp3", "An earthquake warning is in effect.")];
-    // Non-matched severe event — use tier-1 generic beep only.
-    const anySevere = alerts.some((a) => a.severity === "Extreme" || a.severity === "Severe");
-    if (anySevere) return [crawlClip("1_Beep.mp3", "")];
+    // Most dangerous first. The prepare-level ones (flood, hurricane,
+    // blizzard, ice storm) are here for an alert NWS rated Extreme and
+    // Immediate, which alertLevel() raises to Act now.
+    if (has("tornado warning"))             return [crawlClip("4_TOW.mp3", "A tornado warning has been issued for our area.")];
+    if (has("severe thunderstorm warning")) return [crawlClip("4_SVW.mp3", "A severe thunderstorm warning has been issued for our area.")];
+    if (has("flash flood warning"))         return [crawlClip("4_FFW.mp3", "A flash flood warning has been issued for our area.")];
+    if (has("flood warning"))               return [crawlClip("4_FAW.mp3", "A flood warning has been issued for our area.")];
+    if (has("extreme wind warning"))        return [crawlClip("4_EWW.mp3", "An extreme wind warning has been issued for our area.")];
+    if (has("hurricane warning"))           return [crawlClip("2_HUW.mp3", "A hurricane warning has been issued for our area.")];
+    if (has("blizzard warning"))            return [crawlClip("2_BZW.mp3", "A blizzard warning has been issued for our area.")];
+    if (has("ice storm warning"))           return [crawlClip("2_ISW.mp3", "An ice storm warning has been issued for our area.")];
+    if (has("tsunami warning"))             return [crawlClip("2_TSW.mp3", "A tsunami warning is in effect.")];
+    if (has("earthquake warning"))          return [crawlClip("2_TEQW.mp3", "An earthquake warning is in effect.")];
     return [];
   }
 
@@ -761,15 +753,6 @@ function pickSevereAnnouncementClip(alerts: WeatherAlert[], narrator: NarratorId
  */
 function hasWarning(alerts: WeatherAlert[], event: string): boolean {
   return alerts.some((a) => a.event.trim().toLowerCase() === event);
-}
-
-function pickAlertTone(alerts: WeatherAlert[]): string {
-  if (hasWarning(alerts, "tornado warning"))             return "alert_tornado";
-  if (hasWarning(alerts, "severe thunderstorm warning")) return "alert_tstorm";
-  if (hasWarning(alerts, "flash flood warning"))         return "alert_flood";
-  if (alerts.some((a) => a.severity === "Extreme" || a.severity === "Severe"))
-    return "warning_beep";
-  return "mnemonic";
 }
 
 // ───────────────────────── Forecast wind + precip helpers ─────────────────────────

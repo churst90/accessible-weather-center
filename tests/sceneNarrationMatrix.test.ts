@@ -99,10 +99,10 @@ const EXPECTED: Record<string, NarratorId[]> = {
 
   // Amy's nine clips include no extended-forecast phrasing.
   extended:      ["allan-jackson", "jim-cantore", "chandler"],
-  // Alerts open with the shared NWS four-beep attention tone, which is not
-  // narrator-specific — so every narrator "announces" this scene even when
-  // they have no spoken alert phrase of their own.
-  alerts:        ["allan-jackson", "jim-cantore", "amy-bargeron", "chandler"],
+  // The alert sound plays before the scene, on its own bus (AlertTones), so
+  // the scene opens with a voice or not at all. Only Allan Jackson and Jim
+  // Cantore recorded alert phrasing.
+  alerts:        ["allan-jackson", "jim-cantore"],
 
   // Only Allan Jackson and Jim Cantore have weekend phrasing.
   weekend:       ["allan-jackson", "jim-cantore"],

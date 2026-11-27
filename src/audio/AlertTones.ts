@@ -1,87 +1,105 @@
 import type { AudioMixer } from "./AudioMixer";
+import { renderCue, type CueLevel } from "./alertCues";
+import { getNamedClip } from "./manifests/clipSchema";
+import type { NarratorId } from "./manifests/narratorSchema";
 
 /**
- * Synthesizes alert chimes through the mixer's voice bus. We do NOT bundle
- * or play the real EAS Attention Signal (47 CFR §11.45) — instead we
- * generate the public-domain NOAA Weather Radio 1050 Hz tone, plus a few
- * custom chimes for less-severe alerts.
+ * Plays the alert sounds (alertCues.ts) on the mixer's alert bus.
  *
- * The user does have a "Severe Weather Alert tone.mp3" file in their clip
- * library; if they prefer to use that we can plumb it in via the file-based
- * path, but synthesis is the default because it's both safer and more
- * configurable (you can adjust duration without re-rendering audio).
+ * Not through the PhraseSequencer. Entering the alerts scene stops the
+ * sequencer, so a sound played there was cut a few hundred milliseconds in.
+ * Here each sound is its own buffer source, and nothing but its own end
+ * stops it.
+ *
+ * We never play the EAS Attention Signal (47 CFR §11.45) or NOAA Weather
+ * Radio's 1050 Hz alarm, and the synthesized sounds keep clear of both.
  */
-export class AlertTones {
-  constructor(private readonly mixer: AudioMixer) {}
 
-  /** NOAA Weather Radio 1050 Hz tone, default 8 seconds with envelope. */
-  async playNwr1050(durationSec = 8): Promise<void> {
-    const ctx = this.mixer.context();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 1050;
-    osc.type = "sine";
-    const now = ctx.currentTime;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.6, now + 0.2);
-    gain.gain.setValueAtTime(0.6, now + durationSec - 0.2);
-    gain.gain.linearRampToValueAtTime(0, now + durationSec);
-    osc.connect(gain).connect(this.mixer.voiceBus());
-    osc.start(now);
-    osc.stop(now + durationSec);
-    await wait(durationSec * 1000);
-  }
+const JC_CRAWL = "/assets/shared/narration/Jim Cantore/Crawl audio";
 
-  /** Three-note advisory chime — gentle, attention-grabbing without urgency. */
-  async playAdvisory(): Promise<void> {
-    const ctx = this.mixer.context();
-    const notes = [659.25, 783.99, 880.0]; // E5, G5, A5
-    const noteDur = 0.25;
-    const start = ctx.currentTime;
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = freq;
-      osc.type = "sine";
-      const t = start + i * noteDur;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.5, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + noteDur);
-      osc.connect(gain).connect(this.mixer.voiceBus());
-      osc.start(t);
-      osc.stop(t + noteDur);
-    });
-    await wait(notes.length * noteDur * 1000);
+/**
+ * The beep a machine's own voice recorded for a level, or null to use the
+ * synthesized sound. Allan Jackson's machines used the NWS four-beep for
+ * every warning; Jim Cantore's crawl has 4-, 2- and 1-beep tiers. Neither
+ * recorded an advisory or all-clear sound.
+ */
+export function machineBeepSrc(voice: NarratorId, level: CueLevel): string | null {
+  if (voice === "allan-jackson") {
+    if (level === "emergency" || level === "actNow" || level === "prepare") return getNamedClip("warning_beep")?.src ?? null;
+    return null;
   }
-
-  /** Four-note warning chime — urgent. Used before severe-weather narration. */
-  async playWarning(): Promise<void> {
-    const ctx = this.mixer.context();
-    const pattern = [
-      { freq: 880, dur: 0.18 },
-      { freq: 659, dur: 0.18 },
-      { freq: 880, dur: 0.18 },
-      { freq: 1175, dur: 0.36 }
-    ];
-    const start = ctx.currentTime;
-    let cursor = start;
-    for (const p of pattern) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = p.freq;
-      osc.type = "triangle";
-      gain.gain.setValueAtTime(0, cursor);
-      gain.gain.linearRampToValueAtTime(0.55, cursor + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, cursor + p.dur);
-      osc.connect(gain).connect(this.mixer.voiceBus());
-      osc.start(cursor);
-      osc.stop(cursor + p.dur);
-      cursor += p.dur;
-    }
-    await wait((cursor - start) * 1000);
+  if (voice === "jim-cantore") {
+    const tier: Partial<Record<CueLevel, number>> = { emergency: 4, actNow: 4, prepare: 2, watch: 1 };
+    return tier[level] ? `${JC_CRAWL}/${tier[level]}_Beep.mp3` : null;
   }
+  return null;
 }
 
-function wait(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
+export interface CueOptions {
+  /** Play this recorded beep instead, if it loads. */
+  machineSrc?: string | null;
+}
+
+export class AlertTones {
+  private synth = new Map<CueLevel, AudioBuffer>();
+  /** Recorded beeps by URL. A failed load is cached too, as null: the web
+   *  build has no recordings, and it should not ask again every alert. */
+  private recorded = new Map<string, Promise<AudioBuffer | null>>();
+  /** The sound playing now. A new one cuts it off rather than playing over it. */
+  private playing: AudioBufferSourceNode | null = null;
+
+  constructor(private readonly mixer: AudioMixer) {}
+
+  /**
+   * Play one alert sound. Resolves when it has finished, or a little after
+   * it should have: a suspended AudioContext never fires `ended`, and the
+   * caller waits on this before it changes scene.
+   */
+  async playCue(level: CueLevel, opts: CueOptions = {}): Promise<void> {
+    const ctx = this.mixer.context();
+    // Chromium starts a context suspended until a user gesture. A sample
+    // button is one; an alert is not, and then the timeout below stands in.
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    const buffer = (opts.machineSrc && (await this.load(opts.machineSrc))) || this.synthesized(ctx, level);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(this.mixer.alertBus());
+    try { this.playing?.stop(); } catch { /* never started */ }
+    this.playing = src;
+    this.mixer.holdForAlert();
+    try {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, (buffer.duration + 0.5) * 1000);
+        src.onended = () => { clearTimeout(timer); resolve(); };
+        src.start();
+      });
+    } finally {
+      this.mixer.releaseAlert();
+      src.disconnect();
+      if (this.playing === src) this.playing = null;
+    }
+  }
+
+  private synthesized(ctx: AudioContext, level: CueLevel): AudioBuffer {
+    let b = this.synth.get(level);
+    if (!b) {
+      const samples = renderCue(level, ctx.sampleRate);
+      b = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+      b.getChannelData(0).set(samples);
+      this.synth.set(level, b);
+    }
+    return b;
+  }
+
+  private load(url: string): Promise<AudioBuffer | null> {
+    let p = this.recorded.get(url);
+    if (!p) {
+      p = fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((bytes) => this.mixer.context().decodeAudioData(bytes))
+        .catch(() => null);
+      this.recorded.set(url, p);
+    }
+    return p;
+  }
 }

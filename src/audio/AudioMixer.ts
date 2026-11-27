@@ -1,16 +1,24 @@
 /**
- * Web Audio mixer with three buses: music, voice, and radio. When voice
+ * Web Audio mixer with four buses: music, voice, radio and alert. When voice
  * plays, music ducks to a low gain so the user can always hear narration.
  * The radio bus (NWR Weather Radio stream) is independent — it does not
  * get ducked by voice, because NWR audio is real-time weather information
- * that should remain audible alongside narration. All three volumes are
- * user-adjustable via settings.
+ * that should remain audible alongside narration.
+ *
+ * The alert bus carries the alert sounds, at their own volume. While one
+ * plays, everything else drops to the duck level, the radio included: an
+ * alert sound is two seconds at most, and it must not be mistaken for
+ * something inside the music or the broadcast.
  */
 export class AudioMixer {
   private ctx: AudioContext | null = null;
   private musicGain: GainNode | null = null;
   private voiceGain: GainNode | null = null;
   private radioGain: GainNode | null = null;
+  private alertGain: GainNode | null = null;
+  private alertLevel = 0.8;
+  /** Alert sounds playing now. Each holds the other buses down. */
+  private alertHolds = 0;
   private duckLevel = 0.15;
   private musicLevel = 0.6;
   private radioLevel = 0.5;
@@ -28,12 +36,15 @@ export class AudioMixer {
       this.musicGain = this.ctx.createGain();
       this.voiceGain = this.ctx.createGain();
       this.radioGain = this.ctx.createGain();
+      this.alertGain = this.ctx.createGain();
       this.musicGain.gain.value = this.musicLevel;
+      this.alertGain.gain.value = this.alertLevel;
       this.voiceGain.gain.value = 1.0;
       this.radioGain.gain.value = this.radioLevel;
       this.musicGain.connect(this.ctx.destination);
       this.voiceGain.connect(this.ctx.destination);
       this.radioGain.connect(this.ctx.destination);
+      this.alertGain.connect(this.ctx.destination);
     }
     return this.ctx;
   }
@@ -57,28 +68,52 @@ export class AudioMixer {
     return this.radioGain!;
   }
 
+  alertBus(): GainNode {
+    this.ensureStarted();
+    return this.alertGain!;
+  }
+
   duck(): void {
     this.ducked = true;
-    this.rampMusicTo(this.duckTarget(), 0.15);
+    this.rampMusicTo(this.musicTarget(), 0.15);
   }
 
   unduck(): void {
     this.ducked = false;
-    this.rampMusicTo(this.musicLevel, 0.2);
+    this.rampMusicTo(this.musicTarget(), 0.2);
+  }
+
+  /**
+   * Hold music, voice and radio down for an alert sound. Counted, so two
+   * sounds overlapping release only when both have. Separate from duck():
+   * narration's unduck() must not bring the music back up under an alert.
+   */
+  holdForAlert(): void {
+    this.alertHolds++;
+    if (this.alertHolds === 1) this.applyAll(0.05);
+  }
+
+  releaseAlert(): void {
+    if (this.alertHolds === 0) return;
+    this.alertHolds--;
+    if (this.alertHolds === 0) this.applyAll(0.2);
   }
 
   setMusicLevel(v: number): void {
     this.musicLevel = clamp01(v);
     // While narration is ducking, the new user level takes effect only in
     // the duck target; the full level applies at the next unduck().
-    this.rampMusicTo(this.ducked ? this.duckTarget() : this.musicLevel, 0.1);
+    this.rampMusicTo(this.musicTarget(), 0.1);
   }
 
   setRadioLevel(v: number): void {
     this.radioLevel = clamp01(v);
-    if (this.radioGain && this.ctx) {
-      this.radioGain.gain.linearRampToValueAtTime(this.radioLevel, this.ctx.currentTime + 0.1);
-    }
+    this.rampTo(this.radioGain, this.radioTarget(), 0.1);
+  }
+
+  setAlertLevel(v: number): void {
+    this.alertLevel = clamp01(v);
+    this.rampTo(this.alertGain, this.alertLevel, 0.1);
   }
 
   /** Never duck LOUDER than the user's chosen music level. */
@@ -86,9 +121,27 @@ export class AudioMixer {
     return Math.min(this.duckLevel, this.musicLevel);
   }
 
+  private musicTarget(): number {
+    return this.ducked || this.alertHolds > 0 ? this.duckTarget() : this.musicLevel;
+  }
+
+  private radioTarget(): number {
+    return this.alertHolds > 0 ? Math.min(this.duckLevel, this.radioLevel) : this.radioLevel;
+  }
+
+  private applyAll(seconds: number): void {
+    this.rampMusicTo(this.musicTarget(), seconds);
+    this.rampTo(this.radioGain, this.radioTarget(), seconds);
+    this.rampTo(this.voiceGain, this.alertHolds > 0 ? this.duckLevel : 1, seconds);
+  }
+
   private rampMusicTo(target: number, seconds: number): void {
-    if (!this.musicGain || !this.ctx) return;
-    const gain = this.musicGain.gain;
+    this.rampTo(this.musicGain, target, seconds);
+  }
+
+  private rampTo(node: GainNode | null, target: number, seconds: number): void {
+    if (!node || !this.ctx) return;
+    const gain = node.gain;
     // Anchor the ramp at the current value; without this, rapid
     // duck/unduck/setLevel sequences produce jumpy transitions because
     // linearRamp interpolates from the previous *scheduled* point.

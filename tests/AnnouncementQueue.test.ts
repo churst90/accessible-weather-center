@@ -240,9 +240,11 @@ test("a severe alert plays its tone through the scene, not alongside it", async 
   // The failure this pins: App used to fire the attention tone AND interrupt
   // to the alerts scene in the same tick. Entering a scene calls
   // sequencer.stop() as its first act, so the tone was cut a few hundred
-  // milliseconds in and the four-tone NWS pattern came out as a blip. Worse,
-  // composeAlerts already opens the alerts scene with that same beep, so the
-  // two were competing to play the same sound.
+  // milliseconds in and the four-tone NWS pattern came out as a blip.
+  //
+  // Now the sound is not the sequencer's at all: AlertTones plays it on its
+  // own bus, and App awaits it before it changes scene. The scene's script
+  // has no beep, only the narrator's announcement.
   //
   // Modelled here with the real ordering primitives rather than the real
   // audio stack: a "scene entry" stops playback, so anything started before
@@ -263,14 +265,19 @@ test("a severe alert plays its tone through the scene, not alongside it", async 
     },
   };
 
-  // What the fixed code does: no tone here, the scene owns it.
+  // What the code does: the sound first, then the scene.
+  const playCue = () => new Promise<void>((resolve) => setTimeout(() => {
+    events.push("finished:alert-sound");
+    resolve();
+  }, 20));
   const enterAlertsScene = async () => {
     sequencer.stop();                       // narration effect's first act
-    await sequencer.playOne("alerts-script"); // beep + spoken warning, one script
+    await sequencer.playOne("alerts-script"); // the spoken warning
   };
+  await playCue();
   await enterAlertsScene();
 
-  assert.deepEqual(events, ["finished:alerts-script"],
+  assert.deepEqual(events, ["finished:alert-sound", "finished:alerts-script"],
     "the alert script must run to completion, uncut");
   assert.ok(!events.some((e) => e.startsWith("cut:")), "nothing should be truncated");
 });

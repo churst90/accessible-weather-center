@@ -26,6 +26,22 @@ export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory"
 
 export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "allClear"];
 
+/** What each sound is and means, for Settings' samples and for Help. */
+export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
+  { level: "emergency", name: "Emergency", sound: "A rising sweep, then eight fast high-low beeps",
+    meaning: "A Tornado or Flash Flood Emergency, or a destructive or particularly dangerous warning" },
+  { level: "actNow", name: "Act now", sound: "Four high-low beeps",
+    meaning: "Tornado, severe thunderstorm, flash flood and other short-notice warnings" },
+  { level: "prepare", name: "Prepare", sound: "Two steady low beeps",
+    meaning: "Other warnings, such as winter storm or flood warnings, and particularly dangerous watches" },
+  { level: "watch", name: "Watch", sound: "Two rising notes",
+    meaning: "Watches: conditions favor the hazard" },
+  { level: "advisory", name: "Advisory", sound: "One soft high chime",
+    meaning: "Advisories and statements, and a warning extended" },
+  { level: "allClear", name: "All clear", sound: "Two falling chimes",
+    meaning: "A warning was cancelled or has ended" }
+];
+
 export interface Note {
   /** Start, seconds. */
   at: number;

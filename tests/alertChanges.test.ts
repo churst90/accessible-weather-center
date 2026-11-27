@@ -228,3 +228,67 @@ test("the tray names the worst alert first and leaves out cancellations", () => 
   assert.deepEqual(traySummary([tor, cancel]), { tooltip: "Accessible Weather Center: Tornado Warning in effect", status: "Tornado Warning in effect" });
   assert.equal(traySummary([flood, tor]).status, "Alerts in effect: Tornado Warning, Flood Advisory");
 });
+
+// ─── Ended ───
+
+test("an alert whose time ran out is reported ended, once", async () => {
+  // NOW's alerts end in May 2025, long past by the clock the watcher reads.
+  const script = { current: [alert({ id: "w1" }), alert({ id: "adv", event: "Wind Advisory", severity: "Moderate" })] };
+  const { w, updates } = watcher(script);
+  await poll(w, true);
+  assert.deepEqual(updates[0].ended, []);
+  script.current = [];
+  await poll(w);
+  assert.deepEqual(updates[1].ended.map((a) => a.id), ["w1", "adv"]);
+  await poll(w);
+  assert.deepEqual(updates[2].ended, [], "not ended again");
+  w.stop();
+});
+
+test("an alert that leaves the feed before its end has not ended", async () => {
+  // A feed hiccup, or NWS removing it early: silence beats a false all-clear.
+  const later = new Date(Date.now() + 3_600_000);
+  const script = { current: [alert({ id: "w1", ends: later, expires: later })] };
+  const { w, updates } = watcher(script);
+  await poll(w, true);
+  script.current = [];
+  await poll(w);
+  assert.deepEqual(updates[1].ended, []);
+  w.stop();
+});
+
+test("an alert replaced or cancelled by a newer message has not ended", async () => {
+  const script = { current: [alert({ id: "w1" }), alert({ id: "w2" })] };
+  const { w, updates } = watcher(script);
+  await poll(w, true);
+  script.current = [
+    alert({ id: "w1b", references: ["w1"], messageType: "Update" }),
+    // NWS often lists a cancellation beside what it cancels for a poll.
+    alert({ id: "w2" }),
+    alert({ id: "w2x", references: ["w2"], messageType: "Cancel" })
+  ];
+  await poll(w);
+  assert.deepEqual(updates[1].ended, []);
+  // Then both leave the feed. w2 was told as cancelled, so
+  // it does not end a second time, and a Cancel never ends at all.
+  script.current = [alert({ id: "w1b", references: ["w1"], messageType: "Update" })];
+  await poll(w);
+  assert.deepEqual(updates[2].ended, []);
+  w.stop();
+});
+
+test("a new home does not end the old home's alerts", async () => {
+  const script = { current: [alert({ id: "w1" })] };
+  const { w, updates } = watcher(script);
+  await poll(w, true);
+  script.current = [];
+  w.setPlace({ ...HOME, id: "elsewhere" });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(updates.at(-1)!.ended, []);
+  w.stop();
+});
+
+test("an ended warning's toast says so, briefly", () => {
+  const t = alertToast(alert({ id: "w1" }), { kind: "ended" }, CHICAGO, "Moore, OK", NOW);
+  assert.deepEqual(t, { title: "Tornado Warning, ended", body: "For Moore, OK.", urgency: "normal" });
+});
