@@ -35,6 +35,7 @@ import {
   NARRATOR_ASSET_ROOTS,
 } from "./narratorSchema";
 import { getClipText, isClipIndexLoaded } from "../data/clipReferenceTable";
+import { saysOurOnly } from "./sceneSegments";
 
 // ───────────────────────── Semantic IDs ──────────────────────────────
 
@@ -248,6 +249,14 @@ const AJ_NAMED_MAP: Partial<Record<NamedIntent, string>> = {
   alert_flood:       "VocalLocal/Default_Phrases_Severe/FFW001.mp3",
 };
 
+// The same warnings "issued for our area", for a unit after Jackson's
+// November 2004 switch from "your" (Device.possessive).
+const AJ_NAMED_OUR_MAP: Partial<Record<NamedIntent, string>> = {
+  alert_tornado:     "VocalLocal/Default_Phrases_Severe/TORNADO_DEFAULT.mp3",
+  alert_tstorm:      "VocalLocal/Default_Phrases_Severe/THUNDERSTORM_DEFAULT.mp3",
+  alert_flood:       "VocalLocal/Default_Phrases_Severe/FFLOOD_DEFAULT.mp3",
+};
+
 // The mnemonic and alert tones live outside narrator trees — they're not
 // narrator-specific audio, so not mapped per-narrator here. JC's severe
 // clips are under "Default phrases severe/" (space-separated, lowercase)
@@ -279,7 +288,8 @@ const AJ_VL = "VocalLocal";
 
 const AJ_RESOLVERS: NarratorResolvers = {
   period:     (p) => AJ_PERIOD_MAP[p as PeriodKey] ?? null,
-  named:      (p) => AJ_NAMED_MAP[p as NamedIntent] ?? null,
+  named:      (p) => (saysOurOnly("allan-jackson") ? AJ_NAMED_OUR_MAP[p as NamedIntent] : null)
+    ?? AJ_NAMED_MAP[p as NamedIntent] ?? null,
 
   temp: (p) => {
     const n = Number(p);

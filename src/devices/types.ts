@@ -148,6 +148,14 @@ export interface Device {
   era: ProductEra;
   /** Narrator recorded for this hardware. */
   voice: NarratorId;
+  /**
+   * The word Allen Jackson's Vocal Local used for the viewer's area. He said
+   * "Your" until November 2004 and "Our" after, in every product (TWC
+   * Archive; docs/reference/vocal-local.md). His library has both, so a unit
+   * that sits wholly after the switch sets "our" and never hears "your".
+   * Omitted means the unit's years straddle the switch and either is heard.
+   */
+  possessive?: "your" | "our";
   /** Music pools era-matched to the unit. */
   musicTags: readonly string[];
   /** Multi-day forecast day count as this unit displayed it. */

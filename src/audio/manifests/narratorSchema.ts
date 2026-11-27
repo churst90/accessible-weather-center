@@ -21,7 +21,7 @@
 
 export type NarratorId = "allan-jackson" | "jim-cantore" | "amy-bargeron" | "chandler" | "silent";
 
-import { eraIntroKeys } from "./sceneSegments";
+import { eraIntroKeys, saysOurOnly, SAYS_YOUR } from "./sceneSegments";
 
 export interface NarratorDef {
   id: NarratorId;
@@ -479,9 +479,11 @@ export function pickSceneIntro(narratorId: NarratorId, sceneId: string, era?: "5
   for (const candidate of candidates) {
     const intros = introsFor(narrator, candidate);
     if (!intros || intros.length === 0) continue;
-    const pool = era
-      ? intros.filter((c) => !c.eras || c.eras.includes(era))
-      : intros;
+    const pool = intros
+      .filter((c) => !era || !c.eras || c.eras.includes(era))
+      // After November 2004 Jackson said "our"; a unit from then on must not
+      // reach for his earlier "your" set (sceneSegments.ts).
+      .filter((c) => !saysOurOnly(narratorId) || !SAYS_YOUR.test(c.text));
     if (pool.length === 0) continue;
     return pool[Math.floor(Math.random() * pool.length)];
   }

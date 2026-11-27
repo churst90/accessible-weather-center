@@ -98,10 +98,24 @@ export const ERA_INTRO_KEYS: Record<string, Record<ProductEra, readonly string[]
  * lifetime of a theme.
  */
 let activeProductEra: ProductEra = "post-2004";
+let activeSaysOur = false;
 
 export function setProductEra(themeId: string): void {
   activeProductEra = THEME_PRODUCT_ERA[themeId] ?? "post-2004";
+  activeSaysOur = DEVICES.find((d) => d.id === themeId)?.possessive === "our";
 }
+
+/**
+ * Whether Allen Jackson must say "our", never "your", on the active unit
+ * (Device.possessive). Only his recordings are held to it: the switch is
+ * his, and the other narrators have no "our" set to fall back on.
+ */
+export function saysOurOnly(narratorId: string): boolean {
+  return activeSaysOur && narratorId === "allan-jackson";
+}
+
+/** A clip that names the viewer's area as "your". */
+export const SAYS_YOUR = /\byour\b/i;
 
 export function getProductEra(): ProductEra {
   return activeProductEra;

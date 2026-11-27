@@ -39,6 +39,8 @@ export const INTELLISTAR1: Device = {
   label: "IntelliStar 1 (2003-2013)",
   years: "2003-2013",
   era: "post-2004",
+  // The 2007-era look, so after Jackson's November 2004 switch to "Our".
+  possessive: "our",
   voice: "allan-jackson",
   musicTags: ["intellistar1"],
   extendedDays: 7,
