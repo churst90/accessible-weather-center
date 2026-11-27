@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEVICES, getDevice, deviceSceneOrder, absentProducts, absentNote, resolveNarrator, canNarrate, isAuthenticVoice } from "../src/devices";
+import { DEVICES, getDevice, deviceSceneOrder, absentProducts, absentNote, resolveNarrator, canNarrate, isAuthenticVoice, narrationOf } from "../src/devices";
 import { THEMES, getSceneOrder } from "../src/core/settings/themes";
 import { pickBackground, listBackgrounds, getSceneBackground } from "../src/core/settings/backgroundCatalog";
 import { THEME_PRODUCT_ERA } from "../src/audio/manifests/sceneSegments";
 import { getNarrator, pickSceneIntro, NARRATORS } from "../src/audio/manifests/narratorSchema";
+import { composeSceneIntro } from "../src/audio/PhraseComposer";
 
 /**
  * The device layer is the emulator's machine definitions. These tests hold it
@@ -361,5 +362,40 @@ test("every narrating machine marks exactly one voice authentic", () => {
     if (d.voice === "silent") { assert.equal(authentic.length, 0, d.id); continue; }
     assert.equal(authentic.length, 1, `${d.id} should have exactly one authentic voice`);
     assert.equal(authentic[0].id, d.voice);
+  }
+});
+
+test("the IntelliStar 1 voice reads, titles or skips each screen as its configs did", () => {
+  // 2,710 IntelliStar 1 unit configs, 2004-05 (docs/reference/vocal-local.md).
+  const expected: Record<string, string> = {
+    current: "read", localforecast: "read", alerts: "read",
+    extended: "title", radar: "title", traffic: "title",
+    hourly: "none", travel: "none", almanac: "none", detailed: "none", feelslike: "none",
+  };
+  for (const [product, mode] of Object.entries(expected)) {
+    assert.equal(narrationOf("intellistar1", product), mode, product);
+  }
+  // Every screen the IS1 can show says so explicitly, so a scene added later
+  // can't quietly inherit "read".
+  for (const [product, spec] of Object.entries(getDevice("intellistar1").products)) {
+    if (spec?.availability === "absent") continue;
+    assert.ok(spec?.narration, `intellistar1 ${product} declares its narration`);
+  }
+});
+
+test("machines with no configs to go on still read every screen", () => {
+  assert.equal(narrationOf("weatherstarxl", "hourly"), "read");
+  assert.equal(narrationOf("intellistar2", "almanac"), "read");
+});
+
+test("a title-only Week Ahead says a 7-day title", () => {
+  for (let r = 0; r < 1; r += 0.05) {
+    const real = Math.random;
+    Math.random = () => r;
+    try {
+      const s = composeSceneIntro("extended", "allan-jackson", "7-day");
+      assert.equal(s.length, 1);
+      assert.match(s[0].clip!.text, /week|7-day|seven-day/i, s[0].clip!.text);
+    } finally { Math.random = real; }
   }
 });

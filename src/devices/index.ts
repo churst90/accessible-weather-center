@@ -6,7 +6,7 @@
  * never branches on a theme id of its own accord.
  */
 
-import type { Device, ProductId, ProductAvailability } from "./types";
+import type { Device, ProductId, ProductAvailability, ProductNarration } from "./types";
 import type { NarratorId } from "../audio/manifests/narratorSchema";
 import { DEVICES as DEVICE_LIST } from "./registry";
 
@@ -58,6 +58,11 @@ export function resolveNarrator(
  */
 export function canNarrate(deviceId: string): boolean {
   return getDevice(deviceId).capabilities.narration;
+}
+
+/** What the machine's voice does on a scene: read it, title it, or nothing. */
+export function narrationOf(deviceId: string, product: string): ProductNarration {
+  return getDevice(deviceId).products[product as ProductId]?.narration ?? "read";
 }
 
 /**

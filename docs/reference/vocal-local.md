@@ -74,19 +74,21 @@ None of this is done yet. It is ordered by how far the app is from the record.
    - The 4000 v1 is a modelling decision, not a research one. Its label says 2001–04, when no 4000 spoke. Its cited milestones (1991–94) are Chandler's years, but it also uses the 1998 icon set. Either relabel it as an early-90s 4000 and keep Chandler, or keep the label and make it silent.
    - Chandler fits only a pre-1995 4000, which the app doesn't model. Even then, it isn't clear that the app's "chandler" library is the 4000 track. Its clips say "your local 36 hour forecast" and "the five day forecast", and the 4000 had neither (its extended was three days from 1991). The library may come from another machine.
    - Weatherscan Local (1999–2003) has no source for Jackson. It should get either intros only or silence.
-2. **Which screens speak (Jackson and Cantore machines).**
-   - Read the data only on Current Conditions, the Local (36-hour) Forecast, the 5-day Extended Forecast, and alerts and bulletins.
-   - The 7-Day forecast gets its title only, with no day-by-day reading.
-   - Radar and traffic get their title only.
-   - Hourly, observations, almanac, travel, overnight and the weekend outlook stay silent.
-   - The app currently narrates all of these, and opens the hourly forecast with "Your local forecast".
-3. **Extended forecast as a summary.** On the IntelliStar 1, read the span of highs and lows and the general conditions rather than each day. The span composer exists; make it the only form there.
+2. **Which screens speak.** Done for the IntelliStar 1, 2026-11-26. Each product in its device profile carries `narration` ("read", "title" or "none"), set from the configs:
+   - Data read: Now, Local Forecast and alerts.
+   - Title only: the Week Ahead, Local Doppler and Traffic Pulse.
+   - Silent: Daypart, Getaway, almanac, Latest Observations and feels-like.
+
+   The app's Week Ahead is the 7-Day product, which got a title only. The 5-day Extended, which was read aloud, shared its slot at lower priority, and the app doesn't show it on this machine.
+
+   What's left: the XL and the IntelliStar 2 still read every screen, because there are no configs for either. Applying the IntelliStar 1's rule to them would be a guess.
+3. **Extended forecast as a summary.** This no longer applies to the IntelliStar 1, whose Week Ahead now gets only a title. It would apply if the app ever showed that machine's 5-day Extended.
 4. **One lead-in for current conditions.** Drop the random `Default_Phrases_Curr_Cond` title that plays before "Currently, the temperature is". Those recordings were the fallback for when the unit couldn't read the data, so the app now introduces the reading twice.
 5. **"Your" or "Our" by era.** The XL used "Your" before November 2004, and the IntelliStar 1 used "Our" after. The app picks at random.
 6. **Wind in the 36-hour forecast** started in July 2004. The app reads it on every machine, which is fine for the IntelliStar 1. The XL should skip it, if strictness matters.
 7. **Prime-time silence (optional).** From May 2007, the IntelliStar 1 didn't narrate from 8 pm to 1 am Eastern.
 8. **Transcription typos** in the clip table: "Hour week ahead", "You're a week ahead", "7-day-out look", "Wendy", "Lights know". These are display text only, but they show up in tests and debugging.
-9. **IntelliStar 2 screens are unknown.** We have no IS2 configs. Until a source turns up, keep Cantore on the same four screens as the IntelliStar 1.
+9. **IntelliStar 2 screens are unknown.** We have no IS2 configs, so Cantore still reads every screen.
 
 ## Re-running the tally
 

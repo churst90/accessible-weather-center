@@ -185,7 +185,9 @@ for (const d of devices) {
     const clip = m.pickSceneIntro(m.resolveNarrator(d.id, null), product, era);
     // A machine whose own voice is silent (the later 4000, the Jr) has
     // nothing to introduce a scene with, and that is the record, not a gap.
-    const hasNarration = !d.capabilities.narration || d.voice === "silent" ? null : Boolean(clip);
+    // Likewise a screen the unit's voice skipped (the IntelliStar 1 almanac).
+    const voiceless = !d.capabilities.narration || d.voice === "silent" || spec?.narration === "none";
+    const hasNarration = voiceless ? null : Boolean(clip);
 
     const tick = (v) => (v === null ? "n/a" : v ? "yes" : "**NO**");
     lines.push(

@@ -94,6 +94,8 @@ function affectedDevices(product, narratorId) {
   return m.DEVICES
     .filter((d) => d.voice === narratorId)
     .filter((d) => (d.products[product]?.availability ?? "optional") !== "absent")
+    // A screen the machine's voice skipped wants no clip.
+    .filter((d) => d.products[product]?.narration !== "none")
     .map((d) => d.label);
 }
 

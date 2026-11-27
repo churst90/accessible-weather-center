@@ -272,7 +272,7 @@ The column never speaks. It is not in the tab order and it holds no live regions
 
 On narrow windows the column folds to a horizontal band above the scene, since a 224/496 split leaves too little room for both halves to be readable.
 
-**IntelliStar 1 (2003–2013)** — black-to-navy gradient palette with muted gold accents, Interstate typography, and a pool of 254 city-gradient backgrounds that rotate between scenes. Allan Jackson's voice. *Status: icons and typography correct; several pre-2007 page layouts are still generic.*
+**IntelliStar 1 (2003–2013)** — black-to-navy gradient palette with muted gold accents, Interstate typography, and a pool of 254 city-gradient backgrounds that rotate between scenes. Allan Jackson's voice, on the screens the real unit narrated: he reads the current conditions, the local forecast and alerts, names the Week Ahead, radar and traffic, and says nothing on the others. Your screen reader still reads every screen. *Status: icons and typography correct; several pre-2007 page layouts are still generic.*
 
 **IntelliStar 2 / 2 Jr HD (2011–2022)** — the modern HD look. Bright blue palette, Interstate chrome with Helvetica Neue LDL body text (matching the June 2008 LDL redesign), and a combined background pool of 254 sharp HD generics plus 28 blurred IS2 Jr plates. Severe weather draws from a dedicated LOT8 severe background set. Jim Cantore's voice. *Status: the LOT8s windowed frame is still outstanding.*
 

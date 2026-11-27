@@ -45,6 +45,18 @@ export type ProductId =
  */
 export type ProductAvailability = "core" | "optional" | "absent";
 
+/**
+ * What the machine's recorded voice did on a product.
+ *
+ *   read   — introduced it and read the data aloud
+ *   title  — spoke the product's title and nothing more
+ *   none   — no voice at all
+ *
+ * The screen reader gets the scene's full text whatever this says; it only
+ * governs the narrator clips.
+ */
+export type ProductNarration = "read" | "title" | "none";
+
 export interface ProductSpec {
   availability: ProductAvailability;
   /** What THIS machine called the product on screen and in narration.
@@ -54,6 +66,9 @@ export interface ProductSpec {
   intro?: readonly string[];
   /** Why it is absent — shown to the user and used in the docs. */
   absentNote?: string;
+  /** What the voice did on this product. Omitted means "read", which is
+   *  also what every machine without unit configs to go on still does. */
+  narration?: ProductNarration;
 }
 
 export interface DeviceCapabilities {

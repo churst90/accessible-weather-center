@@ -37,7 +37,7 @@ import { FirstRunSetup } from "./ui/semantic/FirstRunSetup";
 import { StartupSplash } from "./ui/semantic/StartupSplash";
 import { SceneUnavailable } from "./ui/scenes/SceneUnavailable";
 import { ProductUnavailable } from "./ui/scenes/ProductUnavailable";
-import { getDevice, productAvailability, absentNote, resolveNarrator, type ProductId } from "./devices";
+import { getDevice, productAvailability, absentNote, resolveNarrator, narrationOf, type ProductId } from "./devices";
 import { resolveSceneView } from "./ui/scenes/sceneRegistry";
 import { PlacesMode } from "./ui/mapnav/PlacesMode";
 import { MapNavView } from "./ui/mapnav/MapNavView";
@@ -457,8 +457,19 @@ export default function App() {
       // what stops a saved preference from putting a voice on a WeatherStar
       // 3000, which never had one.
       const narrator: NarratorId = resolveNarrator(settings.theme, settings.narrator);
+      // What the real unit's voice did on this product: read it, say only its
+      // title, or stay quiet (devices/types.ts). The announcement above has
+      // already given the screen reader the whole scene either way.
+      const mode = narrationOf(settings.theme, scene.id);
 
-      if (scene.id === "current") {
+      if (mode === "none") {
+        script = null;
+      } else if (mode === "title") {
+        const era = scene.id === "extended"
+          ? ((scene.data as ExtendedForecastData).style === "7-day" ? "7-day" : "5-day")
+          : undefined;
+        script = composeSceneIntro(scene.id, narrator, era);
+      } else if (scene.id === "current") {
         const data = scene.data as CurrentConditionsData;
         if (data.observation) {
           script = composeCurrentConditions(data.observation, data.place.name, narrator, data.place.coord);

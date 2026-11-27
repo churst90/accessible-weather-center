@@ -293,12 +293,12 @@ and audio prerequisite present. 6 fall short.
 | current | core | yes | yes | yes | yes |
 | localforecast | core | yes | yes | yes | yes |
 | extended | core | yes | yes | yes | yes |
-| hourly | core | yes | yes | yes | yes |
+| hourly | core | yes | yes | yes | n/a |
 | radar | core | yes | yes | yes | yes |
-| travel | core | yes | yes | yes | **NO** |
-| almanac | core | yes | yes | yes | **NO** |
-| detailed | optional | yes | yes | yes | yes |
-| feelslike | optional | yes | yes | yes | yes |
+| travel | core | yes | yes | yes | n/a |
+| almanac | core | yes | yes | yes | n/a |
+| detailed | optional | yes | yes | yes | n/a |
+| feelslike | optional | yes | yes | yes | n/a |
 | stormtracker | absent | — | — | — | — |
 | overnight | absent | — | — | — | — |
 | weekend | absent | — | — | — | — |
@@ -379,7 +379,5 @@ gap. Do not go looking for the audio.
 | weatherscan-v1 | almanac |
 | weatherscan-v2 | travel |
 | weatherscan-v2 | almanac |
-| intellistar1 | travel |
-| intellistar1 | almanac |
 | intellistar2 | travel |
 | intellistar2 | almanac |

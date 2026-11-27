@@ -953,8 +953,8 @@ export function composeWeekendForecast(periods: ForecastPeriod[], placeName: str
  * a scene intro clip and no structured data clips (detailed conditions,
  * feels like, almanac, travel, temp trend, storm tracker, precip outlook).
  */
-export function composeSceneIntro(sceneId: string, narrator: NarratorId = "allan-jackson"): PhraseScript {
-  const clip = pickSceneIntroClip(narrator, sceneId);
+export function composeSceneIntro(sceneId: string, narrator: NarratorId = "allan-jackson", era?: "5-day" | "7-day"): PhraseScript {
+  const clip = pickSceneIntroClip(narrator, sceneId, era);
   if (!clip) return []; // No intro for this narrator — NVDA reads the scene via aria-live
   return [{ clip, fallbackText: "" }];
 }

@@ -55,18 +55,27 @@ export const INTELLISTAR1: Device = {
   // last here because in this application they are an interrupt rather than a
   // rotation slot.
   rundown: ["current", "localforecast", "radar", "extended", "hourly", "travel", "almanac"],
+  // Narration is what the same configs set per product: `activeVocal` (read
+  // the data) and `activeVocalCue` (say the title). Across 2,710 configs
+  // from 2004-05, Jackson read CurrentConditions, TextForecast, the 5-day
+  // ExtendedForecast, NWSHeadlines and Bulletins in every market. He gave
+  // 7DayForecast and traffic a title in nearly all, and RegionalDopplerRadar
+  // a title in about half. DaypartForecast, Almanac, Getaway,
+  // LocalObservations and MetroDopplerRadar have no flag in any. Our
+  // extended is the 7-day Week Ahead, priority 1 in the slot it shared with
+  // the 5-day, so it gets the title. docs/reference/vocal-local.md.
   products: {
-    current:       { availability: "core", name: "Now" },
-    hourly:        { availability: "core", name: "Daypart Forecast" },
-    extended:      { availability: "core", name: "Week Ahead" },
-    localforecast: { availability: "core", name: "Local Forecast" },
-    radar:         { availability: "core", name: "Local Doppler" },
-    travel:        { availability: "core", name: "Getaway Forecast" },
-    almanac:       { availability: "core" },
-    alerts:        { availability: "core" },
-    detailed:      { availability: "optional", name: "Latest Observations" },
-    traffic:       { availability: "optional", name: "Traffic Pulse" },
-    feelslike:     { availability: "optional" },
+    current:       { availability: "core", name: "Now", narration: "read" },
+    hourly:        { availability: "core", name: "Daypart Forecast", narration: "none" },
+    extended:      { availability: "core", name: "Week Ahead", narration: "title" },
+    localforecast: { availability: "core", name: "Local Forecast", narration: "read" },
+    radar:         { availability: "core", name: "Local Doppler", narration: "title" },
+    travel:        { availability: "core", name: "Getaway Forecast", narration: "none" },
+    almanac:       { availability: "core", narration: "none" },
+    alerts:        { availability: "core", narration: "read" },
+    detailed:      { availability: "optional", name: "Latest Observations", narration: "none" },
+    traffic:       { availability: "optional", name: "Traffic Pulse", narration: "title" },
+    feelslike:     { availability: "optional", narration: "none" },
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",
