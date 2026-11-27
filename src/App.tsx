@@ -8,7 +8,7 @@ import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLeve
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
-import { getTheme, applyTheme, getSceneOrder, type ThemeId } from "./core/settings/themes";
+import { getTheme, applyTheme, getSceneOrder, setSceneBackdrop, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
 import type { NarratorId } from "./audio/manifests/narratorSchema";
 import type { SchedulerEvent } from "./core/scenes/SceneScheduler";
@@ -229,7 +229,7 @@ export default function App() {
     let prevContrast: boolean | null = null;
     const apply = (s: typeof services.settings extends { get(): infer R } ? R : never) => {
       const themeId = s.theme as ThemeId;
-      const contrast = s.highContrast;
+      const contrast = s.highContrast || systemWantsContrast();
       const themeChanged = themeId !== prevThemeId;
       const contrastChanged = contrast !== prevContrast;
       if (!themeChanged && !contrastChanged) return;
@@ -256,7 +256,17 @@ export default function App() {
       }
     };
     apply(services.settings.get());
-    return services.settings.subscribe(apply);
+    const off = services.settings.subscribe(apply);
+    // The system's own setting counts too: Windows High Contrast (which
+    // Chromium reports as forced-colors) and the "increase contrast"
+    // preference on macOS and GNOME. Followed live, as the OS changes it.
+    const queries = CONTRAST_QUERIES.map((q) => window.matchMedia?.(q)).filter((m): m is MediaQueryList => !!m);
+    const onSystem = () => apply(services.settings.get());
+    queries.forEach((m) => m.addEventListener?.("change", onSystem));
+    return () => {
+      off();
+      queries.forEach((m) => m.removeEventListener?.("change", onSystem));
+    };
   }, [services]);
 
   // Music master enable + auto-cycle: react to setting changes.
@@ -466,14 +476,9 @@ export default function App() {
     // scene authentically (WS4000, WSJr, Weatherscan Local). IS1/IS2/WSXL
     // and Weatherscan V1/V2 use a single theme-level background (rotating
     // pool or fixed) instead and return null here.
-    const sceneBg = getSceneBackground(settings.theme as ThemeId, scene.id);
-    if (sceneBg) {
-      document.documentElement.style.setProperty("--ws-bg-image", `url("${sceneBg}")`);
-    } else {
-      // No per-scene art for this scene: fall back to the theme-level
-      // background instead of leaving the previous scene's image up.
-      document.documentElement.style.setProperty("--ws-bg-image", "var(--ws-theme-bg-image, none)");
-    }
+    // No per-scene art for this scene: fall back to the theme-level
+    // background instead of leaving the previous scene's image up.
+    setSceneBackdrop(getSceneBackground(settings.theme as ThemeId, scene.id));
 
     // A product this machine never had shows ProductUnavailable (SceneStage),
     // which says so itself. Reading and narrating the scene first, then
@@ -1235,6 +1240,13 @@ export default function App() {
       />
     </AnnouncerContext.Provider>
   );
+}
+
+const CONTRAST_QUERIES = ["(prefers-contrast: more)", "(forced-colors: active)"];
+
+/** The system asks for more contrast, whatever the app's own setting. */
+function systemWantsContrast(): boolean {
+  return CONTRAST_QUERIES.some((q) => !!window.matchMedia?.(q).matches);
 }
 
 /** The gap between sending an alert's announcement and its sound, so the

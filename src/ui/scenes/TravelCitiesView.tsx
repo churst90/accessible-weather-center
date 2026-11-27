@@ -45,53 +45,61 @@ export function TravelCitiesView({ data }: { data: TravelCitiesData }) {
       <p className="ws-extended-hint">
         Left and right arrows walk columns, up and down walk between cities.
       </p>
-      <div className="ws-travel-grid" role="table" aria-label="Travel cities">
-        <div className="ws-travel-header" role="row">
-          <div role="columnheader">City</div>
-          <div role="columnheader">Temperature</div>
-          <div role="columnheader">Conditions</div>
-        </div>
-        {cities.map((city, rowIdx) => {
-          const iconName = chooseIcon(city.condition ?? null, true);
-          const baseIdx = rowIdx * 3;
-          return (
-            <div
-              className="ws-travel-row"
-              role="row"
-              key={`${city.name}-${city.state}`}
-            >
-              <div
-                role="cell"
-                className="ws-travel-cell ws-travel-name"
-                data-focused={index === baseIdx}
-                aria-current={index === baseIdx ? "true" : undefined}
-              >
-                <span className="ws-travel-city">{city.name}</span>
-                <span className="ws-travel-state">{city.state}</span>
-              </div>
-              <div
-                role="cell"
-                className="ws-travel-cell ws-travel-temp"
-                data-focused={index === baseIdx + 1}
-                aria-current={index === baseIdx + 1 ? "true" : undefined}
-              >
-                <WeatherIcon name={iconName} size={40} />
-                <span className="ws-travel-deg">
-                  {city.tempF != null ? `${city.tempF}°` : "—"}
-                </span>
-              </div>
-              <div
-                role="cell"
-                className="ws-travel-cell ws-travel-cond"
-                data-focused={index === baseIdx + 2}
-                aria-current={index === baseIdx + 2 ? "true" : undefined}
-              >
-                {city.condition ?? "—"}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {/* A native table: the div grid with role=table relied on
+          display: contents, which drops the roles in some browsers. The city
+          is the row header, so a screen reader's table commands name it on
+          every cell. Each cell's content sits in a div so the cell itself
+          stays a table cell while its content lays out in a row. */}
+      <table className="ws-travel-grid">
+        <caption className="sr-only">Travel cities</caption>
+        <thead>
+          <tr className="ws-travel-header">
+            <th scope="col">City</th>
+            <th scope="col">Temperature</th>
+            <th scope="col">Conditions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cities.map((city, rowIdx) => {
+            const iconName = chooseIcon(city.condition ?? null, true);
+            const baseIdx = rowIdx * 3;
+            return (
+              <tr className="ws-travel-row" key={`${city.name}-${city.state}`}>
+                <th
+                  scope="row"
+                  className="ws-travel-cell"
+                  data-focused={index === baseIdx}
+                  aria-current={index === baseIdx ? "true" : undefined}
+                >
+                  <div className="ws-travel-name">
+                    <span className="ws-travel-city">{city.name}</span>
+                    <span className="ws-travel-state">{city.state}</span>
+                  </div>
+                </th>
+                <td
+                  className="ws-travel-cell"
+                  data-focused={index === baseIdx + 1}
+                  aria-current={index === baseIdx + 1 ? "true" : undefined}
+                >
+                  <div className="ws-travel-temp">
+                    <WeatherIcon name={iconName} size={40} />
+                    <span className="ws-travel-deg">
+                      {city.tempF != null ? `${city.tempF}°` : "—"}
+                    </span>
+                  </div>
+                </td>
+                <td
+                  className="ws-travel-cell ws-travel-cond"
+                  data-focused={index === baseIdx + 2}
+                  aria-current={index === baseIdx + 2 ? "true" : undefined}
+                >
+                  {city.condition ?? "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -11,7 +11,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 
 - [x] **Radar says "rain" during snow.** Fixed; see CHANGELOG `[Unreleased]`. The radar now reads rain, snow, and rain-and-snow.
 - [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27; still to try on a real Windows install and the MATE desktop.
-- [ ] **All visual correctness fixes.** → S2 for the one-liners, M2 for the rest.
+- [x] **All visual correctness fixes.** → S2 and M2. Done 2026-11-27, except the WeatherStar 4000 v2's light radar basemap outside high contrast (S2, kept for period accuracy).
 - [x] **The whole keyboard batch.** → M1. Done 2026-11-27.
 - [x] **Mutation testing.** Every planned target done 2026-11-26; scores and follow-ups in M10.
 - [x] **Release archives.** Checked; nothing needed tidying. Windows ships a `-setup.exe` installer and a single-file `-portable.exe`. Linux ships an AppImage (portable), a `.deb` (installer) and a `.tar.gz` with one top-level folder.
@@ -36,31 +36,32 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 - [x] **No keyboard path to quit, and hide-to-tray is silent.** Fixed 2026-11-26: Ctrl+Q (Command+Q on Mac) in the main process, listed in Help; the first hide each session shows an OS notification saying where the app went.
 
 ### S2. Visual and motion one-liners
-- [ ] **WS4000-v2 radar on a near-white basemap.** Heavy returns are 1.04:1 against it. Switching to `dark_all` (`sceneRegistry.tsx:103`) is one line, but it is a period-accuracy trade; see archive "Visual layer".
-- [ ] **High contrast switches off during a severe alert on IntelliStar 2.** A specificity bug: `weatherscan.css:430` beats `:231`.
-- [ ] **One `@media (prefers-contrast: more)` block** that reuses the high-contrast declarations. Also read `nativeTheme.shouldUseHighContrastColors` in main.
-- [ ] **Four themes paint text on an undarkened photo.** Move the scrim into the base `.ws-frame` rule (`weatherscan.css:250`).
-- [ ] **The focused-cell border loses on 7 of 10 themes.** A specificity bug (`weatherscan.css:899`).
-- [ ] **The "Incomplete Data" swatch is invisible on the pink header** (1.24:1).
-- [ ] **Radar animation ignores reduced motion** in `LocalRadarView` and `MapNavView`. Pass the existing preference through.
-- [ ] **`ws-severe-pulse` and four transitions have no reduced-motion guard** (`weatherscan.css:445,665,896,1477,1920`).
+- [ ] **WS4000-v2 radar on a near-white basemap.** Heavy returns are 1.04:1 against it. Switching to `dark_all` (`sceneRegistry.tsx:103`) is one line, but it is a period-accuracy trade; see archive "Visual layer". Deferred 2026-11-27: high contrast already switches to the dark basemap.
+- [x] **High contrast switches off during a severe alert on IntelliStar 2.** A specificity bug: `weatherscan.css:430` beats `:231`. Fixed 2026-11-27: a later, more specific high-contrast rule.
+- [x] **One `@media (prefers-contrast: more)` block** that reuses the high-contrast declarations. Also read `nativeTheme.shouldUseHighContrastColors` in main. Done 2026-11-27 in the renderer instead: high contrast is on whenever the system asks for more contrast or forced colours, live, so it works in the browser build too. The Settings hint says so.
+- [x] **Four themes paint text on an undarkened photo.** Move the scrim into the base `.ws-frame` rule (`weatherscan.css:250`). Fixed 2026-11-27: a photo always comes with `--ws-photo-scrim` (`setSceneBackdrop` in `themes.ts`); a theme with no photo gets none.
+- [x] **The focused-cell border loses on 7 of 10 themes.** A specificity bug (`weatherscan.css:899`). Fixed 2026-11-27: the focused rules carry `body[data-theme]`.
+- [x] **The "Incomplete Data" swatch is invisible on the pink header** (1.24:1). Fixed 2026-11-27: a black edge and a white inner ring.
+- [x] **Radar animation ignores reduced motion** in `LocalRadarView` and `MapNavView`. Pass the existing preference through. Fixed 2026-11-27 (204e24f).
+- [x] **`ws-severe-pulse` and four transitions have no reduced-motion guard** (`weatherscan.css:445,665,896,1477,1920`). Fixed 2026-11-27. The startup splash keeps its fade on purpose.
 - [x] **Seven conditions have no reduced-motion still.** Fixed 2026-11-27: every set has a still of its own art for every condition (`iconSets.ts`, tested), and under reduced motion a theme shows that still or nothing, never an animation.
-- [ ] **Two low-contrast elements: the IntelliStar 2 LOT8s window wash and the WeatherStar XL `.ws-status-bar`.** Each needs a scrim or a text shadow.
-- [ ] **WS4000-v2 header text runs from 1.48:1 to 2.84:1.** High contrast doesn't reach `.ws-header::before`.
+- [x] **Two low-contrast elements: the IntelliStar 2 LOT8s window wash and the WeatherStar XL `.ws-status-bar`.** Each needs a scrim or a text shadow. Fixed 2026-11-27: the LOT8s layer has a text shadow and IntelliStar 2's severe photos the scrim; XL's status bar was already 70% black, and high contrast blanks both.
+- [x] **WS4000-v2 header text runs from 1.48:1 to 2.84:1.** High contrast doesn't reach `.ws-header::before`. Fixed 2026-11-27 for high contrast, which now blanks the header's pseudo-element bands. The period colours stay otherwise.
 
 ### S3. Markup one-liners
-- [ ] **Temperature Trend's direction arrow has no accessible text.** Its `aria-label` sits on a `div` and is dropped (`TemperatureTrendView.tsx:52`). Copy the pressure-glyph pattern from `CurrentConditionsView`.
-- [ ] **The PRECIP legend exposes nothing to assistive tech** (`PrecipLegend.tsx:44`). Use `role="img"` or an `sr-only` sentence.
-- [ ] **Five more `aria-label`s on generic elements are dropped:** `CurrentConditionsView:56`, `LocalForecastView:33`, `CityTicker:81`, `Lot8sFrame:121`, `PrecipLegend:46`.
-- [ ] **`role="list"` on a `<dl>`** (`OvernightForecastView:59`) and an orphan `listitem` (`FeelsLikeView:40`).
-- [ ] **A stray `aria-live`** in `FeelsLikeView:56`.
-- [ ] **`PrecipOutlookView` has no `<caption>`.** In `LocalRadarView` and `DetailedConditionsView` the `aria-label` hides the caption.
-- [ ] **Visual headings that aren't headings,** and a duplicate `<h2>` in `SceneUnavailable`.
-- [ ] **Sliders announce bare numbers.** Add `aria-valuetext`.
-- [ ] **Scene-toggle groups in Settings are styled `div`s.** Make them `fieldset` and `legend`.
-- [ ] **Unavailable products narrate and then deny themselves.** `App.tsx:427` should check availability before speaking.
-- [ ] **Speech text gaps:** no unit on "Feels like 95" or on the trend highs and lows; `%` instead of "percent"; "45 minute delay" is always singular; raw NWS enums come before the alert headline.
-- [ ] **No `sr-only` sentence states the radar's scale and range.** The map attribution sits inside `aria-hidden`.
+All done 2026-11-27 (204e24f).
+- [x] **Temperature Trend's direction arrow has no accessible text.** Its `aria-label` sits on a `div` and is dropped (`TemperatureTrendView.tsx:52`). Copy the pressure-glyph pattern from `CurrentConditionsView`.
+- [x] **The PRECIP legend exposes nothing to assistive tech** (`PrecipLegend.tsx:44`). Use `role="img"` or an `sr-only` sentence.
+- [x] **Five more `aria-label`s on generic elements are dropped:** `CurrentConditionsView:56`, `LocalForecastView:33`, `CityTicker:81`, `Lot8sFrame:121`, `PrecipLegend:46`.
+- [x] **`role="list"` on a `<dl>`** (`OvernightForecastView:59`) and an orphan `listitem` (`FeelsLikeView:40`).
+- [x] **A stray `aria-live`** in `FeelsLikeView:56`.
+- [x] **`PrecipOutlookView` has no `<caption>`.** In `LocalRadarView` and `DetailedConditionsView` the `aria-label` hides the caption.
+- [x] **Visual headings that aren't headings,** and a duplicate `<h2>` in `SceneUnavailable`.
+- [x] **Sliders announce bare numbers.** Add `aria-valuetext`.
+- [x] **Scene-toggle groups in Settings are styled `div`s.** Make them `fieldset` and `legend`.
+- [x] **Unavailable products narrate and then deny themselves.** `App.tsx:427` should check availability before speaking.
+- [x] **Speech text gaps:** no unit on "Feels like 95" or on the trend highs and lows; `%` instead of "percent"; "45 minute delay" is always singular; raw NWS enums come before the alert headline.
+- [x] **No `sr-only` sentence states the radar's scale and range.** The map attribution sits inside `aria-hidden`.
 
 ### S4. Desktop shell one-liners (do these first in L1)
 - [x] **Closing the window on a desktop with no tray strands the app.** Closing now minimizes when `XDG_CURRENT_DESKTOP` is exactly `GNOME` (stock GNOME has no tray; Ubuntu's `ubuntu:GNOME` does). A heuristic: Electron cannot ask whether a tray host exists.
@@ -89,10 +90,10 @@ The design notes in the archive ("Next session — start here", item 5) came out
 - [x] **Escape while a dialog is open** should silence speech. Done 2026-11-27 as silence *and* close: the dialog pattern says Escape closes, and a dialog that ignored it would strand keyboard users. Favorites and Map Nav already silenced on the way out; Escape stays their exit, since with single-key shortcuts off it is the only one.
 
 ### M2. Visual batch, the parts that aren't one-liners
-- [ ] **High contrast misses ~60 hard-coded colours** (header bands, alert chrome, tickers, LDL, LOT8s, the radar canvas). Add a test that asserts coverage.
-- [ ] **Alert severity is shown only as a coloured dot.** It collapses under colour blindness, so add a text label and vary the shape.
-- [ ] **Radar band is colour-only on the canvas.** Very heavy and extreme are 1.03:1 apart.
-- [ ] **Travel Cities `div role=table` with `display: contents`.** Move to a native `<table>`.
+- [x] **High contrast misses ~60 hard-coded colours** (header bands, alert chrome, tickers, LDL, LOT8s, the radar canvas). Done 2026-11-27: one block of overrides in `weatherscan.css`, and `tests/highContrastCoverage.test.ts` fails on any class painted a fixed colour that it misses. The radar canvas was done in 204e24f.
+- [x] **Alert severity is shown only as a coloured dot.** Done 2026-11-27 (7d8506b): the level as a word and a shape.
+- [x] **Radar band is colour-only on the canvas.** Done 2026-11-27 (204e24f): band letters, shapes and hatching.
+- [x] **Travel Cities `div role=table` with `display: contents`.** Done 2026-11-27: a native table with the city as row header.
 
 ### M3. Reading time and the rotation
 - [ ] **Arrowing through a scene doesn't extend its hold.** Reset the hold timer on scene-local navigation.

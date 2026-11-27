@@ -17,6 +17,16 @@ The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-IS
 - New setting, "Use the weather machine's own alert beeps", off by default: plays the theme's recorded beep instead. It replaces "Use bundled severe weather alert tone", and an existing choice carries over.
 - New setting, "Spoken narrator alert clips": the narrator's "A tornado warning has been issued" after an Act now or Emergency sound. The Alerts scene no longer opens with a beep of its own.
 
+### Changed — the accessibility audit's keyboard, markup and visual batches
+
+- **Map Navigation** no longer takes Tab. Page Down and Page Up (or Ctrl+Right and Ctrl+Left) change mode and move focus into it. The modes are a tablist; the Storms, Alerts and Favorites lists take focus and report their selection with `aria-activedescendant`; Grid Explorer's readout is a description list. Alerts show their level as a word and a shape, not only a colour.
+- **Single-key shortcuts** can be turned off in Settings (WCAG 2.1.4), for speech recognition users and for anyone who presses keys by accident. Ctrl+comma and Ctrl+slash open Settings and Help either way, so the setting can always be turned back on. Escape in a dialog silences speech as well as closing it.
+- **Markup:** tables are named by their captions; values with units read once, as words; Settings' sliders have `aria-valuetext` and its scene toggles are fieldsets; stray roles and live regions are gone; Travel Cities is a native table with each city as its row header.
+- **Spoken text** says degrees, percent and minutes, and alerts lead with their level, with NWS's own ratings last.
+- **The radar** marks every storm with its band's letters, gives very heavy and extreme storms their own shapes, draws warnings solid, watches dashed and advisories dotted, adds a text key, and stops looping under reduced motion.
+- **High contrast** now follows the system: it is on whenever Windows High Contrast or a "more contrast" preference is, and changes with it. It also reaches the fixed colours the skins paint (header bands, tickers, the LDL, LOT8s chips, cells and tabs), stays on during a severe alert on IntelliStar 2, and a test fails if a new rule escapes it.
+- **Everyday themes:** a background photo always gets a dark scrim under the text; the focused cell's outline shows on every theme; the "Incomplete Data" swatch is ringed so it shows on the pink header; and under reduced motion the severe banner stops pulsing and the trend bars and cells stop animating.
+
 ### Changed — Page Down and Page Up change scenes, not Tab
 
 - Page Down and Page Up move to the next and previous scene. Ctrl+Right Arrow and Ctrl+Left Arrow do the same, for keyboards without Page keys. Alt+arrows are left alone, since a browser takes them for Back and Forward. All four work only while the weather display has focus, so Page Down still scrolls a dialog and Ctrl+arrows still move by word in a field.

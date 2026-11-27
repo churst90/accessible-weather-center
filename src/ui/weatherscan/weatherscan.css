@@ -224,6 +224,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:root {
+  --ws-photo-scrim: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.6) 50%, rgba(0, 0, 0, 0.78) 100%);
+}
+
 /* High contrast mode for low-vision users — toggled by data-contrast="high" on body. */
 body[data-contrast="high"] {
   --ws-bg-deep: #000000;
@@ -247,7 +251,11 @@ body[data-contrast="high"] .ws-frame {
   flex-direction: column;
   height: 100vh;
   background: linear-gradient(180deg, var(--ws-bg-top) 0%, var(--ws-bg-mid) 50%, var(--ws-bg-deep) 100%);
-  background-image: var(--ws-bg-image, none);
+  /* The scrim is set with the photo (themes.ts), and is none without one:
+     white text sat on raw photos on the themes with no frame rule of
+     their own. 0.6 black at its lightest puts white text at 5.7:1 even on
+     a white sky. XL and IS2 replace this with scrims of their own. */
+  background-image: var(--ws-bg-scrim, none), var(--ws-bg-image, none);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -377,8 +385,12 @@ body[data-contrast="high"] .ws-frame {
   color: var(--ws-led);
 }
 
-.ws-readout-row[data-focused="true"] th,
-.ws-readout-row[data-focused="true"] td {
+/* The focused-item rules carry body[data-theme] so they outrank each skin's
+   own cell rule (body[data-theme="…"] .ws-…), which set the same background
+   and border and hid the focus on most themes. A skin's own focused rule
+   still wins, being as specific and later. */
+body[data-theme] .ws-readout-row[data-focused="true"] th,
+body[data-theme] .ws-readout-row[data-focused="true"] td {
   background: rgba(78, 201, 255, 0.22);
   border-left-color: var(--ws-accent-warm);
   outline: 2px solid var(--ws-accent-warm);
@@ -403,7 +415,7 @@ body[data-contrast="high"] .ws-frame {
   border-left: 3px solid var(--ws-accent);
 }
 
-.ws-list-row[data-focused="true"] {
+body[data-theme] .ws-list-row[data-focused="true"] {
   background: rgba(78, 201, 255, 0.25);
   border-left-color: var(--ws-accent-warm);
   outline: 2px solid var(--ws-accent-warm);
@@ -454,9 +466,98 @@ body[data-contrast="high"] .ws-frame {
    a flat orange field. App.tsx swaps --ws-bg-image to the severe pool
    while interrupted; let it show through on this theme. */
 body[data-theme="intellistar2"] .ws-frame.ws-severe {
-  background-image: var(--ws-bg-image, linear-gradient(180deg, #8b3000 0%, #cc4400 50%, #993300 100%)) !important;
+  /* The severe photos get the scrim the everyday ones get from the IS2
+     frame rule: the LOT8s window's own wash is only 10%. */
+  background-image: var(--ws-photo-scrim), var(--ws-bg-image, linear-gradient(180deg, #8b3000 0%, #cc4400 50%, #993300 100%)) !important;
   background-color: #8b3000 !important;
 }
+
+/* High contrast holds through a severe interrupt. The two rules above are
+   !important as well, and come later, so they took the frame back to orange
+   (or IS2's photo) under yellow-on-black text. Same specificity as the IS2
+   rule; order decides. */
+body[data-contrast="high"] .ws-frame.ws-severe {
+  background-image: none !important;
+  background-color: #000000 !important;
+}
+/* Header bands drawn as pseudo-elements (WS4000-v2's orange and pink
+   parallelograms) sat under the yellow text at 1.5 to 2.8:1. */
+body[data-contrast="high"] .ws-header::before,
+body[data-contrast="high"] .ws-header::after {
+  background: #000000 !important;
+}
+body[data-contrast="high"] .ws-alert-banner,
+body[data-contrast="high"] .ws-frame.ws-severe .ws-alert-banner {
+  background: #000000 !important;
+  color: #ffff00 !important;
+  outline: 3px solid #ffff00;
+  outline-offset: -3px;
+  animation: none;
+}
+
+/* Everything else the skins paint with a fixed colour, which the variables
+   above never reach: bands and chips go black with yellow text, cells black
+   with a white edge, and text set in a fixed colour goes yellow or white.
+   tests/highContrastCoverage.test.ts fails when a rule paints a class with a
+   fixed colour and nothing here covers it, so add the class to a list below
+   (or to that test's allowlist, with the reason) when you add a rule.
+   The data colours (precipitation ramp, radar, alert-level marks) stay. */
+body[data-contrast="high"] :is(
+  .ws-header, .ws-bug, .ws-bug-is, .ws-status-bar, .ws-ticker, .ws-ldl,
+  .ws-city-ticker, .ws-city-ticker-tab, .ws-lbar-col, .ws4000-footer,
+  .ws-stage, .ws-startup-splash, .ws-map-attribution, .ws-noaa-attribution,
+  .ws-map-nav-tab, .ws-trend-readout, .ws-narrative-text, .ws-hero-narrative,
+  .ws-feels-panel, .ws-travel-grid, .ws-radar-map,
+  .lot8s-bar, .lot8s-bar-logo, .lot8s-bar-lot8, .lot8s-bar-loc,
+  .lot8s-bar-clock, .lot8s-window
+) {
+  background: #000000 !important;
+  color: #ffff00 !important;
+  border-color: #ffffff !important;
+  text-shadow: none !important;
+}
+body[data-contrast="high"] :is(
+  .ws-readout-row th, .ws-readout-row td, .ws-list-row, .ws-extended-cell,
+  .ws-cc-cell, .ws-hero-stat, .ws-almanac-cell, .ws-travel-header > th,
+  .ws-travel-cell, .ws-map-nav-item, .ws-trend-bar, .ws-trend-bar-track
+) {
+  background: #000000 !important;
+  color: #ffff00 !important;
+  border-color: #ffffff !important;
+  text-shadow: none !important;
+}
+body[data-contrast="high"] :is(
+  .ws-readout-row, .ws-list-row, .ws-extended-cell, .ws-cc-cell,
+  .ws-hero-stat, .ws-almanac-cell, .ws-travel-cell, .ws-map-nav-item,
+  .ws-trend-bar
+)[data-focused="true"],
+body[data-contrast="high"] .ws-readout-row[data-focused="true"] :is(th, td) {
+  background: #000080 !important;
+  outline: 3px solid #00ffff !important;
+  outline-offset: -3px;
+}
+body[data-contrast="high"] .ws-map-nav-tab-active {
+  background: #ffff00 !important;
+  color: #000000 !important;
+}
+body[data-contrast="high"] .ws-trend-bar-fill { background: #00ffff !important; }
+body[data-contrast="high"] :is(
+  .ws-alert-banner, .ws-bug, .ws-cc-temp, .ws-city-ticker-stop, .ws-clock,
+  .ws-extended-cond, .ws-extended-day, .ws-extended-hi, .ws-extended-lo,
+  .ws-feels-value, .ws-ldl-content, .ws-ldl-label, .ws-list-row,
+  .ws-readout-label, .ws-readout-value, .ws-scene-title, .ws-ticker,
+  .ws4000-footer-text, .ws4000-precip, .lot8s, .lot8s-rundown
+) {
+  text-shadow: none !important;
+}
+body[data-contrast="high"] :is(
+  .ws-city-ticker-stop, .ws-extended-day, .ws-extended-hi, .ws-feels-value,
+  .ws-ldl-content, .ws-ldl-label, .ws4000-footer-text, .ws4000-precip,
+  .lot8s-rundown
+) {
+  color: #ffff00 !important;
+}
+body[data-contrast="high"] .ws-extended-lo { color: #ffffff !important; }
 
 .ws-frame.ws-severe .ws-header {
   background: rgba(0, 0, 0, 0.5);
@@ -474,6 +575,16 @@ body[data-theme="intellistar2"] .ws-frame.ws-severe {
 @keyframes ws-severe-pulse {
   0%, 100% { background: #ff3300; }
   50% { background: #cc0000; }
+}
+
+/* Reduced motion: the banner holds still, the trend bars appear at their
+   height rather than growing, and focus moves without a fade. The startup
+   splash keeps its fade (see there). */
+@media (prefers-reduced-motion: reduce) {
+  .ws-frame.ws-severe .ws-alert-banner { animation: none; }
+  .ws-trend-bar-fill,
+  .ws-map-nav-item,
+  .ws-extended-cell { transition: none; }
 }
 
 .ws-frame.ws-severe .ws-stage {
@@ -971,7 +1082,7 @@ body[data-theme="weatherstarxl"] .ws-radar-map {
   transition: background 0.15s, border-color 0.15s;
 }
 
-.ws-extended-cell[data-focused="true"] {
+body[data-theme] .ws-extended-cell[data-focused="true"] {
   background: rgba(255, 255, 255, 0.18);
   border-color: var(--ws-accent);
   outline: 2px solid var(--ws-accent);
@@ -1276,7 +1387,7 @@ body[data-theme="intellistar2"] .ws-extended-lo {
   border-left: 3px solid var(--ws-accent);
   border-radius: 4px;
 }
-.ws-cc-cell[data-focused="true"] {
+body[data-theme] .ws-cc-cell[data-focused="true"] {
   background: rgba(255, 255, 255, 0.15);
   outline: 2px solid var(--ws-accent);
 }
@@ -1596,34 +1707,33 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 /* ─── Travel Cities table ─── */
 .ws-travel { display: flex; flex-direction: column; gap: 10px; height: 100%; }
 .ws-travel-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr 2fr;
-  gap: 2px;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 4px;
   overflow: hidden;
+  table-layout: fixed;
 }
-.ws-travel-header {
-  display: contents;
-}
-.ws-travel-header > div {
+.ws-travel-header > th {
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.5);
   color: var(--ws-accent-warm);
   font-size: 12px;
+  font-weight: normal;
+  text-align: left;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-family: var(--ws-font-display);
 }
-.ws-travel-row {
-  display: contents;
-}
+.ws-travel-header > th:nth-child(1),
+.ws-travel-header > th:nth-child(3) { width: 40%; }
 .ws-travel-cell {
   padding: 10px 12px;
   background: rgba(0, 0, 0, 0.35);
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  font-weight: normal;
+  text-align: left;
+  vertical-align: middle;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 .ws-travel-cell[data-focused="true"] {
@@ -1631,7 +1741,8 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   outline: 2px solid var(--ws-accent);
   outline-offset: -2px;
 }
-.ws-travel-name { flex-direction: column; align-items: flex-start; gap: 2px; }
+.ws-travel-temp { display: flex; align-items: center; gap: 10px; }
+.ws-travel-name { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .ws-travel-city { color: var(--ws-text); font-size: 16px; }
 .ws-travel-state { color: var(--ws-text-dim); font-size: 12px; }
 .ws-travel-deg { font-family: var(--ws-font-led); color: var(--ws-accent-warm); font-size: 20px; }
@@ -2238,6 +2349,9 @@ body[data-theme="wsjr"] .ws-hero-icon {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* The chips and the window wash are 10 to 50% grey, as the script has
+     them; over a light patch of photo that is not enough under light text. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 .lot8s > * { pointer-events: auto; }
@@ -2404,7 +2518,10 @@ body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-ldl {
   display: block;
   width: clamp(20px, 2.6vw, 40px);
   height: clamp(14px, 1.8vw, 28px);
+  /* Its pink is 1.24:1 against the pink header. The black edge and white
+     ring are what make it a swatch, at 3:1 or better against any band. */
   border: 2px solid #000;
+  box-shadow: inset 0 0 0 2px #fff;
 }
 
 /* ============================================================

@@ -336,7 +336,7 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 
 **Theme**
 - *Theme* — one of the ten hardware eras
-- *High contrast* — overlay for low-vision use, layerable on any theme
+- *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
 
 **Audio**
 - *Background music* — on/off, and volume

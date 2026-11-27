@@ -152,9 +152,28 @@ export function applyTheme(theme: ThemeDef): void {
     if (picked) bgUrl = picked;
   }
   const value = bgUrl ? `url("${bgUrl}")` : "none";
+  const scrim = bgUrl ? "var(--ws-photo-scrim)" : "none";
   root.style.setProperty("--ws-bg-image", value);
+  root.style.setProperty("--ws-bg-scrim", scrim);
   // Remembered separately so the per-scene background effect can restore
   // the theme-level background when a scene has no mapping of its own —
   // otherwise the previous scene's art lingered.
   root.style.setProperty("--ws-theme-bg-image", value);
+  root.style.setProperty("--ws-theme-bg-scrim", scrim);
+}
+
+/**
+ * Show a scene's own background photo, or with null go back to the theme's.
+ * A photo always gets the scrim (--ws-photo-scrim), so text over it stays
+ * readable; a theme with no photo gets none, and keeps its own colours.
+ */
+export function setSceneBackdrop(url: string | null): void {
+  const root = document.documentElement;
+  if (url) {
+    root.style.setProperty("--ws-bg-image", `url("${url}")`);
+    root.style.setProperty("--ws-bg-scrim", "var(--ws-photo-scrim)");
+  } else {
+    root.style.setProperty("--ws-bg-image", "var(--ws-theme-bg-image, none)");
+    root.style.setProperty("--ws-bg-scrim", "var(--ws-theme-bg-scrim, none)");
+  }
 }

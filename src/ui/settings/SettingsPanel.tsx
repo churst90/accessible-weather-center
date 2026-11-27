@@ -531,9 +531,13 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               type="checkbox"
               checked={settings.highContrast}
               onChange={(e) => store.update({ highContrast: e.target.checked })}
+              aria-describedby="awc-contrast-help"
             />{" "}
             High contrast theme
           </label>
+          <p id="awc-contrast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            Also on whenever your system asks for more contrast, such as Windows High Contrast.
+          </p>
         </fieldset>
 
       <button onClick={onClose} style={{ padding: "8px 16px" }}>
