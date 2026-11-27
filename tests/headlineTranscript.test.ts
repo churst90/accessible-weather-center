@@ -41,21 +41,12 @@ function normalize(s: string): string {
  * misheard, so the exception can be re-checked against the audio rather than
  * taken on trust, and so the guard stays strict for every other code.
  *
- * These are all the same kind of error: a compound weather term heard as one
- * word, or as an unrelated common word ("wind chill" -> "when you'll",
- * "sleet" -> "sleep", "lake" -> "like", "force" -> "Forrest").
+ * Empty since the table's mishearings were corrected in place ("wind chill"
+ * had come back as "when you'll", "sleet" as "sleep", "lake" as "like",
+ * "force" as "Forrest"). Correct the table rather than adding here, unless
+ * the audio itself can't be checked.
  */
-const KNOWN_MISTRANSCRIPTIONS: Record<string, string> = {
-  NPW030: "WinChill advisory",
-  NPW070: "Duststorm Warning",
-  WSW031: "like snow advisory",
-  WSW053: "Heavy sleep warning",
-  WSW065: "Windchill warning",
-  WSW068: "when you'll watch",
-  WSW071: "Wynchill Advisory",
-  WSW500: "like effect snow advisory",
-  ZFP015: "Hurricane Forrest Wind Warning",
-};
+const KNOWN_MISTRANSCRIPTIONS: Record<string, string> = {};
 
 test("every AJ event label matches what the recording says", () => {
   const mismatches: string[] = [];

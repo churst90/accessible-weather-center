@@ -16,7 +16,7 @@
    "VocalLocal/Default_Phrases_7Day_Fcast/7DAY_DEFAULT1.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "Here's our 7-day-out look.",
+    "text": "Here's our 7-day outlook.",
     "verified": true
    },
    "VocalLocal/Default_Phrases_7Day_Fcast/7DAY_DEFAULT2.mp3": {
@@ -316,7 +316,7 @@
    "VocalLocal/Headline_A_Event/NPW030A.mp3": {
     "confidence": -0.673,
     "source": "whisper-small",
-    "text": "a Windchill advisory.",
+    "text": "a Wind chill advisory.",
     "verified": false
    },
    "VocalLocal/Headline_A_Event/NPW035A.mp3": {
@@ -382,7 +382,7 @@
    "VocalLocal/Headline_A_Event/NPW070A.mp3": {
     "confidence": -0.446,
     "source": "whisper-small",
-    "text": "A Duststorm warning.",
+    "text": "A Dust storm warning.",
     "verified": false
    },
    "VocalLocal/Headline_A_Event/NPW073A.mp3": {
@@ -556,7 +556,7 @@
    "VocalLocal/Headline_A_Event/WSW053A.mp3": {
     "confidence": -0.361,
     "source": "whisper-small",
-    "text": "A heavy sleep warning.",
+    "text": "A heavy sleet warning.",
     "verified": false
    },
    "VocalLocal/Headline_A_Event/WSW056A.mp3": {
@@ -832,7 +832,7 @@
    "VocalLocal/Headline_A_Event2/NPW070A2.mp3": {
     "confidence": -0.512,
     "source": "whisper-small",
-    "text": "A Duststorm Warning.",
+    "text": "A Dust storm Warning.",
     "verified": false
    },
    "VocalLocal/Headline_A_Event2/NPW073A2.mp3": {
@@ -1006,7 +1006,7 @@
    "VocalLocal/Headline_A_Event2/WSW053A2.mp3": {
     "confidence": -0.418,
     "source": "whisper-small",
-    "text": "A heavy sleep warning.",
+    "text": "A heavy sleet warning.",
     "verified": false
    },
    "VocalLocal/Headline_A_Event2/WSW056A2.mp3": {
@@ -1648,7 +1648,7 @@
    "VocalLocal/Headline_And_Event/WSW053C.mp3": {
     "confidence": -0.316,
     "source": "whisper-small",
-    "text": "and a heavy sleep warning.",
+    "text": "and a heavy sleet warning.",
     "verified": false
    },
    "VocalLocal/Headline_And_Event/WSW056C.mp3": {
@@ -1684,7 +1684,7 @@
    "VocalLocal/Headline_And_Event/WSW071C.mp3": {
     "confidence": -0.558,
     "source": "whisper-small",
-    "text": "and a Windchill advisory.",
+    "text": "and a Wind chill advisory.",
     "verified": false
    },
    "VocalLocal/Headline_And_Event/ZFP005C.mp3": {
@@ -1858,7 +1858,7 @@
    "VocalLocal/Headline_Event/NPW030.mp3": {
     "confidence": -0.735,
     "source": "whisper-small",
-    "text": "WinChill advisory.",
+    "text": "Wind chill advisory.",
     "verified": false
    },
    "VocalLocal/Headline_Event/NPW035.mp3": {
@@ -1924,7 +1924,7 @@
    "VocalLocal/Headline_Event/NPW070.mp3": {
     "confidence": -0.529,
     "source": "whisper-small",
-    "text": "Duststorm Warning.",
+    "text": "Dust storm Warning.",
     "verified": false
    },
    "VocalLocal/Headline_Event/NPW073.mp3": {
@@ -2080,7 +2080,7 @@
    "VocalLocal/Headline_Event/WSW031.mp3": {
     "confidence": -0.61,
     "source": "whisper-small",
-    "text": "like snow advisory.",
+    "text": "lake snow advisory.",
     "verified": false
    },
    "VocalLocal/Headline_Event/WSW036.mp3": {
@@ -2122,7 +2122,7 @@
    "VocalLocal/Headline_Event/WSW053.mp3": {
     "confidence": -0.575,
     "source": "whisper-small",
-    "text": "Heavy sleep warning.",
+    "text": "Heavy sleet warning.",
     "verified": false
    },
    "VocalLocal/Headline_Event/WSW056.mp3": {
@@ -2146,25 +2146,25 @@
    "VocalLocal/Headline_Event/WSW065.mp3": {
     "confidence": -0.5,
     "source": "whisper-small",
-    "text": "Windchill warning.",
+    "text": "Wind chill warning.",
     "verified": false
    },
    "VocalLocal/Headline_Event/WSW068.mp3": {
     "confidence": -0.504,
     "source": "whisper-small",
-    "text": "when you'll watch.",
+    "text": "wind chill watch.",
     "verified": false
    },
    "VocalLocal/Headline_Event/WSW071.mp3": {
     "confidence": -0.719,
     "source": "whisper-small",
-    "text": "Wynchill Advisory.",
+    "text": "Wind chill Advisory.",
     "verified": false
    },
    "VocalLocal/Headline_Event/WSW500.mp3": {
     "confidence": -0.566,
     "source": "whisper-small",
-    "text": "like effect snow advisory.",
+    "text": "lake effect snow advisory.",
     "verified": false
    },
    "VocalLocal/Headline_Event/WSW510.mp3": {
@@ -2188,7 +2188,7 @@
    "VocalLocal/Headline_Event/ZFP015.mp3": {
     "confidence": -0.563,
     "source": "whisper-small",
-    "text": "Hurricane Forrest Wind Warning.",
+    "text": "Hurricane force Wind Warning.",
     "verified": false
    },
    "VocalLocal/Headline_Event/ZFP020.mp3": {
@@ -2374,7 +2374,7 @@
    "VocalLocal/Headline_The_Event/NPW030B.mp3": {
     "confidence": -0.646,
     "source": "whisper-small",
-    "text": "The Windchill Advisory.",
+    "text": "The Wind chill Advisory.",
     "verified": false
    },
    "VocalLocal/Headline_The_Event/NPW035B.mp3": {
@@ -2638,7 +2638,7 @@
    "VocalLocal/Headline_The_Event/WSW065B.mp3": {
     "confidence": -0.556,
     "source": "whisper-small",
-    "text": "The Windchill Warning",
+    "text": "The Wind chill Warning",
     "verified": false
    },
    "VocalLocal/Headline_The_Event/WSW068B.mp3": {
@@ -8056,7 +8056,7 @@
    "VocalLocal/Wind_Dir1/SSE_W.mp3": {
     "confidence": -0.603,
     "source": "whisper-small",
-    "text": "South-South-East Wins.",
+    "text": "South-South-East Winds.",
     "verified": false
    },
    "VocalLocal/Wind_Dir1/SSW_W.mp3": {
@@ -8098,13 +8098,13 @@
    "VocalLocal/Wind_Dir2/W_E.mp3": {
     "confidence": -0.612,
     "source": "whisper-small",
-    "text": "Wins East.",
+    "text": "Winds East.",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_ENE.mp3": {
     "confidence": -0.707,
     "source": "whisper-small",
-    "text": "Wins East Northeast.",
+    "text": "Winds East Northeast.",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_ESE.mp3": {
@@ -8116,13 +8116,13 @@
    "VocalLocal/Wind_Dir2/W_N.mp3": {
     "confidence": -0.722,
     "source": "whisper-small",
-    "text": "Wins North.",
+    "text": "Winds North.",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_NE.mp3": {
     "confidence": -0.737,
     "source": "whisper-small",
-    "text": "Wins northeast.",
+    "text": "Winds northeast.",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_NNE.mp3": {
@@ -8140,7 +8140,7 @@
    "VocalLocal/Wind_Dir2/W_NW.mp3": {
     "confidence": -0.693,
     "source": "whisper-small",
-    "text": "Wins Northwest.",
+    "text": "Winds Northwest.",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_S.mp3": {
@@ -8176,19 +8176,19 @@
    "VocalLocal/Wind_Dir2/W_W.mp3": {
     "confidence": -0.503,
     "source": "whisper-small",
-    "text": "Wins West",
+    "text": "Winds West",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_WNW.mp3": {
     "confidence": -0.621,
     "source": "whisper-small",
-    "text": "Wins West Northwest.",
+    "text": "Winds West Northwest.",
     "verified": false
    },
    "VocalLocal/Wind_Dir2/W_WSW.mp3": {
     "confidence": -0.617,
     "source": "whisper-small",
-    "text": "wins West Southwest.",
+    "text": "winds West Southwest.",
     "verified": false
    },
    "VocalLocal/Wind_Dir3/E.mp3": {
@@ -8590,13 +8590,13 @@
    "VocalLocal/Winds_Misc/W9902.mp3": {
     "confidence": -0.451,
     "source": "whisper-small",
-    "text": "wins light and variable.",
+    "text": "winds light and variable.",
     "verified": false
    },
    "VocalLocal/Winds_Misc/Winds.mp3": {
     "confidence": -0.505,
     "source": "whisper-small",
-    "text": "wins.",
+    "text": "winds.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1000.mp3": {
@@ -9442,13 +9442,13 @@
    "VocalLocal/Wx_Phrases_Curr_Cond/1800.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1801.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1802.mp3": {
@@ -9526,13 +9526,13 @@
    "VocalLocal/Wx_Phrases_Curr_Cond/1850.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1851.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1852.mp3": {
@@ -9598,13 +9598,13 @@
    "VocalLocal/Wx_Phrases_Curr_Cond/1890.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1891.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1892.mp3": {
@@ -9616,13 +9616,13 @@
    "VocalLocal/Wx_Phrases_Curr_Cond/1895.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1896.mp3": {
     "confidence": -0.453,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Curr_Cond/1897.mp3": {
@@ -19318,13 +19318,13 @@
    "VocalLocal/Wx_Phrases_Longform/3210321021.mp3": {
     "confidence": -0.451,
     "source": "whisper-small",
-    "text": "Clear with Gusty Wins.",
+    "text": "Clear with Gusty Winds.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/3210321022.mp3": {
     "confidence": -0.479,
     "source": "whisper-small",
-    "text": "Wendy with Clear Skies.",
+    "text": "Windy with Clear Skies.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/3210321023.mp3": {
@@ -19354,13 +19354,13 @@
    "VocalLocal/Wx_Phrases_Longform/3210321041.mp3": {
     "confidence": -0.451,
     "source": "whisper-small",
-    "text": "Clear with Gusty Wins.",
+    "text": "Clear with Gusty Winds.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/3210321042.mp3": {
     "confidence": -0.479,
     "source": "whisper-small",
-    "text": "Wendy with Clear Skies.",
+    "text": "Windy with Clear Skies.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/3210321043.mp3": {
@@ -19384,7 +19384,7 @@
    "VocalLocal/Wx_Phrases_Longform/3210341022.mp3": {
     "confidence": -0.479,
     "source": "whisper-small",
-    "text": "Wendy with Clear Skies.",
+    "text": "Windy with Clear Skies.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/3210341031.mp3": {
@@ -22912,7 +22912,7 @@
    "VocalLocal/Wx_Phrases_Longform/N005930.mp3": {
     "confidence": -0.451,
     "source": "whisper-small",
-    "text": "Clear with Gusty Wins.",
+    "text": "Clear with Gusty Winds.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/N005935.mp3": {
@@ -25786,7 +25786,7 @@
    "VocalLocal/Wx_Phrases_Longform/N064463.mp3": {
     "confidence": -0.479,
     "source": "whisper-small",
-    "text": "Wendy with Clear Skies.",
+    "text": "Windy with Clear Skies.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Longform/N066282.mp3": {
@@ -26572,31 +26572,31 @@
    "VocalLocal/Wx_Phrases_Qualifiers/1005.mp3": {
     "confidence": -0.266,
     "source": "whisper-small",
-    "text": "Stronger wins in and below canyons and passes.",
+    "text": "Stronger winds in and below canyons and passes.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/1006.mp3": {
     "confidence": -0.207,
     "source": "whisper-small",
-    "text": "wins 15 to 25 miles per hour in and below canyons and passes.",
+    "text": "winds 15 to 25 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/1007.mp3": {
     "confidence": -0.21,
     "source": "whisper-small",
-    "text": "wins 25 to 40 miles per hour in and below canyons and passes.",
+    "text": "winds 25 to 40 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/1008.mp3": {
     "confidence": -0.246,
     "source": "whisper-small",
-    "text": "wins 35 to 50 miles per hour in and below canyons and passes.",
+    "text": "winds 35 to 50 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/1009.mp3": {
     "confidence": -0.324,
     "source": "whisper-small",
-    "text": "wins 40 to 60 miles per hour in and below canyons and passes.",
+    "text": "winds 40 to 60 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/1010.mp3": {
@@ -26674,7 +26674,7 @@
    "VocalLocal/Wx_Phrases_Qualifiers/1030.mp3": {
     "confidence": -0.336,
     "source": "whisper-small",
-    "text": "Hurricane Force wins, expected.",
+    "text": "Hurricane Force winds, expected.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/1035.mp3": {
@@ -27574,7 +27574,7 @@
    "VocalLocal/Wx_Phrases_Qualifiers/7623.mp3": {
     "confidence": -0.262,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in late.",
+    "text": "Some rain or sleet may mix in late.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7624.mp3": {
@@ -27664,13 +27664,13 @@
    "VocalLocal/Wx_Phrases_Qualifiers/7638.mp3": {
     "confidence": -0.307,
     "source": "whisper-small",
-    "text": "Some sleep may mix in late.",
+    "text": "Some sleet may mix in late.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7639.mp3": {
     "confidence": -0.293,
     "source": "whisper-small",
-    "text": "Some sleep may mix in early.",
+    "text": "Some sleet may mix in early.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7640.mp3": {
@@ -27856,19 +27856,19 @@
    "VocalLocal/Wx_Phrases_Qualifiers/7850.mp3": {
     "confidence": -0.273,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in.",
+    "text": "Some rain or sleet may mix in.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7852.mp3": {
     "confidence": -0.239,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in late.",
+    "text": "Some rain or sleet may mix in late.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7853.mp3": {
     "confidence": -0.252,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in early.",
+    "text": "Some rain or sleet may mix in early.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7855.mp3": {
@@ -27904,13 +27904,13 @@
    "VocalLocal/Wx_Phrases_Qualifiers/7866.mp3": {
     "confidence": -0.377,
     "source": "whisper-small",
-    "text": "Some sleep may mix in late.",
+    "text": "Some sleet may mix in late.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7867.mp3": {
     "confidence": -0.347,
     "source": "whisper-small",
-    "text": "some sleep may mix in early.",
+    "text": "some sleet may mix in early.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Qualifiers/7868.mp3": {
@@ -28390,7 +28390,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/0610.mp3": {
     "confidence": -0.368,
     "source": "whisper-small",
-    "text": "Wendy with rain and sleet.",
+    "text": "Windy with rain and sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/0611.mp3": {
@@ -28630,19 +28630,19 @@
    "VocalLocal/Wx_Phrases_Shortcast/1801.mp3": {
     "confidence": -0.497,
     "source": "whisper-small",
-    "text": "light sleep.",
+    "text": "light sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/1810.mp3": {
     "confidence": -0.499,
     "source": "whisper-small",
-    "text": "Wendy with Sleet.",
+    "text": "Windy with Sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/1811.mp3": {
     "confidence": -0.5,
     "source": "whisper-small",
-    "text": "Windy with light sleep.",
+    "text": "Windy with light sleet.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/2000.mp3": {
@@ -28666,7 +28666,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/2110.mp3": {
     "confidence": -0.553,
     "source": "whisper-small",
-    "text": "Wendy and Hazy.",
+    "text": "Windy and Hazy.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/2600.mp3": {
@@ -28762,7 +28762,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/3910.mp3": {
     "confidence": -0.45,
     "source": "whisper-small",
-    "text": "Wendy with Scattered Showers.",
+    "text": "Windy with Scattered Showers.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/4000.mp3": {
@@ -29008,13 +29008,13 @@
    "VocalLocal/Wx_Phrases_Shortcast/6010.mp3": {
     "confidence": -0.363,
     "source": "whisper-small",
-    "text": "Wendy with Drizzle Early.",
+    "text": "Windy with Drizzle Early.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/6013.mp3": {
     "confidence": -0.37,
     "source": "whisper-small",
-    "text": "Wendy with Drizzle in the Morning.",
+    "text": "Windy with Drizzle in the Morning.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/6100.mp3": {
@@ -29038,7 +29038,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/6113.mp3": {
     "confidence": -0.407,
     "source": "whisper-small",
-    "text": "Wendy with Morning Showers.",
+    "text": "Windy with Morning Showers.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/6140.mp3": {
@@ -29086,7 +29086,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/6213.mp3": {
     "confidence": -0.436,
     "source": "whisper-small",
-    "text": "Wendy with Morning Thunderstorms.",
+    "text": "Windy with Morning Thunderstorms.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/6300.mp3": {
@@ -29356,7 +29356,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/6910.mp3": {
     "confidence": -0.404,
     "source": "whisper-small",
-    "text": "Snow Early, Wendy at Times",
+    "text": "Snow Early, Windy at Times",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/6911.mp3": {
@@ -29374,7 +29374,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/6914.mp3": {
     "confidence": -0.463,
     "source": "whisper-small",
-    "text": "Lights know in the morning, Wendy.",
+    "text": "Light snow in the morning, Windy.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7000.mp3": {
@@ -29398,7 +29398,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7013.mp3": {
     "confidence": -0.536,
     "source": "whisper-small",
-    "text": "Afternoon Drizzle, Wendy.",
+    "text": "Afternoon Drizzle, Windy.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7100.mp3": {
@@ -29422,7 +29422,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7113.mp3": {
     "confidence": -0.42,
     "source": "whisper-small",
-    "text": "Wendy, chance of late day showers.",
+    "text": "Windy, chance of late day showers.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7140.mp3": {
@@ -29440,7 +29440,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7170.mp3": {
     "confidence": -0.398,
     "source": "whisper-small",
-    "text": "Late Night Thundershowers, Wendy",
+    "text": "Late Night Thundershowers, Windy",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7173.mp3": {
@@ -29518,7 +29518,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7314.mp3": {
     "confidence": -0.387,
     "source": "whisper-small",
-    "text": "Afternoon Light Rain at Times, Wendy",
+    "text": "Afternoon Light Rain at Times, Windy",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7400.mp3": {
@@ -29596,7 +29596,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7510.mp3": {
     "confidence": -0.523,
     "source": "whisper-small",
-    "text": "Wendy with Rain Ice overnight.",
+    "text": "Windy with Rain Ice overnight.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7511.mp3": {
@@ -29608,7 +29608,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7513.mp3": {
     "confidence": -0.304,
     "source": "whisper-small",
-    "text": "Wendy, a mix of rain and ice in the afternoon.",
+    "text": "Windy, a mix of rain and ice in the afternoon.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7514.mp3": {
@@ -29680,7 +29680,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7713.mp3": {
     "confidence": -0.444,
     "source": "whisper-small",
-    "text": "Wendy, afternoon wintry mix developing.",
+    "text": "Windy, afternoon wintry mix developing.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/7714.mp3": {
@@ -29758,7 +29758,7 @@
    "VocalLocal/Wx_Phrases_Shortcast/7914.mp3": {
     "confidence": -0.462,
     "source": "whisper-small",
-    "text": "Windy lights know during the afternoon.",
+    "text": "Windy light snow during the afternoon.",
     "verified": false
    },
    "VocalLocal/Wx_Phrases_Shortcast/8000.mp3": {
@@ -31012,7 +31012,7 @@
    "_legacy_bundled/CC1800.mp3": {
     "confidence": -0.53,
     "source": "whisper-small-legacy",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "_legacy_bundled/CC1802.mp3": {
@@ -31978,7 +31978,7 @@
    "_legacy_bundled/CCSH1811.mp3": {
     "confidence": -0.535,
     "source": "whisper-small-legacy",
-    "text": "Windy with light sleep.",
+    "text": "Windy with light sleet.",
     "verified": false
    },
    "_legacy_bundled/CCSH2000.mp3": {
@@ -34264,7 +34264,7 @@
    "current conditions/CC1800.mp3": {
     "confidence": -0.53,
     "source": "whisper-small",
-    "text": "with sleep.",
+    "text": "with sleet.",
     "verified": false
    },
    "current conditions/CC1802.mp3": {
@@ -34978,7 +34978,7 @@
    "current conditions/CCSH0610.mp3": {
     "confidence": -0.344,
     "source": "whisper-small",
-    "text": "Wendy with rain and sleet.",
+    "text": "Windy with rain and sleet.",
     "verified": false
    },
    "current conditions/CCSH0611.mp3": {
@@ -35218,19 +35218,19 @@
    "current conditions/CCSH1801.mp3": {
     "confidence": -0.591,
     "source": "whisper-small",
-    "text": "light sleep.",
+    "text": "light sleet.",
     "verified": false
    },
    "current conditions/CCSH1810.mp3": {
     "confidence": -0.498,
     "source": "whisper-small",
-    "text": "Wendy with Sleet.",
+    "text": "Windy with Sleet.",
     "verified": false
    },
    "current conditions/CCSH1811.mp3": {
     "confidence": -0.535,
     "source": "whisper-small",
-    "text": "Windy with light sleep.",
+    "text": "Windy with light sleet.",
     "verified": false
    },
    "current conditions/CCSH2000.mp3": {
@@ -35362,7 +35362,7 @@
    "current conditions/CCSH3910.mp3": {
     "confidence": -0.491,
     "source": "whisper-small",
-    "text": "Wendy with Scattered Showers.",
+    "text": "Windy with Scattered Showers.",
     "verified": false
    },
    "current conditions/CCSH400.mp3": {
@@ -35656,19 +35656,19 @@
    "current conditions/CCSH6010.mp3": {
     "confidence": -0.421,
     "source": "whisper-small",
-    "text": "Wendy with Drizzle Early.",
+    "text": "Windy with Drizzle Early.",
     "verified": false
    },
    "current conditions/CCSH6013.mp3": {
     "confidence": -0.419,
     "source": "whisper-small",
-    "text": "Wendy with Drizzle in the Morning.",
+    "text": "Windy with Drizzle in the Morning.",
     "verified": false
    },
    "current conditions/CCSH610.mp3": {
     "confidence": -0.344,
     "source": "whisper-small",
-    "text": "Wendy with rain and sleet.",
+    "text": "Windy with rain and sleet.",
     "verified": false
    },
    "current conditions/CCSH6100.mp3": {
@@ -35962,7 +35962,7 @@
    "current conditions/CCSH6714.mp3": {
     "confidence": -0.332,
     "source": "whisper-small",
-    "text": "Wendy with a light wintry mix in the morning.",
+    "text": "Windy with a light wintry mix in the morning.",
     "verified": false
    },
    "current conditions/CCSH6800.mp3": {
@@ -36016,7 +36016,7 @@
    "current conditions/CCSH6910.mp3": {
     "confidence": -0.468,
     "source": "whisper-small",
-    "text": "Snow Early, Wendy at Times.",
+    "text": "Snow Early, Windy at Times.",
     "verified": false
    },
    "current conditions/CCSH6911.mp3": {
@@ -36034,7 +36034,7 @@
    "current conditions/CCSH6914.mp3": {
     "confidence": -0.452,
     "source": "whisper-small",
-    "text": "Lights know in the morning, Wendy.",
+    "text": "Light snow in the morning, Windy.",
     "verified": false
    },
    "current conditions/CCSH700.mp3": {
@@ -36070,7 +36070,7 @@
    "current conditions/CCSH7013.mp3": {
     "confidence": -0.52,
     "source": "whisper-small",
-    "text": "Afternoon Drizzle, Wendy.",
+    "text": "Afternoon Drizzle, Windy.",
     "verified": false
    },
    "current conditions/CCSH710.mp3": {
@@ -36106,7 +36106,7 @@
    "current conditions/CCSH7113.mp3": {
     "confidence": -0.402,
     "source": "whisper-small",
-    "text": "Wendy, chance of late day showers.",
+    "text": "Windy, chance of late day showers.",
     "verified": false
    },
    "current conditions/CCSH7140.mp3": {
@@ -36202,7 +36202,7 @@
    "current conditions/CCSH7314.mp3": {
     "confidence": -0.381,
     "source": "whisper-small",
-    "text": "Afternoon Light Rain at Times, Wendy",
+    "text": "Afternoon Light Rain at Times, Windy",
     "verified": false
    },
    "current conditions/CCSH7400.mp3": {
@@ -36418,7 +36418,7 @@
    "current conditions/CCSH7904.mp3": {
     "confidence": -0.403,
     "source": "whisper-small",
-    "text": "Lights know developing in the afternoon.",
+    "text": "Light snow developing in the afternoon.",
     "verified": false
    },
    "current conditions/CCSH7910.mp3": {
@@ -36442,7 +36442,7 @@
    "current conditions/CCSH7914.mp3": {
     "confidence": -0.456,
     "source": "whisper-small",
-    "text": "Windy lights know during the afternoon.",
+    "text": "Windy light snow during the afternoon.",
     "verified": false
    },
    "current conditions/CCSH800.mp3": {
@@ -36874,7 +36874,7 @@
    "general/Your Week Ahead.mp3": {
     "confidence": -0.562,
     "source": "whisper-small",
-    "text": "You're a week ahead.",
+    "text": "Your week ahead.",
     "verified": true
    },
    "severe/f_flood_warning.mp3": {
@@ -38622,7 +38622,7 @@
     "verified": false
    },
    "extended forecast/extended forecast icons/10_0_54_ICON.mp3": {
-    "text": "With sleep",
+    "text": "With sleet",
     "verified": false
    },
    "extended forecast/extended forecast icons/11_0_58_ICON.mp3": {
@@ -47242,7 +47242,7 @@
    "Vocal Local/Wind_Dir1/NNE_W.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "North Northeast wins.",
+    "text": "North Northeast winds.",
     "verified": false
    },
    "Vocal Local/Wind_Dir1/NNW_W.mp3": {
@@ -47296,7 +47296,7 @@
    "Vocal Local/Wind_Dir1/WNW_W.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "West Northwest wins.",
+    "text": "West Northwest winds.",
     "verified": false
    },
    "Vocal Local/Wind_Dir1/WSW_W.mp3": {
@@ -47314,13 +47314,13 @@
    "Vocal Local/Wind_Dir2/W_E.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "wins east.",
+    "text": "winds east.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_ENE.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "Wins East Northeast.",
+    "text": "Winds East Northeast.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_ESE.mp3": {
@@ -47332,13 +47332,13 @@
    "Vocal Local/Wind_Dir2/W_N.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "Wins North.",
+    "text": "Winds North.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_NE.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "Wins northeast.",
+    "text": "Winds northeast.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_NNE.mp3": {
@@ -47368,7 +47368,7 @@
    "Vocal Local/Wind_Dir2/W_SE.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "wins southeast.",
+    "text": "winds southeast.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_SSE.mp3": {
@@ -47386,7 +47386,7 @@
    "Vocal Local/Wind_Dir2/W_SW.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "Wins Southwest.",
+    "text": "Winds Southwest.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_W.mp3": {
@@ -47398,7 +47398,7 @@
    "Vocal Local/Wind_Dir2/W_WNW.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "Wins West Northwest.",
+    "text": "Winds West Northwest.",
     "verified": false
    },
    "Vocal Local/Wind_Dir2/W_WSW.mp3": {
@@ -47530,13 +47530,13 @@
    "Vocal Local/Wind_Misc/W9902.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "wins light and variable.",
+    "text": "winds light and variable.",
     "verified": false
    },
    "Vocal Local/Wind_Misc/Winds.mp3": {
     "confidence": null,
     "source": "whisper-small",
-    "text": "wins.",
+    "text": "winds.",
     "verified": false
    },
    "Vocal Local/Wind_Shifting/Shift_E.mp3": {
@@ -49066,7 +49066,7 @@
    "Vocal Local/Wx_Phrases_Curr_Cond/1811.mp3": {
     "confidence": -0.565,
     "source": "whisper-small",
-    "text": "with sleep and thunder.",
+    "text": "with sleet and thunder.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Curr_Cond/1832.mp3": {
@@ -50932,7 +50932,7 @@
    "Vocal Local/Wx_Phrases_Longform/H045438.mp3": {
     "confidence": -0.331,
     "source": "whisper-small",
-    "text": "rain showers early, becoming a steady light brain overnight.",
+    "text": "rain showers early, becoming a steady light rain overnight.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Longform/H045443.mp3": {
@@ -50998,7 +50998,7 @@
    "Vocal Local/Wx_Phrases_Longform/H045779.mp3": {
     "confidence": -0.309,
     "source": "whisper-small",
-    "text": "rain showers in the evening, becoming a steady light brain overnight.",
+    "text": "rain showers in the evening, becoming a steady light rain overnight.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Longform/H045781.mp3": {
@@ -54184,31 +54184,31 @@
    "Vocal Local/Wx_Phrases_Qualifiers/1005.mp3": {
     "confidence": -0.279,
     "source": "whisper-small",
-    "text": "Stronger wins in and below canyons and passes.",
+    "text": "Stronger winds in and below canyons and passes.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/1006.mp3": {
     "confidence": -0.241,
     "source": "whisper-small",
-    "text": "wins 15 to 25 miles per hour in and below canyons and passes.",
+    "text": "winds 15 to 25 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/1007.mp3": {
     "confidence": -0.242,
     "source": "whisper-small",
-    "text": "wins 25 to 40 miles per hour in and below canyons and passes.",
+    "text": "winds 25 to 40 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/1008.mp3": {
     "confidence": -0.289,
     "source": "whisper-small",
-    "text": "wins 35 to 50 miles per hour in and below canyons and passes.",
+    "text": "winds 35 to 50 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/1009.mp3": {
     "confidence": -0.264,
     "source": "whisper-small",
-    "text": "wins 40 to 60 miles per hour in and below canyons and passes.",
+    "text": "winds 40 to 60 miles per hour in and below canyons and passes.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/1010.mp3": {
@@ -54316,7 +54316,7 @@
    "Vocal Local/Wx_Phrases_Qualifiers/1030.mp3": {
     "confidence": -0.474,
     "source": "whisper-small",
-    "text": "Hurricane Force wins expected.",
+    "text": "Hurricane Force winds expected.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/1031.mp3": {
@@ -55408,13 +55408,13 @@
    "Vocal Local/Wx_Phrases_Qualifiers/7638.mp3": {
     "confidence": -0.32,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in late.",
+    "text": "Some rain or sleet may mix in late.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7639.mp3": {
     "confidence": -0.269,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in early.",
+    "text": "Some rain or sleet may mix in early.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7640.mp3": {
@@ -55522,7 +55522,7 @@
    "Vocal Local/Wx_Phrases_Qualifiers/7670.mp3": {
     "confidence": -0.284,
     "source": "whisper-small",
-    "text": "Precipitation may start as some rain or sleep.",
+    "text": "Precipitation may start as some rain or sleet.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/770.mp3": {
@@ -55660,7 +55660,7 @@
    "Vocal Local/Wx_Phrases_Qualifiers/7840.mp3": {
     "confidence": -0.348,
     "source": "whisper-small",
-    "text": "Precipitation may start his reign.",
+    "text": "Precipitation may start as rain.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7845.mp3": {
@@ -55690,13 +55690,13 @@
    "Vocal Local/Wx_Phrases_Qualifiers/7850.mp3": {
     "confidence": -0.292,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in.",
+    "text": "Some rain or sleet may mix in.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7852.mp3": {
     "confidence": -0.285,
     "source": "whisper-small",
-    "text": "Some rain or sleep may mix in late.",
+    "text": "Some rain or sleet may mix in late.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7853.mp3": {
@@ -55768,13 +55768,13 @@
    "Vocal Local/Wx_Phrases_Qualifiers/7866.mp3": {
     "confidence": -0.39,
     "source": "whisper-small",
-    "text": "Some sleep may mix in late.",
+    "text": "Some sleet may mix in late.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7867.mp3": {
     "confidence": -0.357,
     "source": "whisper-small",
-    "text": "Some sleep may mix in early.",
+    "text": "Some sleet may mix in early.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Qualifiers/7868.mp3": {
@@ -56488,7 +56488,7 @@
    "Vocal Local/Wx_Phrases_Shortcast/1800.mp3": {
     "confidence": -0.669,
     "source": "whisper-small",
-    "text": "sleep.",
+    "text": "sleet.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Shortcast/1801.mp3": {
@@ -56854,7 +56854,7 @@
    "Vocal Local/Wx_Phrases_Shortcast/5312.mp3": {
     "confidence": -0.41,
     "source": "whisper-small",
-    "text": "Heavy rain and freezing rain, Wendy.",
+    "text": "Heavy rain and freezing rain, Windy.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Shortcast/5351.mp3": {
@@ -56920,7 +56920,7 @@
    "Vocal Local/Wx_Phrases_Shortcast/601.mp3": {
     "confidence": -0.553,
     "source": "whisper-small",
-    "text": "light brain and sleep.",
+    "text": "light rain and sleet.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Shortcast/6010.mp3": {
@@ -57394,7 +57394,7 @@
    "Vocal Local/Wx_Phrases_Shortcast/7170.mp3": {
     "confidence": -0.619,
     "source": "whisper-small",
-    "text": "Late Night Thunder Showers, Wendy.",
+    "text": "Late Night Thunder Showers, Windy.",
     "verified": false
    },
    "Vocal Local/Wx_Phrases_Shortcast/7173.mp3": {

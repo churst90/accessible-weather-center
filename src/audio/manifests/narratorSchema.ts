@@ -108,7 +108,7 @@ export const NARRATORS: NarratorDef[] = [
         // branding for the full 7-day rundown.
         { file: `${AJ_GENERAL_BASE}/Your 7-Day Outlook.mp3`, text: "Your seven-day outlook", eras: ["7-day"] },
         { file: `${AJ_GENERAL_BASE}/Heres your 7-Day Outlook.mp3`, text: "Here's your seven-day outlook", eras: ["7-day"] },
-        { file: `${AJ_VOCALLOCAL_BASE}/Default_Phrases_7Day_Fcast/7DAY_DEFAULT1.mp3`, text: "Here's our 7-day-out look", eras: ["7-day"] },
+        { file: `${AJ_VOCALLOCAL_BASE}/Default_Phrases_7Day_Fcast/7DAY_DEFAULT1.mp3`, text: "Here's our 7-day outlook", eras: ["7-day"] },
         { file: `${AJ_VOCALLOCAL_BASE}/Default_Phrases_7Day_Fcast/7DAY_DEFAULT2.mp3`, text: "Our 7-day Outlook", eras: ["7-day"] },
         { file: `${AJ_VOCALLOCAL_BASE}/Default_Phrases_7Day_Fcast/7DAY_DEFAULT3.mp3`, text: "Our week ahead", eras: ["7-day"] },
         { file: `${AJ_VOCALLOCAL_BASE}/Default_Phrases_7Day_Fcast/7DAY_DEFAULT4.mp3`, text: "The week ahead", eras: ["7-day"] },
@@ -142,7 +142,7 @@ export const NARRATORS: NarratorDef[] = [
         { file: `${AJ_VOCALLOCAL_BASE}/Default_Phrases_Local_Obs/LOBS_DEFAULT2.mp3`, text: "Local observations for our area" },
       ],
       weekAhead: [
-        { file: `${AJ_GENERAL_BASE}/Your Week Ahead.mp3`, text: "You're a week ahead" },
+        { file: `${AJ_GENERAL_BASE}/Your Week Ahead.mp3`, text: "Your week ahead" },
       ],
       // AJ has no dedicated "Your Weekend Forecast" clip; WEEK3 ("heading
       // into the weekend") is the only single-phrase weekend reference in

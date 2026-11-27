@@ -49,9 +49,7 @@ const NARRATORS: NarratorId[] = ["allan-jackson", "jim-cantore"];
 const FAMILIES: Array<{ name: string; input: RegExp; clip: RegExp }> = [
   { name: "snow",         input: /\bsnow\b/i,                    clip: /snow|flurr|wintry|winter/i },
   { name: "thunderstorm", input: /thunderstorm|t-?storm/i,       clip: /thunder|storm/i },
-  // "sleet" comes back from Whisper as "sleep" in a few clips; the recording
-  // is right, so the family accepts it rather than exempting ids one by one.
-  { name: "freezing",     input: /freezing rain|ice|sleet/i,     clip: /freezing|ice|icy|sleet|sleep|wintry|mix/i },
+  { name: "freezing",     input: /freezing rain|ice|sleet/i,     clip: /freezing|ice|icy|sleet|wintry|mix/i },
   { name: "rain",         input: /\brain\b|\bshowers?\b|drizzle/i, clip: /rain|shower|drizzle|precip|storm|wet/i },
   { name: "fog",          input: /\bfog\b/i,                     clip: /fog|mist|haze/i },
   // "Partly sunny" and "partly cloudy" are the same sky in NWS usage, so a

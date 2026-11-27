@@ -91,3 +91,16 @@ test("day-name and temperature clips resolve above the default confidence thresh
     );
   }
 });
+
+test("weather words Whisper misheard stay corrected", () => {
+  // "sleet" came back as "sleep", "winds" as "wins", "windy" as "Wendy",
+  // "light snow" as "lights know". The longform matcher tokenises this text
+  // against NWS wording, and a clip below the confidence threshold speaks it,
+  // so "Wendy with Clear Skies" could never match a windy forecast.
+  const bad = /\b(sleep|wins|wendy|lights know|light brain|his reign|when you'll|duststorm|forrest|winchill|wynchill)\b|^(a |and a )?like (effect|snow)/i;
+  const found: string[] = [];
+  for (const [n, clips] of Object.entries((fullTable as { clips: Record<string, Record<string, { text: string }>> }).clips)) {
+    for (const [k, v] of Object.entries(clips)) if (bad.test(v.text)) found.push(`${n} ${k}: ${v.text}`);
+  }
+  assert.deepEqual(found, []);
+});

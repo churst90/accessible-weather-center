@@ -87,7 +87,7 @@ None of this is done yet. It is ordered by how far the app is from the record.
 5. **"Your" or "Our" by era.** The XL used "Your" before November 2004, and the IntelliStar 1 used "Our" after. The app picks at random.
 6. **Wind in the 36-hour forecast** started in July 2004. The app reads it on every machine, which is fine for the IntelliStar 1. The XL should skip it, if strictness matters.
 7. **Prime-time silence (optional).** From May 2007, the IntelliStar 1 didn't narrate from 8 pm to 1 am Eastern.
-8. **Transcription typos** in the clip table: "Hour week ahead", "You're a week ahead", "7-day-out look", "Wendy", "Lights know". These are display text only, but they show up in tests and debugging.
+8. **Transcription typos.** Done 2026-11-27: 132 clips corrected, including "sleep" for sleet, "wins" for winds, "Wendy" for windy, "lights know" for light snow, and the headline product names. The app never shows or speaks this text; tests and tooling check clips against it. The longform matcher keeps its own copy, where two lines changed, and in a probe of real forecasts it picked the same clips before and after. Still open: `EXT_DEFAULT2` reads "hour week ahead". It is "our" or "your", and nobody has listened to it yet.
 9. **IntelliStar 2 screens are unknown.** We have no IS2 configs, so Cantore still reads every screen.
 
 ## Re-running the tally
