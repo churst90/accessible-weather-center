@@ -129,11 +129,9 @@ export function getProductEra(): ProductEra {
  * silence rather than accuracy:
  *
  *   - **Chandler** — every clip in his hour-by-hour pool says "the 36-hour
- *     forecast", which is pre-rename IntelliStar language, yet he is the
- *     default narrator for IntelliStar 2 (2013+). His recordings appear to
- *     date from the 2003-2004 IntelliStar 1 window, before the rename.
- *     Enforcing the rule would leave IS2 with no hourly or local-forecast
- *     narration at all.
+ *     forecast". That is the WeatherStar 4000's wording (1987-1995), not
+ *     IntelliStar language. His only machine is the pre-2004 4000 v1, where
+ *     it is right, so he has no post-rename names to enforce.
  *   - **Amy Bargeron** — has only `Local-DaypartForecast`, the *post*-2004
  *     name, while also narrating Weatherscan Local (1999-2003).
  *

@@ -289,19 +289,24 @@ export const NARRATORS: NarratorDef[] = [
   {
     id: "chandler",
     // Dan Chandler (1938-2023), TWC's staff voice from 1987 through the
-    // 1990s — NOT an IntelliStar voice, which is how this library ended up
-    // mislabelled and assigned to a 2013+ unit. The recordings date
-    // themselves: every hourly clip says "your local 36 hour forecast" and
-    // the extended says "the five day forecast", both retired in the
-    // September 2004 product rename.
+    // 1990s, and NOT an IntelliStar voice. This is the WeatherStar 4000's
+    // local-forecast narration track, 1990 to spring 1995. Its products are
+    // the 4000's: the regional forecast ("Today's regional forecast" became
+    // "The regional forecast" in March 1994), regional conditions, special
+    // regional information, cities nationwide, the long-range outlook
+    // (dropped April 1995), and "your local 36-hour forecast from the
+    // National Weather Service" (1991 wording). The "Coming up... but first"
+    // pairs match the TWC Archive's per-flavor wording too.
     //
-    // ws4000-v1 claims him, which is wrong twice over: the 4000's narration
-    // track ended in 1995, and these clips name products it never had (see
-    // docs/reference/vocal-local.md). Which machine it shipped on is unconfirmed —
-    // he has radar and travel-cities clips, which rules out the radar-less
-    // 3000 and Jr, and a five-day extended, which does not match the 4000's
-    // post-Feb-1991 three-day format. Left unassigned rather than guessed,
-    // since guessing the narrator is exactly the error being corrected here.
+    // Two parts may not be off a real 4000:
+    // - The `lu` clips name the Local Update, which arrived as his
+    //   narration ended. He recorded new lines for the WeatherSTAR 4000
+    //   Simulator in 2011-12, and these are probably those.
+    // - The single `xf` "five-day forecast" doesn't match, because the 4000's
+    //   extended was always three days.
+    //
+    // ws4000-v1 claims him under a 2001-04 label, after his narration
+    // ended (docs/reference/vocal-local.md).
     label: "Dan Chandler (1987-1990s)",
     hasTemps: false,
     hasConditions: false,

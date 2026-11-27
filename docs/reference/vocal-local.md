@@ -68,11 +68,14 @@ These come from the clip library's folder structure and the TWC Archive excerpts
 
 ## What should change in the app
 
-None of this is done yet. It is ordered by how far the app is from the record.
+Items are ordered by how far the app was from the record; each says what is done.
 
 1. **Voices per machine.** Partly done 2026-11-26: the 4000 v2 and the Jr now default to silent. A voice can still be picked in Settings, under "not historically accurate". What's left:
    - The 4000 v1 is a modelling decision, not a research one. Its label says 2001–04, when no 4000 spoke. Its cited milestones (1991–94) are Chandler's years, but it also uses the 1998 icon set. Either relabel it as an early-90s 4000 and keep Chandler, or keep the label and make it silent.
-   - Chandler fits only a pre-1995 4000, which the app doesn't model. Even then, it isn't clear that the app's "chandler" library is the 4000 track. Its clips say "your local 36 hour forecast" and "the five day forecast", and the 4000 had neither (its extended was three days from 1991). The library may come from another machine.
+   - The "chandler" library is the 4000's own track. Its products are 4000 flavor products: the regional forecast and regional conditions, special regional information, cities nationwide, the long-range outlook, and the 36-hour forecast "from the National Weather Service". The wording matches the TWC Archive's flavor notes: "Your Local 36-Hour Forecast" on flavors D, F, J, K and N, "Coming up… But first" on E, H and M, and "Today's Regional Forecast" becoming "The Regional Forecast" in March 1994. Two parts may not be off a real 4000:
+     - The five Local Update clips. That product started in April 1995, as his narration ended. Chandler recorded new lines for the WeatherSTAR 4000 Simulator in 2011–12, so these are probably those ([TWC Archive — Taiganet](https://www.twcarchive.com/wiki/Taiganet)).
+     - One "five-day forecast" clip. The 4000's extended was three days from the start ([Wikipedia](https://en.wikipedia.org/wiki/WeatherStar)). The other 19 extended clips say "the extended forecast".
+   - When his narration ended: most sources say spring 1995 (April 1 per Fandom, by May per the TWC Archive, around June per its Chandler page). One TWC Archive line says August 1992 was his final set, which fits with "set" meaning recording session, not airing.
    - Weatherscan Local (1999–2003) has no source for Jackson. It should get either intros only or silence.
 2. **Which screens speak.** Done for the IntelliStar 1, 2026-11-26. Each product in its device profile carries `narration` ("read", "title" or "none"), set from the configs:
    - Data read: Now, Local Forecast and alerts.
