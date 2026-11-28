@@ -331,4 +331,14 @@ NWS and FAA data, and the NOAA seal, are US Government works and are in the publ
 
 ## License
 
-TBD. The source code in `src/`, `electron/`, `scripts/`, `docs/` is your own work. Third-party assets have their own licenses as noted above.
+Copyright © 2026 Cody Hurst.
+
+The source code and documentation are free software, licensed under the **GNU General Public License, version 3 or (at your option) any later version**; see [LICENSE](LICENSE). You may use, study, share and change them; if you distribute a changed version, its source must be available under the same terms. There is no warranty.
+
+The licence covers what is in this repository except:
+
+- **The media library** (fonts, icons, backgrounds, narration and music). It is not in the repository and is not covered by this licence; see [Fan-sourced assets and attribution](#fan-sourced-assets-and-attribution) above.
+- **`docs/reference/`**, screenshots and pages captured from third-party sites for study, which keep their owners' rights.
+- **Trademarks.** The licence grants no rights to The Weather Channel's names or marks.
+
+NWS, SPC, WPC and FAA data are US Government works in the public domain.
