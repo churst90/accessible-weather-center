@@ -4,7 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), plus the first batch off the accessibility audit (`docs/TODO.md`).
+## [0.14.0] — 2026-11-27
+
+The accessibility audit's release. It covers the two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), every Small and Medium batch off the audit in `docs/TODO.md`, and the first two Large ones (notifications and the tray, text scaling). Mutation testing turned up a set of narration bugs where the app said weather the forecast didn't. The plain-language version is [WHATS-NEW.md](WHATS-NEW.md).
+
+### Fixed — narration that said the wrong weather
+
+- **Watches and advisories were announced as warnings.** The alert intros picked their recordings by substring, so a Tornado Watch played "A tornado warning has been issued for your area", and any flood event down to a Coastal Flood Advisory played the flash flood warning. A watch listed ahead of a warning also took the warning's announcement. Announcement clips now play only for the exact event they were recorded for.
+- **Longform clips added weather the forecast didn't have.** They were chosen on word overlap alone, so "Sunny, southwest wind 5 to 10 mph" played "A mix of clouds and sun with gusty winds", and "Clear, calm wind" played "Clear and windy". A longform clip now has to cover the period without saying anything it doesn't.
+- **Tonight got the afternoon's clips.** "Rain developing during the afternoon" was played for the night. Each such clip's late-night twin is used instead, and the wind is read after a longform sentence.
+- **Wind changes and speeds were misread.** "Becoming northwest" matched nothing, so the commonest wind change was never spoken. Speeds were bucketed by midpoint, so "15 to 25 mph" played "10 to 20". Both narrators recorded every range NWS uses, and those are now what plays.
+- **Five forecast-to-clip mappings played the wrong weather**, each hidden under a broader pattern that always matched first. Mutation testing found the branches no test could reach.
+- **Every forecast period is named**, including holidays NWS names instead of the weekday ("Thanksgiving Day"). Before, a period without a clip never said which day it was. Feels-like is no longer played as a bare number.
+- **132 clip transcriptions had a weather word misheard** by the speech-to-text pass ("sleep" for sleet, "wins" for winds, "when you'll watch" for wind chill), so those clips never matched. All corrected.
+
+### Changed — each machine's own voice and icons
+
+- **The narrators are on the machines they spoke on.** Dan Chandler's clips are the WeatherStar 4000's 1990–95 narration, and the WeatherStar 4000 v1 is now that 1992–95 machine. Allen Jackson's Vocal Local was only on the IntelliStar and WeatherSTAR XL, so the later 4000 and the Jr are silent by default. A voice can still be chosen in Settings, where it is marked as not historically accurate.
+- **The IntelliStar 1 narrates the way the unit did.** Across 2,710 real configurations, each product either read its data or only its title, and the app now follows that. Jackson says "our", as he did from November 2004.
+- **Each machine shows its own era's weather icons.** The XL, Weatherscan Local and V1 use the 1998 set, the IntelliStar 1 and Weatherscan V2 the 2006 set. They had shown the 4000's 1992 icons or the 2013 flat ones.
+- **Reduced motion shows still icons**, and is read before the first paint, so the radar no longer loops for one frame first.
 
 ### Changed — six alert sounds, by what to do
 
@@ -91,6 +110,19 @@ A hidden window has no accessibility tree, so for a user with the app in the tra
 - The minimum window size no longer exceeds a small screen's work area.
 - Windows gets an AppUserModelID so its toasts are shown. Untested on Windows; the portable build may still lose them.
 
+### Fixed — keyboard, focus and the scene loop
+
+- **Space couldn't press a button anywhere in the app**, and in the scene loop Space on a button paused instead. The pause key now gives way to a focused button or link.
+- **Ctrl+Q (Command+Q on a Mac) quits.** The app menu is null, so the tray menu had been the only way out. The first time the window hides to the tray each session, a notification says where it went: a screen reader user heard the app simply vanish.
+- **Settings and Help pause the scene loop**, as Favorites and Map Navigation already did, so nothing talks over the dialog. Closing resumes, unless you had paused with Space.
+- **The loop no longer stalls or rushes a scene.** With voice clips off every scene was 3 s short; a scene whose data failed held for 5 s; a clip that never finished left the loop stuck until a key was pressed. The wait is now capped at 90 s.
+- **Focus stays where you put it.** Typing in a dialog no longer throws focus back to its first control, and the ZIP field keeps focus while the ZIP is looked up instead of dropping it to the page.
+
+### Added — tests
+
+- Mutation testing with Stryker (`npm run test:mutation`, on demand, not in CI), starting with the radar modules and the forecast phrases. It is what found the narration bugs above.
+- New suites for the scene loop, the alert poller, the announcement queue's pacing, the NWS client end to end, the saved-places list, storm speed and ETA, and the timezone formatter. Over 740 tests in all, up from 336.
+
 ### Fixed — the radar called snow "rain"
 
 Reported during a snowstorm: the radar said "light rain" and "heavy rain". The tiles the app decodes were fetched with RainViewer's snow colouring off, because the snow and rain colour ramps share 49 colours at different strengths, and every label was hard-coded as rain. The map sighted users see already had snow colouring on, so only the spoken and text readouts were wrong.
@@ -133,6 +165,7 @@ Added `tests/AnnouncementRegion.test.tsx` and `tests/stageFocus.test.tsx` (22 te
 - **Basemap attribution.** The map surfaces now visibly credit OpenStreetMap and CARTO — a licence condition of the tiles, and previously absent everywhere. Plain text in the map corner (no links: the map chrome must contribute no tab stops, and the L-bar tests pin that).
 
 
+## [0.13.0] — 2026-08-11
 
 Phase 5 — web prep, plus the release hardening that makes the binaries worth shipping.
 

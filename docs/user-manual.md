@@ -2,7 +2,7 @@
 
 This manual is written for screen-reader users first. Everything in the application can be done from the keyboard, and everything the application shows on screen is also spoken or exposed to your screen reader. Sighted users are welcome too — the visuals recreate The Weather Channel's classic 24/7 local-forecast systems — but no part of this manual assumes you can see the screen.
 
-Current as of version 0.13.0.
+Current as of version 0.14.0.
 
 ## Contents
 
@@ -93,6 +93,8 @@ npm run dev:electron   # in another
 **Press any key to start audio.** Browsers and Electron both require a user gesture before audio can play. Until you press something, the status line reads "Press any key to start audio". Your first keypress unlocks the mixer, plays the TWC startup mnemonic, and starts the music.
 
 Desktop and web are the same application. The differences are small: the desktop build can raise OS notifications for alerts and can minimise to the tray; the web build uses browser notifications. Weather Radio works in both, by different routes (see [NOAA Weather Radio](#noaa-weather-radio)).
+
+In the desktop app, closing the window hides it to the system tray, where it keeps watching for alerts. The first time it hides each session, a notification says where it went. `Ctrl+Q` (`Command+Q` on a Mac) quits. To check that your system shows the app's notifications, use **Send test notification** in Settings; if the system refuses one, the tray menu says so and the app tells you the next time its window is open.
 
 ## First-run setup
 
@@ -402,6 +404,7 @@ Press `?` at any time for this list in-app.
 | `,` or `Ctrl+,` | Settings |
 | `?` or `Ctrl+/` | Help |
 | `Esc` | Exit Favorites / Map Nav; in a dialog, silence speech and close it; otherwise silence speech |
+| `Ctrl+Q` | Quit the desktop app (`Command+Q` on a Mac). Closing the window only hides it to the tray |
 
 Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
 

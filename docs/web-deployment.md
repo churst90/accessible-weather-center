@@ -139,17 +139,17 @@ bash deploy/publish.sh --host myalias --url https://weather.codyhurst.com
 
 ---
 
-## Your landing page
+## The website around the app
 
-`server-setup.sh` writes a placeholder `index.html` **only if the file does
-not already exist**. Replace it with your own page whenever you like:
+The pages at the web root (home, features, downloads, the manual and the rest) are a small PHP site: `index.php` routes `/features` and the others to `includes/<page>.php` inside `layout.php`. Its source is **not in this repo**. It lives beside it, in `../awc-site/www`, with its own local git history, and is deployed by `../awc-site/deploy.sh`. Nothing in this repo's pipeline touches it.
 
-```bash
-scp mypage.html debian@codyhurst.com:/var/www/html/weather.codyhurst.com/index.html
-```
+Things in it that follow a release:
 
-Nothing in the deploy pipeline touches it again. Link into the app with a
-plain `<a href="/app/">`.
+- `config.php` holds `AWC_VERSION`. The Downloads page builds each row from the files actually in `files/`, so a release is: copy the CI binaries and a fresh `SHA256SUMS` into `files/`, then bump `AWC_VERSION` and the date in `includes/downloads.php`.
+- `docs-content/USER_MANUAL.md` is a copy of `docs/user-manual.md`, rendered by `/manual`. Copy it across with each release.
+- `style.css` is the codyhurst.com network's shared house style and is edited from the admin panel. This site's own styling is `awc.css`.
+
+Link into the app with a plain `<a href="/app/">`.
 
 ---
 

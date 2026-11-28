@@ -7,6 +7,16 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - **L** — several sittings, or a design decision comes first.
 - **Waiting** — blocked on something code cannot supply: a capture, a recording, a certificate, a real screen reader, or a decision.
 
+## Next up (after 0.14.0)
+
+In order. Each is described in full below or in its own section.
+
+1. **The website** (weather.codyhurst.com). The source is kept outside this repo, in `../awc-site`, with its own local history. A redesign in the app's broadcast style, with plain-language copy, a Resources page, counted downloads, and the accessibility lead's 14 findings on the current site fixed.
+2. **"Your weather" on the home page.** Current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. "Hear it" plays the narrator clips for those conditions, only on a button press. Built from the app's own NWS client and phrase code, as a small bundle `deploy/publish.sh` ships to `/widget/`.
+3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.
+4. **L2 follow-ups:** text spacing (1.4.12) and a px-to-rem pass, so the default font size is followed as well as zoom.
+5. **M6, radar after the snow fix,** then **M7, narration and audio.**
+
 ## Cody's list (2026-11-26)
 
 - [x] **Radar says "rain" during snow.** Fixed; see CHANGELOG `[Unreleased]`. The radar now reads rain, snow, and rain-and-snow.
@@ -294,7 +304,7 @@ Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `We
 - [ ] **IS2 holiday backgrounds** (132 MB, unreferenced): build a seasonal pool or drop them from the tarballs.
 - [ ] **IS1 blur pool** (254 files): use it or drop it.
 - [ ] **LICENSE.**
-- [ ] **Landing page** (Cody is writing it).
+- [ ] **Landing page.** Being redesigned (Next up, item 1).
 
 ### Recorded decisions, not tasks
 - **`sponsorSlot` stays unconsumed.** The IS2 sponsor packs are real advertisers.
