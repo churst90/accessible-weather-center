@@ -64,6 +64,7 @@ export const INTELLISTAR2: Device = {
   },
   visuals: {
     iconSet: "/assets/shared/icons/68x68",
+    alertIconSet: "/assets/shared/icons/42x42sa",
     backgroundImage: "",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "is2-generics",

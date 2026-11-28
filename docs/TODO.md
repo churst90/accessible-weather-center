@@ -11,12 +11,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 
 In order. Each is described in full below or in its own section.
 
-0. **Notifications beyond home warnings** (Cody's request, 2026-11-27). Each step gets table tests on real SPC and NWS text, and a mutation run.
-   - [x] **Warnings at favorites,** off per place until turned on with `A` in Favorites. `FavoriteAlertWatcher` polls after each home update, leaves out what home already told, and tells Prepare-and-above only.
-   - [x] **Mesoscale discussions,** SPC's and WPC's, whose polygon covers home (on by default) or a favorite (`D` in Favorites). `DiscussionWatcher` polls after the favorites, reads each product once, and tells a discussion once per place. One notification per discussion naming every covered place, with the chance of a watch, and a soft chime. Kinds selectable in Settings: severe, winter, heavy rain.
-   - [x] **The AFD reader,** `T`. `parseAfd` reads the sections, periods, per-section times, update notes, signatures, lists and point tables (tests on 21 real AFDs from seven offices); `ReaderView` speaks each key press on the navigation channel and marks the place on the page. Still open from L5: the diff, the glossary, other text products.
-   - [x] **AFD update notifications,** `F` in Favorites, home included, off by default. `AfdWatcher` tells one polite line and a silent toast per office, naming the sections whose text changed (tests on the fixtures' 14 real consecutive issues). Not "off schedule": nothing in the product marks one reliably, and Norman's 2300Z and 0333Z both carry "New AVIATION".
-   - [x] Discussions and AFDs on the website (2026-11-27), and released in 0.15.0 (2026-11-28).
+0. ~~**Notifications beyond home warnings.**~~ Done and released in 0.15.0 (2026-11-28): warnings at favorites, mesoscale discussions, the AFD reader (`T`) and AFD update notifications (`F`). The full record is in the CHANGELOG. What remains of the reader is L5.
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
 2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
 3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.
@@ -25,7 +20,7 @@ In order. Each is described in full below or in its own section.
 
 ## Cody's list (2026-11-26)
 
-- [x] **Radar says "rain" during snow.** Fixed; see CHANGELOG `[Unreleased]`. The radar now reads rain, snow, and rain-and-snow.
+- [x] **Radar says "rain" during snow.** Fixed and released in 0.14.0. The radar now reads rain, snow, and rain-and-snow.
 - [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27; still to try on a real Windows install and the MATE desktop.
 - [x] **All visual correctness fixes.** → S2 and M2. Done 2026-11-27, except the WeatherStar 4000 v2's light radar basemap outside high contrast (S2, kept for period accuracy).
 - [x] **The whole keyboard batch.** → M1. Done 2026-11-27.
@@ -52,6 +47,7 @@ NVDA: Cody reported on 2026-11-26 that speech and reading behave correctly. One 
 - [x] **No keyboard path to quit, and hide-to-tray is silent.** Fixed 2026-11-26: Ctrl+Q (Command+Q on Mac) in the main process, listed in Help; the first hide each session shows an OS notification saying where the app went.
 
 ### S2. Visual and motion one-liners
+- [ ] **An app "Reduce motion" setting,** OR'd into `useReducedMotion`. Today only the OS preference stops the looping weather and alert icons, so someone who hasn't set it has no way to pause them (2.2.2). One switch should move every animated icon and the radar loop to stills together. From the accessibility review of the alert icons, 2026-11-28.
 - [ ] **WS4000-v2 radar on a near-white basemap.** Heavy returns are 1.04:1 against it. Switching to `dark_all` (`sceneRegistry.tsx:103`) is one line, but it is a period-accuracy trade; see archive "Visual layer". Deferred 2026-11-27: high contrast already switches to the dark basemap.
 - [x] **High contrast switches off during a severe alert on IntelliStar 2.** A specificity bug: `weatherscan.css:430` beats `:231`. Fixed 2026-11-27: a later, more specific high-contrast rule.
 - [x] **One `@media (prefers-contrast: more)` block** that reuses the high-contrast declarations. Also read `nativeTheme.shouldUseHighContrastColors` in main. Done 2026-11-27 in the renderer instead: high contrast is on whenever the system asks for more contrast or forced colours, live, so it works in the browser build too. The Settings hint says so.
@@ -90,9 +86,13 @@ All done 2026-11-27 (204e24f).
 - [ ] **Auto-launch on login** (`setLoginItemSettings`), as a setting.
 
 ### S5. Housekeeping
-- [ ] **Unused Allan Jackson intro keys `dailyPlanner` and `thirtySixHour`.** Wire them or drop them.
-- [ ] **Dead Jim Cantore radar clip references** (`Default_Phrases_Local_Radar` never existed).
-- [ ] **Font loads:** `Star 4 Radar.ttf`, `akkopro-thin` (IS2 calls for it), and the unloaded `star3000` variants.
+- [x] **Unused Allan Jackson intro keys `dailyPlanner` and `thirtySixHour`.** Already wired: `ERA_INTRO_KEYS` in `sceneSegments.ts` picks them on his pre-2004 units (WeatherStar XL, Weatherscan Local), and `npm run clips:explain` shows them playing. Checked 2026-11-28.
+- [x] **Dead Jim Cantore radar clip references.** Already gone: `narratorSchema.ts` now records why he has no radar intro, and the matrix test pins it. Checked 2026-11-28.
+- [x] **Font loads.** Done 2026-11-28, and smaller than it looked:
+  - "Akko Pro" was never declared, so the IS2 LOT8s bar fell back to Interstate. It now loads `akkopro-light.ttf` at weight 300.
+  - `akkopro-thin.otf` is not AkkoPro-Thin. Its internal family is Akko *Rounded* Pro, a different design, so it stays unused. The real Thin (IS2 TextForecastFS, 51pt and 80pt) is a sourcing item.
+  - `Star 4 Radar` is the WeatherStar 4000 v1's radar city-label face. The app draws no city labels of its own (they come baked into the CARTO tiles), so it has nowhere authentic to go until the radar labels cities itself.
+  - The nine unloaded Star3000 weights (Heavy, Outline, Extended and so on): the one WS3000 capture shows a single regular weight, so there is no reference for using them.
 - [ ] **Run `nginx -t` before the first reload on the OVH box.**
 
 ## Medium
@@ -139,7 +139,7 @@ Done 2026-11-27. `src/core/said.ts` is the one formatter; `src/ui/scenes/sceneSe
 Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop app, has Quit; `placeFromCoordinates` is in `core/places/zipLookup.ts`. `ui/semantic/FieldError.tsx` is the one error pattern, and `ui/settings/StationCombobox.tsx` the picker. `SettingsStore` checks every key against a rule. Found on the way: both ZIP forms' `pattern` attribute made Enter on a short ZIP show Chromium's own tooltip and never run the app's check, so the forms are now `noValidate`; the call-sign rule as first written would have refused weatherUSA's second mounts (`KEC55_2`); and the Extended Forecast drew an empty grid with no days. The other scenes already had empty states from M4. The accessibility-lead review then caught a refused call sign being shown but never said (Enter leaves focus in place, blur has moved on), the field claiming "expanded" with nothing listed, and the ZIP/coordinates toggle still working mid-lookup; all fixed, with tests.
 
 ### M6. Radar, building on the snow fix
-- [ ] **Wire the Weatherscan V2 legend art,** which already exists unused: `devices/weatherscan-v2/chrome/precip-legend{,-mix,-snow}.png`. The intensity model now carries rain, snow and mix.
+- [ ] **Wire the Weatherscan V2 legend art,** which already exists unused: `devices/weatherscan-v2/chrome/precip-legend{,-mix,-snow}.png`. The intensity model now carries rain, snow and mix. Not a quick win (checked 2026-11-28): the art is TWC's green-to-red ramp, while the map shows RainViewer's own colours, so the key would describe colours the map doesn't use. It needs the radar repainting its pixels in the TWC ramp first. `Palette.ts` already decodes each pixel to dBZ and type, which is the hard part.
 - [ ] **Pre-2007 devices get a light/heavy key;** from May 2007 the mix and snow swatches appear only when frozen precipitation is detected. The spoken legend then says something true.
 - [ ] **Surface `isNew` and `intensifiedBands` from `StormTracker`,** plus a frame-to-frame delta sentence.
 - [ ] **Announce the preset name on scene entry** ("Local Doppler Radar").
@@ -158,9 +158,9 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [ ] **The station directory has 60 metros;** NWS lists about 1000 transmitters.
 
 ### M9. Assets that are already on disk
-- [ ] **Weatherscan Local transition slides.** Six files, unused. This is the cheapest authentic win.
-- [ ] **Alert icons,** 43 files, unused. They must be `aria-hidden`.
-- [ ] **Moon-phase icons for the Almanac.** The sets have the four primary phases only; decide whether to round the others.
+- [ ] **Weatherscan Local "transition slides."** Six files, unused, and not what the archive called them (looked at 2026-11-28). They aren't title cards. They are per-scene panel overlays, black for transparent, the same 2894×2160 as the neighborhood photos: Now is the conditions panel with Humidity, Pressure, Wind and Gusts labels; Extended the five-column frame; Almanac the "Moon Phases" frame; Radar the light-to-heavy strip; Satellite "PAST 10 HOURS"; Near_36 an empty frame. They only make sense on a fixed 4:3 Weatherscan Local layout. Over today's reflowing, zoomable cells the baked-in labels would sit beside the wrong data. → a fixed-layout Weatherscan Local, like `Lot8sFrame` for IS2.
+- [x] **Alert icons.** Done 2026-11-28. The IntelliStar 2's animated glyphs (`shared/icons/42x42sa/`) stand before each event name in the Alerts scene, on the IS2 theme only (`visuals.alertIconSet`), since no earlier unit drew them. `alertIcons.ts` maps NWS event names, including the 2024-25 renames, and leaves an icon off where none fits. Decorative (`alt=""`, `aria-hidden`). Under reduced motion a still from `build-icon-stills.py` (the resting frame, not a motion blur), or nothing. The red-disc `lot8-sa` copies are for the LOT8s bar, which shows no alerts yet.
+- [ ] **Moon-phase icons for the Almanac.** No rounding needed: all four sets have only the primary phases because the real almanacs showed the *next four primary phases*, each with its date and icon. The Almanac shows the current phase as text. Build that row (dates from SunCalc, each era's own set, speech per cell), then the icons have their place.
 - [x] **Weatherscan Local is on the wrong icon set.** Fixed 2026-11-27, with the XL, IS1 and the other two Weatherscans; see the icon table in `legacy-eras.md`. `WI00-47` stay unused: they are Apple CgBI PNGs that browsers cannot decode.
 - [ ] **Traffic flow colours and highway shields.**
 - [ ] **HD WebP coverage is 29 of 47 conditions;** the rest fall back to low-res GIFs. Fidelity only, as the fallback chain is sound.
@@ -298,9 +298,10 @@ Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `We
 - [ ] **Windows code signing, Apple notarization, then auto-update.**
 
 ### W4. Recordings
-- [ ] **Almanac and Precip Outlook intros** (silent for every narrator).
-- [ ] **A Jim Cantore radar intro.**
-- [ ] **Airport clips** for everyone but Amy.
+Searched 2026-11-28. The best evidence is the units' own intro tables, `AudioIntroConfig.xml`, which [kokoraii/weatherhds1](https://github.com/kokoraii/weatherhds1/tree/master/public/audio/AudioConfig) (GPL-3.0) carries for both IntelliStars. The repo has the XML only, no audio. Cantore's IS2 table has intros for Current Conditions and the Daypart forecast and nothing else. Allen's IS1 table adds Local Radar and the 7-Day. Neither has an Almanac, Precip Outlook or Airport intro. twcarchive.com refuses automated reads, so its Vocal Local page is unchecked. Where the XML came from isn't stated, so it is strong evidence, not proof.
+- [ ] **Almanac and Precip Outlook intros.** Probably never recorded for the IntelliStars. Silence there is authentic. Still open for Weatherscan, which is Amy's and Chandler's: a Weatherscan airchecks question for W5.
+- [x] **A Jim Cantore radar intro.** Not in the IS2's intro table, so it was never recorded. The IS2 played its radar unnarrated, which is what the app does.
+- [ ] **Airport clips** for everyone but Amy. No IntelliStar table has an airport intro. Amy's `Local-LocalAirportConditions` is the Weatherscan's. Only Chandler is left as a question, under the same W5 airchecks question.
 
 ### W5. Captures and airchecks
 - [ ] **WS3000 text pages, WSJr Current Conditions, IS1 2007 and 2013, IS2 Jr LDL.**
@@ -314,8 +315,7 @@ Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `We
 - [ ] **Local Forecast from real ZFP text?**
 - [ ] **IS2 holiday backgrounds** (132 MB, unreferenced): build a seasonal pool or drop them from the tarballs.
 - [ ] **IS1 blur pool** (254 files): use it or drop it.
-- [ ] **LICENSE.**
-- [ ] **Landing page.** Being redesigned (Next up, item 1).
+- [x] **LICENSE.** GPL version 3 or later, 2026-11-28 (`LICENSE`, README "License"). The media library, `docs/reference/` captures and trademarks are excluded.
 
 ### Recorded decisions, not tasks
 - **`sponsorSlot` stays unconsumed.** The IS2 sponsor packs are real advertisers.

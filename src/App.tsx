@@ -32,6 +32,7 @@ import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
 
 import { setIconBase, chooseIcon } from "./ui/weatherscan/WeatherIcon";
+import { setAlertIconBase } from "./ui/weatherscan/alertIcons";
 import { setProductEra } from "./audio/manifests/sceneSegments";
 import { WeatherscanFrame } from "./ui/weatherscan/WeatherscanFrame";
 import { WeatherscanLBar } from "./ui/weatherscan/WeatherscanLBar";
@@ -270,6 +271,7 @@ export default function App() {
         applyTheme(theme);
         document.body.dataset.theme = themeId;
         setIconBase(theme.iconSet);
+        setAlertIconBase(theme.alertIconSet ?? null);
         // Narration must use the product names this hardware actually used —
         // "36 Hour Forecast" and "Daily Planner" before September 2004.
         setProductEra(themeId);

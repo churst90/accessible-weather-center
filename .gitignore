@@ -80,3 +80,6 @@ reports/
 
 # Files handed to the owner to review (sound samples and the like). Never committed.
 inbox/
+
+# scripts/explain-narration.mjs build output, left behind if a run is interrupted
+.explain-dist/

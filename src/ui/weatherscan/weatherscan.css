@@ -194,6 +194,17 @@
   unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 
+/* Akko Pro Light, which the IntelliStar 2 LOT8s bar asks for (the 2.10
+   layouts: AkkoPro-Light 25pt and 32pt). Until this face existed the bar
+   fell back to Interstate. intellistar/akkopro-thin.otf is not its Thin:
+   the file is Akko *Rounded* Pro, a different design, so it stays unused. */
+@font-face {
+  font-family: "Akko Pro";
+  src: url("/assets/shared/fonts/intellistar/akkopro-light.ttf") format("truetype");
+  font-weight: 300;
+  font-display: swap;
+}
+
 /* WeatherStar 3000 fonts — late-80s pre-WS4000, blocky & text-heavy */
 @font-face {
   font-family: "Star3000";
@@ -455,6 +466,15 @@ body[data-theme] .ws-list-row[data-focused="true"] {
 
 .ws-list-row-name {
   font-weight: 700;
+}
+
+/* The IntelliStar 2's alert glyph before the event name (alertIcons.ts).
+   Sized in em so it grows with the text when the viewer zooms. */
+.ws-alert-icon {
+  width: 1.6em;
+  height: auto;
+  margin-right: 0.4em;
+  vertical-align: middle;
 }
 
 /* "warnings on": not bold, so the name stays what the eye lands on. Same
@@ -2474,18 +2494,27 @@ body[data-theme="wsjr"] .ws-hero-icon {
   white-space: nowrap;
 }
 
+/* Akko Pro is declared at Light only, so these heavier spans keep Interstate,
+   which has a real Bold, rather than a bold the browser smears out of Light. */
 .lot8s-bar-logo,
 .lot8s-bar-lot8 {
   display: flex;
   align-items: center;
   padding: 0 0.9vw;
   background: rgba(20, 20, 20, 1);
+  font-family: "Interstate", "Helvetica Neue", Arial, sans-serif;
   font-weight: 700;
   letter-spacing: 0.06em;
   font-size: max(3.2vh, 1.44rem);
 }
 
 .lot8s-bar-lot8 { font-weight: 400; letter-spacing: 0.12em; }
+
+/* High contrast trades the hairline Light strokes for Interstate Regular. */
+body[data-contrast="high"] :is(.lot8s-bar, .lot8s-rundown) {
+  font-family: "Interstate", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 400;
+}
 
 /* locBkg: the text padded 15px either side on a 720-wide raster. */
 .lot8s-bar-loc {

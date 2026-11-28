@@ -60,6 +60,8 @@ export interface ThemeDef {
   defaultNarrator: NarratorId;
   /** Weather icon set, one of those in src/ui/weatherscan/iconSets.ts. */
   iconSet: string;
+  /** Alert icon set, or undefined for a unit that drew none (alertIcons.ts). */
+  alertIconSet?: string;
   /** Music collection tags that match this theme. */
   musicTags: string[];
   /** CSS custom property overrides applied to :root. */
@@ -87,6 +89,7 @@ export const THEMES: ThemeDef[] = DEVICES.map((d) => ({
   label: d.label,
   defaultNarrator: d.voice,
   iconSet: d.visuals.iconSet,
+  alertIconSet: d.visuals.alertIconSet,
   musicTags: [...d.musicTags],
   vars: d.visuals.vars,
   backgroundImage: d.visuals.backgroundImage,

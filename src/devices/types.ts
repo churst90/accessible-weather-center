@@ -118,6 +118,9 @@ export interface DeviceVisuals {
   /** Weather icon set (see src/ui/weatherscan/iconSets.ts). The 3000 and Jr,
    *  which showed no icons, point at a set anyway. */
   iconSet: string;
+  /** Alert icon set (see src/ui/weatherscan/alertIcons.ts). Omitted for the
+   *  units that drew no icon beside an alert, which is all but one. */
+  alertIconSet?: string;
   /** Theme-level background, or "" when the unit uses a rotating pool. */
   backgroundImage: string;
   /** What this unit called its multi-day forecast on screen. */
