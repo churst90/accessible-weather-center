@@ -146,6 +146,7 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 | `Space` | Pause or resume the scene loop |
 | `M` | Toggle Favorites mode (place picker). In it, `A` turns warnings on or off for a place, `D` mesoscale discussions |
 | `N` | Toggle Map Navigation mode |
+| `T` | Open or close the forecast discussion: arrows walk sections and paragraphs, `Enter` reads a section |
 | `Ctrl+M` | Mute / unmute background music |
 | `Ctrl+Shift+→` | Skip to the next music track |
 | `0` | Toggle NOAA Weather Radio stream on / off |
@@ -154,7 +155,7 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 | `3` | Speak active weather alerts (or "no active alerts") |
 | `,` or `Ctrl+,` | Open Settings |
 | `?` or `Ctrl+/` | Open Help dialog (full shortcut list) |
-| `Esc` | Exit Favorites / Map Nav, otherwise silence current speech; in a dialog, silence speech and close it |
+| `Esc` | Exit Favorites, Map Nav or the forecast discussion, otherwise silence current speech; in a dialog, silence speech and close it |
 
 Speech recognition users, and anyone who presses keys by accident, can turn the single-key shortcuts off in Settings (Accessibility, *Single-key shortcuts*). The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working, so `Ctrl+,` still opens Settings to turn them back on.
 

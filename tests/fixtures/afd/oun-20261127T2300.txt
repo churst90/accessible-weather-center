@@ -1,0 +1,140 @@
+
+000
+FXUS64 KOUN 272300
+AFDOUN
+
+Area Forecast Discussion
+National Weather Service Norman OK
+500 PM CST Fri Nov 27 2026
+
+...New AVIATION...
+
+.KEY MESSAGES...
+Updated at 458 PM CST Fri Nov 27 2026
+
+- Strong north winds expected Saturday night (especially western 
+Oklahoma) with frontal passage.
+
+- Cooler Sunday after frontal passage late on Saturday, followed by 
+a warming trend peaking on Wednesday.
+
+&&
+
+.NEAR TERM...
+(Today and tonight)
+Issued at 1135 AM CST Fri Nov 27 2026
+
+Today is looking warmer (highs in the 60s) with a south / southwest 
+breeze and some cirrus passing by overhead. Lows tonight will be in 
+the upper 30s to lower 40s.
+
+Day
+
+&&
+
+.SHORT TERM...
+(Saturday through Sunday night)
+Issued at 1135 AM CST Fri Nov 27 2026
+
+Saturday will see increasing cloud cover and some breezy south winds 
+ahead of an approaching upper low. Temperatures will see a stronger 
+gradient as southerly flow continues to bring in warmer air across 
+our southern counties (upper 60s / lower 70s), but cloud cover and a 
+weak surface trough (early Saturday) limit temperatures to the 50s / 
+lower 60s across northern Oklahoma.
+
+A cold front will arrive late in the afternoon, bringing strong 
+north winds and cooler temperatures behind it. 
+
+High confidence in advisory level winds across most of our forecast 
+area, with a low chance of meeting High Wind criteria across parts 
+of western Oklahoma. Our gridded forecast leans heavily into the 
+RRFS and HRRR which are on the higher end for wind speeds. Forecast 
+soundings suggest the potential for mechanical mixing bringing down 
+gusts from 900-850mb (where wind speeds are 50-60kts), even into the 
+late evening. Additionally, some of the latest CAMs depict weak 
+radar echoes in northwest / western Oklahoma during the evening 
+hours, which could locally enhance momentum transfer.
+
+That said, there are some key uncertainties that keep our confidence 
+in the High Wind Watch lower. Analog-based probability guidance and 
+the Texas Ensemble Prediction System (TEPS) are both less 
+aggressive, suggesting only advisory level winds. Getting the higher 
+end wind gusts depends on strong mechanical mixing; even a shallow 
+inversion will limit us to more gradient induced winds. Finally, 
+ensemble guidance shows timing differences of 2-4 hours. A most 
+likely scenario would by widespread winds gusting 40-50 mph, with 
+only occasional gusts in the 50-60 mph range across parts of western 
+Oklahoma.
+
+A side effect of mixing will be to counter-balance the effects of 
+the colder airmass Sunday morning, resulting in lows not too 
+different from Saturday morning's (mid 30s to mid 40s). Sunday's 
+highs, however, will be 5 to 20 degrees cooler than Saturday's 
+(widespread 50s). By Sunday night, surface flow returns to 
+southerly, though we may see some near freezing temperatures in our 
+northeast counties.
+
+Day
+
+&&
+
+.LONG TERM...
+(Monday through Thursday)
+Issued at 205 AM CST Fri Nov 27 2026
+
+The weather pattern becomes more zonal aloft after Saturday's
+upper trough moves east and we will have a warming trend into
+mid-week next week. A strong upper low is forecast to move onshore
+over southern California Tuesday/Wednesday, open up and move
+toward the southern Plains late in the week, although the specific
+timing is still somewhat in question. The operational 00Z ECMWF is
+quicker to open this low up into a trough and quicker to move it
+toward the Plains while the operational 00Z GFS is slower on both
+accounts. But regardless, precipitation chances go up towards
+Wednesday night or Thursday as this system approaches with a cold
+front and cooling trend after it moves by. But this airmass is not
+too cold and the temperatures late in the week are still expected
+to be near seasonal averages.
+
+&&
+
+.AVIATION...
+(00Z TAFS)
+Issued at 458 PM CST Fri Nov 27 2026
+
+Mid and high clouds will continue to move across the area this TAF
+period with VFR conditions expected. Winds will be relatively
+light tonight into early Saturday but S to SE winds are expected 
+to increase Saturday.
+
+&&
+
+.PRELIMINARY POINT TEMPS/POPS...
+Oklahoma City OK  39  62  40  52 /   0   0   0   0 
+Hobart OK         39  63  40  54 /   0   0   0   0 
+Wichita Falls TX  41  71  43  56 /   0   0   0   0 
+Gage OK           37  61  33  51 /   0   0  10   0 
+Ponca City OK     35  58  38  53 /   0   0  10   0 
+Durant OK         44  68  45  57 /   0   0   0   0 
+
+&&
+
+.OUN WATCHES/WARNINGS/ADVISORIES...
+OK...High Wind Watch from Saturday evening through late Saturday 
+     night for OKZ004-005-009-010-014>016-021>023-033>038.
+
+     Wind Advisory from 9 PM Saturday to 8 AM CST Sunday for 
+     OKZ006>008-011>013-017>020-024>032-039>048-050>052.
+
+TX...Wind Advisory from 9 PM Saturday to 8 AM CST Sunday for 
+     TXZ083>090.
+
+&&
+
+$$
+
+NEAR TERM...14
+SHORT TERM...14
+LONG TERM....26
+AVIATION...25

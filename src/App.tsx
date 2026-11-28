@@ -48,12 +48,13 @@ import { ProductUnavailable } from "./ui/scenes/ProductUnavailable";
 import { getDevice, productAvailability, absentNote, resolveNarrator, narrationOf, type ProductId } from "./devices";
 import { resolveSceneView } from "./ui/scenes/sceneRegistry";
 import { PlacesMode } from "./ui/mapnav/PlacesMode";
+import { ReaderView } from "./ui/reader/ReaderView";
 import { MapNavView } from "./ui/mapnav/MapNavView";
 import { SettingsPanel } from "./ui/settings/SettingsPanel";
 
 import "./ui/weatherscan/weatherscan.css";
 
-type ViewMode = "scenes" | "places" | "mapnav";
+type ViewMode = "scenes" | "places" | "mapnav" | "reader";
 
 export default function App() {
   const services = useMemo(() => buildServices(), []);
@@ -97,6 +98,11 @@ export default function App() {
   /** The role="application" wrapper inside the stage. Focus has to be inside
    *  it or NVDA and JAWS never leave browse mode — see focusStage below. */
   const stageRef = useRef<HTMLDivElement>(null);
+  // Whether the forecast discussion has said its full introduction (the
+  // keys, and that the warnings are the authority) this session. Set by the
+  // reader when it's said, not on the key: an entry left before the
+  // discussion loads hasn't heard it, and StrictMode runs updaters twice.
+  const readerIntroducedRef = useRef(false);
   const startedRef = useRef(false);
   const audioStartedRef = useRef(false);
   /** The audio-unlock routine, exposed so a known-good user gesture (the
@@ -878,6 +884,25 @@ export default function App() {
         }
       }),
       r.register({
+        id: "toggle-reader", keys: "t", group: "Forecast discussion",
+        description: "Open or close the forecast discussion",
+        handler: () => {
+          setViewMode((v) => {
+            const next: ViewMode = v === "reader" ? "scenes" : "reader";
+            services.announcer.cancel();
+            if (next === "reader") {
+              services.scheduler.pause();
+              // The reader says what it opened once the discussion is in.
+            } else {
+              void services.scheduler.resume();
+              void services.announcer.announce("Returning to scenes.", "ui");
+              focusStage(stageRef.current);
+            }
+            return next;
+          });
+        }
+      }),
+      r.register({
         id: "toggle-mapnav", keys: "n", group: "Map",
         description: "Toggle map navigation mode",
         handler: () => {
@@ -1005,13 +1030,13 @@ export default function App() {
       }),
       r.register({
         id: "stop-speech", keys: "Escape", group: "Speech",
-        description: "Exit Favorites / Map Nav, otherwise silence current speech",
+        description: "Exit Favorites, Map Nav or the forecast discussion, otherwise silence current speech",
         handler: () => {
           // Priority 1: if we're in a non-scene view mode, Escape exits it.
           // This matches the announced contract ("N or Escape to exit")
           // and matches user expectation for modal-like overlays.
           const mode = viewModeRef.current;
-          if (mode === "places" || mode === "mapnav") {
+          if (mode === "places" || mode === "mapnav" || mode === "reader") {
             services.announcer.cancel();
             services.sequencer.stop();
             setViewMode("scenes");
@@ -1199,6 +1224,7 @@ export default function App() {
         sceneTitle={
           viewMode === "places" ? "Favorites"
           : viewMode === "mapnav" ? "Map Navigation"
+          : viewMode === "reader" ? "Forecast Discussion"
           : event.scene?.title ?? "Loading"
         }
         scenePlace={viewMode === "scenes" ? (event.scene?.data as { place?: { name: string } } | undefined)?.place?.name : undefined}
@@ -1293,6 +1319,16 @@ export default function App() {
               void services.scheduler.jumpToId("current");
               focusStage(stageRef.current);
             }}
+          />
+        ) : viewMode === "reader" ? (
+          <ReaderView
+            places={placesList}
+            weather={services.weather}
+            afds={services.afds}
+            announcer={services.announcer}
+            first={!readerIntroducedRef.current}
+            onIntroduced={() => { readerIntroducedRef.current = true; }}
+            active
           />
         ) : viewMode === "mapnav" ? (
           <MapNavView

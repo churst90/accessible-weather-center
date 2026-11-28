@@ -1,0 +1,222 @@
+
+000
+FXUS61 KBOX 271131
+AFDBOX
+
+Area Forecast Discussion
+National Weather Service Boston/Norton MA
+631 AM EST Fri Nov 27 2026
+
+.WHAT HAS CHANGED...
+High Wind Warnings and Wind Advisories have ended as winds have
+fallen significantly over the last few hours. Storm Warnings 
+for the southern waters have been replaced with Gale Warnings 
+through Saturday morning.
+
+&&
+
+.KEY MESSAGES...
+
+- Peak of winds and rain is behind us. Another period of
+  lightershowers and southwest wind gusts are expected Friday
+  afternoon while minor coastal flooding continues at high
+  tides. 
+
+- Dry, but blustery, conditions return for the weekend. 
+
+- Chances for rain return for the start of the next work week 
+  followed by more dry weather Tuesday through Thursday.
+
+&&
+
+.DISCUSSION...
+KEY MESSAGE 1...Peak of winds and rain is behind us. Another 
+period of lighter showers and southwest wind gusts are expected 
+Friday afternoon while minor coastal flooding continues at high 
+tides. 
+
+We're on the tail end of the peak of this holiday storm system 
+as the surface cyclone continues to lift north. With it a robust
+dry slot will continue to lift north across southern New 
+England the rest of the morning. The result is drastic cutoff in
+widespread moderate to heavy rain as the deep moisture 
+necessary to sustain it exits. At the same time the peak of the 
+wind gusts, expected to coincide with the heaviest rainfall 
+window, is at and end as the core of the 925mb LLJ lifts into 
+the Gulf of Maine. Thus, those strong easterly winds will 
+shortly become southwesterly; while a brief resurgence in wind 
+gusts is possible as the dry slot arrives, the worst of the 
+winds should be behind us. 
+
+This is not to say that we're done with rain and wind by any 
+means. Even as the best moisture and dynamics lifts out of 
+southern New England the mid/upper level low and its surface 
+counterpart will be slow to depart. This means cyclonic flow 
+with a cool pool aloft leading to some scattered diurnal showers
+especially over the interior. While the column will be 
+relatively drier making for some breaks in the clouds, lingering
+low/mid level moisture will make it difficult to scour out 
+clouds too much. This is before clouds thicken again late day 
+and light showers fill back in a bit with a resurgence in PWAT 
+as a weak shortwave rounds the trough. 
+
+When it comes to coastal flooding, the forecast remains steady.
+The combination of strong winds and rough seas fortunately has 
+not coincided with peak high tides and that will continue to 
+minimize the coastal flood threat for Friday's high tides. We 
+saw the peak storm surge of 1.5-2 ft centered over Thanksgiving 
+night. While astro tides are higher during the Friday 
+morning/early afternoon periods, surge values look to be lower. 
+For the south coast, the gusty southwest winds during Friday 
+could make it difficult for evacuation of water out of the bays 
+supporting a continued risk for minor flooding for the Friday 
+morning high tide. 
+
+KEY MESSAGE 2...Dry, but blustery, conditions return for the 
+weekend. 
+
+Low pressure is slow to exit into the North Atlantic by 
+Saturday night and SNE remains sandwiched between it and 
+southern U.S. high pressure. The result will be continued gusty 
+SW winds on Saturday, finally becoming calm on Sunday as high 
+pressure takes control. Moisture will also remain trapped 
+beneath a 850mb inversion on Saturday leading to continued 
+cloudy skies which finally mix out by Sunday, if briefly. 
+
+KEY MESSAGE 3...Chances for rain return for the start of the 
+next work week followed by more dry weather Tuesday through 
+Thursday.
+
+Late Sunday moisture return begins and clouds will begin to 
+fill in, lowering and thickening as zonal flow becomes more 
+meridional pulling in subtropical moisture ahead of an 
+approaching shortwave. This system brings a quick hitting rain 
+system Sunday night through the first half of Monday dropping 
+less than an inch of rain. Beyond Monday broad high pressure 
+expands over the whole east coast keeping the weather quiet and 
+relatively mild (upper 40s to upper 50s) through at least mid 
+week.
+
+&&
+
+.AVIATION /12Z FRIDAY THROUGH TUESDAY/...
+Forecaster Confidence Levels...
+
+Low - less than 30 percent. 
+Moderate - 30 to 60 percent. 
+High - greater than 60 percent.
+
+Today...Moderate confidence. 
+
+IFR with BR this morning slowly improves to MVFR 15-16Z once 
+gusts around 25 kts kick back in. More likely than not that 
+we'll see cigs scattering out for VFR for a period. VCSH during 
+the day with a pocket of showers arrives later in afternoon. SW 
+winds with gusts 20-30 kts, highest for Cape/Islands. Gusts 
+increase for Cape/Islands after 21Z. 
+
+Tonight...High confidence. 
+
+MVFR/IFR in some late evening showers early, then improving to 
+VFR by 06Z outside of ORH. SW winds 10-15 kt gusting 15 to 25 
+kts for most terminals, 25-30 kts on Cape Cod and the islands.
+
+Saturday...High confidence. 
+
+Low clouds will lead to MVFR, possibly IFR cigs at most 
+terminals...lesser chance for Cape and island terminals. W winds
+10-15 kt gusting 15 to 25 kts, up to 30 kts on the islands. 
+
+KBOS Terminal...High confidence in TAF.
+
+KBDL Terminal...High confidence in TAF.
+
+Outlook /Saturday Night through Tuesday/...
+
+Saturday Night: Mainly VFR, with local MVFR possible. Breezy. 
+
+Sunday: VFR. 
+
+Sunday Night: Mainly VFR, with local MVFR possible. Windy with
+local gusts up to 30 kt. RA.
+
+Monday: Mainly VFR, with areas MVFR possible. Windy with gusts
+up to 35 kt. RA likely.
+
+Monday Night: VFR. Windy with gusts up to 35 kt. 
+
+Tuesday: VFR. Breezy. 
+
+&&
+
+.MARINE...
+Forecaster Confidence Levels...
+
+Low - less than 30 percent.
+Moderate - 30 to 60 percent.
+High - greater than 60 percent.
+
+Through Friday Night: High confidence.
+
+Dangerous marine conditions continue. Storm Warnings across the
+southern waters have been replaced with Gale Warnings, which 
+remain in effect through early Saturday morning. East winds have
+begun to shift toward the south and southwest with a marked 
+decrease in speed into either the low- Gale or high-SCA range 
+(30-35 kt) for a brief period of time. Note the potential exists
+for rogue waves to develop, as this wind and wave direction 
+shift from east to south/southwest takes place. Southwest gusts 
+are expected to increase again around 35-40 kt by early this 
+afternoon into the early evening. Thus another round of 
+southwest gales are expected, prompting the extension of the 
+Gale Warnings into early Saturday morning. Offshore waves are 
+still expected to range between 12-17 ft.
+
+Saturday: High confidence. 
+
+Dangerous marine conditions continue. W winds of 15-25 kts with
+gusts 20-30 kt will lead to seas 10-15 ft on the southern 
+waters and 5-8 ft on the eastern waters.
+
+Outlook /Saturday Night through Tuesday/...
+
+Saturday Night: Moderate risk for Small Craft Advisory winds
+with local gusts up to 30 kt. Rough seas up to 13 ft. 
+
+Sunday: Winds less than 25 kt. Areas of rough seas. 
+
+Sunday Night: Low risk for Small Craft Advisory winds with
+gusts up to 30 kt. Areas of seas approaching 5 ft. Chance of
+rain. 
+
+Monday: gale force winds with gusts up to 40 kt. Rough seas up
+to 13 ft. Rain. 
+
+Monday Night: Strong winds with gusts up to 45 kt. Rough seas
+up to 14 ft. 
+
+Tuesday: Moderate risk for Small Craft Advisory winds with
+local gusts up to 30 kt. Areas of rough seas. 
+
+&&
+
+.BOX WATCHES/WARNINGS/ADVISORIES...
+CT...None.
+MA...Coastal Flood Advisory until 3 PM EST this afternoon for 
+     MAZ007-014>016-019-022>024.
+     Coastal Flood Advisory until 1 PM EST this afternoon for 
+     MAZ020-021.
+RI...Coastal Flood Advisory until 1 PM EST this afternoon for 
+     RIZ002-004>007.
+MARINE...Gale Warning until 8 AM EST this morning for ANZ230-231-236-
+     250-251-280.
+     Gale Warning until 7 AM EST Saturday for ANZ232>235-237-
+     254>256-281>283.
+
+&&
+
+$$
+
+DISCUSSION...BW
+AVIATION...McMinn
+MARINE...BW/McMinn

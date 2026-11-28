@@ -16,17 +16,18 @@ Current as of version 0.14.0.
 8. [Navigating inside a scene](#navigating-inside-a-scene)
 9. [Favorites: managing your locations](#favorites-managing-your-locations)
 10. [Map Navigation: exploring radar as data](#map-navigation-exploring-radar-as-data)
-11. [Alerts and severe weather](#alerts-and-severe-weather)
-12. [NOAA Weather Radio](#noaa-weather-radio)
-13. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
-14. [Narrators](#narrators)
-15. [Music and the audio mixer](#music-and-the-audio-mixer)
-16. [Settings reference](#settings-reference)
-17. [Full keyboard reference](#full-keyboard-reference)
-18. [Accessibility design notes](#accessibility-design-notes)
-19. [Your data and privacy](#your-data-and-privacy)
-20. [Assets](#assets)
-21. [Troubleshooting](#troubleshooting)
+11. [The forecast discussion](#the-forecast-discussion)
+12. [Alerts and severe weather](#alerts-and-severe-weather)
+13. [NOAA Weather Radio](#noaa-weather-radio)
+14. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
+15. [Narrators](#narrators)
+16. [Music and the audio mixer](#music-and-the-audio-mixer)
+17. [Settings reference](#settings-reference)
+18. [Full keyboard reference](#full-keyboard-reference)
+19. [Accessibility design notes](#accessibility-design-notes)
+20. [Your data and privacy](#your-data-and-privacy)
+21. [Assets](#assets)
+22. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -246,6 +247,23 @@ A virtual cursor you move across the map. Every keypress answers "what is the we
 
 Steps are true miles in both directions — the app compensates for the fact that a degree of longitude shrinks as you move north, so a "10 mile" step east really is ten miles whether you're in Texas or Minnesota.
 
+## The forecast discussion
+
+Press `T` for the Area Forecast Discussion from your forecast office: the forecaster's own reasoning behind the forecast, written a few times a day. It's where you hear *why* — how sure they are, what could go differently, what they're watching. It is not the warnings: those stay the authority, and keep coming while you read.
+
+On entry it says the office, when the discussion was issued and how long ago, which sections the latest update changed, and how many sections there are. Past twelve hours old, the age is said first. The first time in a session it also says the keys; after that it's short.
+
+- `↑` `↓` — previous / next section. Each says its name and period (*"Updated. Near term, Today and tonight. 2 paragraphs."*). A section with a list, subheadings or a table counts parts instead, since each item and row is a press of its own. Up or Down from inside the table takes you back to the reading. A section kept unchanged from an earlier issue says when it was written: *"Written 2:05 AM CST, carried over from an earlier issue."*
+- `→` `←` — next / previous paragraph in the section. Past the last, it names the next section; before the first, the heading again.
+- `Home` / `End` — the first / last section
+- `Enter` — read the whole section. Any arrow key stops it and moves on.
+- `Page Down` / `Page Up`, or `]` / `[` — the next / previous office, when your favorites are covered by more than one. Home's office comes first.
+- `T` or `Esc` — back to the scenes
+
+Bullet lists are read an item at a time. The table of point temperatures and chances of precipitation is read a row at a time, as a sentence: *"Oklahoma City OK: low 39, high 62, low 40, high 52. Chance of precipitation 0, 0, 0 and 0 percent."*
+
+Everything said is also on the screen as headings, paragraphs, lists and a table, with the place you're at marked. To read it as a page with your screen reader's own commands, switch it to browse mode (NVDA: `NVDA+Space`; JAWS: `Insert+Z`), and back when you're done.
+
 ## Alerts and severe weather
 
 The application polls NWS alerts for your home location every minute.
@@ -432,6 +450,7 @@ Press `?` at any time for this list in-app.
 | `R` | Say the current scene again |
 | `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `Delete` remove |
 | `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Grid |
+| `T` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |
@@ -441,7 +460,7 @@ Press `?` at any time for this list in-app.
 | `3` | Speak active weather alerts |
 | `,` or `Ctrl+,` | Settings |
 | `?` or `Ctrl+/` | Help |
-| `Esc` | Exit Favorites / Map Nav; in a dialog, silence speech and close it; otherwise silence speech |
+| `Esc` | Exit Favorites, Map Nav or the forecast discussion; in a dialog, silence speech and close it; otherwise silence speech |
 | `Ctrl+Q` | Quit the desktop app (`Command+Q` on a Mac). Closing the window only hides it to the tray |
 
 Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.

@@ -1,0 +1,227 @@
+
+000
+FXUS61 KBOX 271836
+AFDBOX
+
+Area Forecast Discussion
+National Weather Service Boston/Norton MA
+136 PM EST Fri Nov 27 2026
+
+.WHAT HAS CHANGED...
+River flood warning continues for the Pawtuxet River At 
+Cranston and a few flood warning for the Taunton River Near 
+Bridgewater. Minor flooding expected for both rivers. 
+
+&&
+
+.KEY MESSAGES...
+
+- A cold front will yield a round of showers Fri evening,
+  followed by drier, cooler and blustery weather Saturday. 
+
+- Frontal system Monday brings another period of steady rainfall, 
+followed by a period of gusty but possibly strong northwest winds 
+Monday night.
+
+- Drier and blustery but with seasonable temperatures through
+  midweek, then a warming trend by late in the week. 
+
+&&
+
+.DISCUSSION...
+KEY MESSAGE 1...A cold front will yield a round of showers Fri 
+evening, followed by drier, cooler and blustery weather Saturday.
+
+A vigorous short wave moving across VA this afternoon and will 
+rotate northeast across SNE 21z-03z, resulting in a period of 
+widespread showers for MA/RI/CT this evening. Behind this feature, 
+dry weather overspreads the region later this evening into Sat. 
+
+Temperature-wise, weak CAA advects across the region overnight 
+behind departing short wave, bringing an end to our mild weather 
+from this afternoon across eastern CT-RI and southeast MA. However, 
+the CAA is weak so temps will still remain slightly above normal, 
+with lows in the upper 30s to lower 40s tonight and mainly in the 
+30s Sat night, although feeling cooler give blustery west winds 10-
+20 mph, except up to 35 mph Cape Cod and islands. Highs Saturday 
+will climb into the upper 40s and lower 50s, a few degs above 
+normal, however it will feel cooler given the blustery west winds 15-
+25 mph. Given the cyclonic flow Saturday, along with additional 
+short wave energy pivoting through the upper flow, expecting more 
+clouds than sunshine Saturday, followed by a low prob of a few 
+showers in the evening, especially across Northern MA. 
+
+KEY MESSAGE 2...Frontal system brings another period of steady 
+rainfall Monday, followed by gusty and potentially strong northwest 
+winds Monday night.
+
+The next storm system to affect Southern New England is a frontal 
+system which treks eastward from the Ohio Valley and 
+central/northern Appalachians early Monday morning, pulling away 
+from Southern New England into the Gulf of Maine late Monday and/or 
+Monday evening. Primary sfc low begins to occlude with possible 
+energy transfer to a secondary low pressure development along the 
+frontal boundary near the lower Hudson Valley early Monday morning. 
+The strength of this secondary low and how progressive it is - were 
+it to develop - is still a bit uncertain, but will certainly drive 
+the impacts we'll see. These alternate potential outcomes are shown 
+in ensemble cluster analyses, with two primary clusters by 00z 
+Tuesday either (1) a weaker, more progressive secondary low that 
+closes off into Nova Scotia, supported by majority of EPS/AIFS 
+ensemble members or (2) a stronger, slower secondary low that closes 
+off as it nears the mouth of the Merrimack River, a solution cluster 
+supported by EPS and GEFS members. Monday does look like a washout 
+with at least blustery northwesterly post-frontal northwest winds. 
+If the stronger and slower secondary low were to materialize, we 
+could see somewhat higher rain totals but also a stronger surge in 
+northwest winds post-frontal - potentially supportive of wind 
+headlines in the favored NW flow areas around the hills of Worcester 
+County and the Berkshires and also potential for gale or strong-gale 
+force northwesterly gusts. This latter outcome is best shown by the 
+00z/27th ECMWF operational run, which shows 925 mb NW winds of 40-45 
+kt and 850 mb NW winds upwards of 60 kt in the cold advection, and 
+there are 20-40% probs of 10-m wind gusts 50+ kt Monday evening 
+around the interior high terrain. 
+
+We'll have to watch the strength of the 500 mb trough and how 
+quickly it becomes negatively tilted before we get a better handle 
+on which solution is closer to reality. As it stands right now, 
+Monday does look to be a washout and rain could be enough to cause 
+some within-bank rises on rivers, but the main impact may end up 
+being a period of stronger post-frontal northwest winds as colder 
+air pours in behind the system.
+  
+KEY MESSAGE 3...Drier and blustery but with seasonable 
+temperatures through midweek, then a warming trend by late in 
+the week. 
+
+Deamplifying, quasi-zonal flow aloft takes hold behind the 
+Monday/Monday night storm system. Strong high pressure takes hold of 
+the mid-Atlantic/northern Appalachians by Tuesday, with initial 
+period of seasonably cool temperatures to open the month of 
+December. Expect dry but blustery weather through midweek...and 
+although temperature profiles are cool, high and low temperatures 
+still look around seasonable in the mid 40s, though it'll feel 
+cooler with the northwest breezes. By late in the week, high 
+pressure moves offshore allowing for a steady warming trend, and 
+highs could return back into the upper 50s, perhaps near 60, which 
+would be some 10 degrees above normal. 
+
+&&
+
+.AVIATION /18Z FRIDAY THROUGH WEDNESDAY/...
+Forecaster Confidence Levels...
+
+Low - less than 30 percent. 
+Moderate - 30 to 60 percent. 
+High - greater than 60 percent.
+
+18z update...
+
+This evening and overnight...high confidence on trends, lower on 
+exact timing details. 
+
+Stubborn IFR/LIFR cigs from KFIT to the north shore of MA will 
+likely not improve to MVFR/VFR until FROPA after 00z-02z. Otherwise, 
+ahead of the front, showers across eastern PA/NJ into NY state will 
+rotate through MA/RI/CT 21z-02z from southwest to northeast. As the 
+showers exit, conditions improve to MVFR/VFR in dry westerly flow, 
+10-15kt with gusts up to 20 kt, except up to 30 kt along the south 
+coast, Cape Cod and Islands.  
+
+Saturday...High confidence. 
+
+VFR vsbys with MVFR/VFR cigs. Dry weather with just a low 
+probability (less than 30%) of a brief spot shower 22z-02z northern 
+MA. West winds 15-20kt, gusting up to 25-30 kt at times, highest 
+Cape Cod and the Islands. 
+
+Saturday night...high confidence. 
+
+MVFR cigs will trend toward VFR 09z-12z Sunday. West winds ease with 
+sunset, 10-15 kt but still gusting up to 25 kt for terminals along 
+the south coast, Cape and Islands. 
+
+KBOS Terminal...High confidence in trends, some uncertainty on exact 
+timing of wind shift this evening. Light east wind at 18z slowly 
+comes around to SW 19z-20z. Then a period of showers 22z-01z. 
+
+KBDL Terminal...High confidence in TAF.
+
+Outlook /Sunday through Wednesday/...
+
+Sunday: VFR. 
+
+Sunday Night: Mainly VFR, with local MVFR possible. Windy with
+local gusts up to 30 kt. RA.
+
+Monday: Mainly VFR, with areas MVFR possible. Windy with gusts
+up to 35 kt. RA likely.
+
+Monday Night: VFR. Windy with gusts up to 35 kt. 
+
+Tuesday: VFR. Breezy. 
+
+Tuesday Night: Mainly VFR, with local MVFR possible. 
+
+Wednesday: VFR. 
+
+&&
+
+.MARINE...
+Forecaster Confidence Levels...
+
+Low - less than 30 percent.
+Moderate - 30 to 60 percent.
+High - greater than 60 percent.
+
+This evening and overnight...very rough sea conditions with leftover 
+large easterly swells opposed by SW gales of 25-35 kt. Winds turn 
+from SW to west overnight. The wind shift will be accompanied by a 
+period of showers this evening, roughly 5 pm to 9 pm from west to 
+east. Improving vsbys with the wind shift from SW to W. 
+
+Saturday/Sat night...mainly dry weather and good vsby. West winds 
+not as strong, 15-25 kt but will combine with lingering east swell 
+to yield rough sea conditions. 
+
+Outlook /Sunday through Wednesday/...
+
+Sunday: Winds less than 25 kt. Areas of rough seas. 
+
+Sunday Night: Low risk for Small Craft Advisory winds with
+gusts up to 30 kt. Areas of seas approaching 5 ft. Chance of
+rain. 
+
+Monday: gale force winds with gusts up to 40 kt. Rough seas up
+to 13 ft. Rain. 
+
+Monday Night: Strong winds with gusts up to 45 kt. Rough seas
+up to 14 ft. 
+
+Tuesday: Moderate risk for Small Craft Advisory winds with
+local gusts up to 30 kt. Areas of rough seas. 
+
+Tuesday Night through Wednesday: Winds less than 25 kt. Seas
+locally approaching 5 ft. 
+
+&&
+
+.BOX WATCHES/WARNINGS/ADVISORIES...
+CT...None.
+MA...Coastal Flood Advisory until 3 PM EST this afternoon for 
+     MAZ007-014>016-019-022>024.
+RI...None.
+MARINE...Small Craft Advisory until 1 AM EST Saturday for ANZ230-231-
+     236.
+     Gale Warning until 7 AM EST Saturday for ANZ232>235-237-
+     254>256-281>283.
+     Small Craft Advisory until 10 PM EST Saturday for ANZ250-251.
+
+&&
+
+$$
+
+DISCUSSION...Loconto/Nocera
+AVIATION...Loconto/Nocera
+MARINE...Loconto/Nocera

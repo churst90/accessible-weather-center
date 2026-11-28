@@ -2812,3 +2812,116 @@ body[data-theme="ws4000-v2"] .ws-header .ws4000-precip {
 }
 
 body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
+
+/* ─── Forecast discussion reader ─── */
+
+.ws-afd {
+  max-width: 72ch;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.ws-afd:focus { outline: none; }
+.ws-afd:focus-visible {
+  outline: 3px solid var(--ws-accent-warm);
+  outline-offset: 4px;
+}
+
+.ws-afd-hint,
+.ws-afd-meta,
+.ws-afd-author,
+.ws-afd-period,
+.ws-afd-carried {
+  color: var(--ws-text-dim);
+  font-size: 14px;
+}
+.ws-afd-hint { margin: 0 0 12px; }
+.ws-afd-meta { margin: 2px 0; }
+.ws-afd-stale {
+  color: var(--ws-accent-warm);
+  font-weight: 700;
+}
+.ws-afd-title {
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+.ws-afd-head { margin-bottom: 16px; }
+
+.ws-afd-section {
+  margin: 20px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ws-accent);
+}
+.ws-afd-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.ws-afd-subheading {
+  font-size: 16px;
+  margin: 12px 0 4px;
+}
+.ws-afd-badge {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border: 2px solid var(--ws-accent-warm);
+  color: var(--ws-accent-warm);
+}
+
+.ws-afd-unit {
+  margin: 0 0 10px;
+  padding: 2px 6px;
+  border-left: 3px solid transparent;
+  overflow-wrap: anywhere;
+}
+.ws-afd-list {
+  margin: 0 0 10px;
+  padding-left: 24px;
+}
+.ws-afd-unit[data-focused="true"] {
+  border-left-color: var(--ws-accent-warm);
+  outline: 2px solid var(--ws-accent-warm);
+  outline-offset: 0;
+}
+
+/* The table scrolls sideways itself so the page never does, at any zoom. */
+.ws-afd-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 10px;
+}
+.ws-afd-table-wrap:focus-visible {
+  outline: 3px solid var(--ws-accent-warm);
+  outline-offset: 2px;
+}
+.ws-afd-table {
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.ws-afd-table caption {
+  text-align: left;
+  color: var(--ws-text-dim);
+  font-size: 14px;
+  padding-bottom: 4px;
+}
+.ws-afd-table th,
+.ws-afd-table td {
+  text-align: left;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--ws-text-dim);
+  white-space: nowrap;
+}
+.ws-afd-table tr.ws-afd-unit { border-left: none; }
+.ws-afd-table tr.ws-afd-unit[data-focused="true"] {
+  outline-offset: -2px;
+}
+
+/* The focused unit's outline is the forced-colours rule for every
+   [data-focused] above. */
+@media (forced-colors: active) {
+  .ws-afd-badge { border-color: CanvasText; color: CanvasText; }
+}

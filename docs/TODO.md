@@ -14,7 +14,7 @@ In order. Each is described in full below or in its own section.
 0. **Notifications beyond home warnings** (Cody's request, 2026-11-27). Each step gets table tests on real SPC and NWS text, and a mutation run.
    - [x] **Warnings at favorites,** off per place until turned on with `A` in Favorites. `FavoriteAlertWatcher` polls after each home update, leaves out what home already told, and tells Prepare-and-above only.
    - [x] **Mesoscale discussions,** SPC's and WPC's, whose polygon covers home (on by default) or a favorite (`D` in Favorites). `DiscussionWatcher` polls after the favorites, reads each product once, and tells a discussion once per place. One notification per discussion naming every covered place, with the chance of a watch, and a soft chime. Kinds selectable in Settings: severe, winter, heavy rain.
-   - [ ] **The AFD reader,** L5 below.
+   - [x] **The AFD reader,** `T`. `parseAfd` reads the sections, periods, per-section times, update notes, signatures, lists and point tables (tests on 21 real AFDs from seven offices); `ReaderView` speaks each key press on the navigation channel and marks the place on the page. Still open from L5: the diff, the glossary, other text products.
    - [ ] **AFD update notifications,** opt-in per place: a quiet toast with no sound, naming the changed sections and saying when an update is off schedule. One per office.
    - Then mention discussions and AFDs on the website.
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
@@ -197,6 +197,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
   | `places` (PlacesStore) | 42% | 92% | 3aa3ed3 | |
   | `weather` (WeatherService, NwsClient) | 44% | 91% | cbb7a58 | **Bug, fixed:** a 0.02 inHg change read steady or rising depending on float rounding |
   | `discussions` (discussion, DiscussionWatcher) | 82% | 97% | (with the feature) | Run on all 14 real SPC and WPC products. **Bugs, fixed:** WPC's "DISCUSSION....A band" (four dots) left a stray dot at the start; a sentence starting with a time ("12Z observed…") wasn't split, so a summary taken from the discussion ran past its 300-character cap; "north of Ft. Lauderdale" ended a sentence. The 14 left are equivalent: the polygon edge rule mirrored, `±1` month in either order, header anchors no real product reaches |
+  | `afd` (afd, afdSpeech, AfdStore) | 73% | 89% | (with the feature) | Run on 21 real AFDs from seven offices, then each one changed one way other offices write it: CRLF, no `$$`, text on the heading line, Oxnard's stamps without the dot or across a month end. No bugs from the survivors; the real-text probe before them found point temperatures with no low/high joined by commas, not "and". Speech and store 100%. The 74 left are the parser's: regex anchors on text already trimmed and single-spaced, wrap-loop limits a blank-line check already stops, stray lines between `&&` and the next section that fold to an empty note |
   | `phrases` (PhraseComposer) | 32% | 65% | 90c2b35 | 1,670 mutants. The rest are mostly the guessers' long regex tables and text-only segments. Tests added after the rerun (b07feae) aren't in the 65%. **Bugs, fixed:** five forecast clips played the wrong weather (80921fc); watches and advisories were announced as warnings (150c3c1); longform clips added weather the forecast didn't say, for most ordinary periods (0ba732a); "becoming northwest" was never spoken, and wind ranges were said wrong (90c2b35); feels-like played as a bare second temperature, and holiday periods went unnamed (b07feae) |
 
 - [x] **Space-to-pause swallowed Space on buttons.** Fixed 2026-11-26 after accessibility-lead review: `shouldHandle` now receives the event, and `toggle-pause` refuses when not in scene mode or when `e.target` is a button or link. Checkboxes, radios and selects were already exempt as inputs. Test in screen-reader focus mode: browse mode presses buttons itself, which hides the bug.
@@ -251,7 +252,8 @@ Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `We
 - [ ] **Four satellite products ran in ~11k markets; we render none.** The data source decision (GOES) comes first.
 
 ### L5. Text products reader (`T`)
-- [ ] **A reader mode outside the emulation:** AFD sections as navigable structure, a "what changed" diff, glossary on demand, issuing office and time always shown, and cross-links to the storm engine. Full design in the archive.
+- [x] **AFD sections as navigable structure,** with the issuing office and time always shown (`T`, 2026-11-27).
+- [ ] **The rest of the reader:** a "what changed" diff against the previous issue, glossary on demand, other text products, and cross-links to the storm engine. Full design in the archive.
 
 ### L6. Per-device fidelity
 - [ ] **Source a rundown per device,** model flavors (several rundowns per unit), and keep broadcast durations as ordering only.
