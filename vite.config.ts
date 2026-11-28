@@ -118,7 +118,9 @@ export default defineConfig({
       "@a11y": fileURLToPath(new URL("./src/a11y", import.meta.url)),
       "@audio": fileURLToPath(new URL("./src/audio", import.meta.url)),
       "@ui": fileURLToPath(new URL("./src/ui", import.meta.url)),
-      "@platform": fileURLToPath(new URL("./src/platform", import.meta.url))
+      "@platform": fileURLToPath(new URL("./src/platform", import.meta.url)),
+      // Without its wasm build; see the file.
+      "satellite.js": fileURLToPath(new URL("./src/core/sky/satelliteNoWasm.ts", import.meta.url))
     }
   },
   build: {
