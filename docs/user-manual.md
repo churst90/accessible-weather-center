@@ -56,6 +56,8 @@ Worth describing plainly, both because sighted users will read this and because 
 
 **The content.** Different scenes use different layouts: a hero panel with an enormous temperature and a condition icon; a row of vertical day-panels for the Extended Forecast; multi-column tables for Hourly and Travel Cities; a bar chart for Temperature Trend; a radar map with a colour-graded intensity legend. Backgrounds are per-era photography or gradients — city skylines, blue-sky cumulus, soft-focus neighbourhood scenes at golden hour, or IntelliStar's 254-image pool of city gradients that rotate as scenes change.
 
+With a screen reader, each value is read once, in words: "southwest at 12 miles per hour", not "SW 12 mph". A value that never arrived says why, such as "unavailable" or "not yet known", where the screen shows a dash. The scene heading says which place you are reading, such as "Hourly Forecast for Denver".
+
 **Severe weather takeover.** When a Severe or Extreme alert is active the whole look changes: the theme switches to an emergency palette (TWC's authentic `#ae1d0b` alert red), a crawl runs the alert text across the screen, and the scene loop jumps to Alerts. It's visually loud on purpose, and it's matched by an assertive spoken announcement and an attention tone, so it reads the same whether you're watching or listening.
 
 **Motion.** The LDL crawl scrolls, icons animate, scenes cross-fade. All of it respects `prefers-reduced-motion` — with that OS setting on, animated icons swap to still frames and the crawl stops scrolling (the text is still there as a list).
@@ -138,7 +140,7 @@ Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
 
 **Extended Forecast** — the multi-day outlook. Day, icon, conditions, high and low per column. The number of days is era-accurate: 3-day on WeatherStar 4000, 5-day or 7-day on later hardware, with the title changing to match ("Extended Forecast", "7-Day Outlook", "Week Ahead").
 
-**Hourly Forecast** — hour-by-hour temperature, condition and precipitation chance in a navigable grid.
+**Hourly Forecast** — the next eight hours: temperature, condition and precipitation chance in a navigable grid. A summary above the grid gives the high and the low and when they come, and when rain is likeliest.
 
 **Travel Cities** — conditions in your saved favourite locations, as a table with icons. This is the scene that consumes your Favorites list.
 
@@ -156,7 +158,7 @@ Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
 
 **Precipitation Outlook** — precipitation chances and expected amounts.
 
-**Temperature Trend** — the hourly temperature curve as a navigable bar chart with LED-style readouts.
+**Temperature Trend** — the hourly temperature curve as a navigable bar chart with LED-style readouts. The summary says when the high and the low come.
 
 **Traffic** — a placeholder scene. There is no free public traffic API that works nationwide without a key, so this scene is honest about having no data rather than inventing it. Disabled by default.
 

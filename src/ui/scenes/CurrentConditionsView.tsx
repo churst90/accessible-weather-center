@@ -4,14 +4,14 @@ import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { hourInZone } from "../../core/time";
+import * as said from "../../core/said";
+import type { Said } from "../../core/said";
+import { SceneSection, SpokenItem } from "./sceneSemantics";
 
 interface Cell {
   label: string;
   value: string;
   speech: string;
-  /** Hide the rendered value from assistive tech, where it carries a glyph
-   *  the `speech` string already says in words. */
-  valueAriaHidden?: boolean;
 }
 
 /**
@@ -27,12 +27,12 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
 
   const cells: Cell[] = observation
     ? [
-        cell("Feels Like", observation.feelsLikeF, "°", "degrees"),
-        cell("Humidity", observation.humidityPct, "%", "percent humidity"),
-        windCell(observation.windSpeedMph, observation.windDirDeg),
+        cell("Feels Like", said.degrees(observation.feelsLikeF)),
+        cell("Humidity", said.percent(observation.humidityPct)),
+        cell("Wind", said.wind(observation.windSpeedMph, observation.windDirDeg)),
         pressureCell(observation.pressureInHg, observation.pressureTrend),
-        cell("Visibility", observation.visibilityMi, " mi", "miles visibility"),
-        cell("Dewpoint", observation.dewpointF ?? null, "°", "degrees dewpoint"),
+        cell("Visibility", said.miles(observation.visibilityMi)),
+        cell("Dewpoint", said.degrees(observation.dewpointF ?? null)),
         ceilingCell(observation.ceilingFt),
       ]
     : [];
@@ -41,13 +41,13 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
   const { index } = useArrowGrid(cells, 3, (c) => c.speech, announcer);
 
   if (!observation) {
-    return <p>Observations for {place.name} are not available right now.</p>;
+    return <SceneSection><p>Observations for {place.name} are not available right now.</p></SceneSection>;
   }
 
   const icon = chooseIcon(observation.conditionText, isDaytime(place.timeZone));
 
   return (
-    <section aria-label={`Current conditions for ${place.name}`} className="ws-cc">
+    <SceneSection className="ws-cc">
       <div className="ws-cc-hero">
         <div className="ws-cc-icon">
           <WeatherIcon name={icon} size={180} />
@@ -71,26 +71,18 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
       </p>
       <div className="ws-cc-grid" role="list">
         {cells.map((c, i) => (
-          <div
-            key={c.label}
-            className="ws-cc-cell"
-            role="listitem"
-            data-focused={i === index}
-            aria-current={i === index ? "true" : undefined}
-            aria-label={c.speech}
-          >
+          <SpokenItem key={c.label} className="ws-cc-cell" focused={i === index} speech={c.speech}>
             <div className="ws-cc-cell-label">{c.label}</div>
-            <div className="ws-cc-cell-value" aria-hidden={c.valueAriaHidden || undefined}>{c.value}</div>
-          </div>
+            <div className="ws-cc-cell-value">{c.value}</div>
+          </SpokenItem>
         ))}
       </div>
-    </section>
+    </SceneSection>
   );
 }
 
-function cell(label: string, n: number | null, suffix: string, speechSuffix: string): Cell {
-  if (n == null) return { label, value: "—", speech: `${label} unavailable.` };
-  return { label, value: `${n}${suffix}`, speech: `${label}, ${n} ${speechSuffix}.` };
+function cell(label: string, v: Said): Cell {
+  return { label, value: v.text, speech: `${label}, ${v.speech}.` };
 }
 
 /**
@@ -102,15 +94,14 @@ function cell(label: string, n: number | null, suffix: string, speechSuffix: str
  * silence, and a barometer falling is the part that matters.
  */
 function pressureCell(inHg: number | null, trend: PressureTrend | null): Cell {
-  if (inHg == null) return { label: "Pressure", value: "—", speech: "Pressure unavailable." };
+  const v = said.inchesOfMercury(inHg);
+  if (inHg == null) return cell("Pressure", v);
   const glyph = trend === "rising" ? "↑" : trend === "falling" ? "↓" : trend === "steady" ? "→" : "";
   const spoken = trend ? ` and ${trend}` : "";
   return {
     label: "Pressure",
     value: `${inHg.toFixed(2)}${glyph}`,
-    speech: `Pressure, ${inHg.toFixed(2)} inches of mercury${spoken}.`,
-    // The glyph is decoration over a word the speech already carries.
-    valueAriaHidden: glyph !== ""
+    speech: `Pressure, ${v.speech}${spoken}.`,
   };
 }
 
@@ -118,7 +109,7 @@ function pressureCell(inHg: number | null, trend: PressureTrend | null): Cell {
  * Ceiling, in the units the WeatherStar printed them.
  *
  * "Unlimited" is a real answer, not a missing one — it means no broken or
- * overcast layer, which is why it is distinguished from the em-dash used for
+ * overcast layer, which is why it is distinguished from the dash shown for
  * data that failed to arrive.
  */
 function ceilingCell(ft: number | null): Cell {
@@ -129,24 +120,6 @@ function ceilingCell(ft: number | null): Cell {
   return { label: "Ceiling", value: `${pretty} ft`, speech: `Ceiling, ${pretty} feet.` };
 }
 
-function windCell(mph: number | null, deg: number | null): Cell {
-  if (mph == null) return { label: "Wind", value: "—", speech: "Wind unavailable." };
-  if (mph === 0) return { label: "Wind", value: "Calm", speech: "Winds calm." };
-  const dirShort = deg != null ? compassShort(deg) : "";
-  const dirLong = deg != null ? compassLong(deg) : "";
-  return {
-    label: "Wind",
-    value: `${dirShort} ${mph} mph`.trim(),
-    speech: `Wind ${dirLong} at ${mph} miles per hour.`,
-  };
-}
-
-function compassShort(deg: number): string {
-  return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
-}
-function compassLong(deg: number): string {
-  return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(deg / 45) % 8];
-}
 function isDaytime(timeZone?: string): boolean {
   // The hour at the PLACE — a favorite two zones over gets its own sky.
   const h = hourInZone(new Date(), timeZone);

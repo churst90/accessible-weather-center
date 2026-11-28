@@ -1142,6 +1142,7 @@ export default function App() {
           : viewMode === "mapnav" ? "Map Navigation"
           : event.scene?.title ?? "Loading"
         }
+        scenePlace={viewMode === "scenes" ? (event.scene?.data as { place?: { name: string } } | undefined)?.place?.name : undefined}
         alertCount={alertCount}
         statusHint={!audioStarted ? "Press any key to start audio" : undefined}
         severeInterrupt={event.interrupted}

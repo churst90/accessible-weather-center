@@ -38,6 +38,13 @@ SceneContext ──▶ Scene.prepare() ──▶ RenderedScene
 
 The visual view never inspects the speech string; the announcer never inspects the React tree. They share `data` and produce parallel outputs. They cannot drift.
 
+The same rule holds inside a view, for what a screen reader reaches by browsing rather than what the announcer says:
+
+- **`core/said.ts`** formats every value twice from one number: `text` as the screen prints it ("SW 12 mph", "29.92 inHg", "T-Storms", "—") and `speech` in words ("southwest at 12 miles per hour", "unavailable"). A missing value carries one of three reasons: unavailable, not yet known, not reported. The scene heading also says the place, in screen-reader text only, because it names every scene's region.
+- **`ui/scenes/sceneSemantics.tsx`**: `SceneSection` names a scene's region by the frame's `<h2>` (`aria-labelledby`). `SpokenItem` is one walkable cell: everything painted is `aria-hidden`, followed by one sr-only sentence, the same one the arrow keys announce. `SaidValue` does the same for a value inside a table cell or a line of text.
+
+A view that prints a unit or a glyph straight into the DOM is reading it to the screen reader as well. `tests/sceneSemantics.test.tsx` fails if any of the converted scenes exposes one.
+
 ## Keyboard model
 
 Version 0.8 introduced a two-axis keyboard model:

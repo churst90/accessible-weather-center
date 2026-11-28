@@ -2,6 +2,7 @@ import type { AlertsData } from "../../core/scenes/scenes/AlertsScene";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { formatLocalTime } from "../../core/time";
+import { SceneSection } from "./sceneSemantics";
 
 export function AlertsView({ data }: { data: AlertsData }) {
   const announcer = useAnnouncer();
@@ -20,13 +21,13 @@ export function AlertsView({ data }: { data: AlertsData }) {
 
   if (data.alerts.length === 0) {
     return (
-      <section aria-label={`Alerts for ${data.place.name}`}>
+      <SceneSection>
         <p>No active alerts for {data.place.name}.</p>
-      </section>
+      </SceneSection>
     );
   }
   return (
-    <section aria-label={`Active alerts for ${data.place.name}`}>
+    <SceneSection>
       <div className="ws-noaa-attribution">
         <img
           src="/assets/shared/logos/noaa/NOAA-Logo-Transparent.png"
@@ -54,6 +55,6 @@ export function AlertsView({ data }: { data: AlertsData }) {
           </li>
         ))}
       </ul>
-    </section>
+    </SceneSection>
   );
 }

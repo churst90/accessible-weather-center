@@ -1,9 +1,14 @@
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { LdlCrawl } from "./LdlCrawl";
 import type { FaaClient } from "../../core/weather/FaaClient";
+import { SCENE_TITLE_ID } from "../scenes/sceneSemantics";
 
 interface Props {
   sceneTitle: string;
+  /** The place the scene is about. Said after the title, not painted: the
+   *  heading names every scene's region, and a screen-reader user who has
+   *  switched favorites otherwise can't tell which place they're reading. */
+  scenePlace?: string;
   alertCount: number;
   children: ReactNode;
   statusHint?: string;
@@ -81,7 +86,7 @@ interface Props {
  * Decorative elements (clock, bug, alert banner emoji) are aria-hidden —
  * the announcer is the source of truth for assistive tech.
  */
-export function WeatherscanFrame({ sceneTitle, alertCount, children, statusHint, severeInterrupt, tickerText, themeId, faa, ldlIconName, lbar, footer, windowed, headerVariant, headerExtra, cityTicker, stageRef }: Props) {
+export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children, statusHint, severeInterrupt, tickerText, themeId, faa, ldlIconName, lbar, footer, windowed, headerVariant, headerExtra, cityTicker, stageRef }: Props) {
   // LDL (Lower Display Line) crawl — shown on every TWC era that historically ran a
   // persistent bottom crawl: Weatherscan (1999+), WeatherStar XL (post-2005),
   // IntelliStar 1 (2003+), and IntelliStar 2 HD / Jr HD (2013+). WS4000-era
@@ -133,10 +138,14 @@ export function WeatherscanFrame({ sceneTitle, alertCount, children, statusHint,
         {/* Outside the application wrapper on purpose. The heading names the
             landmark, not the widget, so browse mode reads heading -> region
             -> content in that order. */}
-        <h2 className="ws-scene-title">{sceneTitle}</h2>
+        {/* Each scene's <section> takes its name from this, by id. */}
+        <h2 className="ws-scene-title" id={SCENE_TITLE_ID}>
+          {sceneTitle}
+          {scenePlace && <span className="sr-only"> for {scenePlace}</span>}
+        </h2>
         {/* The accessible name is a constant two words, and deliberately does
             NOT contain the scene title: the scene name is already spoken by
-            the <h2> and again by each scene's own <section aria-label>, and
+            the <h2> and by the scene's region, which the <h2> names, and
             this used to be a third copy with twenty words of instructions
             bolted on, re-read on every focus. The instructions live in the
             startup announcement, the status bar and the Help dialog.

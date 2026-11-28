@@ -2,6 +2,8 @@ import type { TravelCitiesData, TravelCity } from "../../core/scenes/scenes/Trav
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
+import { SaidValue, SceneSection } from "./sceneSemantics";
+import * as said from "../../core/said";
 
 /**
  * Era-authentic Travel Cities — table of cities with an icon column, temp
@@ -11,7 +13,7 @@ import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
  * walks between cities.
  */
 export function TravelCitiesView({ data }: { data: TravelCitiesData }) {
-  const { place, cities } = data;
+  const { cities } = data;
   const announcer = useAnnouncer();
 
   // 3 cells per city row: name | temp+icon | conditions.
@@ -32,16 +34,16 @@ export function TravelCitiesView({ data }: { data: TravelCitiesData }) {
 
   if (cities.length === 0) {
     return (
-      <section aria-label={`Travel cities for ${place.name}`}>
+      <SceneSection>
         <p style={{ color: "var(--ws-text-dim)" }}>
           No travel cities configured. Press M to add favorites.
         </p>
-      </section>
+      </SceneSection>
     );
   }
 
   return (
-    <section aria-label={`Travel cities for ${place.name}`} className="ws-travel">
+    <SceneSection className="ws-travel">
       <p className="ws-extended-hint">
         Left and right arrows walk columns, up and down walk between cities.
       </p>
@@ -84,7 +86,7 @@ export function TravelCitiesView({ data }: { data: TravelCitiesData }) {
                   <div className="ws-travel-temp">
                     <WeatherIcon name={iconName} size={40} />
                     <span className="ws-travel-deg">
-                      {city.tempF != null ? `${city.tempF}°` : "—"}
+                      <SaidValue value={said.degrees(city.tempF ?? null)} />
                     </span>
                   </div>
                 </td>
@@ -93,20 +95,20 @@ export function TravelCitiesView({ data }: { data: TravelCitiesData }) {
                   data-focused={index === baseIdx + 2}
                   aria-current={index === baseIdx + 2 ? "true" : undefined}
                 >
-                  {city.condition ?? "—"}
+                  <SaidValue value={{ text: city.condition ?? "—", speech: city.condition ?? "unavailable" }} />
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </section>
+    </SceneSection>
   );
 }
 
 function describe(c: { city: TravelCity; kind: "name" | "temp" | "cond" }): string {
-  const temp = c.city.tempF != null ? `${c.city.tempF} degrees` : "temperature unavailable";
-  const cond = c.city.condition ?? "conditions unavailable";
+  const temp = c.city.tempF != null ? `${c.city.tempF} degrees` : "temperature unknown";
+  const cond = c.city.condition ?? "conditions unknown";
   switch (c.kind) {
     case "name": return `${c.city.name}, ${c.city.state}.`;
     case "temp": return `${c.city.name}: ${temp}.`;

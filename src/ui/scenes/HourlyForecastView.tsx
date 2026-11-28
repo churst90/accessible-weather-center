@@ -3,41 +3,31 @@ import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { formatLocalTime, hourInZone } from "../../core/time";
+import * as said from "../../core/said";
+import { SceneSection, SpokenItem } from "./sceneSemantics";
 
 /**
  * Era-authentic columnar Hourly Forecast. Every WeatherStar era from
  * WSXL onward ran an hourly daypart scene as a row of columns — time
- * header, weather icon, temp, precip chance. We render 6 columns at a
- * time to match the on-air presentation (WSXL/IS1/IS2 typically showed
- * 6 hours in a frame).
+ * header, weather icon, temp, precip chance. On-air TWC showed 6 hours a
+ * frame; we show the scene's HOURS_SHOWN, which is 8, and the scene keeps no
+ * more than that, so nothing narrated is out of the arrows' reach.
  */
 export function HourlyForecastView({ data }: { data: HourlyForecastData }) {
   const announcer = useAnnouncer();
-  // On-air TWC showed 6 hours per frame. We render up to 8 for desktop
-  // widths; the column count caps at whatever fits.
-  const MAX_COLS = 8;
-  const hours = data.hours.slice(0, MAX_COLS);
+  const hours = data.hours;
   const cols = hours.length;
 
   const tz = data.place.timeZone;
-  const { index } = useArrowGrid(
-    hours,
-    cols,
-    (h) => {
-      const time = formatLocalTime(h.time, tz, { hour: "numeric" });
-      const precip = h.precipProbabilityPct > 0
-        ? `, ${h.precipProbabilityPct} percent chance of precipitation`
-        : "";
-      return `At ${time}, ${h.temperatureF} degrees, ${h.shortForecast}${precip}.`;
-    },
-    announcer,
-  );
+  const { index } = useArrowGrid(hours, cols, (h) => speakHour(h, tz), announcer);
+
+  if (cols === 0) {
+    return <SceneSection><p>Hourly forecast for {data.place.name} is not available.</p></SceneSection>;
+  }
 
   return (
-    <section
-      aria-label={`Hourly forecast for ${data.place.name}`}
-      className="ws-extended"
-    >
+    <SceneSection className="ws-extended">
+      {data.summary && <p className="ws-hourly-summary">{data.summary}</p>}
       <p className="ws-extended-hint">
         Left and right arrows walk through hours. Each column shows the time,
         conditions, temperature, and precipitation chance.
@@ -51,42 +41,36 @@ export function HourlyForecastView({ data }: { data: HourlyForecastData }) {
           const icon = chooseIcon(h.shortForecast, isDaytime(h.time, tz));
           const time = formatLocalTime(h.time, tz, { hour: "numeric" }).replace(" ", "");
           return (
-            <div
-              key={h.time.toISOString()}
-              className="ws-extended-cell"
-              role="listitem"
-              data-focused={i === index}
-              aria-current={i === index ? "true" : undefined}
-              aria-label={`${time}, ${h.shortForecast}, ${h.temperatureF}°${h.precipProbabilityPct > 0 ? `, ${h.precipProbabilityPct} percent precipitation` : ""}`}
-            >
+            <SpokenItem key={h.time.toISOString()} className="ws-extended-cell" focused={i === index} speech={speakHour(h, tz)}>
               <div className="ws-extended-day">{time}</div>
               <div className="ws-extended-icon">
                 <WeatherIcon name={icon} size={72} />
               </div>
-              <div className="ws-extended-cond">{shortCond(h.shortForecast)}</div>
+              <div className="ws-extended-cond">{said.condition(h.shortForecast).text}</div>
               <div className="ws-extended-temps">
-                <span className="ws-extended-hi">{h.temperatureF}°</span>
+                <span className="ws-extended-hi">{said.degrees(h.temperatureF).text}</span>
                 {h.precipProbabilityPct > 0 && (
-                  <span className="ws-extended-precip">{h.precipProbabilityPct}%</span>
+                  <span className="ws-extended-precip">{said.percent(h.precipProbabilityPct).text}</span>
                 )}
               </div>
-            </div>
+            </SpokenItem>
           );
         })}
       </div>
-    </section>
+    </SceneSection>
   );
+}
+
+/** One hour, the same whether arrowed to or read in browse mode. */
+function speakHour(h: HourlyForecastData["hours"][number], tz?: string): string {
+  const time = formatLocalTime(h.time, tz, { hour: "numeric" });
+  const precip = h.precipProbabilityPct > 0
+    ? `, ${h.precipProbabilityPct} percent chance of precipitation`
+    : "";
+  return `At ${time}, ${said.degrees(h.temperatureF).speech}, ${said.condition(h.shortForecast).speech}${precip}.`;
 }
 
 function isDaytime(t: Date, timeZone?: string): boolean {
   const h = hourInZone(t, timeZone);
   return h >= 6 && h < 19;
-}
-
-function shortCond(text: string): string {
-  return text
-    .replace(/ and /gi, " / ")
-    .replace(/thunderstorms?/gi, "T-Storms")
-    .replace(/\s+/g, " ")
-    .trim();
 }

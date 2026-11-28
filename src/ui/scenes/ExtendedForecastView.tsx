@@ -2,6 +2,8 @@ import type { DayForecast, ExtendedForecastData } from "../../core/scenes/scenes
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
+import * as said from "../../core/said";
+import { SceneSection, SpokenItem } from "./sceneSemantics";
 
 /**
  * Era-authentic columnar Extended Forecast: one column per day with day
@@ -21,10 +23,7 @@ export function ExtendedForecastView({ data }: { data: ExtendedForecastData }) {
   );
 
   return (
-    <section
-      aria-label={`${data.title} for ${data.place.name}`}
-      className="ws-extended"
-    >
+    <SceneSection className="ws-extended">
       <p className="ws-extended-hint">
         Left and right arrows walk through the days. Each column shows the
         day, conditions, and the high and low temperatures.
@@ -38,45 +37,31 @@ export function ExtendedForecastView({ data }: { data: ExtendedForecastData }) {
           <DayColumn key={d.key} day={d} focused={i === index} />
         ))}
       </div>
-    </section>
+    </SceneSection>
   );
 }
 
-function DayColumn({ day, focused }: { day: DayForecast; focused: boolean }) {
+/** A day column, shared with the Weekend Forecast. */
+export function DayColumn({ day, focused }: { day: DayForecast; focused: boolean }) {
   const icon = chooseIcon(day.shortForecast, day.isDaytime);
   return (
-    <div
-      className="ws-extended-cell"
-      role="listitem"
-      data-focused={focused}
-      aria-current={focused ? "true" : undefined}
-      aria-label={ariaFor(day)}
-    >
+    <SpokenItem className="ws-extended-cell" focused={focused} speech={daySpeech(day)}>
       <div className="ws-extended-day">{day.label}</div>
       <div className="ws-extended-icon">
         <WeatherIcon name={icon} size={80} />
       </div>
-      <div className="ws-extended-cond">{shortCond(day.shortForecast)}</div>
+      <div className="ws-extended-cond">{said.condition(day.shortForecast).text}</div>
       <div className="ws-extended-temps">
-        {day.highF != null && <span className="ws-extended-hi">{day.highF}°</span>}
-        {day.lowF != null && <span className="ws-extended-lo">{day.lowF}°</span>}
+        {day.highF != null && <span className="ws-extended-hi">{said.degrees(day.highF).text}</span>}
+        {day.lowF != null && <span className="ws-extended-lo">{said.degrees(day.lowF).text}</span>}
       </div>
-    </div>
+    </SpokenItem>
   );
 }
 
-function ariaFor(d: DayForecast): string {
+function daySpeech(d: DayForecast): string {
   const parts = [d.name, d.shortForecast];
-  if (d.highF != null) parts.push(`high ${d.highF}°`);
-  if (d.lowF != null) parts.push(`low ${d.lowF}°`);
-  return parts.join(", ");
-}
-
-function shortCond(text: string): string {
-  return text
-    .replace(/ and /gi, " / ")
-    .replace(/ with /gi, " w/ ")
-    .replace(/thunderstorms?/gi, "T-Storms")
-    .replace(/\s+/g, " ")
-    .trim();
+  if (d.highF != null) parts.push(`high ${said.degrees(d.highF).speech}`);
+  if (d.lowF != null) parts.push(`low ${said.degrees(d.lowF).speech}`);
+  return `${parts.join(", ")}.`;
 }

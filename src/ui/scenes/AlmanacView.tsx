@@ -1,6 +1,7 @@
 import type { AlmanacData } from "../../core/scenes/scenes/AlmanacScene";
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { SceneSection, SpokenItem } from "./sceneSemantics";
 
 /**
  * Era-authentic Almanac — two stacked panels (Sun on the left, Moon on
@@ -8,7 +9,6 @@ import { useAnnouncer } from "../../a11y/AnnouncerContext";
  * nav walks left/right between panels and up/down between rows.
  */
 export function AlmanacView({ data }: { data: AlmanacData }) {
-  const { place } = data;
   const announcer = useAnnouncer();
 
   // Column-major layout: first 3 cells = Sun, next 2 = Moon.
@@ -25,7 +25,7 @@ export function AlmanacView({ data }: { data: AlmanacData }) {
   const { index } = useArrowGrid(cells, 2, (c) => c.speech, announcer);
 
   return (
-    <section aria-label={`Almanac for ${place.name}`} className="ws-almanac">
+    <SceneSection className="ws-almanac">
       <p className="ws-extended-hint">
         Arrow keys walk Sun data on the left, Moon data on the right.
       </p>
@@ -33,20 +33,18 @@ export function AlmanacView({ data }: { data: AlmanacData }) {
         {cells.map((c, i) => {
           if (!c.label) return <div key={`spacer-${i}`} className="ws-almanac-spacer" />;
           return (
-            <div
+            <SpokenItem
               key={`${c.panel}-${c.label}`}
               className={`ws-almanac-cell ws-almanac-${c.panel}`}
-              role="listitem"
-              data-focused={i === index}
-              aria-current={i === index ? "true" : undefined}
-              aria-label={c.speech}
+              focused={i === index}
+              speech={`${c.speech}.`}
             >
               <div className="ws-almanac-label">{c.label}</div>
               <div className="ws-almanac-value">{c.value}</div>
-            </div>
+            </SpokenItem>
           );
         })}
       </div>
-    </section>
+    </SceneSection>
   );
 }

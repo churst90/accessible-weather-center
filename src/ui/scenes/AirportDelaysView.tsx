@@ -3,21 +3,19 @@ import type { AirportDelay } from "../../core/weather/FaaClient";
 import { SceneUnavailable } from "./SceneUnavailable";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { SaidValue, SceneSection } from "./sceneSemantics";
+import * as said from "../../core/said";
+import type { Said } from "../../core/said";
 
 export function AirportDelaysView({ data }: { data: AirportDelaysData }) {
   // Every hook runs on every render — including the unavailable/empty ones.
   // A live refresh can flip availability on the same mounted instance, and
   // hooks behind an early return make React throw when that happens.
   const announcer = useAnnouncer();
-  const describe = (d: AirportDelay) => {
-    if (d.kind === "closure") {
-      const window = [d.closureStart && `from ${d.closureStart}`, d.closureReopen && `reopens ${d.closureReopen}`]
-        .filter(Boolean).join(", ");
-      return `${d.name}. Airport closed. ${window}. ${d.reason || "no reason reported"}`;
-    }
-    const mins = d.avgDelayMinutes != null ? `${d.avgDelayMinutes}-minute delay` : "delay (duration unspecified)";
-    return `${d.name}. ${d.kind.replace("-", " ")}. ${mins}. ${d.reason || "no reason reported"}`;
-  };
+  // The same words the row shows, as one sentence per part.
+  const describe = (d: AirportDelay) =>
+    [d.name, kindLabel(d.kind), d.kind === "closure" ? formatDelayDetail(d).speech : `Average delay ${formatDelayDetail(d).speech}`,
+      d.reason ? `Reason, ${d.reason}` : "Reason not reported"].join(". ") + ".";
   const usable = data.available && data.delays.length > 0;
   const { index } = useArrowList(data.delays, describe, announcer, usable);
 
@@ -29,7 +27,7 @@ export function AirportDelaysView({ data }: { data: AirportDelaysData }) {
   }
 
   return (
-    <section aria-label="Airport delays">
+    <SceneSection>
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         Up and down arrows to walk through delayed airports.
       </p>
@@ -42,26 +40,28 @@ export function AirportDelaysView({ data }: { data: AirportDelaysData }) {
             aria-current={i === index ? "true" : undefined}
           >
             <span className="ws-list-row-name">
-              {d.iata} — {d.name}
+              {d.iata}<span aria-hidden="true"> —</span><span className="sr-only">,</span> {d.name}
             </span>
             <span className="ws-list-row-detail">
-              {kindLabel(d.kind)} · {formatDelayDetail(d)}
-              {d.reason ? ` · ${d.reason}` : ""}
+              {kindLabel(d.kind)}<span aria-hidden="true"> ·</span><span className="sr-only">,</span>{" "}
+              <SaidValue value={formatDelayDetail(d)} />
+              {d.reason ? <><span aria-hidden="true"> ·</span><span className="sr-only">,</span> {d.reason}</> : ""}
             </span>
           </li>
         ))}
       </ul>
-    </section>
+    </SceneSection>
   );
 }
 
-function formatDelayDetail(d: AirportDelay): string {
+function formatDelayDetail(d: AirportDelay): Said {
+  const words = (text: string): Said => ({ text, speech: text });
   if (d.kind === "closure") {
-    if (d.closureReopen) return `reopens ${d.closureReopen}`;
-    if (d.closureStart) return `since ${d.closureStart}`;
-    return "closed";
+    if (d.closureReopen) return words(`reopens ${d.closureReopen}`);
+    if (d.closureStart) return words(`since ${d.closureStart}`);
+    return words("closed");
   }
-  return d.avgDelayMinutes != null ? `${d.avgDelayMinutes} min` : "—";
+  return said.minutes(d.avgDelayMinutes, "not reported");
 }
 
 function kindLabel(k: AirportDelay["kind"]): string {

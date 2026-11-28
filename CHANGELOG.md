@@ -27,6 +27,17 @@ The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-IS
 - Alerts with nothing active, and Airport Delays and Traffic with their feed down, are passed over by the loop. Page Down still reaches them.
 - New setting, "Announce storms found on radar", on by default. Weather Service alerts are always announced.
 
+### Changed — each value read once, in words
+
+- Every scene's values are now read once, as words, and the painted form ("78°", "SW 12 mph", "29.92 inHg", "T-Storms") is hidden from screen readers. Browse mode used to read a forecast column's sentence and then its glyphs.
+- A value that never arrived says why, instead of a dash read as silence: "unavailable" for a feed that failed, "not yet known" for a storm seen only once, and "not reported" for a delay with no length. A storm moving elsewhere is "not heading toward you".
+- Each scene's region is named by its heading, so the name is said once and in one form. The heading also says the place to a screen reader ("Hourly Forecast for Denver"), so with several favorites you can tell which one you are reading.
+- **Overnight Forecast**, **Precipitation Outlook**, **Airport Delays** and the Map Navigation grid's nearest storm read their values in words too. The Local Radar and Airport Delays arrow readouts use the same words as their rows. An empty scene no longer reads its title three times.
+- **Hourly Forecast** opens with a summary: the high and the low and when they come, and when rain is likeliest. It speaks only the eight hours on screen.
+- **Temperature Trend** says when the high and the low come.
+- On the WeatherStar 4000, 3000 and Jr, the dash for a missing value and the Temperature Trend arrow now show. Those fonts drew them as nothing.
+- "T-Storms" no longer breaks across two lines at its hyphen.
+
 ### Changed — the accessibility audit's keyboard, markup and visual batches
 
 - **Map Navigation** no longer takes Tab. Page Down and Page Up (or Ctrl+Right and Ctrl+Left) change mode and move focus into it. The modes are a tablist; the Storms, Alerts and Favorites lists take focus and report their selection with `aria-activedescendant`; Grid Explorer's readout is a description list. Alerts show their level as a word and a shape, not only a colour.

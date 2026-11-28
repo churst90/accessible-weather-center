@@ -1,6 +1,8 @@
 import type { FeelsLikeData } from "../../core/scenes/scenes/FeelsLikeScene";
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import * as said from "../../core/said";
+import { SceneSection, SpokenItem } from "./sceneSemantics";
 
 /**
  * Era-authentic Feels Like scene — two side-by-side hero temps
@@ -20,37 +22,35 @@ export function FeelsLikeView({ data }: { data: FeelsLikeData }) {
     actualF == null
       ? []
       : [
-          { label: "Actual", value: `${actualF}°`, speech: `Actual temperature, ${actualF} degrees.` },
-          { label: "Feels Like", value: feelsLikeF != null ? `${feelsLikeF}°` : "—", speech: feelsLikeF != null ? `Feels like ${feelsLikeF} degrees.` : "Feels like unavailable." },
+          { label: "Actual", value: said.degrees(actualF).text, speech: `Actual temperature, ${said.degrees(actualF).speech}.` },
+          { label: "Feels Like", value: said.degrees(feelsLikeF).text, speech: `Feels like, ${said.degrees(feelsLikeF).speech}.` },
         ];
 
   const { index } = useArrowGrid(cells, 2, (c) => c.speech, announcer, actualF != null);
 
   if (actualF == null) {
-    return <p>Feels like information for {place.name} is not available.</p>;
+    return <SceneSection><p>Feels like information for {place.name} is not available.</p></SceneSection>;
   }
 
   const driver = windChillActive ? "wind-chill" : heatIndexActive ? "heat-index" : "neutral";
 
   return (
-    <section aria-label={`Feels like conditions for ${place.name}`} className="ws-feels">
+    <SceneSection className="ws-feels">
       <p className="ws-feels-hint">
         Left and right arrows compare the actual and perceived temperature.
       </p>
       <div className="ws-feels-pair" role="list" data-driver={driver}>
         {cells.map((c, i) => (
-          <div
+          <SpokenItem
             key={c.label}
             className="ws-feels-panel"
-            role="listitem"
-            data-focused={i === index}
-            aria-current={i === index ? "true" : undefined}
-            aria-label={c.speech}
+            focused={i === index}
+            speech={c.speech}
             data-panel={i === 1 ? "feels" : "actual"}
           >
             <div className="ws-feels-label">{c.label}</div>
             <div className="ws-feels-value">{c.value}</div>
-          </div>
+          </SpokenItem>
         ))}
       </div>
       {advisory && (
@@ -58,6 +58,6 @@ export function FeelsLikeView({ data }: { data: FeelsLikeData }) {
           {advisory}
         </p>
       )}
-    </section>
+    </SceneSection>
   );
 }

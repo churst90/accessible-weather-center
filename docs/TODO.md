@@ -106,11 +106,13 @@ Done 2026-11-27. Ctrl+Space pauses too, so the loop can be paused with single-ke
 - [x] **Eligibility predicate on `Scene`.** Alerts with nothing active, and Airport Delays and Traffic with no upstream data, should be skipped.
 
 ### M4. Scene semantics
-- [ ] **Seven scenes read every value twice** (label on the `listitem` plus exposed children). Build the "visual and semantic are siblings" rule the README promises.
-- [ ] **Section names don't match the heading.** Use `aria-labelledby` to the frame's `<h2>`.
-- [ ] **An em-dash reads as silence for missing values.** Say "not tracked", "stationary" or "unknown" instead.
-- [ ] **One formatter producing a display string and a speech string** (°, mi, inHg, mm/hr, "T-Storms").
-- [ ] **Hourly:** no summary sentence; it shows 8 of the 12 hours it fetches and narrates hours you can't reach. Temperature Trend doesn't say when the peak occurs.
+- [x] **Seven scenes read every value twice** (label on the `listitem` plus exposed children). Build the "visual and semantic are siblings" rule the README promises.
+- [x] **Section names don't match the heading.** Use `aria-labelledby` to the frame's `<h2>`.
+- [x] **An em-dash reads as silence for missing values.** Say "not yet known", "stationary" or "unavailable" instead.
+- [x] **One formatter producing a display string and a speech string** (°, mi, inHg, mm/hr, "T-Storms").
+- [x] **Hourly:** no summary sentence; it shows 8 of the 12 hours it fetches and narrates hours you can't reach. Temperature Trend doesn't say when the peak occurs.
+
+Done 2026-11-27. `src/core/said.ts` is the one formatter; `src/ui/scenes/sceneSemantics.tsx` holds `SceneSection`, `SpokenItem` and `SaidValue`. Found on the way: the Star4000, Star3000 and StarJR fonts draw dashes and arrows as blank glyphs, so a missing value and the trend arrow were invisible on those machines. Their `@font-face` rules now leave those ranges to the fallback font. The accessibility-lead review then caught Overnight still unconverted, the place name missing from every region, two formatters on Radar and Airport Delays, and empty scenes reading their title three times; all fixed, with tests. Still open: the corner "AWC · LIVE" bug overlaps the last column's percentage on Hourly and Temperature Trend (taken up in L2).
 
 ### M5. Forms and errors
 - [ ] **The NWR station picker is a bare `<datalist>`.** Replace it with a real combobox.

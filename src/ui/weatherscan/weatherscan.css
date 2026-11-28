@@ -27,30 +27,42 @@
 
 /* Authentic Star4000 fonts — period-correct WeatherStar 4000 typefaces.
    NOTE the star4000/ subdirectory: these paths were flat for months and
-   silently 404ed, so every WS4000-family theme rendered in Lato. */
+   silently 404ed, so every WS4000-family theme rendered in Lato.
+
+   The unicode-range on every Star4000, Star3000 and StarJR face: these fonts
+   map the dashes (U+2012–2015) and the arrows (U+2190–21FF) to EMPTY glyphs
+   rather than leaving them out, so the browser never falls back and the
+   character draws as nothing. The em-dash for a value that never arrived and
+   the Temperature Trend arrow were invisible on those machines. Excluding the
+   ranges sends them to the next font in the stack. The word joiner (U+2060)
+   that holds "T-Storms" together is left out too, so it can't draw as a gap. */
 @font-face {
   font-family: "Star4000";
   src: url("/assets/shared/fonts/star4000/star4000.ttf") format("truetype");
   font-weight: normal;
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "Star4000 Large";
   src: url("/assets/shared/fonts/star4000/star4000_large.ttf") format("truetype");
   font-weight: normal;
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "Star4000 Small";
   src: url("/assets/shared/fonts/star4000/star4000_small.ttf") format("truetype");
   font-weight: normal;
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "Star4000 Extended";
   src: url("/assets/shared/fonts/star4000/star4000_extended.ttf") format("truetype");
   font-weight: normal;
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 
 /* Weatherscan theme fonts — Frutiger + Interstate */
@@ -167,16 +179,19 @@
   font-family: "StarJR";
   src: url("/assets/shared/fonts/starjr/StarJR.ttf") format("truetype");
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "StarJR Large";
   src: url("/assets/shared/fonts/starjr/StarJR Large Compressed.ttf") format("truetype");
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "StarJR Small";
   src: url("/assets/shared/fonts/starjr/StarJR Small.ttf") format("truetype");
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 
 /* WeatherStar 3000 fonts — late-80s pre-WS4000, blocky & text-heavy */
@@ -184,16 +199,19 @@
   font-family: "Star3000";
   src: url("/assets/shared/fonts/star3000/Star3000.ttf") format("truetype");
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "Star3000 Large";
   src: url("/assets/shared/fonts/star3000/Star3000 Large.ttf") format("truetype");
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 @font-face {
   font-family: "Star3000 Small";
   src: url("/assets/shared/fonts/star3000/Star3000 Small.ttf") format("truetype");
   font-display: swap;
+  unicode-range: U+0-2011, U+2016-205F, U+2061-218F, U+2200-10FFFF;
 }
 
 :root {
@@ -1078,6 +1096,11 @@ body[data-theme="weatherstarxl"] .ws-radar-map {
   font-size: 13px;
   margin: 0 0 12px;
 }
+.ws-hourly-summary {
+  color: var(--ws-text);
+  font-size: 16px;
+  margin: 0 0 6px;
+}
 
 .ws-extended-grid {
   flex: 1;
@@ -1532,14 +1555,18 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   background: rgba(255, 255, 255, 0.15);
   outline: 2px solid var(--ws-accent);
 }
-.ws-hero-stat dt {
+.ws-hero-stat-label {
   color: var(--ws-text-dim);
   font-size: 11px;
+  /* Its own line, whatever the hero above set: at 1 the Star4000 value
+     rose into the label. */
+  line-height: 1.4;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.ws-hero-stat dd {
+.ws-hero-stat-value {
   margin: 2px 0 0;
+  line-height: 1.2;
   font-family: var(--ws-font-led);
   color: var(--ws-text);
   font-size: 20px;

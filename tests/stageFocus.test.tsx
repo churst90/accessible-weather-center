@@ -84,8 +84,8 @@ test("the scene heading stays outside the application region", () => {
 });
 
 test("the stage's accessible name is a constant that never names the scene", () => {
-  // The scene name is already spoken by the h2 and again by each scene's own
-  // <section aria-label>. This used to be a third copy with twenty words of
+  // The scene name is already spoken by the h2 and by the scene's region,
+  // which the h2 names. This used to be a third copy with twenty words of
   // instructions bolted on, re-read on every focus.
   const a = frame("Current Conditions");
   const nameA = stageOf(a.container).getAttribute("aria-label");

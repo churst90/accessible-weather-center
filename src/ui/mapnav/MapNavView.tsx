@@ -13,6 +13,8 @@ import { isModalOpen } from "../../a11y/modality";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
 import { useReducedMotion } from "../useReducedMotion";
 import { formatLocalTime, formatLocalDateTime } from "../../core/time";
+import { SaidValue } from "../scenes/sceneSemantics";
+import * as said from "../../core/said";
 
 /**
  * Map Navigation view — a dedicated mode for spatially exploring weather
@@ -727,7 +729,7 @@ function GridNavPanel({
               ? "Locating…"
               : location
               ? `Near ${location.city}, ${location.state}`
-              : "—"}
+              : <SaidValue value={{ text: "—", speech: "unknown" }} />}
           </dd>
         </div>
 
@@ -753,10 +755,12 @@ function GridNavPanel({
         <div className="ws-map-nav-grid-row">
           <dt className="ws-map-nav-grid-label">Precipitation</dt>
           <dd className="ws-map-nav-grid-value" style={{ color: probe.cell ? precipColor(probe.cell.band) : "var(--ws-text-dim)" }}>
-            {probe.cell
-              ? intensityLabel(probe.cell) +
-                (hasMeaningfulRate(probe.cell.precipType) ? ` — ${probe.cell.mmPerHour.toFixed(1)} mm/hr` : "")
-              : "Clear"}
+            {probe.cell ? (
+              <>
+                {intensityLabel(probe.cell)}
+                {hasMeaningfulRate(probe.cell.precipType) && <>, <SaidValue value={said.mmPerHour(probe.cell.mmPerHour)} /></>}
+              </>
+            ) : "Clear"}
           </dd>
         </div>
 
@@ -765,9 +769,9 @@ function GridNavPanel({
           <div className="ws-map-nav-grid-row">
             <dt className="ws-map-nav-grid-label">Nearest Storm</dt>
             <dd className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">
-              {intensityLabel(probe.nearestStorm)} — {probe.stormDistanceMi} mi away
+              {intensityLabel(probe.nearestStorm)}, <SaidValue value={said.miles(probe.stormDistanceMi)} /> away
               {probe.nearestStorm.movementMph != null && probe.nearestStorm.movementMph > 0 && probe.nearestStorm.movementDeg != null
-                ? `, moving ${bearingShort(probe.nearestStorm.movementDeg)} at ${probe.nearestStorm.movementMph} mph`
+                ? <>, moving <SaidValue value={said.motion(probe.nearestStorm.movementMph, probe.nearestStorm.movementDeg)} /></>
                 : ""}
             </dd>
           </div>
@@ -1015,14 +1019,11 @@ function intensityLabel(p: { band: PrecipBand; precipType: StormPrecipType }): s
 }
 
 function bearingShort(deg: number): string {
-  return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
+  return said.compass(deg).text;
 }
 
 function bearingLong(deg: number): string {
-  return [
-    "north", "northeast", "east", "southeast",
-    "south", "southwest", "west", "northwest"
-  ][Math.round(deg / 45) % 8];
+  return said.compass(deg).speech;
 }
 
 function precipColor(band: string): string {

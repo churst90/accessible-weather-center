@@ -1,5 +1,7 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { formatLocalTime } from "../../time";
+import * as said from "../../said";
 
 export interface TemperatureTrendData {
   place: Place;
@@ -36,9 +38,13 @@ export class TemperatureTrendScene implements Scene<TemperatureTrendData> {
       else if (diff < -3) trend = "falling";
     }
 
-    const currentStr = currentF != null ? `Currently ${currentF} degrees` : "Current temperature unavailable";
+    // When the high comes is the thing a glance at the bars gives first.
+    // The first of equal hours wins, as the eye finds it.
+    const at = (t: number) => formatLocalTime(hours[temps.indexOf(t)].time, ctx.place.timeZone, { hour: "numeric" });
+    const currentStr = currentF != null ? `Currently ${said.degrees(currentF).speech}` : "Current temperature unavailable";
+    // "with", not "reaching": on a falling day the high is often now.
     const summary = hours.length > 0
-      ? `Temperature ${trend} over the next 12 hours. ${currentStr}, reaching a high of ${highF} degrees and a low of ${lowF} degrees.`
+      ? `Temperature ${trend} over the next ${hours.length} hours. ${currentStr}, with a high of ${said.degrees(highF).speech} at ${at(highF)} and a low of ${said.degrees(lowF).speech} at ${at(lowF)}.`
       : `Temperature trend for ${ctx.place.name} is not available.`;
 
     const data: TemperatureTrendData = {

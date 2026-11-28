@@ -1,6 +1,7 @@
 import type { LocalForecastData } from "../../core/scenes/scenes/LocalForecastScene";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { SceneSection } from "./sceneSemantics";
 
 /**
  * Era-authentic Local Forecast — large-text narrative panel showing one
@@ -19,14 +20,14 @@ export function LocalForecastView({ data }: { data: LocalForecastData }) {
   );
 
   if (periods.length === 0) {
-    return <p>Local forecast for {place.name} is not available.</p>;
+    return <SceneSection><p>Local forecast for {place.name} is not available.</p></SceneSection>;
   }
 
   // Anchor on currently focused period; default to first.
   const active = periods[Math.max(0, index)];
 
   return (
-    <section aria-label={`Local forecast for ${place.name}`} className="ws-narrative">
+    <SceneSection className="ws-narrative">
       <div className="ws-narrative-period">
         {active.name}
       </div>
@@ -38,6 +39,6 @@ export function LocalForecastView({ data }: { data: LocalForecastData }) {
       <p className="ws-narrative-pager" aria-hidden="true">
         Period {Math.max(0, index) + 1} of {periods.length} · ↑ ↓ to walk
       </p>
-    </section>
+    </SceneSection>
   );
 }

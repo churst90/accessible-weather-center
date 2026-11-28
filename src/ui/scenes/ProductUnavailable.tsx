@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { SCENE_TITLE_ID } from "./sceneSemantics";
 
 interface Props {
   /** Product the user was looking at. */
@@ -39,7 +40,7 @@ export function ProductUnavailable({ title, deviceLabel, reason }: Props) {
 
   return (
     <section
-      aria-label={`${title} unavailable`}
+      aria-labelledby={SCENE_TITLE_ID}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -53,6 +54,7 @@ export function ProductUnavailable({ title, deviceLabel, reason }: Props) {
       }}
     >
       <div
+        aria-hidden="true"
         style={{
           fontFamily: "var(--ws-font-led)",
           fontSize: "2.2rem",

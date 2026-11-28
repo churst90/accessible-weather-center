@@ -2,6 +2,8 @@ import type { PrecipOutlookData } from "../../core/scenes/scenes/PrecipOutlookSc
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { formatLocalTime } from "../../core/time";
+import { SaidValue, SceneSection } from "./sceneSemantics";
+import * as said from "../../core/said";
 
 export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
   const { place, hours, summary } = data;
@@ -11,17 +13,17 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
     hours,
     (h) => {
       const time = formatHour(h.time, place.timeZone);
-      return `${time}, ${h.precipPct} percent chance, ${h.forecast}.`;
+      return `${time}, ${said.percent(h.precipPct).speech} chance, ${h.forecast}.`;
     },
     announcer
   );
 
   if (hours.length === 0) {
-    return <p>Precipitation outlook for {place.name} is not available.</p>;
+    return <SceneSection><p>Precipitation outlook for {place.name} is not available.</p></SceneSection>;
   }
 
   return (
-    <section aria-label={`Precipitation outlook for ${place.name}`}>
+    <SceneSection>
       <p style={{ color: "var(--ws-accent)", marginTop: 0, marginBottom: 12 }}>
         {summary}
       </p>
@@ -51,14 +53,14 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
                 <th scope="row" className="ws-readout-label">
                   {formatHour(h.time, place.timeZone)}
                 </th>
-                <td className="ws-readout-value">{h.precipPct}%</td>
+                <td className="ws-readout-value"><SaidValue value={said.percent(h.precipPct)} /></td>
                 <td className="ws-readout-value">{h.forecast}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </section>
+    </SceneSection>
   );
 }
 

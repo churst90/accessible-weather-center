@@ -1,3 +1,5 @@
+import { SceneSection } from "./sceneSemantics";
+
 /**
  * Shared placeholder for scenes that don't have data to render — either
  * because there's no data source (Traffic) or the source is temporarily
@@ -8,23 +10,19 @@
  */
 export function SceneUnavailable({
   title,
-  placeName,
   reason,
 }: {
   /** Scene title, e.g. "Airport Delays". */
   title: string;
-  /** Location to name in the announcement, if relevant. */
-  placeName?: string;
   /** Optional custom sub-line shown under the headline. */
   reason?: string;
 }) {
-  const label = placeName ? `${title} for ${placeName}` : title;
   const sub = reason ?? "This scene is not available right now.";
   return (
-    <section aria-label={label} className="ws-unavailable">
-      {/* The frame already gives the scene's h2. */}
-      <p className="ws-unavailable-title">{title}</p>
+    <SceneSection className="ws-unavailable">
+      {/* The frame's h2 already says the title, and names this region. */}
+      <p className="ws-unavailable-title" aria-hidden="true">{title}</p>
       <p className="ws-unavailable-reason">{sub}</p>
-    </section>
+    </SceneSection>
   );
 }

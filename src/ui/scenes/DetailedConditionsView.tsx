@@ -1,6 +1,9 @@
 import type { DetailedConditionsData } from "../../core/scenes/scenes/DetailedConditionsScene";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { SaidValue, SceneSection } from "./sceneSemantics";
+import * as said from "../../core/said";
+import type { Said } from "../../core/said";
 
 export function DetailedConditionsView({ data }: { data: DetailedConditionsData }) {
   const { place, observation } = data;
@@ -11,23 +14,23 @@ export function DetailedConditionsView({ data }: { data: DetailedConditionsData 
   // only happens on some renders makes React throw.
   const rows = observation
     ? [
-        { label: "Wind", value: formatWind(observation.windSpeedMph, observation.windDirDeg, observation.windGustMph) },
-        { label: "Humidity", value: observation.humidityPct != null ? `${observation.humidityPct}%` : "\u2014" },
-        { label: "Dewpoint", value: observation.dewpointF != null ? `${observation.dewpointF}\u00B0F` : "\u2014" },
-        { label: "Pressure", value: observation.pressureInHg != null ? `${observation.pressureInHg} inHg` : "\u2014" },
-        { label: "Visibility", value: observation.visibilityMi != null ? `${observation.visibilityMi} mi` : "\u2014" },
+        { label: "Wind", value: said.wind(observation.windSpeedMph, observation.windDirDeg, observation.windGustMph) },
+        { label: "Humidity", value: said.percent(observation.humidityPct) },
+        { label: "Dewpoint", value: said.degreesF(observation.dewpointF) },
+        { label: "Pressure", value: said.inchesOfMercury(observation.pressureInHg) },
+        { label: "Visibility", value: said.miles(observation.visibilityMi) },
       ]
     : [];
 
-  const describeRow = (r: { label: string; value: string }) => `${r.label}: ${r.value}`;
+  const describeRow = (r: { label: string; value: Said }) => `${r.label}: ${r.value.speech}`;
   const { index } = useArrowList(rows, describeRow, announcer, observation != null);
 
   if (!observation) {
-    return <p>Detailed conditions for {place.name} are not available.</p>;
+    return <SceneSection><p>Detailed conditions for {place.name} are not available.</p></SceneSection>;
   }
 
   return (
-    <section aria-label={`Detailed conditions for ${place.name}`}>
+    <SceneSection>
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         Up and down arrows to walk measurements.
       </p>
@@ -48,31 +51,11 @@ export function DetailedConditionsView({ data }: { data: DetailedConditionsData 
               aria-current={i === index ? "true" : undefined}
             >
               <th scope="row" className="ws-readout-label">{r.label}</th>
-              <td className="ws-readout-value">{r.value}</td>
+              <td className="ws-readout-value"><SaidValue value={r.value} /></td>
             </tr>
           ))}
         </tbody>
       </table>
-    </section>
+    </SceneSection>
   );
-}
-
-function formatWind(
-  mph: number | null,
-  deg: number | null,
-  gust: number | null
-): string {
-  if (mph == null) return "\u2014";
-  if (mph === 0) return "Calm";
-  const dir = deg != null ? compass(deg) : "Variable";
-  let text = `${dir} at ${mph} mph`;
-  if (gust != null && gust > mph) {
-    text += `, gusts to ${gust}`;
-  }
-  return text;
-}
-
-function compass(deg: number): string {
-  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-  return dirs[Math.round(deg / 45) % 8];
 }
