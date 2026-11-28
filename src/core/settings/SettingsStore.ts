@@ -56,6 +56,11 @@ export interface Settings {
   narrator: string | null;
   /** Seconds to wait after narration finishes before transitioning. */
   postNarrationDelay: number;
+  /** Scene length: every scene's hold is multiplied by this, 0.5 to 10. */
+  sceneLength: number;
+  /** Speak the storms radar finds (new, approaching, intensified). NWS
+   *  alerts are announced whatever this says. */
+  radarNowcasts: boolean;
   /** Music bus volume, 0..1. */
   musicVolume: number;
   /** NOAA Weather Radio stream master enable. */
@@ -69,6 +74,9 @@ export interface Settings {
    *  preference across sessions. One of GRID_STEP_PRESETS_MI. */
   mapGridStepMi: number;
 }
+
+/** The Scene length choices, as multipliers of each scene's own hold. */
+export const SCENE_LENGTH_PRESETS = [0.5, 0.75, 1, 1.5, 2, 3, 5, 10] as const;
 
 /** Allowed grid-explorer step sizes, miles per arrow press. */
 export const GRID_STEP_PRESETS_MI = [1, 3, 5, 10, 25] as const;
@@ -108,6 +116,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "ws4000-v2" as const,
   narrator: null,
   postNarrationDelay: 3,
+  sceneLength: 1,
+  radarNowcasts: true,
   musicVolume: 0.6,
   nwrEnabled: false,
   nwrCallSign: null,

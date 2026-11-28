@@ -35,6 +35,12 @@ import { PhraseSequencer } from "./audio/PhraseSequencer";
 import { NwrPlayer } from "./audio/NwrPlayer";
 
 /**
+ * The pace scene speech is assumed to be read at. Around a screen reader's
+ * default rate; someone who listens faster or slower changes Scene length.
+ */
+const SCREEN_READER_WPM = 180;
+
+/**
  * Constructs every service the application uses, wired together, exactly
  * once. Pure construction — no DOM access, no subscriptions, no timers
  * started (services start when App's effects call start()). Extracted from
@@ -111,6 +117,11 @@ export function buildServices() {
     { place: home, weather },
     (id) => settings.isFlavorEnabled(id)
   );
+  // Hold each scene long enough for its text to be read at a steady
+  // screen-reader pace, scaled by the Scene length setting, and wait for App
+  // to say whether narration is playing before the hold starts.
+  scheduler.setReadingRate(SCREEN_READER_WPM);
+  scheduler.setNarrationGrace(2000);
   // Apply the initial theme's authentic scene order
   const initialTheme = settings.get().theme as ThemeId;
   scheduler.setSceneOrder(getSceneOrder(initialTheme));

@@ -24,6 +24,9 @@ export interface ExtendedForecastData {
   place: Place;
   periods: ForecastPeriod[];
   days: DayForecast[];
+  /** The periods the columns show, in order: what the narrator reads. The
+   *  full forecast runs a week past a 3-day panel. */
+  shownPeriods: ForecastPeriod[];
   style: ExtendedStyle;
   title: string;
 }
@@ -42,7 +45,7 @@ export class ExtendedForecastScene implements Scene<ExtendedForecastData> {
     const dayLimit = style === "3-day" ? 3 : style === "5-day" ? 5 : 7;
     const periods = await ctx.weather.getForecast(ctx.place);
     const days = buildDayForecasts(periods, dayLimit);
-    const data: ExtendedForecastData = { place: ctx.place, periods, days, style, title };
+    const data: ExtendedForecastData = { place: ctx.place, periods, days, shownPeriods: periodsShown(periods, days), style, title };
     return {
       id: this.id,
       title,
@@ -94,6 +97,16 @@ export function buildDayForecasts(periods: ForecastPeriod[], dayLimit: number): 
   return days;
 }
 
+/** The periods behind the columns: through the last column's night. */
+export function periodsShown(periods: ForecastPeriod[], days: DayForecast[]): ForecastPeriod[] {
+  const last = days[days.length - 1];
+  if (!last) return [];
+  const i = periods.findIndex((p) => p.startTime.toISOString() === last.key);
+  if (i < 0) return periods;
+  const nightAfter = last.isDaytime && periods[i + 1] && !periods[i + 1].isDaytime;
+  return periods.slice(0, i + (nightAfter ? 2 : 1));
+}
+
 function labelFor(name: string): string {
   const lower = name.toLowerCase();
   if (lower === "tonight" || lower === "overnight" || lower === "tonite") return "TONIGHT";
@@ -108,11 +121,15 @@ function labelFor(name: string): string {
   return name.toUpperCase();
 }
 
+/** One sentence per column, as the columns show it: a high and the night's
+ *  low together. It used to read every period NWS sent, a week of them
+ *  behind a 3-day panel. */
 function speak(data: ExtendedForecastData): string {
-  if (data.periods.length === 0) return `${data.title} for ${data.place.name} is not available.`;
+  if (data.days.length === 0) return `${data.title} for ${data.place.name} is not available.`;
   const parts: string[] = [`${data.title} for ${data.place.name}.`];
-  for (const p of data.periods) {
-    parts.push(`${p.name}, ${p.shortForecast}, ${p.isDaytime ? "high" : "low"} ${p.temperatureF}.`);
+  for (const d of data.days) {
+    const temps = [d.highF != null ? `high ${d.highF}` : null, d.lowF != null ? `low ${d.lowF}` : null].filter(Boolean);
+    parts.push(`${d.name}, ${d.shortForecast}${temps.length ? `, ${temps.join(", ")}` : ""}.`);
   }
   return parts.join(" ");
 }

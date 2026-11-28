@@ -294,3 +294,13 @@ test("Settings and Help stay reachable with single-key shortcuts off", () => {
   press({ key: "/", code: "Slash", ctrlKey: true });
   assert.deepEqual(fired, ["ctrl+,", "ctrl+/"]);
 });
+
+test("Ctrl+Space pauses with single-key shortcuts off", () => {
+  // Space is the pause key and a single character, so the off switch takes
+  // it; Ctrl+Space keeps the loop pausable (WCAG 2.2.2).
+  const { router, fired, press } = wired([" ", "ctrl+ "]);
+  router.setEnabled(false);
+  press({ key: " ", code: "Space" });
+  press({ key: " ", code: "Space", ctrlKey: true });
+  assert.deepEqual(fired, ["ctrl+ "]);
+});

@@ -30,6 +30,12 @@ export interface RenderedScene<TData = unknown> {
   speech: string;
   /** Suggested hold time in milliseconds. */
   holdMs: number;
+  /**
+   * Nothing to show: no active alerts, or a feed that is down. The rotation
+   * passes over it; Page Down and a jump still reach it, so someone who
+   * goes looking hears "no active alerts" rather than nothing.
+   */
+  empty?: boolean;
 }
 
 export interface Scene<TData = unknown> {

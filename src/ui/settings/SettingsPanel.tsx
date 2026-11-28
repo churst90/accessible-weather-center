@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GRID_STEP_PRESETS_MI, type SettingsStore, type Settings } from "../../core/settings/SettingsStore";
+import { GRID_STEP_PRESETS_MI, SCENE_LENGTH_PRESETS, type SettingsStore, type Settings } from "../../core/settings/SettingsStore";
 // Narrator questions now go to the device profile rather than the theme —
 // the theme is a rendering of the machine, and the machine is what had (or
 // did not have) a voice.
@@ -121,11 +121,25 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               onChange={(e) => store.update({ singleKeyShortcuts: e.target.checked })}
               aria-describedby="awc-single-key-help"
             />{" "}
-            Single-key shortcuts (M, N, Space, digits, comma, question mark)
+            Single-key shortcuts (M, N, R, Space, digits, comma, question mark)
           </label>
           <p id="awc-single-key-help" style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
             Turn off if you use speech recognition or press keys by accident. Keys with Ctrl, the arrows,
-            Page Up and Page Down, and Escape keep working: Ctrl+comma opens settings, Ctrl+slash opens help.
+            Page Up and Page Down, and Escape keep working: Ctrl+comma opens settings, Ctrl+slash opens help,
+            Ctrl+Space pauses.
+          </p>
+          <label style={{ display: "block", marginTop: 8 }}>
+            <input
+              type="checkbox"
+              checked={settings.radarNowcasts}
+              onChange={(e) => store.update({ radarNowcasts: e.target.checked })}
+              aria-describedby="awc-nowcast-help"
+            />{" "}
+            Announce storms found on radar
+          </label>
+          <p id="awc-nowcast-help" style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            New, approaching and strengthening storms, judged from the radar picture. Weather Service
+            alerts are always announced.
           </p>
           <label style={{ display: "block", marginTop: 8 }}>
             Map grid step:{" "}
@@ -418,8 +432,25 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               checked={settings.autoCycle}
               onChange={(e) => store.update({ autoCycle: e.target.checked })}
             />{" "}
-            Automatically advance scenes (uncheck to step manually with left/right)
+            Automatically advance scenes (uncheck to step manually with Page Down and Page Up)
           </label>
+          <label style={{ display: "block", marginBottom: 4 }}>
+            Scene length:{" "}
+            <select
+              value={String(settings.sceneLength)}
+              onChange={(e) => store.update({ sceneLength: Number(e.target.value) })}
+              aria-describedby="awc-scene-length-help"
+            >
+              {SCENE_LENGTH_PRESETS.map((x) => (
+                <option key={x} value={String(x)}>{sceneLengthLabel(x)}</option>
+              ))}
+            </select>
+          </label>
+          <p id="awc-scene-length-help" style={{ marginTop: 0, marginBottom: 8, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            Each scene stays up at least long enough for its text to be read at a steady screen reader pace,
+            even when set shorter. Arrowing through a scene restarts its time, and R (a single-key shortcut)
+            says it again.
+          </p>
 
           {/* Core loop — scenes authentic to the current theme's era */}
           {(() => {
@@ -545,4 +576,10 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
       </button>
     </ModalDialog>
   );
+}
+
+/** Words, not "0.5×": a screen reader says "0.5 times" as "zero point five times". */
+function sceneLengthLabel(x: number): string {
+  const named: Record<number, string> = { 0.5: "Half as long", 0.75: "Three quarters as long", 1: "Normal length", 1.5: "One and a half times as long", 2: "Twice as long" };
+  return named[x] ?? `${x} times as long`;
 }

@@ -112,7 +112,12 @@ The application continuously cycles through weather scenes. Each is displayed an
 
 - `Page Down` — next scene (or `Ctrl+→`, for keyboards without Page keys)
 - `Page Up` — previous scene (or `Ctrl+←`)
-- `Space` — pause or resume automatic cycling. Paused, the current scene stays put until you press Page Down.
+- `Space` or `Ctrl+Space` — pause or resume automatic cycling. Paused, the current scene stays put until you press Page Down.
+- `R` — say the current scene again. Its time on screen starts over.
+
+**How long a scene stays up.** Each scene has its own length, and *Scene length* in Settings stretches or shortens all of them. Whatever the setting, a scene stays at least long enough for its text to be read at a steady screen reader pace (180 words a minute). Using a scene, with an arrow key, any other key or a click, starts its time over, so it doesn't change under you halfway down the hours. Narrator clips are waited for, then *Post-narration delay*.
+
+**Scenes with nothing to show are passed over.** Alerts with no active alerts, and Airport Delays or Traffic when their feed is down, drop out of the rotation until they have something. Page Down and Page Up still reach them.
 
 These work while the weather display has focus, which it does from startup. If focus has wandered, `Escape` brings it back. Tab does not change scenes: in the desktop app it stays on the display and tells you which keys do. `Alt+←` and `Alt+→` are not used, because a browser takes them for Back and Forward.
 - `Escape` — silence the current narration
@@ -331,7 +336,8 @@ Music pools are era-matched to the theme: Trammell Starks' *Music for Local Fore
 Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech. It's a proper modal: focus moves inside, Tab cycles within it, the app behind is marked inert, and Escape is captured so it closes the dialog rather than exiting whatever mode you were in. This was specifically tested with NVDA.
 
 **Accessibility**
-- *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings and `Ctrl+/` opens Help.
+- *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `R`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings, `Ctrl+/` opens Help and `Ctrl+Space` pauses.
+- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture. Weather Service alerts are announced whatever this says.
 - *Map grid step* — default cursor step for Grid Explorer (1, 3, 5, 10 or 25 miles). Also changeable live with `[` and `]`.
 
 **Theme**
@@ -345,6 +351,7 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 - *Clip confidence threshold* — confirmed / likely / guess
 - *Post-narration delay* — how long a scene lingers after speech finishes, in seconds. Raise it if scenes advance faster than you can read them with a screen reader; the loop waits for narration to finish, then waits this long on top.
 - *Auto-cycle* — turn off to make the loop fully manual (Page Down and Page Up only)
+- *Scene length* — half as long to ten times as long as normal. Shorter settings never cut a scene off before its text can be read.
 
 **Alert sounds**
 - *Alert sound volume* — separate from music volume. At 0, alerts reach you through your screen reader and notifications only.
@@ -369,7 +376,8 @@ Press `?` at any time for this list in-app.
 | `Page Down` / `Page Up` | Next / previous scene. `Ctrl+→` / `Ctrl+←` do the same |
 | `←` `→` `↑` `↓` | Navigate within the current scene or mode |
 | `Home` / `End` | First / last item in row or list |
-| `Space` | Pause / resume the scene loop |
+| `Space` / `Ctrl+Space` | Pause / resume the scene loop |
+| `R` | Say the current scene again |
 | `M` | Favorites — `Z` add ZIP, `Enter` set home, `Delete` remove |
 | `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Grid |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
@@ -431,7 +439,7 @@ Audio is served as MP3 and images as WebP — chosen because they are the two fo
 
 **Two voices talking over each other.** The app has no built-in TTS, so this is your screen reader plus the recorded narrator clips — by design. If the clips get in the way, turn off "Use voice clips for narration" in Settings → Audio, or drop the voice level.
 
-**Scenes advance before I finish reading.** Raise *Post-narration delay* in Settings → Audio, or turn off *Auto-cycle* and drive the loop yourself with Page Down.
+**Scenes advance before I finish reading.** Raise *Scene length* in Settings → Audio, press `R` to hear the scene again and start its time over, or turn off *Auto-cycle* and drive the loop yourself with Page Down.
 
 **Scenes say "unavailable".** The NWS API is unreachable. The app retries automatically and serves the last good data where it has any, announcing it as stale. A scene that errored shows a retry note and heals on the next cycle.
 

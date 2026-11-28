@@ -33,3 +33,36 @@ test("each alert leads with what to do, and NWS's ratings come last", async () =
   assert.match(s, /NWS Norman OK\. NWS rates it severity Extreme, urgency Immediate, certainty Observed\./);
   assert.doesNotMatch(s, /\.\./, "the headline's own period is not doubled");
 });
+
+// ─── Extended Forecast: say what the columns show (TODO M3) ───
+
+import { ExtendedForecastScene } from "../src/core/scenes/scenes/ExtendedForecastScene";
+import type { ForecastPeriod } from "../src/core/types";
+
+/** NWS's shape: Tonight first after dark, then day/night pairs for a week. */
+function week(): ForecastPeriod[] {
+  const names = ["Tonight", "Monday", "Monday Night", "Tuesday", "Tuesday Night", "Wednesday", "Wednesday Night",
+    "Thursday", "Thursday Night", "Friday", "Friday Night", "Saturday", "Saturday Night", "Sunday"];
+  return names.map((name, i) => ({
+    name,
+    startTime: new Date(Date.UTC(2026, 10, 23, 0) + i * 12 * 3_600_000),
+    endTime: new Date(Date.UTC(2026, 10, 23, 12) + i * 12 * 3_600_000),
+    isDaytime: !/Night|Tonight/.test(name),
+    temperatureF: 40 + i,
+    shortForecast: "Sunny",
+    detailedForecast: "",
+  }) as ForecastPeriod);
+}
+
+test("a 3-day Extended Forecast says three columns, not the week behind them", async () => {
+  const ctx = { place, themeId: "ws4000-v2", weather: { getForecast: async () => week() } } as never;
+  const r = await new ExtendedForecastScene().prepare(ctx);
+  const data = r.data;
+  assert.equal(data.days.length, 3);
+  assert.equal(
+    r.speech,
+    `${r.title} for Moore. Tonight, Sunny, low 40. Monday, Sunny, high 41, low 42. Tuesday, Sunny, high 43, low 44.`
+  );
+  assert.deepEqual(data.shownPeriods.map((p) => p.name), ["Tonight", "Monday", "Monday Night", "Tuesday", "Tuesday Night"],
+    "the narrator reads past the panel");
+});

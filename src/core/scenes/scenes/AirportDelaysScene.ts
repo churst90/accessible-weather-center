@@ -61,6 +61,9 @@ export class AirportDelaysScene implements Scene<AirportDelaysData> {
       data,
       speech: speak(data),
       holdMs: this.defaultHoldMs,
+      // A national feed with no delays is news worth a stop; one that is
+      // down is not.
+      empty: !data.available,
     };
   }
 }

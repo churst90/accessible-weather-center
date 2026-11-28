@@ -9,17 +9,8 @@ export interface AlertsData {
 }
 
 /**
- * The alerts scene is conditional: with no active alerts there is nothing to
- * show, so it should be skipped in the rotation.
- *
- * It isn't. This docstring used to claim "skipping is enforced upstream by
- * checking `data.alerts.length`", and the 2026-08 audit flagged that as
- * false — `SceneScheduler` has no such check, and neither does anything else.
- * The scene stays in the cycle and renders the benign "no active alerts"
- * state below, so the failure is cosmetic (a quiet stop in the rotation)
- * rather than harmful. Left as-is deliberately: adding the skip is a
- * behaviour change to the scene loop and belongs in its own commit, not a
- * comment correction. Tracked in docs/TODO.md.
+ * With no active alerts the scene is marked empty, and the rotation passes
+ * over it. Page Down still reaches it and says so.
  */
 export class AlertsScene implements Scene<AlertsData> {
   readonly id = "alerts";
@@ -35,6 +26,7 @@ export class AlertsScene implements Scene<AlertsData> {
       data,
       speech: speak(data),
       holdMs: this.defaultHoldMs,
+      empty: alerts.length === 0,
     };
   }
 }

@@ -305,12 +305,18 @@ function heldScene(id: string, calls: string[] = []): Scene {
   };
 }
 
-function loop(t: import("node:test").TestContext, ids = ["a", "b", "c"], isEnabled?: (id: string) => boolean) {
+function loop(
+  t: import("node:test").TestContext,
+  ids = ["a", "b", "c"],
+  isEnabled?: (id: string) => boolean,
+  make: (id: string, calls: string[]) => Scene = heldScene
+) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const prepares: string[] = [];
-  const sched = new SceneScheduler(ids.map((id) => heldScene(id, prepares)), CTX, isEnabled);
+  const sched = new SceneScheduler(ids.map((id) => make(id, prepares)), CTX, isEnabled);
   sched.setPostNarrationDelay(0);
   let now = 0;
+  sched.now = () => now;
   const entries: string[] = [];
   const events: string[] = [];
   let token = 0;
@@ -678,5 +684,160 @@ test("an empty rotation and an unknown interrupt are harmless", async (t) => {
   await sched.start();
   await sched.interrupt("no-such-scene");
   assert.equal(sched.getCurrent()!.id, "a");
+  sched.stop();
+});
+
+// ─── Reading time (TODO M3) ───
+
+/** A held scene with this speech and, optionally, nothing to show. */
+function sceneWith(speech: (id: string) => string, empty: (id: string) => boolean = () => false) {
+  return (id: string): Scene => ({
+    id,
+    title: id,
+    defaultHoldMs: HOLD,
+    async prepare(): Promise<RenderedScene> {
+      return { id, title: id, data: null, speech: speech(id), holdMs: HOLD, empty: empty(id) };
+    }
+  });
+}
+
+test("Scene length multiplies every hold, within half to ten times", async (t) => {
+  for (const [scale, at] of [[2, 200], [0.1, 50], [100, 1000], [Number.NaN, 100]] as const) {
+    const { sched, entries, advance } = loop(t);
+    sched.setHoldScale(scale);
+    await sched.start();
+    await advance(at + 5);
+    assert.deepEqual(entries, ["0 a", `${at} b`], `scale ${scale}`);
+    sched.stop();
+    t.mock.timers.reset();
+  }
+});
+
+test("arrowing through a scene mid-hold starts the hold again", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  await sched.start();
+  await advance(60);
+  sched.extendHold();
+  await advance(HOLD - 1);
+  assert.deepEqual(entries, ["0 a"], "the scene changed under someone reading it");
+  await advance(1);
+  assert.deepEqual(entries, ["0 a", "160 b"]);
+  sched.stop();
+});
+
+test("arrowing while the narrator speaks changes nothing; the full hold follows", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  let finish!: () => void;
+  await sched.start();
+  sched.setNarrationPromise(new Promise<void>((r) => { finish = r; }));
+  await advance(20);
+  sched.extendHold();
+  await advance(20);
+  finish();
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "140 b"]);
+  sched.stop();
+});
+
+test("a scene stays up long enough for its speech to be read", async (t) => {
+  // 60 words at 18000 a minute is 200 ms, twice the 100 ms hold.
+  const words = Array(60).fill("word").join(" ");
+  const { sched, entries, advance } = loop(t, ["a", "b"], undefined, sceneWith((id) => (id === "a" ? words : "")));
+  sched.setReadingRate(18_000);
+  await sched.start();
+  await advance(205);
+  assert.deepEqual(entries, ["0 a", "200 b"]);
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "200 b", "300 a"], "a short scene keeps its own hold");
+  sched.stop();
+});
+
+test("the reading time scales with Scene length", async (t) => {
+  const words = Array(60).fill("word").join(" ");
+  const { sched, entries, advance } = loop(t, ["a", "b"], undefined, sceneWith(() => words));
+  sched.setReadingRate(18_000);
+  sched.setHoldScale(1.5);
+  await sched.start();
+  await advance(305);
+  assert.deepEqual(entries, ["0 a", "300 b"]);
+  sched.stop();
+});
+
+test("a shorter Scene length shortens the hold, never the reading time", async (t) => {
+  // Hold 100 × 0.5 = 50 ms; the 200 ms reading time stands.
+  const words = Array(60).fill("word").join(" ");
+  const { sched, entries, advance } = loop(t, ["a", "b"], undefined, sceneWith((id) => (id === "a" ? words : "")));
+  sched.setReadingRate(18_000);
+  sched.setHoldScale(0.5);
+  await sched.start();
+  await advance(205);
+  assert.deepEqual(entries, ["0 a", "200 b"]);
+  await advance(55);
+  assert.deepEqual(entries, ["0 a", "200 b", "250 a"], "the hold itself halves");
+  sched.stop();
+});
+
+test("say it again: the reading time counts from the repeat", async (t) => {
+  const words = Array(60).fill("word").join(" ");
+  const { sched, entries, advance } = loop(t, ["a", "b"], undefined, sceneWith(() => words));
+  sched.setReadingRate(18_000);
+  await sched.start();
+  await advance(150);
+  sched.restartReading();
+  await advance(199);
+  assert.deepEqual(entries, ["0 a"], "moved on before the repeat could be heard");
+  await advance(1);
+  assert.deepEqual(entries, ["0 a", "350 b"]);
+  sched.stop();
+});
+
+test("the loop passes over a scene with nothing to show; Page Down still reaches it", async (t) => {
+  const { sched, entries, advance } = loop(t, ["a", "b", "c"], undefined, sceneWith(() => "", (id) => id === "b"));
+  await sched.start();
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "100 c"]);
+  await sched.prev();
+  assert.equal(sched.getCurrent()!.id, "b", "Page Up skipped the empty scene");
+  sched.stop();
+});
+
+test("a rotation of nothing but empty scenes still stops somewhere", async (t) => {
+  const { sched, entries, advance } = loop(t, ["a", "b", "c"], undefined, sceneWith(() => "", () => true));
+  await sched.start();
+  await advance(2 * HOLD + 5);
+  assert.deepEqual(entries.map((e) => e.split(" ")[1]), ["a", "a", "a"], "it spun, or it stopped dead");
+  sched.stop();
+});
+
+test("the hold waits for App to say whether narration plays", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  sched.setNarrationGrace(1000);
+  await sched.start();
+  await advance(300);
+  assert.deepEqual(entries, ["0 a"], "the hold started before the narration was known");
+  sched.setNarrationPromise(null);
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "400 b"]);
+  sched.stop();
+});
+
+test("no answer about narration: the hold starts when the grace runs out", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  sched.setNarrationGrace(200);
+  await sched.start();
+  await advance(300 + 5);
+  assert.deepEqual(entries, ["0 a", "300 b"]);
+  sched.stop();
+});
+
+test("narration for a scene already left can't hold up the next", async (t) => {
+  const { sched, entries, advance } = loop(t);
+  let token = 0;
+  sched.subscribe((e) => { token = e.sceneToken; });
+  await sched.start();
+  const stale = token - 1;
+  sched.setNarrationPromise(new Promise<void>(() => {}), stale);
+  await advance(HOLD + 5);
+  assert.deepEqual(entries, ["0 a", "100 b"]);
   sched.stop();
 });

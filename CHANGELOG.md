@@ -17,6 +17,16 @@ The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-IS
 - New setting, "Use the weather machine's own alert beeps", off by default: plays the theme's recorded beep instead. It replaces "Use bundled severe weather alert tone", and an existing choice carries over.
 - New setting, "Spoken narrator alert clips": the narrator's "A tornado warning has been issued" after an Act now or Emergency sound. The Alerts scene no longer opens with a beep of its own.
 
+### Changed — reading time and the scene loop
+
+- **Scene length**, a new setting from half as long to ten times as long, stretches or shortens every scene. Whatever it says, a scene stays up long enough for its text to be read at 180 words a minute.
+- Using a scene, by arrowing through it, any other key, or a click, starts its time over.
+- **R** says the current scene again and starts its time over. **Ctrl+Space** pauses as well as Space, so the loop can still be paused with single-key shortcuts off.
+- The Extended Forecast says one sentence per day on screen, not every NWS period for a week.
+- The loop now waits to hear whether narrator clips are playing before it starts a scene's time. It used to decide in a race it could lose.
+- Alerts with nothing active, and Airport Delays and Traffic with their feed down, are passed over by the loop. Page Down still reaches them.
+- New setting, "Announce storms found on radar", on by default. Weather Service alerts are always announced.
+
 ### Changed — the accessibility audit's keyboard, markup and visual batches
 
 - **Map Navigation** no longer takes Tab. Page Down and Page Up (or Ctrl+Right and Ctrl+Left) change mode and move focus into it. The modes are a tablist; the Storms, Alerts and Favorites lists take focus and report their selection with `aria-activedescendant`; Grid Explorer's readout is a description list. Alerts show their level as a word and a shape, not only a colour.

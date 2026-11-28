@@ -31,8 +31,9 @@ export class TrafficScene implements Scene<TrafficData> {
       id: this.id,
       title: this.title,
       data,
-      speech: `Traffic for ${ctx.place.name} — ${data.reason}`,
+      speech: `Traffic for ${ctx.place.name}. ${data.reason}`,
       holdMs: this.defaultHoldMs,
+      empty: !data.available,
     };
   }
 }

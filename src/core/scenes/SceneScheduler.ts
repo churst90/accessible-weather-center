@@ -51,6 +51,19 @@ export class SceneScheduler {
   private generation = 0;
   /** Incremented on each scene entry only — see SchedulerEvent.sceneToken. */
   private sceneToken = 0;
+  /** The Scene length setting: every hold is multiplied by this. */
+  private holdScale = 1;
+  /** Words per minute the scene's speech is assumed to be read at, or 0 for
+   *  no reading floor. See setReadingRate. */
+  private readingWpm = 0;
+  /** When the scene on screen was entered, or its speech last repeated. */
+  private readingFrom = 0;
+  /** How long a new scene waits to hear whether narration will play. */
+  private narrationGraceMs = 0;
+  /** Releases that wait early, when App says what narration is playing. */
+  private decideNarration: (() => void) | null = null;
+  /** The clock, for the reading floor. Tests swap it. */
+  now: () => number = () => Date.now();
 
   private ctx: SceneContext;
 
@@ -113,8 +126,52 @@ export class SceneScheduler {
       this.holdTimer = null;
     }
     if (on && this.status === "running" && this.current && !this.holdTimer) {
-      this.scheduleAdvance(this.current.holdMs);
+      this.scheduleAdvance(this.fullHold());
     }
+  }
+
+  /**
+   * The Scene length setting: 0.5 halves every hold, 10 makes each ten times
+   * as long (WCAG 2.2.1). Applies from the next hold that starts.
+   */
+  setHoldScale(scale: number): void {
+    this.holdScale = Number.isFinite(scale) ? Math.min(10, Math.max(0.5, scale)) : 1;
+  }
+
+  /**
+   * Hold each scene at least as long as its speech takes to read at this
+   * many words a minute, counted from when the scene came up, and scaled
+   * like every other hold. Without it a scene's text could be cut off by the
+   * next scene: the Extended Forecast's runs to about 150 words.
+   */
+  setReadingRate(wordsPerMinute: number): void {
+    this.readingWpm = Math.max(0, wordsPerMinute);
+  }
+
+  /**
+   * Wait up to this long, on entering a scene, for setNarrationPromise() to
+   * say what narration is playing, before starting the hold without it. App
+   * calls it from an effect after the scene renders, and how long after is
+   * React's business: a fixed zero-delay wait used to lose that race now and
+   * then, and the scene moved on under its own narration.
+   */
+  setNarrationGrace(ms: number): void {
+    this.narrationGraceMs = Math.max(0, ms);
+  }
+
+  /**
+   * The user is reading this scene: arrowing through it, or asking for it
+   * again. A hold that has started begins again in full. Before that, the
+   * scene is still narrating and nothing needs to change.
+   */
+  extendHold(): void {
+    if (this.holdTimer && this.current) this.scheduleAdvance(this.fullHold());
+  }
+
+  /** Say that again: the reading floor counts from now, and the hold restarts. */
+  restartReading(): void {
+    this.readingFrom = this.now();
+    this.extendHold();
   }
 
   subscribe(fn: (e: SchedulerEvent) => void): () => void {
@@ -142,7 +199,7 @@ export class SceneScheduler {
     if (this.status !== "paused") return;
     this.status = "running";
     if (this.current) {
-      if (this.autoCycle) this.scheduleAdvance(this.current.holdMs);
+      if (this.autoCycle) this.scheduleAdvance(this.fullHold());
     } else {
       void this.enter(this.index);
     }
@@ -162,6 +219,13 @@ export class SceneScheduler {
     const i = this.findNextEnabled(this.index, +1);
     if (i < 0) return;
     await this.enter(i);
+  }
+
+  /** The hold timer's next(): passes over scenes with nothing to show. */
+  private async advance(): Promise<void> {
+    const i = this.findNextEnabled(this.index, +1);
+    if (i < 0) return;
+    await this.enter(i, { skipEmpty: true });
   }
 
   async prev(): Promise<void> {
@@ -307,16 +371,42 @@ export class SceneScheduler {
    * Tell the scheduler to wait for this promise before starting the hold
    * timer. Use this when clip narration is playing — the scene stays up
    * until clips finish, then a post-narration delay elapses, then the
-   * hold timer starts its countdown.
+   * hold timer starts its countdown. Null says no narration is playing,
+   * which ends the narration grace at once.
+   *
+   * `token` is the sceneToken the narration belongs to. One for a scene the
+   * user has already left is dropped, so it can't hold up the next.
    */
-  setNarrationPromise(p: Promise<void>): void {
+  setNarrationPromise(p: Promise<void> | null, token?: number): void {
+    if (token !== undefined && token !== this.sceneToken) return;
     // Caught here rather than where it is awaited: that is a timer tick
     // later, and a clip that fails first is an unhandled rejection. A failed
     // clip counts as finished narration.
-    this.narrationPromise = p.catch(() => {});
+    this.narrationPromise = p ? p.catch(() => {}) : null;
+    this.decideNarration?.();
   }
 
-  private async enter(index: number): Promise<void> {
+  /** The hold for the scene on screen, scaled, and long enough to read it. */
+  private fullHold(): number {
+    const hold = (this.current?.holdMs ?? 0) * this.holdScale;
+    return Math.max(hold, this.readingFrom + this.readingMs() - this.now());
+  }
+
+  /** How long the scene's speech takes to read. A longer Scene length
+   *  stretches it; a shorter one does not shrink it, so no setting moves on
+   *  before the text has been read. */
+  private readingMs(): number {
+    if (!this.readingWpm || !this.current) return 0;
+    const words = this.current.speech.split(/\s+/).filter(Boolean).length;
+    return (words / this.readingWpm) * 60_000 * Math.max(1, this.holdScale);
+  }
+
+  /**
+   * `skipEmpty`: the loop got here on its own, so a scene with nothing to
+   * show is passed over. `passed` counts those, so a rotation of nothing but
+   * empty scenes still stops somewhere instead of spinning.
+   */
+  private async enter(index: number, opts: { skipEmpty?: boolean; passed?: number } = {}): Promise<void> {
     this.index = index;
     const myGen = ++this.generation;
     if (this.holdTimer) {
@@ -344,19 +434,34 @@ export class SceneScheduler {
     // Tab again before our prepare resolved), drop this result so the
     // UI doesn't flash through every transitional scene.
     if (myGen !== this.generation) return;
+    // Nothing to show, and the loop got here on its own: go on to the next.
+    if (opts.skipEmpty && prepared.empty) {
+      const passed = (opts.passed ?? 0) + 1;
+      const i = this.findNextEnabled(index, +1);
+      if (i >= 0 && i !== index && passed < this.scenes.length) {
+        await this.enter(i, { skipEmpty: true, passed });
+        return;
+      }
+    }
     this.current = prepared;
+    this.readingFrom = this.now();
     // A real entry: publish a new token so App narrates this scene.
     this.sceneToken++;
+    // Armed before the emit, so a subscriber that answers at once is heard.
+    let graceTimer: ReturnType<typeof setTimeout> | undefined;
+    const decided = new Promise<void>((resolve) => {
+      this.decideNarration = resolve;
+      graceTimer = setTimeout(resolve, this.narrationGraceMs);
+    }).finally(() => {
+      clearTimeout(graceTimer);
+      this.decideNarration = null;
+    });
     // Emit so the UI renders and the narration effect fires.
     this.emit();
     if (this.status === "running" && this.autoCycle) {
-      // Defer scheduling to give the React effect a tick to call
-      // setNarrationPromise(). Without this, the promise would always
-      // be null because useEffect runs after the render commit.
-      const holdMs = this.current.holdMs;
       const stillHere = () =>
         myGen === this.generation && this.status === "running" && this.autoCycle;
-      setTimeout(() => {
+      void decided.then(() => {
         if (!stillHere()) return;
         // With voice clips off there is no narration promise. The delay
         // still applies: it used to sit inside the narration branch, so
@@ -366,13 +471,13 @@ export class SceneScheduler {
           const delayMs = this.postNarrationDelaySec * 1000;
           if (delayMs > 0) {
             setTimeout(() => {
-              if (stillHere()) this.scheduleAdvance(holdMs);
+              if (stillHere()) this.scheduleAdvance(this.fullHold());
             }, delayMs);
           } else {
-            this.scheduleAdvance(holdMs);
+            this.scheduleAdvance(this.fullHold());
           }
         });
-      }, 0);
+      });
     }
   }
 
@@ -403,7 +508,8 @@ export class SceneScheduler {
     // wait from before the pause is still due to schedule its own.
     if (this.holdTimer) clearTimeout(this.holdTimer);
     this.holdTimer = setTimeout(() => {
-      void this.next();
+      this.holdTimer = null;
+      void this.advance();
     }, ms);
   }
 

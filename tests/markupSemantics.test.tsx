@@ -98,6 +98,7 @@ test("Escape in a dialog silences speech, then closes it", () => {
   const calls: string[] = [];
   const router = new KeyboardRouter();
   router.register({ id: "s", keys: "ctrl+,", group: "Settings", description: "Open settings panel", handler: () => {} });
+  router.register({ id: "p", keys: "ctrl+ ", group: "Scenes", description: "Pause or resume the loop", handler: () => {} });
   const m = mount(
     <HelpDialog router={router} open onClose={() => calls.push("close")} onEscape={() => calls.push("silence")} />
   );
@@ -105,6 +106,7 @@ test("Escape in a dialog silences speech, then closes it", () => {
     act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
     assert.deepEqual(calls, ["silence", "close"]);
     assert.match(document.body.textContent!, /Ctrl \+ Comma/, "the help list names the key a screen reader would skip");
+    assert.match(document.body.textContent!, /Ctrl \+ Space/, "Space is named, not printed as a blank");
   } finally {
     m.unmount();
   }

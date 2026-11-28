@@ -23,7 +23,7 @@ import type { WeekendForecastData } from "./core/scenes/scenes/WeekendForecastSc
 import { AnnouncerContext } from "./a11y/AnnouncerContext";
 import { focusStage, stageHasFocus, stageIsOnlyTabStop } from "./a11y/stageFocus";
 import { usePauseWhileOpen } from "./a11y/usePauseWhileOpen";
-import { isActivatable } from "./a11y/KeyboardRouter";
+import { isActivatable, isEditable } from "./a11y/KeyboardRouter";
 import { isModalOpen } from "./a11y/modality";
 import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
@@ -128,6 +128,25 @@ export default function App() {
 
   // Wire scheduler subscription.
   useEffect(() => services.scheduler.subscribe(setEvent), [services]);
+
+  // Using a scene is reading it: an arrow, any other key, or a click starts
+  // the hold over, so the scene doesn't change under someone halfway down the
+  // hours. Keys that change the scene reschedule it anyway; Tab and lone
+  // modifiers are not reading.
+  useEffect(() => {
+    const IGNORED = new Set(["Tab", "Shift", "Control", "Alt", "Meta"]);
+    const onActivity = (e: Event) => {
+      if (e instanceof KeyboardEvent && IGNORED.has(e.key)) return;
+      if (viewModeRef.current !== "scenes" || isModalOpen() || isEditable(e.target)) return;
+      services.scheduler.extendHold();
+    };
+    window.addEventListener("keydown", onActivity);
+    window.addEventListener("pointerdown", onActivity);
+    return () => {
+      window.removeEventListener("keydown", onActivity);
+      window.removeEventListener("pointerdown", onActivity);
+    };
+  }, [services]);
 
   // Recovery only — see focusStage. A scene change unmounts whatever the user
   // was inside, and if that element held focus it goes to <body>, which drops
@@ -276,6 +295,7 @@ export default function App() {
       services.router.setEnabled(s.singleKeyShortcuts);
       services.scheduler.setAutoCycle(s.autoCycle);
       services.scheduler.setPostNarrationDelay(s.postNarrationDelay);
+      services.scheduler.setHoldScale(s.sceneLength);
     });
   }, [services]);
 
@@ -389,6 +409,9 @@ export default function App() {
           void services.scheduler.refreshCurrent();
         }
       }
+      // Radar's own judgement, which some people would rather not hear. NWS
+      // alerts come through the alert watcher and are not affected.
+      if (!services.settings.get().radarNowcasts) return;
       if (e.kind === "storm-new" && e.storm) {
         void services.announcer.announce(
           `New storm detected. ${describeStorm(e.storm, home.coord)}`,
@@ -469,28 +492,29 @@ export default function App() {
     const scene = event.scene;
     const settings = services.settings.get();
 
-    // Always stop previous clips and restore music immediately.
-    services.sequencer.stop();
+    const narrate = (): Promise<void> | null => {
+      // Always stop previous clips and restore music immediately.
+      services.sequencer.stop();
 
-    // Per-scene background swap for themes that rotated backgrounds per
-    // scene authentically (WS4000, WSJr, Weatherscan Local). IS1/IS2/WSXL
-    // and Weatherscan V1/V2 use a single theme-level background (rotating
-    // pool or fixed) instead and return null here.
-    // No per-scene art for this scene: fall back to the theme-level
-    // background instead of leaving the previous scene's image up.
-    setSceneBackdrop(getSceneBackground(settings.theme as ThemeId, scene.id));
+      // Per-scene background swap for themes that rotated backgrounds per
+      // scene authentically (WS4000, WSJr, Weatherscan Local). IS1/IS2/WSXL
+      // and Weatherscan V1/V2 use a single theme-level background (rotating
+      // pool or fixed) instead and return null here.
+      // No per-scene art for this scene: fall back to the theme-level
+      // background instead of leaving the previous scene's image up.
+      setSceneBackdrop(getSceneBackground(settings.theme as ThemeId, scene.id));
 
-    // A product this machine never had shows ProductUnavailable (SceneStage),
-    // which says so itself. Reading and narrating the scene first, then
-    // "not available", contradicted itself.
-    if (productAvailability(settings.theme as ThemeId, scene.id as ProductId) === "absent") return;
+      // A product this machine never had shows ProductUnavailable (SceneStage),
+      // which says so itself. Reading and narrating the scene first, then
+      // "not available", contradicted itself.
+      if (productAvailability(settings.theme as ThemeId, scene.id as ProductId) === "absent") return null;
 
-    // NVDA / announcer always reads the full scene text.
-    void services.announcer.announce(scene.speech, "polite");
+      // NVDA / announcer always reads the full scene text.
+      void services.announcer.announce(scene.speech, "polite");
 
-    // If voice is on, play clips in parallel (clips only, no TTS).
-    // Narrator is either the user's explicit pick or the theme's default.
-    if (settings.useAjVoice) {
+      // If voice is on, play clips in parallel (clips only, no TTS).
+      // Narrator is either the user's explicit pick or the theme's default.
+      if (!settings.useAjVoice) return null;
       let script = null;
       // The machine decides whether it speaks, then the user decides who with.
       // Resolving it here rather than reading settings.narrator directly is
@@ -518,12 +542,13 @@ export default function App() {
         }
       } else if (scene.id === "extended") {
         const data = scene.data as ExtendedForecastData;
-        if (data.periods.length > 0) {
+        if (data.shownPeriods.length > 0) {
           // Narration era buckets: 3-day and 5-day share the "Extended
           // Forecast" phrasing pool; 7-day uses "7-Day Outlook" / "Week
           // Ahead" clips. Visual day count (data.style) is independent.
           const narrationEra = data.style === "7-day" ? "7-day" : "5-day";
-          script = composeExtendedForecast(data.periods, data.place.name, narrator, narrationEra, data.title);
+          // What the columns show, not all fourteen periods NWS sends.
+          script = composeExtendedForecast(data.shownPeriods, data.place.name, narrator, narrationEra, data.title);
         }
       } else if (scene.id === "hourly") {
         const data = scene.data as HourlyForecastData;
@@ -553,11 +578,11 @@ export default function App() {
         script = composeSceneIntro(scene.id, narrator);
       }
 
-      if (script) {
-        const narration = services.sequencer.play(script, settings.clipConfidence);
-        services.scheduler.setNarrationPromise(narration);
-      }
-    }
+      return script ? services.sequencer.play(script, settings.clipConfidence) : null;
+    };
+    // Every entry answers, "nothing" included: the scheduler waits for this
+    // before it starts the hold (setNarrationGrace).
+    services.scheduler.setNarrationPromise(narrate(), event.sceneToken);
   }, [event.scene, event.sceneToken, services]);
 
   // Tier 1 alerts: the AlertWatcher service owns polling, home-change
@@ -721,8 +746,10 @@ export default function App() {
             focusStage(stageRef.current);
           }
         })),
-      r.register({
-        id: "toggle-pause", keys: " ", group: "Scenes",
+      // Ctrl+Space too: Space is a single-key shortcut, and with those off
+      // there would be no way left to pause the loop (WCAG 2.2.2).
+      ...([["toggle-pause", " "], ["toggle-pause-alt", "ctrl+ "]] as const).map(([id, keys]) => r.register({
+        id, keys, group: "Scenes",
         description: "Pause or resume the loop",
         // Decided before the router cancels the default, as with the scene keys above.
         // An early return in the handler left Space cancelled everywhere, so
@@ -739,6 +766,26 @@ export default function App() {
             services.scheduler.resume();
             void services.announcer.announce("Playing.", "ui");
           }
+        }
+      })),
+      r.register({
+        id: "repeat-scene", keys: "r", group: "Scenes",
+        description: "Say the scene again",
+        shouldHandle: () => viewModeRef.current === "scenes",
+        handler: () => {
+          const scene = services.scheduler.getCurrent();
+          if (!scene) return;
+          // The text, not the clips: a narrator still talking would speak
+          // over the screen reader saying it again.
+          services.sequencer.stop();
+          services.scheduler.restartReading();
+          // What the screen says, as it said it on entry: a product this
+          // machine never had says that, not data that isn't on screen.
+          const themeId = services.settings.get().theme as ThemeId;
+          const text = productAvailability(themeId, scene.id as ProductId) === "absent"
+            ? `${scene.title} is not available on the ${getDevice(themeId).label}. ${absentNote(themeId, scene.id as ProductId) ?? ""}`.trim()
+            : scene.speech;
+          void services.announcer.announce(text, "navigation");
         }
       }),
       // Scene-jump shortcuts on 1-5 retired in v0.9.4. Page Down / Page Up

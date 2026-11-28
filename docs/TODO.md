@@ -96,13 +96,14 @@ The design notes in the archive ("Next session — start here", item 5) came out
 - [x] **Travel Cities `div role=table` with `display: contents`.** Done 2026-11-27: a native table with the city as row header.
 
 ### M3. Reading time and the rotation
-- [ ] **Arrowing through a scene doesn't extend its hold.** Reset the hold timer on scene-local navigation.
-- [ ] **No adjustable scene length.** Add a global 0.5×-10× multiplier; this also covers the old "scene-duration overrides" item.
-- [ ] **Extended Forecast narrates ~45 s of speech into a 16 s hold,** and narrates more days than it shows.
-- [ ] **The `setTimeout(…, 0)` race decides whether narration is waited for** (`SceneScheduler.ts:351`).
-- [ ] **No "say that again" key.**
-- [ ] **No setting to suppress radar nowcasts.** NWS alerts stay exempt.
-- [ ] **Eligibility predicate on `Scene`.** Alerts with nothing active, and Airport Delays and Traffic with no upstream data, should be skipped.
+Done 2026-11-27. Ctrl+Space pauses too, so the loop can be paused with single-key shortcuts off.
+- [x] **Arrowing through a scene doesn't extend its hold.** Reset the hold timer on scene-local navigation.
+- [x] **No adjustable scene length.** Add a global 0.5×-10× multiplier; this also covers the old "scene-duration overrides" item.
+- [x] **Extended Forecast narrates ~45 s of speech into a 16 s hold,** and narrates more days than it shows.
+- [x] **The `setTimeout(…, 0)` race decides whether narration is waited for** (`SceneScheduler.ts:351`).
+- [x] **No "say that again" key.**
+- [x] **No setting to suppress radar nowcasts.** NWS alerts stay exempt.
+- [x] **Eligibility predicate on `Scene`.** Alerts with nothing active, and Airport Delays and Traffic with no upstream data, should be skipped.
 
 ### M4. Scene semantics
 - [ ] **Seven scenes read every value twice** (label on the `listitem` plus exposed children). Build the "visual and semantic are siblings" rule the README promises.

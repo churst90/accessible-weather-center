@@ -139,7 +139,6 @@ function groupBy<T>(items: T[], key: (t: T) => string): Record<string, T[]> {
 }
 
 function prettyKey(keys: string): string {
-  if (keys === " ") return "Space";
   return keys
     .split("+")
     .map((p) => KEY_NAMES[p.toLowerCase()] ?? (p.length === 1 ? p.toUpperCase() : p[0].toUpperCase() + p.slice(1)))
@@ -148,6 +147,7 @@ function prettyKey(keys: string): string {
 
 /** Names as they are printed on a keyboard, and as a screen reader should say them. */
 const KEY_NAMES: Record<string, string> = {
+  " ": "Space",
   pagedown: "Page Down",
   pageup: "Page Up",
   arrowright: "Right Arrow",
