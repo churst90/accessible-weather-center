@@ -139,7 +139,8 @@ jobs:
 
             The app runs without it, using system fonts, no music and
             screen-reader narration only. For the full experience, download
-            the `assets-*.tar.gz` files from this release and unpack them
-            into the app's data directory — see the README for the exact
-            path per platform, or run `npm run assets:fetch` from a source
-            checkout.
+            the media packs from the
+            [downloads page](https://weather.codyhurst.com/downloads#dl-media-heading)
+            and unpack them into the app's data directory. The README has
+            the exact path per platform, or run `npm run assets:fetch` from
+            a source checkout.

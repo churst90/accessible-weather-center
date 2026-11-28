@@ -36,7 +36,7 @@ Code signing certificates cost money per year and this is a personal project, so
 
 Installers do **not** include the ~1.3 GB of fonts, icons, background art, narration clips and music. The application runs fine without it — system fonts, no music, screen-reader narration only — so this is an enhancement, not a prerequisite.
 
-To add it, download the `assets-*.tar.gz` files from the media release and unpack them all into one directory:
+To add it, download the `assets-*.tar.gz` packs from the [downloads page](https://weather.codyhurst.com/downloads#dl-media-heading) and unpack them all into one directory:
 
 | Platform | Location |
 |----------|----------|

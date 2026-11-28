@@ -21,8 +21,10 @@
  *   node scripts/package-assets.mjs [--src assets] [--out dist-assets]
  *                                   [--max-bytes N]
  *
- * Then attach everything in dist-assets/ to a release:
- *   gh release create assets-v1 dist-assets/* --title "Media library v1"
+ * Then upload everything in dist-assets/ to the website's files/ directory,
+ * next to the installers, where scripts/fetch-assets.mjs and the downloads
+ * page read it:
+ *   rsync -a --chmod=F644 dist-assets/ debian@codyhurst.com:/var/www/html/weather.codyhurst.com/files/
  *
  * NOTE ON RIGHTS: this library is fan-sourced material — TWC narration,
  * production music, background art and typefaces. Bundling it privately for
@@ -184,6 +186,5 @@ step("Done");
 log(`  ${manifest.archives.length} archives in ${path.relative(ROOT, OUT)}/`);
 log(`  ${human(grandRaw)} raw -> ${human(grandPacked)} packed`);
 log("");
-log("  Attach to a release with:");
-log(`      gh release create assets-v1 ${path.relative(ROOT, OUT)}/* \\`);
-log(`          --title "Media library" --notes "Unpack all archives into one directory."`);
+log("  Upload to the website's files/ directory with:");
+log(`      rsync -a --chmod=F644 ${path.relative(ROOT, OUT)}/ debian@codyhurst.com:/var/www/html/weather.codyhurst.com/files/`);

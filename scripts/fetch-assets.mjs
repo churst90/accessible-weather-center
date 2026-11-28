@@ -1,5 +1,5 @@
 /**
- * Downloads the media library from a GitHub Release and unpacks it.
+ * Downloads the media library from the project's website and unpacks it.
  *
  * The library is not in the repository and is not bundled into the
  * installers (~1.3 GB). The application runs without it — system fonts, no
@@ -12,7 +12,8 @@
  *                                                       # app's data dir
  *   node scripts/fetch-assets.mjs --dest /some/path
  *   node scripts/fetch-assets.mjs --only narration,fonts
- *   node scripts/fetch-assets.mjs --tag assets-v2
+ *   node scripts/fetch-assets.mjs --base https://mirror.example/files
+ *   node scripts/fetch-assets.mjs --tag assets-v1       # from a GitHub release
  *   node scripts/fetch-assets.mjs --list
  *
  * `--app-data` targets the directory the packaged Electron app checks at
@@ -24,6 +25,11 @@
  * Downloads are verified against the SHA-256 recorded at packaging time, and
  * an archive already present with a matching digest is not re-downloaded, so
  * an interrupted run can simply be repeated.
+ *
+ * The packs live at weather.codyhurst.com/files, next to the installers, and
+ * are deliberately not attached to GitHub releases: they are third-party
+ * media (see package-assets.mjs). `--base` points at any other copy of the
+ * same files, and `--tag` at a GitHub release that has them attached.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -45,7 +51,8 @@ const flag = (name, fallback) => {
 const has = (name) => argv.includes(`--${name}`);
 
 const REPO = flag("repo", "churst90/accessible-weather-center");
-const TAG = flag("tag", "assets-v1");
+const TAG = flag("tag", "");
+const BASE = flag("base", "https://weather.codyhurst.com/files");
 const ONLY = flag("only", "").split(",").map((s) => s.trim()).filter(Boolean);
 const LIST = has("list");
 
@@ -97,9 +104,10 @@ async function download(url, dest) {
 }
 
 // ------------------------------------------------------------------ main ---
-const base = `https://github.com/${REPO}/releases/download/${TAG}`;
+const base = (TAG ? `https://github.com/${REPO}/releases/download/${TAG}` : BASE).replace(/\/+$/, "");
+const where = TAG ? `release '${TAG}' on ${REPO}` : base;
 
-step(`Fetching manifest from ${REPO} @ ${TAG}`);
+step(`Fetching manifest from ${where}`);
 const manifestPath = path.join(CACHE, "assets-manifest.json");
 await fsp.mkdir(CACHE, { recursive: true });
 try {
@@ -107,8 +115,8 @@ try {
 } catch (err) {
   die(
     `Could not fetch the manifest (${err.message}).\n` +
-    `       Check that release '${TAG}' exists on ${REPO} and has assets-manifest.json attached.\n` +
-    `       Pass --tag to select a different release.`
+    `       Check that ${where} is reachable and has assets-manifest.json.\n` +
+    `       Pass --base to use another copy of the library.`
   );
 }
 const manifest = JSON.parse(await fsp.readFile(manifestPath, "utf8"));
