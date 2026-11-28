@@ -533,6 +533,10 @@ ipcMain.handle("tray:status", (_evt, payload: { tooltip?: unknown; status?: unkn
   updateTray();
 });
 
+ipcMain.handle("app:quit", () => {
+  app.quit();
+});
+
 // Installed before `whenReady` so a failure during startup is still caught.
 installCrashHandlers();
 

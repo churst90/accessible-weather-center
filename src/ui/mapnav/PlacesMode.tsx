@@ -6,6 +6,7 @@ import type { PlacesStore } from "../../core/places/PlacesStore";
 import { isActivatable, isEditable } from "../../a11y/KeyboardRouter";
 import { isModalOpen } from "../../a11y/modality";
 import { resolveZipToPlace } from "../../core/places/zipLookup";
+import { FieldError } from "../semantic/FieldError";
 
 interface Props {
   places: readonly Place[];
@@ -36,6 +37,9 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   obsRef.current = obs;
   const [zipInput, setZipInput] = useState("");
   const [adding, setAdding] = useState(false);
+  // Shown under the field as well as spoken: a sighted user, or a screen
+  // reader user who missed the announcement, had no other way to find it.
+  const [zipError, setZipError] = useState<string | null>(null);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
 
@@ -134,9 +138,11 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     if (adding) return;
     const zip = zipInput.trim();
     if (zip.length !== 5) {
+      setZipError("Enter all five digits of the ZIP code.");
       void announcer.announce("Enter all five digits of the ZIP code.", "ui");
       return;
     }
+    setZipError(null);
     setAdding(true);
     try {
       const place = await resolveZipToPlace(zip);
@@ -149,6 +155,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Unknown error.";
+      setZipError(`Could not add ZIP ${zip}. ${msg}`);
       void announcer.announce(`Could not add ZIP ${zip}. ${msg}`, "ui");
     } finally {
       setAdding(false);
@@ -160,8 +167,11 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, Z adds a ZIP, Delete removes.
       </p>
+      {/* noValidate: the field's pattern would otherwise make Enter on a short
+          ZIP show the browser's own tooltip and never reach handleAdd. */}
       <form
         onSubmit={handleAdd}
+        noValidate
         style={{ display: "flex", gap: 8, marginBottom: 16, alignItems: "center" }}
       >
         <label htmlFor="awc-zip-input" style={{ color: "var(--ws-text)" }}>
@@ -175,7 +185,10 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           pattern="\d{5}"
           maxLength={5}
           value={zipInput}
-          onChange={(e) => setZipInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
+          onChange={(e) => {
+            setZipInput(e.target.value.replace(/\D/g, "").slice(0, 5));
+            setZipError(null);
+          }}
           // Not `disabled`, which would drop focus to <body> mid-lookup.
           // handleAdd refuses a second submit while one is in flight.
           readOnly={adding}
@@ -184,10 +197,11 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             padding: "6px 10px",
             background: "var(--ws-bg-mid)",
             color: "var(--ws-text)",
-            border: "1px solid var(--ws-accent)",
+            border: zipError ? "2px solid var(--ws-alert, #ff6b6b)" : "1px solid var(--ws-accent)",
             width: 100
           }}
-          aria-describedby="awc-zip-help"
+          aria-invalid={zipError ? true : undefined}
+          aria-describedby={zipError ? "awc-zip-help awc-zip-error" : "awc-zip-help"}
         />
         <button type="submit" aria-disabled={adding || zipInput.length !== 5} style={{ padding: "6px 12px", opacity: adding || zipInput.length !== 5 ? 0.6 : 1 }}>
           {adding ? "Adding…" : "Add"}
@@ -196,6 +210,9 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           Enter a five digit US ZIP code and press Add to save the location.
         </span>
       </form>
+      {zipError && (
+        <FieldError id="awc-zip-error">{zipError}</FieldError>
+      )}
       {/* DECISION, do not undo: this container must get NO keydown handler of
           its own. Arrow handling stays in the window-level listener above; a
           per-container handler would double-fire against it. */}

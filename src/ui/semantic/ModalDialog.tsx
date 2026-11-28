@@ -95,6 +95,11 @@ export function ModalDialog({
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // An open combobox list takes the first Escape to close itself; it
+        // stops the event there. Closing Settings with its list open lost
+        // what was being typed.
+        const t = e.target as HTMLElement | null;
+        if (t?.getAttribute?.("role") === "combobox" && t.getAttribute("aria-expanded") === "true") return;
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();

@@ -45,6 +45,13 @@ The same rule holds inside a view, for what a screen reader reaches by browsing 
 
 A view that prints a unit or a glyph straight into the DOM is reading it to the screen reader as well. `tests/sceneSemantics.test.tsx` fails if any of the converted scenes exposes one.
 
+## Forms and errors
+
+- **An error is said once.** `ui/semantic/FieldError.tsx` shows it under its field, which points to it with `aria-describedby` and carries `aria-invalid`. It is not a live region. If focus is elsewhere, focus moves to the field and the screen reader reads the error with it; if focus is already there, the announcer says it. A `role="alert"` as well as the announcer is how first run used to say every error twice.
+- **Forms are `noValidate`.** A `pattern` attribute otherwise makes Enter show Chromium's own tooltip and stops the submit, so the app's message never runs. Tests that dispatch `submit` directly can't see that, so `tests/formErrors.test.tsx` checks the attribute.
+- **`ui/settings/StationCombobox.tsx`** is the APG list-autocomplete combobox. `ModalDialog` lets an expanded combobox (`role="combobox"`, `aria-expanded="true"`) take the first Escape; the field stops it there.
+- **`SettingsStore` validates every key**, in `update()` and on load (after the theme migrations). A value outside its rule falls back to the default, one key at a time, so a hand-edited or old settings file can't set a scene length of 0 or a volume of 40.
+
 ## Keyboard model
 
 Version 0.8 introduced a two-axis keyboard model:

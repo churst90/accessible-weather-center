@@ -27,6 +27,16 @@ The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-IS
 - Alerts with nothing active, and Airport Delays and Traffic with their feed down, are passed over by the loop. Page Down still reaches them.
 - New setting, "Announce storms found on radar", on by default. Weather Service alerts are always announced.
 
+### Changed — forms and errors
+
+- **First run works offline.** Choose "Enter coordinates instead" to type a latitude, longitude, city and state; nothing is looked up. The desktop app also has a Quit button. Escape says both ways out.
+- A form error is shown under its field, marks the field invalid, and is said once. First run used to say each error twice. Favorites said its ZIP error and showed nothing.
+- Pressing Enter on a short ZIP code now says what's wrong. The browser's own check used to stop the form first and show a tooltip.
+- **The Weather Radio station picker** is a list you can arrow through without leaving the field. Type a call sign, city or state; after a pause the number of matches is said. Escape closes the list before it closes Settings. A word that isn't a call sign isn't saved, and you are told so.
+- If the live station check fails, the note under the call-sign field says so in readable text and is read with the field. It used to be small dim text nothing pointed to.
+- Settings are checked one at a time when saved and when loaded. A bad value, from a hand-edited or old settings file, falls back to its default instead of freezing the scene loop or clipping the sound.
+- The Extended Forecast says it isn't available when it has no days, instead of showing an empty grid.
+
 ### Changed — each value read once, in words
 
 - Every scene's values are now read once, as words, and the painted form ("78°", "SW 12 mph", "29.92 inHg", "T-Storms") is hidden from screen readers. Browse mode used to read a forecast column's sentence and then its glyphs.

@@ -115,10 +115,12 @@ Done 2026-11-27. Ctrl+Space pauses too, so the loop can be paused with single-ke
 Done 2026-11-27. `src/core/said.ts` is the one formatter; `src/ui/scenes/sceneSemantics.tsx` holds `SceneSection`, `SpokenItem` and `SaidValue`. Found on the way: the Star4000, Star3000 and StarJR fonts draw dashes and arrows as blank glyphs, so a missing value and the trend arrow were invisible on those machines. Their `@font-face` rules now leave those ranges to the fallback font. The accessibility-lead review then caught Overnight still unconverted, the place name missing from every region, two formatters on Radar and Airport Delays, and empty scenes reading their title three times; all fixed, with tests. Still open: the corner "AWC · LIVE" bug overlaps the last column's percentage on Hourly and Temperature Trend (taken up in L2).
 
 ### M5. Forms and errors
-- [ ] **The NWR station picker is a bare `<datalist>`.** Replace it with a real combobox.
-- [ ] **Errors that reach nobody:** the station-list fetch, PlacesMode's add-ZIP error, and `aria-invalid` on first run. `SettingsStore.update()` doesn't validate.
-- [ ] **First run is a keyboard trap when offline.** Add a skip, manual coordinates, or quit.
-- [ ] **Per-scene empty states.**
+- [x] **The NWR station picker is a bare `<datalist>`.** Replace it with a real combobox.
+- [x] **Errors that reach nobody:** the station-list fetch, PlacesMode's add-ZIP error, and `aria-invalid` on first run. `SettingsStore.update()` doesn't validate.
+- [x] **First run is a keyboard trap when offline.** Add a skip, manual coordinates, or quit.
+- [x] **Per-scene empty states.**
+
+Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop app, has Quit; `placeFromCoordinates` is in `core/places/zipLookup.ts`. `ui/semantic/FieldError.tsx` is the one error pattern, and `ui/settings/StationCombobox.tsx` the picker. `SettingsStore` checks every key against a rule. Found on the way: both ZIP forms' `pattern` attribute made Enter on a short ZIP show Chromium's own tooltip and never run the app's check, so the forms are now `noValidate`; the call-sign rule as first written would have refused weatherUSA's second mounts (`KEC55_2`); and the Extended Forecast drew an empty grid with no days. The other scenes already had empty states from M4. The accessibility-lead review then caught a refused call sign being shown but never said (Enter leaves focus in place, blur has moved on), the field claiming "expanded" with nothing listed, and the ZIP/coordinates toggle still working mid-lookup; all fixed, with tests.
 
 ### M6. Radar, building on the snow fix
 - [ ] **Wire the Weatherscan V2 legend art,** which already exists unused: `devices/weatherscan-v2/chrome/precip-legend{,-mix,-snow}.png`. The intensity model now carries rain, snow and mix.

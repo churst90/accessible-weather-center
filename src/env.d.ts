@@ -34,6 +34,7 @@ interface AwcBridge {
   /** The tray's tooltip and the first line of its menu. */
   setTrayStatus(s: { tooltip: string; status: string }): Promise<void>;
   fetchActiveNwrStations(): Promise<NwrFetchResult>;
+  quit(): Promise<void>;
 }
 
 interface Window {

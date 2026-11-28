@@ -20,7 +20,13 @@ export function ExtendedForecastView({ data }: { data: ExtendedForecastData }) {
     cols,
     (d) => `${d.name}. ${d.detailedForecast}`,
     announcer,
+    cols > 0,
   );
+
+  // The same words the narration says (narrateExtended), not an empty grid.
+  if (cols === 0) {
+    return <SceneSection><p>{data.title} for {data.place.name} is not available.</p></SceneSection>;
+  }
 
   return (
     <SceneSection className="ws-extended">

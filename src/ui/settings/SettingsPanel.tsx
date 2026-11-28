@@ -7,6 +7,7 @@ import { THEMES, type ThemeId } from "../../core/settings/themes";
 import { getDevice, absentNote, canNarrate, isAuthenticVoice, type ProductId } from "../../devices";
 import { NARRATORS } from "../../audio/manifests/narratorSchema";
 import { BUNDLED_STATIONS, fetchActiveNwrStations, type NwrStation } from "../../audio/nwrStations";
+import { StationCombobox } from "./StationCombobox";
 import { ModalDialog } from "../semantic/ModalDialog";
 import { CUE_GUIDE, type CueLevel } from "../../audio/alertCues";
 import { canNotify, notificationProblem, sendDesktopNotification } from "../../core/alerts/desktopNotify";
@@ -79,7 +80,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
       if (cancelled || !result) return;
       if (result.ok) {
         // updateLiveStations mutated the internal array; mirror it to
-        // React state so the datalist re-renders with the live list.
+        // React state so the station list re-renders with the live list.
         // Rebuild from the (now-updated) bundled+live merged order.
         const merged = [...BUNDLED_STATIONS];
         const bundledCs = new Set(BUNDLED_STATIONS.map((s) => s.callSign.toUpperCase()));
@@ -371,28 +372,25 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
             />{" "}
             Enable Weather Radio stream
           </label>
-          <label style={{ display: "block", marginBottom: 8 }}>
-            Call sign:{" "}
-            <input
-              type="text"
-              list="awc-nwr-stations"
-              value={settings.nwrCallSign ?? ""}
-              placeholder="e.g. KEB98 (auto from favorite if blank)"
-              onChange={(e) => store.update({ nwrCallSign: e.target.value.toUpperCase() || null })}
-              style={{ width: 320 }}
+          <div style={{ marginBottom: 8 }}>
+            <label htmlFor="awc-nwr-callsign">Call sign:</label>{" "}
+            <StationCombobox
+              id="awc-nwr-callsign"
+              value={settings.nwrCallSign}
+              stations={stations}
+              onChange={(cs) => store.update({ nwrCallSign: cs })}
+              describedBy="awc-nwr-list-note"
             />
-            <datalist id="awc-nwr-stations">
-              {stations.map((s) => (
-                <option key={s.callSign} value={s.callSign}>
-                  {s.state ? `${s.city}, ${s.state}` : s.city}{s.note ? ` — ${s.note}` : ""}
-                </option>
-              ))}
-            </datalist>
-          </label>
-          <p style={{ marginTop: 0, marginBottom: 8, fontSize: 11, color: "var(--ws-text-dim)" }}>
+          </div>
+          {/* Read with the call-sign field, so a failed refresh reaches the
+              one person it matters to, at the moment it matters. */}
+          <p
+            id="awc-nwr-list-note"
+            style={{ marginTop: 0, marginBottom: 8, fontSize: 12, color: stationFetchError ? "var(--ws-text)" : "var(--ws-text-dim)" }}
+          >
             {stationFetchError
-              ? `Using bundled station list (live fetch failed: ${stationFetchError}). Some mounts may be offline.`
-              : `${stations.length} stations listed — live mount list refreshed from weatherUSA on open. Unlisted call signs can be typed directly.`}
+              ? `Couldn't refresh the live station list (${stationFetchError}), so this is the list that came with the app. Some of these stations may be off the air.`
+              : `${stations.length} stations listed, refreshed from weatherUSA when Settings opens. You can also type a call sign that isn't listed.`}
           </p>
           <label style={{ display: "block" }}>
             Weather Radio volume<span aria-hidden="true">: {Math.round(settings.nwrVolume * 100)}%</span>{" "}

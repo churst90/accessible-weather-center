@@ -26,6 +26,10 @@ const bridge = {
    *  (the Icecast server doesn't send Access-Control-Allow-Origin). */
   fetchActiveNwrStations(): Promise<NwrFetchResult> {
     return ipcRenderer.invoke("nwr:fetchActiveStations");
+  },
+  /** Quit outright, for a dialog that offers it as a button. */
+  quit(): Promise<void> {
+    return ipcRenderer.invoke("app:quit");
   }
 };
 

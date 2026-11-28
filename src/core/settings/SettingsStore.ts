@@ -13,6 +13,8 @@
  * subscribers are notified on every change so the UI and the scheduler can
  * respond without a global event bus.
  */
+import { THEMES } from "./themes";
+import { NARRATORS } from "../../audio/manifests/narratorSchema";
 
 export interface Settings {
   /** Map of flavor (scene) id → whether it's enabled in the cycle. */
@@ -83,6 +85,54 @@ export const GRID_STEP_PRESETS_MI = [1, 3, 5, 10, 25] as const;
 
 const STORAGE_KEY = "awc.settings.v1";
 
+const isBool = (v: unknown) => typeof v === "boolean";
+const inRange = (lo: number, hi: number) => (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+const oneOf = (xs: readonly unknown[]) => (v: unknown) => xs.includes(v);
+
+/**
+ * What each setting may hold. A value outside it is dropped and the setting
+ * keeps what it had, whether it came from the panel, a hotkey or a stored
+ * file someone edited by hand: a scene length of 0 froze the loop, and a
+ * volume of 40 (a percentage where a fraction belongs) clipped every sound.
+ */
+const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
+  enabledFlavors: (v) => typeof v === "object" && v !== null && Object.values(v).every(isBool),
+  musicEnabled: isBool,
+  clipConfidence: oneOf(["confirmed", "likely", "guess"]),
+  useAjVoice: isBool,
+  highContrast: isBool,
+  singleKeyShortcuts: isBool,
+  autoCycle: isBool,
+  alertVolume: inRange(0, 1),
+  machineAlertBeeps: isBool,
+  narratorAlertClips: isBool,
+  theme: (v) => THEMES.some((t) => t.id === v),
+  narrator: (v) => v === null || NARRATORS.some((n) => n.id === v),
+  postNarrationDelay: inRange(0, 10),
+  sceneLength: oneOf(SCENE_LENGTH_PRESETS),
+  radarNowcasts: isBool,
+  musicVolume: inRange(0, 1),
+  nwrEnabled: isBool,
+  // Call signs are letters then digits, KEC49 or WXK27, and a second mount
+  // at one transmitter adds a suffix, KEC55_2. Typing one in builds it a
+  // character at a time, so a partial one is allowed.
+  nwrCallSign: (v) => v === null || (typeof v === "string" && /^[A-Z0-9_]{1,16}$/.test(v)),
+  nwrVolume: inRange(0, 1),
+  mapGridStepMi: oneOf(GRID_STEP_PRESETS_MI),
+};
+
+/** The valid part of a patch, and the names of the keys that were not. */
+export function validatePatch(patch: Partial<Settings>): { ok: Partial<Settings>; rejected: string[] } {
+  const ok: Record<string, unknown> = {};
+  const rejected: string[] = [];
+  for (const [k, v] of Object.entries(patch)) {
+    const rule = VALID[k as keyof Settings];
+    if (rule && rule(v)) ok[k] = v;
+    else rejected.push(k);
+  }
+  return { ok: ok as Partial<Settings>, rejected };
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   enabledFlavors: {
     // Core Weatherscan loop (default theme) — ON by default
@@ -138,7 +188,10 @@ export class SettingsStore {
   }
 
   update(patch: Partial<Settings>): void {
-    this.state = { ...this.state, ...patch };
+    const { ok, rejected } = validatePatch(patch);
+    if (rejected.length > 0) console.warn(`Settings: ignored invalid ${rejected.join(", ")}`);
+    if (Object.keys(ok).length === 0) return;
+    this.state = { ...this.state, ...ok };
     this.persist();
     this.notify();
   }
@@ -198,10 +251,13 @@ export class SettingsStore {
       const legacy = parsed as Record<string, unknown>;
       if (legacy.useBundledAlertTone === true && legacy.machineAlertBeeps === undefined) parsed.machineAlertBeeps = true;
       delete legacy.useBundledAlertTone;
+      // Unknown keys from older versions, and values out of range, fall back
+      // to the defaults one setting at a time rather than all at once.
+      const { ok } = validatePatch(parsed);
       this.state = {
         ...DEFAULT_SETTINGS,
-        ...parsed,
-        enabledFlavors: { ...DEFAULT_SETTINGS.enabledFlavors, ...(parsed.enabledFlavors ?? {}) }
+        ...ok,
+        enabledFlavors: { ...DEFAULT_SETTINGS.enabledFlavors, ...(ok.enabledFlavors ?? {}) }
       };
     } catch {
       // Ignore corrupt settings; fall back to defaults.

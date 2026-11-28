@@ -102,9 +102,11 @@ A dialog opens with the heading "Welcome to Accessible Weather Center". Focus is
 
 The application looks up the ZIP, then **speaks the city and state back to you** — "Home set to Nashville, Tennessee. Loading your forecast." That readback is deliberate: a mistyped ZIP that still happens to be valid would otherwise silently give you someone else's weather, and there's no visual cue to catch it. Hearing the city name catches it.
 
-If the ZIP isn't found or the network is down, the error is announced and shown, and you can try again.
+If the ZIP isn't found or the network is down, the error is shown under the field and said once, and the field is marked invalid, so you can correct it and press Enter again.
 
-**This dialog cannot be dismissed.** Escape and clicking outside it both just restate the requirement. Every other modal in the app closes on Escape; this one doesn't, because there is no meaningful application behind it — with no location there is nothing to forecast. Until setup finishes, the scene loop, radar scanner, alert polling and Weather Radio all stay stopped, so the app never fetches or announces weather for somewhere you didn't choose.
+**No internet, or no ZIP?** Choose **Enter coordinates instead**. Type the latitude and longitude in decimal degrees (all of the US has a negative longitude, such as -104.99), then the city and the two-letter state. Nothing is looked up, so this works offline. If a value is wrong, focus moves to that field and your screen reader reads it with what's wrong. **Use a ZIP code instead** goes back. In the desktop app, **Quit** closes the application without setting a location.
+
+**This dialog cannot be dismissed.** Escape and clicking outside it both just restate the requirement and say how to get out. Every other modal in the app closes on Escape; this one doesn't, because there is no meaningful application behind it — with no location there is nothing to forecast. Until setup finishes, the scene loop, radar scanner, alert polling and Weather Radio all stay stopped, so the app never fetches or announces weather for somewhere you didn't choose.
 
 You can change your home location at any time afterwards with `M` (see [Favorites](#favorites-managing-your-locations)).
 
@@ -183,7 +185,7 @@ Arrow keys are free for this because scene switching lives on Page Down and Page
 Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scene loop.
 
 - `↑` `↓` — walk your saved places. Each announces its name, state, and current conditions.
-- `Z` — jump to the ZIP entry field. Type a five-digit US ZIP and press Enter; the place is looked up, added and announced. While the field has focus, ordinary keys type into it instead of firing shortcuts.
+- `Z` — jump to the ZIP entry field. Type a five-digit US ZIP and press Enter; the place is looked up, added and announced. If it can't be added, the reason is shown under the field as well as said. While the field has focus, ordinary keys type into it instead of firing shortcuts.
 - `Enter` — make the selected place your **home**, and return to the scenes.
 - `Delete` or `Backspace` — remove the selected place.
 
@@ -263,9 +265,11 @@ The application can stream live NOAA Weather Radio transmitters in the backgroun
 
 - `0` — toggle the stream on or off. Turning it on announces the station.
 - `2` / `Shift+2` — radio volume up / down 5%, announced
-- Settings → NOAA Weather Radio — enable, station picker with autocomplete, volume
+- Settings → NOAA Weather Radio — enable, station picker, volume
 
 **Choosing a station.** The picker lists stations known to be live right now: a bundled snapshot merged with a live check each time you open Settings. Leave it blank and the app matches your home city *and state* to the nearest known transmitter — matching on city alone used to hand a Columbus, Ohio user the Columbus, Georgia transmitter, which is exactly the kind of error a blind user has no easy way to notice.
+
+**Using the picker.** Type a call sign or a city or state: "KEC", "Denver", "TX". After a pause your screen reader hears how many stations match. Down and Up walk the matches without leaving the field, Enter chooses one, and Escape closes the list (a second Escape closes Settings). You can also type a call sign that isn't listed, such as KEC49 or KEC55_2. If what you typed isn't a station or a call sign, it isn't saved, and the field says why. If the live station check fails, the note read with the field says so and that the list is the one that came with the app.
 
 Note that weatherUSA relays user-contributed receiver feeds, not the full NWS transmitter catalogue. If your exact local station isn't listed, pick the nearest metro that is. The live list matters: as of August 2026 there were 116 active mounts, while the bundled fallback snapshot listed 34, four of which had gone dead.
 

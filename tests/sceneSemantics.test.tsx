@@ -171,6 +171,14 @@ test("an empty scene says its title once: the frame's heading", () => {
   } finally { m.unmount(); }
 });
 
+test("an Extended Forecast with no days says so, in the same words as its narration", () => {
+  const m = mount(<ExtendedForecastView data={{ place: PLACE, periods: [], days: [], title: "Extended Forecast" } as never} />);
+  try {
+    assert.equal(exposedText(m.container), `Extended Forecast for ${PLACE.name} is not available.`);
+    assert.equal(m.container.querySelector('[role="list"], [role="listitem"]'), null, "no empty grid");
+  } finally { m.unmount(); }
+});
+
 test("the heading that names every region says which place", () => {
   const m = mount(<WeatherscanFrame sceneTitle="Hourly Forecast" scenePlace="Testville" alertCount={0}><SceneUnavailable title="x" /></WeatherscanFrame>);
   try {
