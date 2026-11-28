@@ -176,7 +176,11 @@ Scenes with tabular or list content support arrow navigation:
 - `↑` `↓` — move between rows or list items
 - `Home` / `End` — first / last item in the current row or list
 
-Every move announces the newly focused cell. Narrative scenes (Local Forecast, Overnight) use Up/Down to walk forecast periods.
+Every move announces the newly focused cell, and scrolls it into view if the scene is too big for the window. Narrative scenes (Local Forecast, Overnight) use Up/Down to walk forecast periods.
+
+- `Shift+↓` / `Shift+↑` — scroll the scene by most of a screen, when it doesn't fit (zoomed in, or a small window)
+
+**Zooming.** Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom in, out and back to 100%, and the desktop app remembers the zoom. Zoomed in, a scene that doesn't fit scrolls between the header and the bottom bar; in a narrow window the forecast columns wrap into rows, in the order the arrows walk them.
 
 Arrow keys are free for this because scene switching lives on Page Down and Page Up. That's a deliberate trade: it means in-scene navigation gets the keys that feel natural for it.
 
@@ -382,6 +386,8 @@ Press `?` at any time for this list in-app.
 | `Page Down` / `Page Up` | Next / previous scene. `Ctrl+→` / `Ctrl+←` do the same |
 | `←` `→` `↑` `↓` | Navigate within the current scene or mode |
 | `Home` / `End` | First / last item in row or list |
+| `Shift+↓` / `Shift+↑` | Scroll the scene, when it doesn't fit the window |
+| `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
 | `M` | Favorites — `Z` add ZIP, `Enter` set home, `Delete` remove |

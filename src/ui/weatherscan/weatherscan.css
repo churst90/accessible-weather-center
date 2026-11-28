@@ -305,6 +305,11 @@ body[data-contrast="high"] .ws-frame {
   text-shadow: 0 0 6px rgba(255, 210, 77, 0.5);
 }
 
+/* The frame is one screen tall and doesn't scroll, like the set it copies,
+   so at 175 or 200% zoom the bottom of every scene used to be cut off with
+   no way to reach it. The stage scrolls instead: the header and the bottom
+   strip stay put, and whatever no longer fits can be scrolled to. The
+   arrow-key item is scrolled into view by the frame (WeatherscanFrame). */
 .ws-stage {
   flex: 1;
   display: flex;
@@ -312,6 +317,9 @@ body[data-contrast="high"] .ws-frame {
   padding: 32px 48px;
   gap: 24px;
   position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* The role="application" wrapper inside <main>. It exists for the
@@ -341,6 +349,8 @@ body[data-contrast="high"] .ws-frame {
 }
 
 .ws-scene-title {
+  /* Room for the corner bug, so a long title wraps before reaching it. */
+  padding-inline-end: 140px;
   font-size: 36px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -348,9 +358,12 @@ body[data-contrast="high"] .ws-frame {
   margin: 0;
 }
 
+/* Top right, level with the scene title, where every scene leaves room. In
+   the bottom corner it sat on the last column of Hourly and Temperature
+   Trend, over a precipitation figure. */
 .ws-bug {
   position: absolute;
-  bottom: 24px;
+  top: 36px;
   right: 24px;
   background: rgba(0, 0, 0, 0.5);
   border: 1px solid var(--ws-accent);
@@ -458,7 +471,12 @@ body[data-theme] .ws-list-row[data-focused="true"] {
   border-top: 1px solid var(--ws-accent);
   font-size: 13px;
   letter-spacing: 0.05em;
+  /* Narrow or zoomed, the hints wrap between themselves, never inside one:
+     "Tab" on one line and "scenes" on the next reads as two hints. */
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
+.ws-status-bar > span { white-space: nowrap; }
 
 .ws-alert-banner {
   background: var(--ws-alert);
@@ -1108,6 +1126,33 @@ body[data-theme="weatherstarxl"] .ws-radar-map {
   gap: 8px;
   align-items: stretch;
   min-height: 280px;
+}
+
+/* A narrow window, or a wide one at 200% zoom: eight columns can't share
+   640px, so they wrap into rows. The order is unchanged, which is the order
+   Left and Right walk. !important outranks the inline column count. */
+@media (max-width: 900px) {
+  .ws-extended { height: auto; }
+  .ws-extended-grid {
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)) !important;
+    min-height: 0;
+  }
+  .ws-stage { padding: 20px 16px; }
+  /* The decorative bug gives way to the title. */
+  .ws-bug { display: none; }
+  .ws-scene-title { padding-inline-end: 0; }
+  /* Title and clock wrap past each other rather than through: "7:19:42"
+     on one line and "PM" across the title was what 400% did. */
+  .ws-header { flex-wrap: wrap; column-gap: 16px; }
+  .ws-clock { white-space: nowrap; }
+}
+
+/* A very short window, such as 400% zoom on a 720-tall screen (180px):
+   the header and the bottom strip would leave the stage almost nothing.
+   The whole page scrolls instead, chrome and all. */
+@media (max-height: 480px) {
+  .ws-frame { height: auto; min-height: 100vh; overflow: visible; }
+  .ws-frame > .ws-stage { flex: 1 0 auto; overflow: visible; }
 }
 
 .ws-extended-cell {
@@ -2336,13 +2381,20 @@ body[data-theme="wsjr"] .ws-hero-icon {
    face, hence the 7vh below. Everything is in viewport units so
    the band keeps its proportion of the frame at any size, which
    is what was actually measured — the pixel counts were not.
+
+   Text sized in vh alone doesn't grow with zoom: 200% halves the
+   viewport in CSS pixels, so 7vh stays the same size on screen. Each vh
+   size here and on the IS2 bars has a floor of what it measures on a
+   720-tall window, in rem, so from there zoom enlarges it as it would
+   any other text. Above 720 the measured proportion still wins.
    ============================================================ */
 
 .ws4000-footer {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  height: 15vh;
+  height: auto;
+  min-height: 15vh;
   padding-left: 11%;
   background: rgb(44, 62, 144);
   /* The thin dark seam above the band, visible in every capture. */
@@ -2352,7 +2404,7 @@ body[data-theme="wsjr"] .ws-hero-icon {
 
 .ws4000-footer-text {
   font-family: var(--ws-font-display);
-  font-size: 7vh;
+  font-size: max(7vh, 3.15rem);
   line-height: 1;
   color: #ffffff;
   white-space: pre;
@@ -2405,7 +2457,8 @@ body[data-theme="wsjr"] .ws-hero-icon {
   position: absolute;
   left: 6.944%;
   top: 7.292%;
-  height: 9.167%;
+  /* min-, so the bar grows when its floored text outgrows it at zoom. */
+  min-height: 9.167%;
   display: flex;
   align-items: stretch;
   background: rgba(20, 20, 20, 0.4);
@@ -2423,7 +2476,7 @@ body[data-theme="wsjr"] .ws-hero-icon {
   background: rgba(20, 20, 20, 1);
   font-weight: 700;
   letter-spacing: 0.06em;
-  font-size: 3.2vh;
+  font-size: max(3.2vh, 1.44rem);
 }
 
 .lot8s-bar-lot8 { font-weight: 400; letter-spacing: 0.12em; }
@@ -2434,7 +2487,7 @@ body[data-theme="wsjr"] .ws-hero-icon {
   align-items: center;
   padding: 0 2.083%;
   background: rgba(20, 20, 20, 0.5);
-  font-size: 4.4vh;   /* AkkoPro-Light 32pt of a 480-tall raster */
+  font-size: max(4.4vh, 2rem);   /* AkkoPro-Light 32pt of a 480-tall raster */
   letter-spacing: 0.02em;
 }
 
@@ -2445,7 +2498,7 @@ body[data-theme="wsjr"] .ws-hero-icon {
   /* clkBkg.setSize(100, ...) on a 720 raster. */
   width: 13.889%;
   background: rgba(20, 20, 20, 0.3);
-  font-size: 4.4vh;
+  font-size: max(4.4vh, 2rem);
 }
 
 .lot8s-window {
@@ -2474,7 +2527,7 @@ body[data-theme="wsjr"] .ws-hero-icon {
   padding: 0.6vh 0 0.4vh 1.613%;   /* 10px of the 620-wide window */
   color: rgb(235, 235, 235);
   font-family: "Akko Pro", "Interstate", "Helvetica Neue", Arial, sans-serif;
-  font-size: 3.4vh;                 /* AkkoPro-Light 25pt of 480 */
+  font-size: max(3.4vh, 1.53rem);   /* AkkoPro-Light 25pt of 480 */
   font-weight: 300;
 }
 
@@ -2496,6 +2549,9 @@ body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-stage {
 }
 
 body[data-theme="intellistar2"] .ws-frame.ws-windowed { position: relative; }
+/* The window scrolls its own content; the stage here is only its positioning
+   frame and must not scroll or clip it. */
+body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-stage { overflow: visible; }
 
 /* LdlMenu/Default.prod: pos(0,22) size(720,16), rgb(25,68,113). */
 body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-ldl {

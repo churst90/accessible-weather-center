@@ -27,6 +27,15 @@ The two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-IS
 - Alerts with nothing active, and Airport Delays and Traffic with their feed down, are passed over by the loop. Page Down still reaches them.
 - New setting, "Announce storms found on radar", on by default. Weather Service alerts are always announced.
 
+### Changed — zoom and text size
+
+- **The desktop app zooms.** Ctrl+Plus, Ctrl+Minus and Ctrl+0 (Cmd on a Mac) zoom in, out and back, in a browser's steps, and the zoom is kept between runs. The app has no menu, and Electron keeps those keys in the menu, so they did nothing.
+- Zoomed in, or in a small window, a scene that no longer fits scrolls, between the header and the bottom bar. At 175% and 200% the bottom of every scene used to be cut off with no way to reach it. In a very short window (400% on a 720-tall screen) the whole page scrolls instead.
+- The arrow-key item scrolls into view as you move to it. Shift+Down and Shift+Up scroll the scene by most of a screen, for the text between items.
+- In a narrow window, the Hourly, Extended and Weekend columns wrap into rows, in the same order the arrows walk them.
+- The WeatherStar 4000 bottom bar and the IntelliStar 2 top bars sized their text by the window's height alone, which zoom doesn't change. Their text now has a minimum that zoom does enlarge.
+- The "AWC · LIVE" corner badge moved to the top right, beside the scene title. In the bottom corner it covered the last column's rain chance on Hourly and Temperature Trend.
+
 ### Changed — forms and errors
 
 - **First run works offline.** Choose "Enter coordinates instead" to type a latitude, longitude, city and state; nothing is looked up. The desktop app also has a Quit button. Escape says both ways out.

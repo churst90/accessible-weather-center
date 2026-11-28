@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { LdlCrawl } from "./LdlCrawl";
 import type { FaaClient } from "../../core/weather/FaaClient";
 import { SCENE_TITLE_ID } from "../scenes/sceneSemantics";
+import { isModalOpen } from "../../a11y/modality";
+import { isEditable } from "../../a11y/KeyboardRouter";
 
 interface Props {
   sceneTitle: string;
@@ -103,6 +105,46 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
     return () => clearInterval(id);
   }, []);
 
+  // The item the arrow keys are on is marked aria-current by its scene. When
+  // the stage scrolls (zoomed, or a short window), it could be marked out of
+  // sight, so the mark brings it into view. One observer here covers every
+  // scene, including one added later.
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || typeof MutationObserver === "undefined") return;
+    const mo = new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as Element;
+        if (el.getAttribute("aria-current") === "true") el.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "auto" });
+      }
+    });
+    mo.observe(main, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+    return () => mo.disconnect();
+  }, []);
+
+  // Shift+Up / Shift+Down scroll the scene by most of a screen. The arrows
+  // themselves walk the scene's items, and the stage isn't a tab stop (the
+  // L-bar has none in its chrome), so without these a zoomed scene's text
+  // between items, such as a summary above the columns, had no way into
+  // view by keyboard. In a very short window the whole page scrolls instead
+  // of the stage (weatherscan.css), so that is scrolled when the stage can't.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (isModalOpen() || isEditable(e.target)) return;
+      const main = mainRef.current;
+      if (!main) return;
+      e.preventDefault();
+      const sign = e.key === "ArrowDown" ? 1 : -1;
+      if (main.scrollHeight > main.clientHeight) main.scrollBy({ top: sign * main.clientHeight * 0.8, behavior: "auto" });
+      else window.scrollBy({ top: sign * window.innerHeight * 0.8, behavior: "auto" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
   // Era logos — rendered unconditionally; CSS hides them on themes where
@@ -134,7 +176,7 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
           {severeInterrupt ? "SEVERE WEATHER ALERT" : `${alertCount} active alert${alertCount === 1 ? "" : "s"}`}
         </div>
       )}
-      <main className="ws-stage">
+      <main className="ws-stage" ref={mainRef}>
         {/* Outside the application wrapper on purpose. The heading names the
             landmark, not the widget, so browse mode reads heading -> region
             -> content in that order. */}
@@ -155,7 +197,7 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
           className="ws-stage-app"
           role="application"
           aria-label="Weather display"
-          aria-keyshortcuts="PageDown PageUp Control+ArrowRight Control+ArrowLeft"
+          aria-keyshortcuts="PageDown PageUp Control+ArrowRight Control+ArrowLeft Shift+ArrowDown Shift+ArrowUp"
           tabIndex={-1}
           ref={stageRef}
         >

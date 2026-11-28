@@ -60,6 +60,8 @@ export function useArrowList<T>(
       // field's form. This listener is on window, so without the check the
       // Favorites ZIP field also walked the list behind it.
       if (isEditable(e.target)) return;
+      // Shift+Up / Shift+Down scroll the stage (WeatherscanFrame).
+      if (e.shiftKey) return;
       const len = itemsRef.current.length;
       if (len === 0) return;
       let moved = true;

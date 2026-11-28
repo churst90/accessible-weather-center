@@ -36,3 +36,26 @@ test("the scene keys are not grid moves: Page Down / Page Up and Ctrl+arrows lea
     m.unmount();
   }
 });
+
+test("Shift+Up / Shift+Down scroll the stage and are not moves, in a grid or a list", async () => {
+  const { useArrowList } = await import("../src/a11y/useArrowList");
+  function List() {
+    const { index } = useArrowList(["a", "b", "c"], (x) => x, announcer);
+    return <output id="list">{index}</output>;
+  }
+  const g = mount(<Grid />);
+  const l = mount(<List />);
+  const at = (m: typeof g) => Number(m.container.querySelector("output")!.textContent);
+  try {
+    press("ArrowDown");
+    assert.equal(at(g), 0);
+    assert.equal(at(l), 0);
+    press("ArrowDown", { shiftKey: true });
+    press("ArrowUp", { shiftKey: true });
+    assert.equal(at(g), 0);
+    assert.equal(at(l), 0);
+  } finally {
+    g.unmount();
+    l.unmount();
+  }
+});

@@ -3,6 +3,7 @@ import type { NotificationConstructorOptions } from "electron";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseZoom, stepZoom, zoomKey } from "./zoom";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -277,11 +278,19 @@ function createWindow(): void {
     mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
   }
 
+  // Kept in its own file: it is the window's, not one of the renderer's
+  // settings, and is wanted before the page has loaded them.
+  const zoomFile = path.join(app.getPath("userData"), "zoom.txt");
+  let zoom = 1;
+  try { zoom = parseZoom(fs.readFileSync(zoomFile, "utf8").trim()); } catch { /* first run */ }
+  mainWindow.webContents.on("did-finish-load", () => mainWindow?.webContents.setZoomFactor(zoom));
+
   mainWindow.once("ready-to-show", () => {
     mainWindow?.show();
   });
 
-  // The app menu is null, so there is no built-in Quit accelerator. Taken
+  // The app menu is null, so there is no built-in Quit accelerator, nor the
+  // zoom keys (zoom.ts). Taken
   // here rather than through the renderer's KeyboardRouter, which ignores
   // keys while a dialog is open.
   mainWindow.webContents.on("before-input-event", (event, input) => {
@@ -289,6 +298,14 @@ function createWindow(): void {
     if (input.type === "keyDown" && mod && !input.shift && !input.alt && input.key.toLowerCase() === "q") {
       event.preventDefault();
       app.quit();
+      return;
+    }
+    const dir = input.type === "keyDown" ? zoomKey(input, process.platform === "darwin") : null;
+    if (dir) {
+      event.preventDefault();
+      zoom = stepZoom(zoom, dir);
+      mainWindow?.webContents.setZoomFactor(zoom);
+      try { fs.writeFileSync(zoomFile, String(zoom)); } catch { /* the zoom still applies */ }
     }
   });
 

@@ -54,6 +54,7 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
           ["Up / Down", "Walk the current scene's readings one at a time"],
           ["Left / Right", "Walk columns on scenes laid out as a grid (forecast days, hours)"],
           ["Home / End", "First / last item in the row"],
+          ["Shift+Down / Shift+Up", "Scroll the scene, when it is too big for the window"],
           ["Enter", "Full detail for the focused item, where the scene offers one"]
         ]}
       />

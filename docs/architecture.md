@@ -121,6 +121,10 @@ The UI layer uses a small set of reusable layout patterns. Every new scene shoul
 
 Each pattern has a shared base in `weatherscan.css` and per-theme overrides keyed by `body[data-theme="…"]`. The Extended grid has the most complete per-theme tuning; other patterns rely on CSS variables (`--ws-accent`, `--ws-font-display`, etc.) and pick up era-distinct looks from those alone.
 
+### Zoom and reflow
+
+The frame is one screen tall, like the set it copies, and the chrome (header, bottom strip, L-bar column) stays put. What gives is the stage: `.ws-stage` scrolls, and under 480px tall the whole frame scrolls instead. The stage is never a tab stop, so `WeatherscanFrame` scrolls whatever a scene marks `aria-current` into view (one `MutationObserver` for every scene) and takes Shift+Up / Shift+Down to scroll; `useArrowGrid` and `useArrowList` ignore Shift for that reason. Text sized in `vh` must be `max(Nvh, rem)`, or zoom can't enlarge it; `tests/textScaling.test.tsx` fails on a bare `vh` font size. In the desktop app the zoom keys are `electron/zoom.ts`, because the null app menu removes Electron's.
+
 ## Themes
 
 Seven themes live in `src/core/settings/themes.ts`. Each represents a distinct TWC hardware unit and must be visually unique. Soft duplicates were retired in v0.8:

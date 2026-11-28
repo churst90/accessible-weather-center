@@ -224,11 +224,15 @@ test("the scene keys change scene only while the stage holds focus", () => {
   view.unmount();
 });
 
-test("the stage names its scene keys", () => {
+test("the stage names its scene keys, and the keys that scroll it", () => {
   const view = frame();
-  assert.equal(stageOf(view.container).getAttribute("aria-keyshortcuts"),
-    "PageDown PageUp Control+ArrowRight Control+ArrowLeft");
-  view.unmount();
+  try {
+    assert.equal(stageOf(view.container).getAttribute("aria-keyshortcuts"),
+      "PageDown PageUp Control+ArrowRight Control+ArrowLeft Shift+ArrowDown Shift+ArrowUp");
+  } finally {
+    // A frame left mounted keeps its clock ticking, and the run never ends.
+    view.unmount();
+  }
 });
 
 test("the stage is the only tab stop in the scene loop, until something else can take focus", () => {

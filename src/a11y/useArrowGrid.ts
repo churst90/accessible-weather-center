@@ -49,8 +49,9 @@ export function useArrowGrid<T>(
       // field's form. This listener is on window, so without the check the
       // Favorites ZIP field also walked the list behind it.
       if (isEditable(e.target)) return;
-      // Ctrl+Left / Ctrl+Right change scenes, so a modified arrow is not a move.
-      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      // Ctrl+Left / Ctrl+Right change scenes and Shift+Up / Shift+Down scroll
+      // the stage (WeatherscanFrame), so a modified arrow is not a move.
+      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
       const len = itemsRef.current.length;
       const cols = Math.max(1, columnsRef.current);
       if (len === 0) return;

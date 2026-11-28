@@ -214,7 +214,11 @@ Tray-minimised is the everyday mode, and a hidden window has no accessibility tr
 - [ ] **macOS needs a one-colour template tray icon.**
 
 ### L2. Text scaling
-- [ ] **Nothing reflows.** `.ws-frame` is `100vh` with `overflow: hidden`, and two themes size their text in `vh`. At 175% the bottom of every scene is clipped.
+- [x] **Nothing reflows.** `.ws-frame` is `100vh` with `overflow: hidden`, and two themes size their text in `vh`. At 175% the bottom of every scene is clipped.
+- [ ] **Text spacing (1.4.12).** Several boxes with a fixed height and `overflow: hidden`, and a few `line-height: 1` rules, may clip text when a user's stylesheet widens line, letter or word spacing. Test with the text-spacing bookmarklet.
+- [ ] **Base font size.** Most text is in `px`, so it follows zoom but not a changed default font size. Moving it to `rem` is mechanical but touches every theme.
+
+Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `WeatherscanFrame` scrolls the `aria-current` item into view and takes Shift+Up / Shift+Down to scroll, which the two arrow hooks now ignore. The column grids wrap under 900px wide. Each `vh` font size is `max(vh, rem)`, the rem being its size on a 720-tall window, so zoom enlarges it from there (on a tall screen 200% gives about 1.3x, not 2x: the vh size was already larger). Found on the way: the desktop app couldn't zoom at all, since the null app menu took Electron's zoom keys with it; `electron/zoom.ts` puts them back and keeps the factor in `zoom.txt`. The accessibility-lead review caught the stage having no keyboard scroll for text between items, a 400% window leaving the stage almost no height, and the moved corner bug meeting a long title; all fixed, with tests.
 
 ### L3. Radar engine
 - [ ] **Extract `src/core/radar` behind a provider interface.** RainViewer stays the baseline; NWS Level III is the US enhancement and falls back loudly.
