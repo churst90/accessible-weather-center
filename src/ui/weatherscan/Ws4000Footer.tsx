@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Observation } from "../../core/types";
+import { useReducedMotion } from "../useReducedMotion";
 
 /**
  * The WeatherStar 4000 v2 always-on footer bar.
@@ -124,21 +125,30 @@ interface Props {
 export function Ws4000Footer({ observation, placeName, monthToDatePrecipIn = null }: Props) {
   const items = footerItems(observation, placeName, monthToDatePrecipIn);
   const [index, setIndex] = useState(0);
+  // Under reduced motion the readout stops changing by itself (2.2.2): every
+  // stop at once, wrapping, instead of one every few seconds.
+  const still = useReducedMotion();
 
   // Rotate. The modulo is applied at read time rather than here because the
   // list length changes when an observation arrives or a field goes null, and
   // an index clamped at set-time would stick to the old length.
   useEffect(() => {
-    if (items.length <= 1) return;
+    if (still || items.length <= 1) return;
     const id = setInterval(() => setIndex((i) => i + 1), DWELL_MS);
     return () => clearInterval(id);
-  }, [items.length]);
+  }, [items.length, still]);
 
   if (items.length === 0) return <footer className="ws4000-footer" aria-hidden="true" />;
 
   return (
     <footer className="ws4000-footer" aria-label="Conditions bar">
-      <span className="ws4000-footer-text" aria-hidden="true">{items[index % items.length]}</span>
+      {still ? (
+        <span className="ws4000-footer-text ws4000-footer-all" aria-hidden="true">
+          {items.map((t) => <span key={t}>{t}</span>)}
+        </span>
+      ) : (
+        <span className="ws4000-footer-text" aria-hidden="true">{items[index % items.length]}</span>
+      )}
       {/* Published once, in full, not rotated. No live region: this band sits
           under every scene and must never interrupt the narration above it. */}
       <ul className="sr-only">

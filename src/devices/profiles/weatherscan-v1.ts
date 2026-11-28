@@ -44,6 +44,12 @@ export const WEATHERSCAN_V1: Device = {
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",
+    moonIcons: {
+      new: "/assets/devices/weatherscan-v1/chrome/newMoon.webp",
+      first: "/assets/devices/weatherscan-v1/chrome/firstMoon.webp",
+      full: "/assets/devices/weatherscan-v1/chrome/fullMoon.webp",
+      last: "/assets/devices/weatherscan-v1/chrome/lastMoon.webp",
+    },
     backgroundImage: "/assets/devices/weatherscan-v2/backgrounds/city_bg.webp",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "ws-city-skylines",

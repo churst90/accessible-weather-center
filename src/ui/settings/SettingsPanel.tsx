@@ -607,6 +607,19 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
           <p id="awc-contrast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
             Also on whenever your system asks for more contrast, such as Windows High Contrast.
           </p>
+          <label style={{ display: "block", marginTop: 12 }}>
+            <input
+              type="checkbox"
+              checked={settings.reduceMotion}
+              onChange={(e) => store.update({ reduceMotion: e.target.checked })}
+              aria-describedby="awc-motion-help"
+            />{" "}
+            Reduce motion
+          </label>
+          <p id="awc-motion-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            Weather and alert icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating.
+            Also on whenever your system asks for reduced motion.
+          </p>
         </fieldset>
 
       <button onClick={onClose} style={{ padding: "8px 16px" }}>

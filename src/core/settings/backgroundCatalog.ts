@@ -213,6 +213,7 @@ const WS_LOCAL_SCENE_BACKGROUNDS: Record<string, string> = {
   travel:         `${WS_LOCAL_BASE}/nearby.webp`,
   overnight:      `${WS_LOCAL_BASE}/now.webp`,
   weekend:        `${WS_LOCAL_BASE}/extended.webp`,
+  upnext:         `${WS_LOCAL_BASE}/upnext.webp`,
   radar:          "/assets/devices/weatherscan-local/backgrounds/local-doppler-skeleton.webp",
 };
 

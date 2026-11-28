@@ -35,10 +35,19 @@ export const WEATHERSCAN_LOCAL: Device = {
     travel:        { availability: "core" },
     almanac:       { availability: "core" },
     alerts:        { availability: "core" },
-    traffic:       { availability: "optional" }
+    traffic:       { availability: "optional" },
+    // The neighborhood pack's sixth plate is "upnext"; there is no capture
+    // of the screen itself, so it stays off until someone switches it on.
+    upnext:        { availability: "optional" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",
+    moonIcons: {
+      new: "/assets/devices/weatherscan-local/backgrounds/moon/New.webp",
+      first: "/assets/devices/weatherscan-local/backgrounds/moon/First.webp",
+      full: "/assets/devices/weatherscan-local/backgrounds/moon/Full.webp",
+      last: "/assets/devices/weatherscan-local/backgrounds/moon/Last.webp",
+    },
     backgroundImage: "/assets/devices/weatherscan-local/backgrounds/neighborhood/now.webp",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "ws-local-neighborhood",

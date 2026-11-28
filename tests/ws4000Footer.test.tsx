@@ -180,3 +180,17 @@ test("a severe interrupt takes the bottom slot back from the footer", () => {
   assert.ok(m.container.querySelector(".ws-ticker"));
   m.unmount();
 });
+
+test("under reduced motion the band stops rotating and shows every reading at once", () => {
+  document.body.dataset.motion = "reduce";
+  try {
+    const m = mount(<Ws4000Footer observation={OBS} placeName="Bellingham" />);
+    const shown = m.container.querySelector(".ws4000-footer-all");
+    assert.ok(shown, "every stop in one still band");
+    assert.equal(shown!.getAttribute("aria-hidden"), "true", "the list below is what screen readers read");
+    assert.deepEqual([...shown!.children].map((c) => c.textContent), footerItems(OBS, "Bellingham"));
+    m.unmount();
+  } finally {
+    delete document.body.dataset.motion;
+  }
+});

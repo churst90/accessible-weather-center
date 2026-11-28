@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AnnouncementQueue } from "./AnnouncementQueue";
 import { isActivatable, isEditable } from "./KeyboardRouter";
 import { isModalOpen } from "./modality";
+import { withPosition } from "./withPosition";
 
 /**
  * Generic up/down arrow navigation for a list of items inside a scene view.
@@ -100,10 +101,7 @@ export function useArrowList<T>(
     if (tick === 0) return; // mount / list reset: the scene narrates itself
     const len = itemsRef.current.length;
     if (index < 0 || index >= len) return;
-    announcer.announce(
-      `${describeRef.current(itemsRef.current[index], index)} ${index + 1} of ${len}.`,
-      "navigation"
-    );
+    announcer.announce(withPosition(describeRef.current(itemsRef.current[index], index), index, len), "navigation");
     // `index` is intentionally not a dependency on its own: the tick is what
     // marks "the user pressed a key", and index is always current in the same
     // commit because both state updates are batched together.

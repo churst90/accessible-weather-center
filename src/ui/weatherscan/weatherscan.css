@@ -660,12 +660,16 @@ body[data-contrast="high"] .ws-extended-lo { color: #ffffff !important; }
 /* Reduced motion: the banner holds still, the trend bars appear at their
    height rather than growing, and focus moves without a fade. The startup
    splash keeps its fade (see there). */
+/* Reduced motion is the system's preference or the app's own setting,
+   which App.tsx writes to body[data-motion]; each rule is under both. */
 @media (prefers-reduced-motion: reduce) {
   .ws-frame.ws-severe .ws-alert-banner { animation: none; }
   .ws-trend-bar-fill,
   .ws-map-nav-item,
   .ws-extended-cell { transition: none; }
 }
+body[data-motion="reduce"] .ws-frame.ws-severe .ws-alert-banner { animation: none; }
+body[data-motion="reduce"] :is(.ws-trend-bar-fill, .ws-map-nav-item, .ws-extended-cell) { transition: none; }
 
 .ws-frame.ws-severe .ws-stage {
   border-left: 4px solid #ff6600;
@@ -725,6 +729,11 @@ body[data-contrast="high"] .ws-extended-lo { color: #ffffff !important; }
     padding-left: 1em;
     white-space: normal;
   }
+}
+body[data-motion="reduce"] .ws-ticker-content {
+  animation: none;
+  padding-left: 1em;
+  white-space: normal;
 }
 
 /* Per-theme EAS crawl styling. */
@@ -1788,7 +1797,9 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-almanac { display: flex; flex-direction: column; gap: 12px; height: 100%; }
 .ws-almanac-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Four across, as useArrowGrid counts them: Sunrise, Sunset, Day Length
+     and the moon now, then the next four phases. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   flex: 1;
 }
@@ -1805,7 +1816,6 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   background: rgba(255, 255, 255, 0.15);
   outline: 2px solid var(--ws-accent);
 }
-.ws-almanac-spacer { visibility: hidden; }
 .ws-almanac-sun { border-left-color: var(--ws-accent-warm); }
 .ws-almanac-moon { border-left-color: var(--ws-accent); }
 .ws-almanac-label {
@@ -1818,6 +1828,17 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   font-family: var(--ws-font-led);
   color: var(--ws-text);
   font-size: 22px;
+}
+/* ─── Up Next ─── */
+.ws-upnext-title { font-size: 26px; color: var(--ws-text); }
+
+.ws-almanac-detail { color: var(--ws-text-dim); font-size: 14px; }
+.ws-almanac-phase { align-items: center; text-align: center; }
+.ws-almanac-moon-icon {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin: 4px 0;
 }
 
 /* ─── Travel Cities table ─── */
@@ -2140,6 +2161,11 @@ body[data-theme="intellistar2"] .ws-bug {
     white-space: normal;
   }
 }
+body[data-motion="reduce"] .ws-ldl-content {
+  animation: none;
+  transform: none;
+  white-space: normal;
+}
 
 /* Per-theme LDL overrides: tint the label + text only, keep the authentic
    black strip image as the universal base. Each era had roughly the same
@@ -2240,6 +2266,7 @@ body[data-theme="wsjr"] .ws-hero-icon {
 @media (prefers-reduced-motion: reduce) {
   .ws-startup-splash-mark { animation: none; }
 }
+body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
 
 /* ============================================================
    Weatherscan V2 L-bar
@@ -2440,6 +2467,18 @@ body[data-theme="wsjr"] .ws-hero-icon {
      2px -2px 0 #000, -2px -2px 0 #000,
      0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000;
 }
+
+/* Reduced motion: every stop at once instead of one at a time, wrapping,
+   smaller so the band stays a band. */
+.ws4000-footer-all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.2em;
+  padding: 0.4em 0;
+  font-size: max(4vh, 1.8rem);
+  white-space: normal;
+}
+.ws4000-footer-all > span { white-space: pre; }
 
 /* The bar owns the bottom of the frame, so the stage must not also try to
    fill it. Only applies where the footer is actually rendered. */
@@ -2814,6 +2853,8 @@ body[data-theme="ws4000-v2"] .ws-header .ws4000-precip {
   .ws-city-ticker-run { animation: none; }
   .ws-city-ticker-stop:nth-child(n + 4) { display: none; }
 }
+body[data-motion="reduce"] .ws-city-ticker-run { animation: none; }
+body[data-motion="reduce"] .ws-city-ticker-stop:nth-child(n + 4) { display: none; }
 
 /* The L-bar's own date and clock, stacked under the wordmark — Era 3 in
    docs/weatherscan-eras.md: "with date and clock (with seconds) underneath".

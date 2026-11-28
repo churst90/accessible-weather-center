@@ -20,6 +20,7 @@ import { LocalRadarScene } from "./core/scenes/scenes/LocalRadarScene";
 import { LocalForecastScene } from "./core/scenes/scenes/LocalForecastScene";
 import { DetailedConditionsScene } from "./core/scenes/scenes/DetailedConditionsScene";
 import { FeelsLikeScene } from "./core/scenes/scenes/FeelsLikeScene";
+import { UpNextScene } from "./core/scenes/scenes/UpNextScene";
 import { PrecipOutlookScene } from "./core/scenes/scenes/PrecipOutlookScene";
 import { WeekendForecastScene } from "./core/scenes/scenes/WeekendForecastScene";
 import { OvernightForecastScene } from "./core/scenes/scenes/OvernightForecastScene";
@@ -37,6 +38,7 @@ import { ClipLibrary } from "./audio/ClipLibrary";
 import { AlertTones } from "./audio/AlertTones";
 import { PhraseSequencer } from "./audio/PhraseSequencer";
 import { NwrPlayer } from "./audio/NwrPlayer";
+import { systemReducesMotion } from "./ui/useReducedMotion";
 
 /**
  * The pace scene speech is assumed to be read at. Around a screen reader's
@@ -68,6 +70,7 @@ export const FLAVORS: ReadonlyArray<{ id: string; title: string }> = [
   { id: "temptrend",    title: "Temperature Trend" },
   { id: "traffic",      title: "Traffic" },
   { id: "airport",      title: "Airport Delays" },
+  { id: "upnext",       title: "Up Next" },
   { id: "alerts",       title: "Alerts" }
 ];
 
@@ -75,6 +78,12 @@ export type Services = ReturnType<typeof buildServices>;
 
 export function buildServices() {
   const settings = new SettingsStore();
+  // The saved Reduce motion, on the body before any scene renders: App's
+  // layout effect keeps it current, but runs after its children's first
+  // render, which would otherwise start the radar loop for a frame.
+  if (typeof document !== "undefined" && document.body) {
+    document.body.dataset.motion = settings.get().reduceMotion || systemReducesMotion() ? "reduce" : "full";
+  }
   // No built-in TTS by design: announcements reach the user through the
   // aria-live regions (their screen reader speaks them), and the only
   // app-generated speech is the recorded narrator clips.
@@ -118,6 +127,7 @@ export function buildServices() {
     new TemperatureTrendScene(),
     new TrafficScene(),
     new AirportDelaysScene(faa),
+    new UpNextScene(),
     new AlertsScene()
   ];
   const scheduler = new SceneScheduler(

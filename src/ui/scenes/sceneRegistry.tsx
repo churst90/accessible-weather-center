@@ -11,6 +11,7 @@ import { LocalRadarView } from "./LocalRadarView";
 import { LocalForecastView } from "./LocalForecastView";
 import { DetailedConditionsView } from "./DetailedConditionsView";
 import { FeelsLikeView } from "./FeelsLikeView";
+import { UpNextView } from "./UpNextView";
 import { PrecipOutlookView } from "./PrecipOutlookView";
 import { WeekendForecastView } from "./WeekendForecastView";
 import { OvernightForecastView } from "./OvernightForecastView";
@@ -28,6 +29,7 @@ import type { LocalRadarData } from "../../core/scenes/scenes/LocalRadarScene";
 import type { LocalForecastData } from "../../core/scenes/scenes/LocalForecastScene";
 import type { DetailedConditionsData } from "../../core/scenes/scenes/DetailedConditionsScene";
 import type { FeelsLikeData } from "../../core/scenes/scenes/FeelsLikeScene";
+import type { UpNextData } from "../../core/scenes/scenes/UpNextScene";
 import type { PrecipOutlookData } from "../../core/scenes/scenes/PrecipOutlookScene";
 import type { WeekendForecastData } from "../../core/scenes/scenes/WeekendForecastScene";
 import type { OvernightForecastData } from "../../core/scenes/scenes/OvernightForecastScene";
@@ -77,6 +79,7 @@ const DEFAULT_VIEWS: Record<string, SceneRenderer> = {
   traffic:       (c) => <TrafficView data={c.data as TrafficData} />,
   airport:       (c) => <AirportDelaysView data={c.data as AirportDelaysData} />,
   alerts:        (c) => <AlertsView data={c.data as AlertsData} />,
+  upnext:        (c) => <UpNextView data={c.data as UpNextData} />,
 };
 
 /** Per-theme structural overrides. Empty today — the v1.0 era renderers

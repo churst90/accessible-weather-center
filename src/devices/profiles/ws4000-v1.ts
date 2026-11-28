@@ -55,6 +55,12 @@ export const WS4000_V1: Device = {
   },
   visuals: {
     iconSet: "/assets/shared/icons",
+    moonIcons: {
+      new: "/assets/shared/icons/legacy/ws4000-moon/Moon_Phase_New.gif",
+      first: "/assets/shared/icons/legacy/ws4000-moon/Moon_Phase_First.gif",
+      full: "/assets/shared/icons/legacy/ws4000-moon/Moon_Phase_Full.gif",
+      last: "/assets/shared/icons/legacy/ws4000-moon/Moon_Phase_Last.gif",
+    },
     backgroundImage: "/assets/shared/backgrounds/BackGround1.webp",
     extendedTitle: "Extended Forecast",
     sceneBackgroundSet: "ws4000-v1",

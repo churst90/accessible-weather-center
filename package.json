@@ -22,6 +22,7 @@
     "assets:build": "node scripts/build-web-assets.mjs",
     "assets:verify": "node scripts/build-web-assets.mjs --verify",
     "assets:check": "node scripts/check-asset-refs.mjs",
+    "assets:unused": "node scripts/check-asset-refs.mjs --unused",
     "assets:package": "node scripts/package-assets.mjs",
     "assets:fetch": "node scripts/fetch-assets.mjs",
     "dist": "npm run build && npx --yes electron-builder@25",

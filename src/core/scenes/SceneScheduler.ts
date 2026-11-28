@@ -66,6 +66,9 @@ export class SceneScheduler {
   now: () => number = () => Date.now();
 
   private ctx: SceneContext;
+  /** Scenes whose last prepare had nothing to show, so the loop passes
+   *  over them. Up Next leaves them out of what's coming. */
+  private lastEmpty = new Set<string>();
 
   constructor(
     private scenes: Scene[],
@@ -264,6 +267,42 @@ export class SceneScheduler {
     return out;
   }
 
+  /** The context a scene is prepared with: the shared one, plus what follows it. */
+  private sceneCtx(): SceneContext {
+    return { ...this.ctx, upcoming: (count) => this.following(count) };
+  }
+
+  /**
+   * The titles of the next `count` enabled scenes after the current one, as
+   * the loop will reach them. A scene the loop will pass over is left out:
+   * one that says it's empty now (Alerts, from its cache), or, for one that
+   * can't say, one that came up empty last time. Stops short rather than
+   * coming back round to the current scene.
+   */
+  private async following(count: number): Promise<string[]> {
+    const out: string[] = [];
+    const from = this.index;
+    let idx = from;
+    for (let steps = 0; out.length < count && steps < this.scenes.length; steps++) {
+      idx = this.findNextEnabled(idx, +1);
+      if (idx < 0 || idx === from) break;
+      const scene = this.scenes[idx];
+      if (!(await this.willBeEmpty(scene))) out.push(scene.title);
+    }
+    return out;
+  }
+
+  private async willBeEmpty(scene: Scene): Promise<boolean> {
+    if (scene.isEmpty) {
+      try {
+        return await scene.isEmpty(this.ctx);
+      } catch {
+        // Fall back on the last pass.
+      }
+    }
+    return this.lastEmpty.has(scene.id);
+  }
+
   /**
    * Walk in the given direction until we find an enabled scene. Returns -1
    * if no scenes are enabled at all (in which case the scheduler should
@@ -346,7 +385,7 @@ export class SceneScheduler {
     const myGen = this.generation;
     let prepared: RenderedScene;
     try {
-      prepared = await scene.prepare(this.ctx);
+      prepared = await scene.prepare(this.sceneCtx());
     } catch {
       // A failed refresh must never replace good data with an error card.
       // Keep showing what we have; the next tick tries again.
@@ -417,7 +456,7 @@ export class SceneScheduler {
     const scene = this.scenes[index];
     let prepared: RenderedScene;
     try {
-      prepared = await scene.prepare(this.ctx);
+      prepared = await scene.prepare(this.sceneCtx());
     } catch (err) {
       prepared = {
         id: scene.id,
@@ -434,6 +473,8 @@ export class SceneScheduler {
     // Tab again before our prepare resolved), drop this result so the
     // UI doesn't flash through every transitional scene.
     if (myGen !== this.generation) return;
+    if (prepared.empty) this.lastEmpty.add(prepared.id);
+    else this.lastEmpty.delete(prepared.id);
     // Nothing to show, and the loop got here on its own: go on to the next.
     if (opts.skipEmpty && prepared.empty) {
       const passed = (opts.passed ?? 0) + 1;

@@ -17,6 +17,9 @@ export interface SceneContext {
   /** Active theme id — lets scenes adjust era-specific behavior (scene
    *  title, how many forecast periods to render, etc.). */
   themeId?: ThemeId;
+  /** The titles of the next `count` scenes the rotation will show, after
+   *  the one being prepared. Filled in by the scheduler; Up Next reads it. */
+  upcoming?: (count: number) => Promise<string[]>;
 }
 
 export interface RenderedScene<TData = unknown> {
@@ -43,4 +46,8 @@ export interface Scene<TData = unknown> {
   readonly title: string;
   readonly defaultHoldMs: number;
   prepare(ctx: SceneContext): Promise<RenderedScene<TData>>;
+  /** Whether `prepare` would come back empty, for a scene that can say so
+   *  cheaply (from a cache). Up Next asks, so it doesn't name a scene the
+   *  loop is about to pass over. Without it, the last pass is the guide. */
+  isEmpty?(ctx: SceneContext): Promise<boolean>;
 }

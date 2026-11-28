@@ -27,6 +27,9 @@ export interface Settings {
   useAjVoice: boolean;
   /** Use high-contrast theme. */
   highContrast: boolean;
+  /** Hold still: animated icons as stills, the radar on its latest frame,
+   *  crawls stopped. Also on when the system asks for reduced motion. */
+  reduceMotion: boolean;
   /** Single-key shortcuts (M, N, digits, Space, comma, ?). Off for speech
    *  recognition users and anyone who presses keys by accident; keys with
    *  Ctrl, the arrows, Page Up/Down and Escape still work (WCAG 2.1.4). */
@@ -108,6 +111,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   clipConfidence: oneOf(["confirmed", "likely", "guess"]),
   useAjVoice: isBool,
   highContrast: isBool,
+  reduceMotion: isBool,
   singleKeyShortcuts: isBool,
   autoCycle: isBool,
   alertVolume: inRange(0, 1),
@@ -164,11 +168,13 @@ export const DEFAULT_SETTINGS: Settings = {
     temptrend: false,
     traffic: false,
     airport: false,
+    upnext: false,
   },
   musicEnabled: true,
   clipConfidence: "likely",
   useAjVoice: true,
   highContrast: false,
+  reduceMotion: false,
   singleKeyShortcuts: true,
   autoCycle: true,
   alertVolume: 0.8,

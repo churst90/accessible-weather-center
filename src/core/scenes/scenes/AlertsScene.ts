@@ -29,6 +29,11 @@ export class AlertsScene implements Scene<AlertsData> {
       empty: alerts.length === 0,
     };
   }
+
+  /** From the alert cache, so Up Next can leave Alerts out when there are none. */
+  async isEmpty(ctx: SceneContext): Promise<boolean> {
+    return (await ctx.weather.getActiveAlerts(ctx.place)).length === 0;
+  }
 }
 
 function speak(data: AlertsData): string {

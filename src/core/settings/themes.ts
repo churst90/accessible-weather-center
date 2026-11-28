@@ -27,6 +27,7 @@
 
 import { deviceSceneOrder, DEVICES } from "../../devices";
 import type { NarratorId } from "../../audio/manifests/narratorSchema";
+import type { MoonIconSet } from "../../devices/types";
 import { pickBackground } from "./backgroundCatalog";
 
 export type ThemeId =
@@ -62,6 +63,8 @@ export interface ThemeDef {
   iconSet: string;
   /** Alert icon set, or undefined for a unit that drew none (alertIcons.ts). */
   alertIconSet?: string;
+  /** The Almanac's moon pictures, or undefined for text only (moonIcons.ts). */
+  moonIcons?: MoonIconSet;
   /** Music collection tags that match this theme. */
   musicTags: string[];
   /** CSS custom property overrides applied to :root. */
@@ -90,6 +93,7 @@ export const THEMES: ThemeDef[] = DEVICES.map((d) => ({
   defaultNarrator: d.voice,
   iconSet: d.visuals.iconSet,
   alertIconSet: d.visuals.alertIconSet,
+  moonIcons: d.visuals.moonIcons,
   musicTags: [...d.musicTags],
   vars: d.visuals.vars,
   backgroundImage: d.visuals.backgroundImage,

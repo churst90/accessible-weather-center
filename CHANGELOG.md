@@ -9,10 +9,15 @@ All notable changes to this project will be documented in this file.
 - **What changed in the forecast discussion.** `T` now opens with what changed since the office's previous discussion, worked out from the two texts: *"Changed since the 11:37 AM CST issue: aviation."*, *"Every section has changed since…"*, or *"Nothing has changed since…"*, plus any section that's new or no longer included. Each section's heading leads with *Changed* or *New*. When the previous issue was yesterday or earlier, the day is said too. If the previous issue can't be fetched within a couple of seconds, the reader opens as before, with the office's own update note.
 - **Alert icons on the IntelliStar 2.** The Alerts scene on the IntelliStar 2 theme shows the unit's own animated glyph before each event name: a tornado, a flood, a snowflake. Only the IntelliStar 2 drew them, so the other units still show none. The icon is decorative, and screen readers aren't told it's there. Under reduced motion it's a still.
 - **Akko Pro on the IntelliStar 2's Local on the 8s bar,** the face the real layouts ask for. The bar had been falling back to Interstate. High contrast keeps Interstate, whose strokes are heavier.
+- **Reduce motion, in Settings → Display.** Stops the animated weather and alert icons, the radar loop, the crawls and the WeatherStar 4000's rotating conditions bar, which shows every reading at once instead, as the system's reduce-motion preference already did, for anyone who hasn't set that or can't. Either one is enough.
+- **The next four phases of the moon on the Almanac,** as the WS4000 showed them: each with its day and date where the place is, and on the WS4000s and the three Weatherscans, that unit's own moon pictures. The arrows walk the row; each phase is read as *"Full Moon, Wednesday, December 23."* The times are the true phases, to within a minute or two.
+- **Up Next on the Weatherscan Local.** An optional scene, off until switched on in Settings, listing the next three products the loop will show: *"Up next: Local Forecast, Local Radar, and Extended Forecast."* Products switched off, and ones with nothing to show, such as Alerts with none in effect, are left out.
+- **`npm run assets:unused`** lists media on disk that nothing in the app can reach.
 - **Licensed under the GPL, version 3 or later.** The media library and the reference captures aren't covered; see the README.
 
 ### Fixed
 
+- **Arrowing through a grid or list could run the value into its position.** *"Wind NW 10 4 of 9"* is now *"Wind NW 10. 4 of 9."*
 - **New-discussion notices counted sections that hadn't changed.** Honolulu's updates move the old discussion under "Prev Discussion", which was counted as a changed section, and Anchorage rewords a section's name from issue to issue. Both now count as unchanged.
 
 ## [0.15.0] — 2026-11-28

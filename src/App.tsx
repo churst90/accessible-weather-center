@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildServices, FLAVORS } from "./bootstrap";
 import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
@@ -33,6 +33,8 @@ import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecas
 
 import { setIconBase, chooseIcon } from "./ui/weatherscan/WeatherIcon";
 import { setAlertIconBase } from "./ui/weatherscan/alertIcons";
+import { setMoonIcons } from "./ui/weatherscan/moonIcons";
+import { systemReducesMotion } from "./ui/useReducedMotion";
 import { setProductEra } from "./audio/manifests/sceneSegments";
 import { WeatherscanFrame } from "./ui/weatherscan/WeatherscanFrame";
 import { WeatherscanLBar } from "./ui/weatherscan/WeatherscanLBar";
@@ -248,6 +250,24 @@ export default function App() {
     });
   }, [services]);
 
+  // Motion: the setting or the system's, on `body[data-motion]` for the CSS
+  // and useReducedMotion. Before the first paint, so nothing moves for a
+  // frame first.
+  useLayoutEffect(() => {
+    const apply = () => {
+      const reduce = services.settings.get().reduceMotion || systemReducesMotion();
+      document.body.dataset.motion = reduce ? "reduce" : "full";
+    };
+    apply();
+    const off = services.settings.subscribe(apply);
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    mq?.addEventListener?.("change", apply);
+    return () => {
+      off();
+      mq?.removeEventListener?.("change", apply);
+    };
+  }, [services]);
+
   // Apply theme on mount and when settings change.
   // Also updates music filtering, icon set, and scene order to match the active theme.
   //
@@ -272,6 +292,7 @@ export default function App() {
         document.body.dataset.theme = themeId;
         setIconBase(theme.iconSet);
         setAlertIconBase(theme.alertIconSet ?? null);
+        setMoonIcons(theme.moonIcons ?? null);
         // Narration must use the product names this hardware actually used —
         // "36 Hour Forecast" and "Daily Planner" before September 2004.
         setProductEra(themeId);

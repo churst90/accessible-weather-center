@@ -211,7 +211,7 @@ setClipReferenceTable(fullTable as never);
 const SCENE_IDS = [
   "current", "localforecast", "radar", "extended", "hourly", "travel", "almanac",
   "detailed", "feelslike", "stormtracker", "overnight", "weekend", "precip",
-  "temptrend", "traffic", "airport", "alerts"
+  "temptrend", "traffic", "airport", "alerts", "upnext"
 ] as const;
 
 /** Scenes with a dedicated composer, which supplies its own intro. */
@@ -240,6 +240,10 @@ const KNOWN_SILENT = new Set([
   // intro, so a storm list announced itself as "your local Doppler radar",
   // describing a screen the user was not looking at.
   "stormtracker",
+  // Up Next is a list of scene titles. No narrator recorded one (the only
+  // "coming up" clip is "Coming up... but first", a lead-in to something
+  // else); the screen reader reads the list.
+  "upnext",
 ]);
 
 test("every scene is announced by at least one narrator", () => {

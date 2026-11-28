@@ -31,7 +31,7 @@ export type ProductId =
   | "current" | "localforecast" | "radar" | "extended" | "hourly"
   | "travel" | "almanac" | "detailed" | "feelslike"
   | "overnight" | "weekend" | "precip" | "temptrend" | "traffic"
-  | "airport" | "alerts";
+  | "airport" | "alerts" | "upnext";
 
 /**
  * How a machine treats one product.
@@ -114,6 +114,9 @@ export interface DeviceCapabilities {
  * palette, typeface stack, icon set and forecast branding are all readable in
  * one place alongside its products and capabilities.
  */
+/** A picture for each primary phase of the moon. */
+export interface MoonIconSet { new: string; first: string; full: string; last: string }
+
 export interface DeviceVisuals {
   /** Weather icon set (see src/ui/weatherscan/iconSets.ts). The 3000 and Jr,
    *  which showed no icons, point at a set anyway. */
@@ -121,6 +124,10 @@ export interface DeviceVisuals {
   /** Alert icon set (see src/ui/weatherscan/alertIcons.ts). Omitted for the
    *  units that drew no icon beside an alert, which is all but one. */
   alertIconSet?: string;
+  /** The Almanac's moon pictures, one per primary phase (moonIcons.ts).
+   *  Omitted for a unit with no art on disk: its Almanac lists the phases
+   *  as text. */
+  moonIcons?: MoonIconSet;
   /** Theme-level background, or "" when the unit uses a rotating pool. */
   backgroundImage: string;
   /** What this unit called its multi-day forecast on screen. */

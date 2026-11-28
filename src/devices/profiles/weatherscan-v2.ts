@@ -43,6 +43,14 @@ export const WEATHERSCAN_V2: Device = {
   },
   visuals: {
     iconSet: "/assets/shared/icons/2006",
+    // Swapped on purpose. FIRST.png is lit on the left and LAST.png on the
+    // right, and a first quarter, as seen from the US, is lit on the right.
+    moonIcons: {
+      new: "/assets/devices/weatherscan-v2/chrome/moonphases/NEW.png",
+      first: "/assets/devices/weatherscan-v2/chrome/moonphases/LAST.png",
+      full: "/assets/devices/weatherscan-v2/chrome/moonphases/FULL.png",
+      last: "/assets/devices/weatherscan-v2/chrome/moonphases/FIRST.png",
+    },
     backgroundImage: "/assets/devices/weatherscan-v2/backgrounds/city_bg.webp",
     extendedTitle: "7-Day Outlook",
     backgroundPool: "ws-city-skylines",

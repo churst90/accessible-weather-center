@@ -1,46 +1,64 @@
-import type { AlmanacData } from "../../core/scenes/scenes/AlmanacScene";
+import { moonNowSpeech, phaseSpeech, type AlmanacData } from "../../core/scenes/scenes/AlmanacScene";
+import type { PrimaryPhase } from "../../core/weather/SunCalc";
 import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
+import { moonIconSrc } from "../weatherscan/moonIcons";
 import { SceneSection, SpokenItem } from "./sceneSemantics";
 
+interface Cell {
+  panel: "sun" | "moon";
+  label: string;
+  value: string;
+  detail?: string;
+  phase?: PrimaryPhase;
+  speech: string;
+}
+
 /**
- * Era-authentic Almanac — two stacked panels (Sun on the left, Moon on
- * the right) matching the TWC Local on the 8s Almanac layout. Arrow-grid
- * nav walks left/right between panels and up/down between rows.
+ * The Almanac: today's sun and moon on the top row, and the next four
+ * primary phases of the moon below, each with its date and, where the unit
+ * drew one, its picture. That second row is the WS4000's "Moon Data" (see
+ * docs/reference/ws4000/4000-v1-Almanac.jpg). Arrow-grid nav walks a row
+ * with left/right and moves between the rows with up/down.
  */
 export function AlmanacView({ data }: { data: AlmanacData }) {
   const announcer = useAnnouncer();
 
-  // Column-major layout: first 3 cells = Sun, next 2 = Moon.
-  // Grid is 2 columns wide × 3 rows tall. Moon has 2 rows (3rd cell empty).
-  const cells = [
+  const cells: Cell[] = [
     { panel: "sun", label: "Sunrise", value: data.sunrise, speech: `Sunrise at ${data.sunrise}` },
-    { panel: "moon", label: "Moon Phase", value: data.moonPhase, speech: `Moon phase: ${data.moonPhase}` },
     { panel: "sun", label: "Sunset", value: data.sunset, speech: `Sunset at ${data.sunset}` },
-    { panel: "moon", label: "Illumination", value: `${data.moonIllumination}%`, speech: `Moon ${data.moonIllumination} percent illuminated` },
     { panel: "sun", label: "Day Length", value: `${data.dayLengthHrs}h ${data.dayLengthMin}m`, speech: `Day length ${data.dayLengthHrs} hours ${data.dayLengthMin} minutes` },
-    { panel: "moon", label: "", value: "", speech: "" },
+    {
+      panel: "moon", label: "Moon Now", value: data.moonPhase, detail: `${data.moonIllumination}% lit`,
+      speech: moonNowSpeech(data),
+    },
+    ...data.phases.map((p): Cell => ({
+      panel: "moon", label: p.name, value: p.date, phase: p.phase,
+      speech: phaseSpeech(p),
+    })),
   ];
 
-  const { index } = useArrowGrid(cells, 2, (c) => c.speech, announcer);
+  const { index } = useArrowGrid(cells, 4, (c) => c.speech, announcer);
 
   return (
     <SceneSection className="ws-almanac">
       <p className="ws-extended-hint">
-        Arrow keys walk Sun data on the left, Moon data on the right.
+        Left and right walk a row. Up and down move between today's sun and moon and the next four phases of the moon.
       </p>
       <div className="ws-almanac-grid" role="list">
         {cells.map((c, i) => {
-          if (!c.label) return <div key={`spacer-${i}`} className="ws-almanac-spacer" />;
+          const icon = c.phase ? moonIconSrc(c.phase) : null;
           return (
             <SpokenItem
-              key={`${c.panel}-${c.label}`}
-              className={`ws-almanac-cell ws-almanac-${c.panel}`}
+              key={`${c.panel}-${c.label}-${i}`}
+              className={`ws-almanac-cell ws-almanac-${c.panel}${c.phase ? " ws-almanac-phase" : ""}`}
               focused={i === index}
               speech={`${c.speech}.`}
             >
               <div className="ws-almanac-label">{c.label}</div>
+              {icon && <img className="ws-almanac-moon-icon" src={icon} alt="" />}
               <div className="ws-almanac-value">{c.value}</div>
+              {c.detail && <div className="ws-almanac-detail">{c.detail}</div>}
             </SpokenItem>
           );
         })}

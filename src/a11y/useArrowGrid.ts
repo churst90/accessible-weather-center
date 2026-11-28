@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AnnouncementQueue } from "./AnnouncementQueue";
 import { isEditable } from "./KeyboardRouter";
 import { isModalOpen } from "./modality";
+import { withPosition } from "./withPosition";
 
 /**
  * 2-D arrow navigation for scenes laid out as a grid of cells (columnar
@@ -110,10 +111,7 @@ export function useArrowGrid<T>(
     if (tick === 0) return;
     const len = itemsRef.current.length;
     if (index < 0 || index >= len) return;
-    announcer.announce(
-      `${describeRef.current(itemsRef.current[index], index)} ${index + 1} of ${len}.`,
-      "navigation"
-    );
+    announcer.announce(withPosition(describeRef.current(itemsRef.current[index], index), index, len), "navigation");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 
