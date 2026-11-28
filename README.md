@@ -2,7 +2,7 @@
 
 A fully accessible, speech- and keyboard-driven weather application with a Weatherscan-style cycling display. Designed accessibility-first: every visual is mirrored by a semantic narration so blind and low-vision users get the same information at the same fidelity as sighted users — including weather radar, which is normally inaccessible.
 
-> Status: **v0.14.0 — the accessibility audit's release.** Every Small and Medium batch from the audit is done, plus desktop notifications and text scaling. Narration no longer says weather the forecast doesn't (a Tornado Watch was announced as a warning, calm nights played "windy"). Alerts get one of six sounds by what to do. Scenes wait to be read, each value is read once in words, Page Down and Page Up change scenes, high contrast reaches every skin and the radar, and the desktop app zooms. Each machine has its own era's icons and narrator. Over 740 unit tests, plus Stryker mutation testing on demand. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: v0.13.0 — the browser build at weather.codyhurst.com/app, a 1.3 GB media library (down from 5.2 GB), first-run location, CI installers and crash handling.
+> Status: **v0.15.0 — the notifications release.** Warnings at the favorites you switch on (`A`), SPC and WPC mesoscale discussions over home and chosen favorites (`D`), the local office's Area Forecast Discussion read a section and a paragraph at a time (`T`), and a notice naming the changed sections when a new one is issued (`F`). Map Navigation gains a Discussions mode. Each has table tests on real NWS and SPC text and a mutation run; 986 unit tests. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.14.0 — the accessibility audit's release.** Every Small and Medium batch from the audit is done, plus desktop notifications and text scaling. Narration no longer says weather the forecast doesn't (a Tornado Watch was announced as a warning, calm nights played "windy"). Alerts get one of six sounds by what to do. Scenes wait to be read, each value is read once in words, Page Down and Page Up change scenes, high contrast reaches every skin and the radar, and the desktop app zooms. Each machine has its own era's icons and narrator. Prior: v0.13.0 — the browser build at weather.codyhurst.com/app, a 1.3 GB media library (down from 5.2 GB), first-run location, CI installers and crash handling.
 >
 > **Not 1.0, deliberately.** The Windows and macOS builds are unsigned and unnotarized, there is no auto-updater, two products (Almanac and Precip Outlook) have no narrator who can announce them, and several scenes declared optional on the hardware have no renderer yet. The code is in good shape; the commitments a 1.0 implies are not all made. See [docs/TODO.md](docs/TODO.md) for what stands between here and there.
 
@@ -81,7 +81,7 @@ Cross-platform builds are better left to CI: push a `v*` tag and
 Unit tests (uses only what's already installed — esbuild plus Node's built-in test runner):
 
 ```bash
-npm test             # all tests — 336 of them
+npm test             # all tests — 986 of them
 npm test Storm       # only test files whose name matches
 ```
 

@@ -2,7 +2,7 @@
 
 This manual is written for screen-reader users first. Everything in the application can be done from the keyboard, and everything the application shows on screen is also spoken or exposed to your screen reader. Sighted users are welcome too — the visuals recreate The Weather Channel's classic 24/7 local-forecast systems — but no part of this manual assumes you can see the screen.
 
-Current as of version 0.14.0.
+Current as of version 0.15.0.
 
 ## Contents
 

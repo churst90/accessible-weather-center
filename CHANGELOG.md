@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-11-28
+
+The notifications release: the app now tells you about more than home's warnings, and reads the forecasters' own reasoning. Warnings at the favorites you choose, SPC and WPC mesoscale discussions, the local office's Area Forecast Discussion with `T`, and a short notice when a new one comes out. None is treated as a warning, everything beyond home is off until switched on, and nothing pops up the app. Each part has table tests on real NWS and SPC text and a mutation run. The plain-language version is [WHATS-NEW.md](WHATS-NEW.md).
+
 ### Added
 
 - **Warnings at your favorites.** Press `A` in Favorites to turn warnings on for a place; it's off for every favorite until you do. A new, upgraded or replacing warning there is said with the place's name ("Tornado Warning for Moore, OK."), with one sound and a desktop notification; a cancelled or ended one is said politely. Watches, advisories and extensions stay with home, and a warning covering home is told once, at home. No takeover, and nothing takes focus.

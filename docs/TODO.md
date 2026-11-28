@@ -7,7 +7,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - **L** — several sittings, or a design decision comes first.
 - **Waiting** — blocked on something code cannot supply: a capture, a recording, a certificate, a real screen reader, or a decision.
 
-## Next up (after 0.14.0)
+## Next up (after 0.15.0)
 
 In order. Each is described in full below or in its own section.
 
@@ -16,7 +16,7 @@ In order. Each is described in full below or in its own section.
    - [x] **Mesoscale discussions,** SPC's and WPC's, whose polygon covers home (on by default) or a favorite (`D` in Favorites). `DiscussionWatcher` polls after the favorites, reads each product once, and tells a discussion once per place. One notification per discussion naming every covered place, with the chance of a watch, and a soft chime. Kinds selectable in Settings: severe, winter, heavy rain.
    - [x] **The AFD reader,** `T`. `parseAfd` reads the sections, periods, per-section times, update notes, signatures, lists and point tables (tests on 21 real AFDs from seven offices); `ReaderView` speaks each key press on the navigation channel and marks the place on the page. Still open from L5: the diff, the glossary, other text products.
    - [x] **AFD update notifications,** `F` in Favorites, home included, off by default. `AfdWatcher` tells one polite line and a silent toast per office, naming the sections whose text changed (tests on the fixtures' 14 real consecutive issues). Not "off schedule": nothing in the product marks one reliably, and Norman's 2300Z and 0333Z both carry "New AVIATION".
-   - Then mention discussions and AFDs on the website.
+   - [x] Discussions and AFDs on the website (2026-11-27), and released in 0.15.0 (2026-11-28).
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
 2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
 3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.

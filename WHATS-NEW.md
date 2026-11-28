@@ -2,6 +2,24 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.15.0 — 28 November 2026
+
+This release is about hearing more than home's warnings, and hearing why the forecast says what it does.
+
+**The forecasters' reasoning, read to you.** Press T for the forecast discussion from your local National Weather Service office: how sure they are, what could go differently, and what they're watching. Up and Down step through its sections, Left and Right through the paragraphs, and Enter reads a whole section. It says when it was written and which sections changed, and if it's more than twelve hours old, it says that first. Page Down moves on to the offices for your other places.
+
+**Mesoscale discussions.** A mesoscale discussion is a short note from a national forecast center about a small area where storms or heavy rain may develop, and it often comes before a watch. When one's outline covers home, you hear it once, with a soft chime of its own, the chance of a watch, until when, and the forecasters' summary. Press D on a saved place to hear the ones over it too. Map Navigation has a new Discussions mode that lists the ones in effect, so you can hear one again.
+
+**New forecast discussions, as they come out.** Press F on a place, home included, and when its office issues a new discussion, you hear which sections changed, so you know whether it's worth reading now.
+
+**Warnings at your other saved places.** Press A on a saved place to hear its warnings, said with the place's name. Watches and advisories stay with home.
+
+None of these is presented as a warning. They're read after whatever you were hearing, never over it, with a desktop notification, and they never bring the app to the front. Mesoscale discussions about home are on from the start; everything else is off until you switch it on.
+
+**Also:**
+- News said while you were busy, or while a dialog was open, is no longer lost.
+- A held Delete key in Favorites no longer removes place after place.
+
 ## 0.14.0 — 27 November 2026
 
 This release is about trust: when the app tells you something, it should be right, and you should be able to hear it, see it and reach it.
