@@ -2,7 +2,7 @@
 
 This manual is written for screen-reader users first. Everything in the application can be done from the keyboard, and everything the application shows on screen is also spoken or exposed to your screen reader. Sighted users are welcome too — the visuals recreate The Weather Channel's classic 24/7 local-forecast systems — but no part of this manual assumes you can see the screen.
 
-Current as of version 0.15.0.
+Current as of version 0.16.0.
 
 ## Contents
 
@@ -61,7 +61,7 @@ With a screen reader, each value is read once, in words: "southwest at 12 miles 
 
 **Severe weather takeover.** When a Severe or Extreme alert is active the whole look changes: the theme switches to an emergency palette (TWC's authentic `#ae1d0b` alert red), a crawl runs the alert text across the screen, and the scene loop jumps to Alerts. It's visually loud on purpose, and it's matched by an assertive spoken announcement and an attention tone, so it reads the same whether you're watching or listening.
 
-**Motion.** The LDL crawl scrolls, icons animate, scenes cross-fade. All of it respects `prefers-reduced-motion` — with that OS setting on, animated icons swap to still frames and the crawl stops scrolling (the text is still there as a list).
+**Motion.** The LDL crawl scrolls, icons animate, the radar loops, scenes cross-fade. Turn on *Reduce motion* in Settings → Display, or your system's own reduce-motion setting, and it all stands still: animated icons swap to still frames, the radar shows its latest picture, the crawl stops scrolling (the text is still there as a list), and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating. Either one is enough.
 
 If you use a screen reader, none of this is required knowledge. It's the skin. The information is in the speech.
 
@@ -141,7 +141,7 @@ Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
 
 **Local Forecast** — the narrative forecast in the National Weather Service's own words, walked period by period ("This Afternoon", "Tonight", "Wednesday"). Up/Down moves between periods.
 
-**Local Radar** — the radar map centred on your home, with a colour-graded precipitation intensity legend. Backed by the same storm scanner that powers Map Navigation, so what's announced here is analysed, not described from the picture.
+**Local Radar** — the radar map centred on your home, with the storms the scanner found listed beside it, nearest arrival first; the arrows step through them. Backed by the same storm scanner that powers Map Navigation, so what's announced here is analysed, not described from the picture. The map is painted in Weatherscan's colours: rain light green through dark green to yellow, orange and red, and snow grey turning white. A key under the map reads *Light* to *Heavy*, or *Rain* and *Snow* when the loop holds snow. Anything the storm list calls heavy rain is yellow or redder on the map. The WeatherStar 4000 v2 uses the eight steps of its own PRECIP key instead, except under high contrast.
 
 **Extended Forecast** — the multi-day outlook. Day, icon, conditions, high and low per column. The number of days is era-accurate: 3-day on WeatherStar 4000, 5-day or 7-day on later hardware, with the title changing to match ("Extended Forecast", "7-Day Outlook", "Week Ahead").
 
@@ -149,13 +149,11 @@ Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
 
 **Travel Cities** — conditions in your saved favourite locations, as a table with icons. This is the scene that consumes your Favorites list.
 
-**Almanac** — sunrise, sunset, moon phase, and normal/record temperatures, in a two-column layout.
+**Almanac** — sunrise, sunset, moon phase, and normal/record temperatures, in a two-column layout, with the next four phases of the moon below, as the WeatherStar 4000 showed them. The arrows walk the row; each is read with its day and date where the place is: *"Full Moon, Wednesday, December 23."*
 
 **Detailed Conditions** — the fuller observation: dew point, ceiling, pressure trend, and the fields the main Current Conditions scene leaves out.
 
 **Feels Like** — apparent temperature, split into wind chill and heat index panels (the panel tints blue for chill, red for heat).
-
-**Storm Tracker** — the storm objects detected by the radar scanner, listed with distance, bearing and movement. The scene-loop counterpart to Map Navigation's Storms mode.
 
 **Overnight Forecast** — tonight's low and narrative, as a hero card with a stat strip.
 
@@ -168,6 +166,8 @@ Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
 **Traffic** — a placeholder scene. There is no free public traffic API that works nationwide without a key, so this scene is honest about having no data rather than inventing it. Disabled by default.
 
 **Airport Delays** — live delays and ground stops from the FAA's NAS Status feed. Also feeds the LDL crawl.
+
+**Up Next** — the next three products the loop will show: *"Up next: Local Forecast, Local Radar, and Extended Forecast."* Products switched off, and ones with nothing to show, are left out. On the Weatherscan Local only, and off until you switch it on in Settings.
 
 **Alerts** — active NWS alerts for your location. Conditional: with no active alerts it's skipped rather than showing an empty page. This is the scene the severe-weather interrupt jumps to.
 
@@ -252,9 +252,9 @@ Steps are true miles in both directions — the app compensates for the fact tha
 
 Press `T` for the Area Forecast Discussion from your forecast office: the forecaster's own reasoning behind the forecast, written a few times a day. It's where you hear *why* — how sure they are, what could go differently, what they're watching. It is not the warnings: those stay the authority, and keep coming while you read.
 
-On entry it says the office, when the discussion was issued and how long ago, which sections the latest update changed, and how many sections there are. Past twelve hours old, the age is said first. The first time in a session it also says the keys; after that it's short.
+On entry it says the office, when the discussion was issued and how long ago, what changed since the office's previous discussion (*"Changed since the 11:37 AM CST issue: aviation."*, or that every section, or nothing, has changed), and how many sections there are. A section new since then is named too. Each section's heading leads with *Changed* or *New* where it is. Past twelve hours old, the age is said first. The first time in a session it also says the keys; after that it's short.
 
-- `↑` `↓` — previous / next section. Each says its name and period (*"Updated. Near term, Today and tonight. 2 paragraphs."*). A section with a list, subheadings or a table counts parts instead, since each item and row is a press of its own. Up or Down from inside the table takes you back to the reading. A section kept unchanged from an earlier issue says when it was written: *"Written 2:05 AM CST, carried over from an earlier issue."*
+- `↑` `↓` — previous / next section. Each says its name and period (*"Changed. Near term, Today and tonight. 2 paragraphs."*). If the previous discussion couldn't be fetched, a section the office's own note says was updated leads with *Updated* instead. A section with a list, subheadings or a table counts parts instead, since each item and row is a press of its own. Up or Down from inside the table takes you back to the reading. A section kept unchanged from an earlier issue says when it was written: *"Written 2:05 AM CST, carried over from an earlier issue."*
 - `→` `←` — next / previous paragraph in the section. Past the last, it names the next section; before the first, the heading again.
 - `Home` / `End` — the first / last section
 - `Enter` — read the whole section. Any arrow key stops it and moves on.
@@ -423,7 +423,6 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 
 **Theme**
 - *Theme* — one of the ten hardware eras
-- *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
 
 **Audio**
 - *Background music* — on/off, and volume
@@ -445,6 +444,10 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 
 **Scenes**
 - A checkbox per scene. Turn off anything you don't care about and it leaves the rotation.
+
+**Display**
+- *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
+- *Reduce motion* — icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once. Also on whenever your system asks for reduced motion.
 
 All settings apply immediately and persist between sessions.
 
@@ -492,7 +495,7 @@ For anyone evaluating the app, or curious how the accessibility is actually impl
 
 **Failures are audible.** A scene that can't load its data says so and retries on the next cycle instead of showing a blank screen. A crashed scene is caught by an error boundary that announces a recovery hint via `role="alert"`. Cached data served after a network failure is announced as stale rather than presented as current. A Weather Radio stream that dies says so after five attempts and tells you what to do about it.
 
-**Reduced motion is respected**, including swapping animated weather icons for still frames.
+**Reduced motion is respected**, from Settings or from the system, including swapping animated weather and alert icons for still frames.
 
 ## Your data and privacy
 

@@ -2,6 +2,28 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.16.0 — 28 November 2026
+
+This release is about looking more like the real units, and about a calmer screen for anyone who needs one.
+
+**The radar in Weatherscan's colours.** The map used to show the radar service's own blues, which no Weather Channel unit ever showed. It's now painted the way Weatherscan painted it: rain light green through dark green to yellow, orange and red, and snow grey turning white. A key under the map reads Light to Heavy, or Rain and Snow when there's snow in the loop. Anything the storm list calls heavy rain is yellow or redder on the map, and the map no longer draws a faint wash where nothing is falling. The WeatherStar 4000 v2 uses the steps of its own key. For screen readers, the map's description now names the colours.
+
+**What changed in the forecast discussion.** Press T and it now starts with what changed since the office's previous discussion: *"Changed since the 11:37 AM CST issue: aviation."*, or that everything, or nothing, has. Each section's heading says Changed or New where it is.
+
+**Reduce motion, in Settings, under Display.** Icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once. Your system's own reduce-motion setting still works too; either one is enough.
+
+**The moon on the Almanac.** The next four phases of the moon, as the WeatherStar 4000 showed them, each with its day and date. The arrows walk the row: *"Full Moon, Wednesday, December 23."*
+
+**Up Next on the Weatherscan Local.** An optional scene, off until you switch it on in Settings, saying the next three products the loop will show.
+
+**The IntelliStar 2 looks more like itself.** Its Alerts scene shows the unit's own animated icon before each warning, and its Local on the 8s bar uses the typeface the real one did. The icons are decoration, and screen readers aren't told about them.
+
+**Also:**
+- On the IntelliStar 2, the rundown no longer drops the product on screen when you switch it off in Settings while it's showing.
+- Arrowing through a grid or list no longer runs a value into its position: *"Wind NW 10. 4 of 9."*
+- New-discussion notices no longer count sections that only moved or were renamed as changed.
+- The code is now licensed under the GPL, version 3 or later.
+
 ## 0.15.0 — 28 November 2026
 
 This release is about hearing more than home's warnings, and hearing why the forecast says what it does.

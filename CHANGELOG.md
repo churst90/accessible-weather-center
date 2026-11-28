@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-11-28
+
+The broadcast-look release: the radar in Weatherscan's colours with its key, the Almanac's moon phases, the IntelliStar 2's alert icons and Akko Pro, and Up Next on the Weatherscan Local. Reduce motion becomes a setting of its own, and the forecast discussion says what changed since the previous issue.
+
 ### Added
 
 - **What changed in the forecast discussion.** `T` now opens with what changed since the office's previous discussion, worked out from the two texts: *"Changed since the 11:37 AM CST issue: aviation."*, *"Every section has changed since…"*, or *"Nothing has changed since…"*, plus any section that's new or no longer included. Each section's heading leads with *Changed* or *New*. When the previous issue was yesterday or earlier, the day is said too. If the previous issue can't be fetched within a couple of seconds, the reader opens as before, with the office's own update note.
