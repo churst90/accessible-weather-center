@@ -108,21 +108,22 @@ test("polite drops the OLDEST past its depth cap", async () => {
   q.dispose();
 });
 
-test("a stale polite item is never spoken", async () => {
+test("a stale polite item is never spoken", (t) => {
   // Scene dwell is ~10s. Narration for a scene that already left the screen is
   // worse than silence, because the user will act on it.
-  const q = new AnnouncementQueue({ intervalMs: 25, politeTtlMs: 5 });
-  const seen: string[] = [];
-  q.subscribe((s) => { if (s.polite) seen.push(s.polite.text); });
+  //
+  // On the mock clock: on real time a busy CI runner can take longer than the
+  // 5 ms TTL to fire the first item's zero-delay drain, and both expire.
+  const { q, log, tick } = clocked(t, { intervalMs: 25, politeTtlMs: 5 });
 
   // The first item drains immediately (nothing has been written yet, so there
   // is no gap to wait out) and sets the pacing clock. The second then has to
   // wait a full interval — by which point it is older than the TTL.
   q.announce("current scene narration", "polite");
   q.announce("forecast for a scene that has already gone", "polite");
-  await drain(q, 90);
+  tick(90);
 
-  assert.deepEqual(seen, ["current scene narration"]);
+  assert.deepEqual(log, ["0 polite: current scene narration"]);
   q.dispose();
 });
 
