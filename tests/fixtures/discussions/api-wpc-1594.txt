@@ -1,0 +1,60 @@
+
+000
+AWUS01 KWNH 251010
+FFGMPD
+FLZ000-251608-
+
+Mesoscale Precipitation Discussion 1594
+NWS Weather Prediction Center College Park MD
+509 AM EST Wed Nov 25 2026
+
+Areas affected...southern/eastern Florida
+
+Concerning...Heavy rainfall...Flash flooding possible
+
+Valid 251008Z - 251608Z
+
+Summary...Flash flood potential continues across southeastern
+Florida and will gradually increase across more of eastern Florida
+through 16Z/1p eastern.
+
+Discussion...Widespread convection continues to drift slowly
+northward across the discussion area currently.  The heaviest of
+rainfall so far has been concentrated across the central/eastern
+FL Keys northeastward through the vicinity of Pompano Beach (north
+of Ft. Lauderdale) where several areas of 3-5 inch rainfall totals
+have been estimated per MRMS over the past 6 hours.  This region
+has had the best access to moderate instability (1000+ J/kg
+SBCAPE) and high PW (near 2 inches), while wind fields have
+supported slow northward movement (around 15 knots) and favorable
+interactions with a warm front near the FL Keys have prompted
+locally heavier rainfall.  Latest SPC Mesoanalyses depict that the
+strongest instability remains tied to near coastal areas
+(especially from Melbourne southward to the eastern Keys) where
+500-1000 J/kg SBCAPE is common.  These values remain high enough
+to support local 1-2 inch/hr rain rates at times.
+
+The greatest flash flood risk continues to focus along the I-95
+southeastern FL urban corridor.  Additional rainfall of 1-3 inches
+is expected in this area as 1) a low near the Keys moves
+northeastward through the region and 2) low-level flow/convergence
+intensitfies.  A few more hours of heavy rainfall is possible in
+these areas. Farther north (north of Pompano Beach and vicinity),
+a more isolated risk of locally heavier rainfall rates exists
+(exceeding 1 inch/hr), though ongoing sensitivities from prior
+rainfall over the past month continues to create a critical
+hydrological scenario for excessive runoff, and relatively low
+amounts of additional rainfall could potentially aggravate ongoing
+flooding and create more impacts.
+
+Cook
+
+...Please see www.wpc.ncep.noaa.gov for graphic product...
+
+ATTN...WFO...KEY...MFL...MLB...
+
+ATTN...RFC...ALR...NWC...
+
+LAT...LON   28968065 27968020 26977998 26077996 24948040 
+            24598107 25278089 25628080 26238053 27388060 
+            28268098 28898093 

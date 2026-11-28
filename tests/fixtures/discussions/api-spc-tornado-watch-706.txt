@@ -1,0 +1,55 @@
+
+000
+ACUS11 KWNS 220007
+SWOMCD
+SPC MCD 220007 
+FLZ000-220200-
+
+Mesoscale Discussion 2461
+NWS Storm Prediction Center Norman OK
+0607 PM CST Sat Nov 21 2026
+
+Areas affected...Parts of the eastern Florida Peninsula
+
+Concerning...Tornado Watch 706...
+
+Valid 220007Z - 220200Z
+
+The severe weather threat for Tornado Watch 706 continues.
+
+SUMMARY...The potential for brief tornadoes continues across
+portions of the eastern Florida Peninsula as thunderstorms continue
+to develop and intensify.
+
+DISCUSSION...Regional radar and MRMS echo top imagery show
+additional thunderstorm development over Lake Okeechobee along a
+surface trough and along a sea-breeze boundary near the Fort
+Lauderdale area. Although these cells have shown gradual
+intensification so far, latest mesoanalysis estimates suggest that
+adequate MLCAPE remains in place for deep/intense convection, and
+surface observations have shown only limited nocturnal cooling over
+the past hour. Consequently, further intensification appears
+probable as these cells continue east/northeast over the next hour
+or so. 
+
+The KMLB and TFLL VWPs, as well as a 22:40 UTC ACARS sounding from
+KFLL, continue to sample 0-1 km SRH on the order of 100-150 m2/s2
+downstream or in proximity to the intensifying convection. This
+environment has already yielded a couple of strong, albeit
+transient, low-level mesocyclones within the past hour, and will
+likely continue to support the potential for brief tornadoes as
+storms deepen before moving off shore in the coming hours.
+
+..Moore.. 11/22/2026
+
+...Please see www.spc.noaa.gov for graphic product...
+
+ATTN...WFO...MFL...MLB...
+
+LAT...LON   26618092 27058091 27438086 27588083 27688073 27708049
+            27658033 26958001 26627994 26437998 26298009 26308037
+            26348058 26448081 26618092 
+
+MOST PROBABLE PEAK TORNADO INTENSITY...85-110 MPH
+MOST PROBABLE PEAK WIND GUST...UP TO 60 MPH
+

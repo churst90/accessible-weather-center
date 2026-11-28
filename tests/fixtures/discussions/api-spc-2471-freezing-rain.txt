@@ -1,0 +1,53 @@
+
+000
+ACUS11 KWNS 270428
+SWOMCD
+SPC MCD 270427 
+MEZ000-NHZ000-VTZ000-270930-
+
+Mesoscale Discussion 2471
+NWS Storm Prediction Center Norman OK
+1027 PM CST Thu Nov 26 2026
+
+Areas affected...portions of central and northern New Hampshire into
+western Maine
+
+Concerning...Freezing rain 
+
+Valid 270427Z - 270930Z
+
+SUMMARY...Freezing rain is ongoing, and should continue through the
+early morning hours across portions of northern New England. Ice
+accretion rates will be highest over high-terrain areas, with rates
+of 0.05-0.15 inches/3 hour possible.
+
+DISCUSSION...A broad shield of precipitation (mainly rain) continues
+to spread north-northeast across New England in advance of a
+deepening surface low that is also tracking northeast over the
+Mid-Atlantic. Broad warm-air advection in the 925-700 mb layer is
+supporting this broad region of rain via large-scale ascent.
+However, 04Z mesoanalysis shows more localized 925-850 mb cold-air
+advection over the higher terrain of northern NH into western ME.
+Here, surface wet-bulb temperatures are around or below freezing,
+with the BML ASOS recently reporting freezing rain. Given the narrow
+wedge of cold air over this region, the thinking is that freezing
+rain will become more common and persistent, with up to 0.15 inch/3
+hour ice accretion rates possible, especially over terrain peaks. 
+
+RAP forecast soundings show classic freezing rain profiles over far
+northern NH by 06Z and persisting through at least 09Z to perhaps
+12Z Friday morning. This is in alignment with several of the latest
+HRRR deterministic and REFS ensemble forecasts, which depict .05-.15
+inch/3 hour ice accretion rates over northern NH into western ME
+from 06-12Z, with the greatest rates between 06-09Z.
+
+..Squitieri.. 11/27/2026
+
+...Please see www.spc.noaa.gov for graphic product...
+
+ATTN...WFO...CAR...GYX...BTV...
+
+LAT...LON   44157070 43807129 43847185 44067195 44387181 45257133
+            45447091 45767048 46297022 46706994 46876966 46716931
+            46526926 45006976 44157070 
+

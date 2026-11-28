@@ -198,7 +198,7 @@ test("the ZIP forms leave checking to the app, not the browser's tooltip", () =>
   const m = mount(
     <>
       <FirstRunSetup open announcer={announcer} onComplete={() => {}} />
-      <PlacesMode places={[]} weather={{} as WeatherService} announcer={announcer} store={store} active onDrillIn={() => {}} />
+      <PlacesMode homeDiscussions={() => true} places={[]} weather={{} as WeatherService} announcer={announcer} store={store} active onDrillIn={() => {}} />
     </>
   );
   try {
@@ -216,7 +216,7 @@ test("a refused ZIP in favorites is shown and tied to the field, not only spoken
   const { announcer } = listener();
   const store = { upsert: () => {}, remove: () => {} } as unknown as PlacesStore;
   const m = mount(
-    <PlacesMode places={[]} weather={{} as WeatherService} announcer={announcer} store={store} active onDrillIn={() => {}} />
+    <PlacesMode homeDiscussions={() => true} places={[]} weather={{} as WeatherService} announcer={announcer} store={store} active onDrillIn={() => {}} />
   );
   try {
     const input = byId("awc-zip-input");

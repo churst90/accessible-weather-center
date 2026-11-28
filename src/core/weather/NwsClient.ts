@@ -295,6 +295,20 @@ export class NwsClient {
     return parseMonthToDatePrecip(product.productText);
   }
 
+  /** The newest products of one type at one location, newest first: ids
+   *  and issue times only. The text is a second request, `getProductText`. */
+  async listProducts(type: string, location: string): Promise<Array<{ id: string; issued: Date | null }>> {
+    const list = await this.get<NwsProductListResponse>(`${this.base}/products/types/${type}/locations/${location}`);
+    return (list["@graph"] ?? []).flatMap((p) =>
+      p.id ? [{ id: p.id, issued: p.issuanceTime ? new Date(p.issuanceTime) : null }] : []
+    );
+  }
+
+  async getProductText(id: string): Promise<string> {
+    const product = await this.get<{ productText?: string }>(`${this.base}/products/${encodeURIComponent(id)}`);
+    return product.productText ?? "";
+  }
+
   async getActiveAlerts(coord: LatLon): Promise<WeatherAlert[]> {
     const url = `${this.base}/alerts/active?point=${coord.lat.toFixed(4)},${coord.lon.toFixed(4)}`;
     const json = await this.get<NwsAlertsResponse>(url);

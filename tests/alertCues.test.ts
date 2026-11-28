@@ -27,6 +27,13 @@ test("the level is in the beep count: more urgent, more beeps", () => {
   assert.ok(count("emergency") > count("actNow"));
   assert.ok(count("actNow") > count("prepare"));
   assert.equal(count("advisory"), 1);
+  assert.equal(count("discussion"), 1, "a discussion is no more urgent than an advisory");
+});
+
+test("a discussion's chime is told from the advisory's by pitch", () => {
+  const [d] = cueNotes("discussion");
+  const [a] = cueNotes("advisory");
+  assert.ok(a.hz / d.hz > 2, "more than an octave apart");
 });
 
 test("a watch rises and an all-clear falls", () => {

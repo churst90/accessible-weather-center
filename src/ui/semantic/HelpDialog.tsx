@@ -65,6 +65,8 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
           ["Home / End", "First / last place"],
           ["Enter", "Make the focused place your home location"],
           ["Z", "Add a place by ZIP code"],
+          ["A", "Warnings on or off for the focused place (home always has them)"],
+          ["D", "Mesoscale discussions on or off for the focused place (home's are in Settings)"],
           ["Delete", "Remove the focused place"],
           ["Escape or M", "Return to scenes"]
         ]}
@@ -72,14 +74,14 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
       <KeyTable
         title="Inside Map Navigation (N)"
         rows={[
-          ["Page Down / Page Up", "Switch mode: Storms, Alerts, Grid Explorer (or Ctrl+Right / Ctrl+Left)"],
+          ["Page Down / Page Up", "Switch mode: Storms, Alerts, Discussions, Grid Explorer (or Ctrl+Right / Ctrl+Left)"],
           ["Tab", "Between the mode tabs and the list; Left / Right on the tabs also switch"],
-          ["Up / Down", "Walk storms or alerts"],
+          ["Up / Down", "Walk storms, alerts or discussions"],
           ["Arrows", "Grid Explorer: move the cursor across the map"],
-          ["Home / End", "First / last storm or alert"],
+          ["Home / End", "First / last storm, alert or discussion"],
           ["[ and ]", "Grid Explorer: smaller / larger step (1, 3, 5, 10, 25 miles)"],
           ["Home", "Grid Explorer: jump back to your location"],
-          ["Enter", "Full detail for the current storm, alert, or grid position"],
+          ["Enter", "Full detail for the current storm, alert, discussion or grid position"],
           ["Escape or N", "Return to scenes"]
         ]}
       />

@@ -359,6 +359,46 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>Discussions</legend>
+          {/* Only the first sentence describes the checkbox: it is read on
+              every visit to it, so it says what a discussion is and no more. */}
+          <p style={{ ...HINT, marginTop: 0 }}>
+            <span id="awc-discussions-desc">
+              Forecasters saying they are watching an area for the next few hours, often before a watch.
+            </span>{" "}
+            You hear one when its area covers your place, with a soft chime; Map Navigation's
+            Discussions mode reads them again. Favorites have their own switch: press D in
+            Favorites. Kinds not listed below are always told.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.discussionsHome}
+              aria-describedby="awc-discussions-desc"
+              onChange={(e) => store.update({ discussionsHome: e.target.checked })}
+            />{" "}
+            Tell discussions covering home
+          </label>
+          <fieldset style={GROUP}>
+            <legend style={GROUP_LEGEND}>Kinds to tell, at home and favorites</legend>
+            {([
+              ["discussionsSevere", "Severe storms and tornadoes"],
+              ["discussionsWinter", "Winter weather: snow, freezing rain and ice"],
+              ["discussionsRain", "Heavy rain and flash flooding"]
+            ] as const).map(([key, label]) => (
+              <label key={key} style={{ display: "block" }}>
+                <input
+                  type="checkbox"
+                  checked={settings[key]}
+                  onChange={(e) => store.update({ [key]: e.target.checked })}
+                />{" "}
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
           <legend>NOAA Weather Radio</legend>
           <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
             Live NWR transmitter stream from weatherUSA. Plays in the background regardless of the active scene.

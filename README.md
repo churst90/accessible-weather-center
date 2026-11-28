@@ -144,7 +144,7 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 | `←` `→` `↑` `↓` | Navigate within the current scene (columns / rows / list) |
 | `Home` / `End` | Jump to the start / end of the current row or list |
 | `Space` | Pause or resume the scene loop |
-| `M` | Toggle Favorites mode (place picker). In it, `A` turns warnings on or off for a place |
+| `M` | Toggle Favorites mode (place picker). In it, `A` turns warnings on or off for a place, `D` mesoscale discussions |
 | `N` | Toggle Map Navigation mode |
 | `Ctrl+M` | Mute / unmute background music |
 | `Ctrl+Shift+→` | Skip to the next music track |
@@ -158,7 +158,7 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 
 Speech recognition users, and anyone who presses keys by accident, can turn the single-key shortcuts off in Settings (Accessibility, *Single-key shortcuts*). The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working, so `Ctrl+,` still opens Settings to turn them back on.
 
-Inside Map Navigation (`N`): `Page Down` / `Page Up` (or `Ctrl+→` / `Ctrl+←`) cycle Storms / Alerts / Grid Explorer modes, which are also tabs; the Storms and Alerts lists and the grid readout take focus, so your screen reader reads the selected item itself; arrows walk items or move the grid cursor; `[` and `]` change the grid step size (1, 3, 5, 10, or 25 miles per press); `Home` returns to your location; `Enter` reads full detail.
+Inside Map Navigation (`N`): `Page Down` / `Page Up` (or `Ctrl+→` / `Ctrl+←`) cycle Storms / Alerts / Discussions / Grid Explorer modes, which are also tabs; the Storms, Alerts and Discussions lists and the grid readout take focus, so your screen reader reads the selected item itself; arrows walk items or move the grid cursor; `[` and `]` change the grid step size (1, 3, 5, 10, or 25 miles per press); `Home` returns to your location; `Enter` reads full detail.
 
 A wrapper inside the stage carries `role="application"`, and the app puts keyboard focus there on startup and whenever you change scene yourself — that is what makes NVDA and JAWS switch to focus mode, so the single-key shortcuts above reach the app instead of the screen reader's own quick-navigation. Focus stays put across the automatic scene rotation; it is only restored if something took it away. To read the screen with the virtual cursor instead, return to browse mode the usual way (NVDA+Space, or JAWS Insert+Z). VoiceOver largely ignores `role="application"`, so this does not apply on macOS.
 
@@ -253,7 +253,7 @@ src/
 │   ├── weatherscan/           # Decorative visual skin (frame, LDL crawl, CSS per theme)
 │   ├── semantic/              # aria-live region — what screen readers actually consume
 │   ├── scenes/                # React renderers + sceneRegistry ((theme,scene) -> view)
-│   ├── mapnav/                # Places / Alerts / Storms / Grid Explorer sub-modes
+│   ├── mapnav/                # Places / Alerts / Storms / Discussions / Grid Explorer sub-modes
 │   └── settings/              # Settings panel
 ├── platform/desktop/          # Electron-specific bridges
 ├── devices/                   # ONE PROFILE PER EMULATED MACHINE

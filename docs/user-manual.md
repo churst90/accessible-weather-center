@@ -194,6 +194,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `Z` — jump to the ZIP entry field. Type a five-digit US ZIP and press Enter; the place is looked up, added and announced. If it can't be added, the reason is shown under the field as well as said. While the field has focus, ordinary keys type into it instead of firing shortcuts.
 - `Enter` — make the selected place your **home**, and return to the scenes.
 - `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
+- `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "discussions on", or "warnings and discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
 - `Delete` or `Backspace` — remove the selected place.
 
 Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. There is exactly one "home changed" path in the code, so nothing can be left pointing at your old location.
@@ -204,7 +205,7 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Three modes; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and moves focus into the new mode. The modes are also tabs above the list: `Tab` reaches them, and `←` and `→` switch between them.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Four modes: Storms, Alerts, Discussions and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and moves focus into the new mode. The modes are also tabs above the list: `Tab` reaches them, and `←` and `→` switch between them.
 
 ### Storms mode
 
@@ -224,6 +225,15 @@ Walks every active NWS alert for your area.
 
 - `↑` `↓` — previous / next alert, announcing event type and headline
 - `Enter` — the full alert: severity, urgency, certainty, affected areas, and the complete instruction text
+
+### Discussions mode
+
+Walks every mesoscale discussion in effect over home, or over a favorite you've switched on with `D`, newest first. It's where to hear one again: the announcement is said politely, so a key press can cut it off.
+
+- `↑` `↓` — previous / next discussion, each read as it was announced: *"Mesoscale discussion 423 for Norman, OK: Severe potential, Tornado Watch likely, 95 percent chance of a watch. Until 5:15 PM CDT."*
+- `Enter` — the areas affected, then the forecasters' whole discussion, without the routing lines and signatures
+
+With none in effect, it says so, and how to turn them on. Entering Map Navigation counts them with the storms and alerts.
 
 ### Grid Explorer mode
 
@@ -256,6 +266,7 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | Two steady low beeps | Prepare | Other warnings, such as winter storm or flood warnings, and particularly dangerous watches |
 | Two rising notes | Watch | Watches |
 | One soft high chime | Advisory | Advisories and statements, and a warning extended |
+| One soft low chime | Discussion | A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow |
 | Two falling chimes | All clear | A warning was cancelled or has ended |
 
 The sounds play on their own channel, at their own volume, whether or not voice clips are on. Music, voice and Weather Radio dip while one plays. None of them is the EAS Attention Signal or Weather Radio's 1050 Hz alarm, so the app's alerts can't be mistaken for a real broadcast.
@@ -275,6 +286,20 @@ For a place with warnings on, the app checks right after each home check and tel
 - One sound per check, the most urgent, played after any home sound rather than over it. On desktop, a notification for each, naming the places.
 
 Warnings means the Prepare level and above, including particularly dangerous watches. Other watches, advisories and extensions are left out. A warning that covers home as well is told once, at home. Favorites don't take over the scene loop, and nothing takes focus or raises the window.
+
+### Mesoscale discussions
+
+A mesoscale discussion is forecasters saying they're watching an area for the next few hours: the Storm Prediction Center for severe storms and winter weather, the Weather Prediction Center for heavy rain. It often comes before any watch, with the chance of one, so it's the earliest official word that a watch may be coming.
+
+You hear one when its area covers home, or a favorite you've switched on with `D` in Favorites. Covers means inside the outline the forecasters drew, not just the same state. It's said politely, once, naming every place it covers:
+
+"Mesoscale discussion 423 for Norman, OK: Severe potential, Tornado Watch likely, 95 percent chance of a watch. Until 5:15 PM CDT." Then the forecasters' summary.
+
+A soft, low chime plays, after any warning sound rather than over it, and on desktop a notification shows it too. A discussion re-sent with a correction isn't told again. When you start the app, discussions already in effect are told. If Settings or another dialog is open, the announcement waits until you close it.
+
+To hear one again, or the forecasters' whole discussion, use [Discussions mode](#discussions-mode) in Map Navigation.
+
+Settings → Discussions turns home's off, or a kind off for every place: severe storms and tornadoes, winter weather, heavy rain and flash flooding. All are on by default; favorites are off until you press `D`.
 
 Radar-derived storm announcements ("New storm detected", "Storm approaching", "Storm has intensified") are a separate, complementary layer. They can warn you about rain and storms *before* any official alert exists. Official NWS alerts always take priority.
 
@@ -405,8 +430,8 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `Delete` remove |
-| `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Grid |
+| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `Delete` remove |
+| `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Grid |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |

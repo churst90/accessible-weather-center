@@ -28,7 +28,7 @@ function setup(places: Place[]) {
   } as unknown as PlacesStore;
   const weather = { getObservation: () => new Promise(() => {}) } as unknown as WeatherService;
   const el = (list: Place[]) => (
-    <PlacesMode places={list} weather={weather} announcer={announcer} store={store} active onDrillIn={() => {}} />
+    <PlacesMode homeDiscussions={() => true} places={list} weather={weather} announcer={announcer} store={store} active onDrillIn={() => {}} />
   );
   const m = mount(el(places));
   return { said, toggled, m, rerender: (list: Place[]) => m.rerender(el(list)) };
@@ -118,7 +118,7 @@ test("a held Delete removes one place, not one per repeat", async () => {
   const announcer = { announce: () => {} } as unknown as AnnouncementQueue;
   const store = { remove: (id: string) => { removed.push(id); } } as unknown as PlacesStore;
   const weather = { getObservation: () => new Promise(() => {}) } as unknown as WeatherService;
-  const m2 = mount(<PlacesMode places={[HOME, MOORE]} weather={weather} announcer={announcer} store={store} active onDrillIn={() => {}} />);
+  const m2 = mount(<PlacesMode homeDiscussions={() => true} places={[HOME, MOORE]} weather={weather} announcer={announcer} store={store} active onDrillIn={() => {}} />);
   try {
     pressKey("ArrowDown");
     await settle();

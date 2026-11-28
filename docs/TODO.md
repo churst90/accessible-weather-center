@@ -13,7 +13,7 @@ In order. Each is described in full below or in its own section.
 
 0. **Notifications beyond home warnings** (Cody's request, 2026-11-27). Each step gets table tests on real SPC and NWS text, and a mutation run.
    - [x] **Warnings at favorites,** off per place until turned on with `A` in Favorites. `FavoriteAlertWatcher` polls after each home update, leaves out what home already told, and tells Prepare-and-above only.
-   - [ ] **SPC mesoscale discussions** whose polygon covers home (on by default) or a favorite (a switch per place). One notification per discussion naming every covered place, with the chance of a watch. A softer sound of its own. Kinds selectable: severe, winter, heavy rain.
+   - [x] **Mesoscale discussions,** SPC's and WPC's, whose polygon covers home (on by default) or a favorite (`D` in Favorites). `DiscussionWatcher` polls after the favorites, reads each product once, and tells a discussion once per place. One notification per discussion naming every covered place, with the chance of a watch, and a soft chime. Kinds selectable in Settings: severe, winter, heavy rain.
    - [ ] **The AFD reader,** L5 below.
    - [ ] **AFD update notifications,** opt-in per place: a quiet toast with no sound, naming the changed sections and saying when an update is off schedule. One per office.
    - Then mention discussions and AFDs on the website.
@@ -188,7 +188,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 
   | Target | Before | After | Commit | Found along the way |
   |---|---|---|---|---|
-  | `queue` (AnnouncementQueue, modality) | 64% | 80% | d26a6cc | |
+  | `queue` (AnnouncementQueue, modality) | 64% | 80% | d26a6cc | 82% after kept polite news (with discussions). Its one survivor arms a timer for an empty held queue, which then does nothing |
   | `alerts` (AlertWatcher) | 83% | 93% | 315c136 | |
   | `favorites` (FavoriteAlertWatcher) | 95% | 100% | (with the feature) | A re-sync rebuilt every watcher and would have re-told warnings already told |
   | `time` (core/time.ts) | 85% | 92% | 5b4b0b0 | |
@@ -196,6 +196,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
   | `keyboard` (KeyboardRouter) | 55% | 89% | 87b87f3 | **Bug, fixed:** the 2.1.4 off-switch didn't silence Space |
   | `places` (PlacesStore) | 42% | 92% | 3aa3ed3 | |
   | `weather` (WeatherService, NwsClient) | 44% | 91% | cbb7a58 | **Bug, fixed:** a 0.02 inHg change read steady or rising depending on float rounding |
+  | `discussions` (discussion, DiscussionWatcher) | 82% | 97% | (with the feature) | Run on all 14 real SPC and WPC products. **Bugs, fixed:** WPC's "DISCUSSION....A band" (four dots) left a stray dot at the start; a sentence starting with a time ("12Z observed…") wasn't split, so a summary taken from the discussion ran past its 300-character cap; "north of Ft. Lauderdale" ended a sentence. The 14 left are equivalent: the polygon edge rule mirrored, `±1` month in either order, header anchors no real product reaches |
   | `phrases` (PhraseComposer) | 32% | 65% | 90c2b35 | 1,670 mutants. The rest are mostly the guessers' long regex tables and text-only segments. Tests added after the rerun (b07feae) aren't in the 65%. **Bugs, fixed:** five forecast clips played the wrong weather (80921fc); watches and advisories were announced as warnings (150c3c1); longform clips added weather the forecast didn't say, for most ordinary periods (0ba732a); "becoming northwest" was never spoken, and wind ranges were said wrong (90c2b35); feels-like played as a bare second temperature, and holiday periods went unnamed (b07feae) |
 
 - [x] **Space-to-pause swallowed Space on buttons.** Fixed 2026-11-26 after accessibility-lead review: `shouldHandle` now receives the event, and `toggle-pause` refuses when not in scene mode or when `e.target` is a button or link. Checkboxes, radios and selects were already exempt as inputs. Test in screen-reader focus mode: browse mode presses buttons itself, which hides the bug.

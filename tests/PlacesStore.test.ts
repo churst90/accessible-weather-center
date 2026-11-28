@@ -302,3 +302,20 @@ test("warnings for a favorite are off until turned on, and the choice persists",
   store.setWatchAlerts("nowhere", true);
   assert.equal(notified, 2, "an unknown id changes nothing");
 });
+
+test("setWatchDiscussions is its own switch, kept across a restart", () => {
+  installStorage();
+  const store = new PlacesStore(defaultPlaces());
+  store.completeFirstRun(NASHVILLE);
+  const knox: Place = { id: "zip_37902", name: "Knoxville", state: "TN", coord: { lat: 35.96, lon: -83.92 } };
+  store.upsert(knox);
+  let notified = 0;
+  store.subscribe(() => notified++);
+  store.setWatchDiscussions(knox.id, true);
+  assert.equal(store.byId(knox.id)!.watchDiscussions, true);
+  assert.equal(store.byId(knox.id)!.watchAlerts, undefined, "warnings stay as they were");
+  assert.equal(notified, 1);
+  assert.equal(new PlacesStore(defaultPlaces()).byId(knox.id)!.watchDiscussions, true, "restored after a restart");
+  store.setWatchDiscussions("nowhere", true);
+  assert.equal(notified, 1, "an unknown id changes nothing");
+});

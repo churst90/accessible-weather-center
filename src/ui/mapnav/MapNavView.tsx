@@ -15,6 +15,8 @@ import { useReducedMotion } from "../useReducedMotion";
 import { formatLocalTime, formatLocalDateTime } from "../../core/time";
 import { SaidValue } from "../scenes/sceneSemantics";
 import * as said from "../../core/said";
+import { discussionBrief, discussionDetail, discussionName, type DiscussionNotice } from "../../core/discussions/DiscussionWatcher";
+import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
 
 /**
  * Map Navigation view — a dedicated mode for spatially exploring weather
@@ -23,7 +25,9 @@ import * as said from "../../core/said";
  * Sub-modes (switch with Tab):
  *   1. Storms  — walk detected storms by distance/bearing from home
  *   2. Alerts  — walk active NWS alerts with area descriptions
- *   3. Grid    — pan a virtual cursor around the map with arrow keys
+ *   3. Discussions — the mesoscale discussions covering your places, the
+ *              only way to hear one again after its announcement
+ *   4. Grid    — pan a virtual cursor around the map with arrow keys
  *              — announces: location (city/county), precipitation,
  *                nearby storms, active alerts, and position from home
  *
@@ -32,11 +36,12 @@ import * as said from "../../core/said";
  * announcer for screen reader users.
  */
 
-type NavMode = "storms" | "alerts" | "grid";
-const NAV_MODES: NavMode[] = ["storms", "alerts", "grid"];
+type NavMode = "storms" | "alerts" | "discussions" | "grid";
+const NAV_MODES: NavMode[] = ["storms", "alerts", "discussions", "grid"];
 const MODE_LABELS: Record<NavMode, string> = {
   storms: "Storms",
   alerts: "Alerts",
+  discussions: "Discussions",
   grid: "Grid Explorer"
 };
 
@@ -69,8 +74,14 @@ interface Props {
   weather: WeatherService;
   announcer: AnnouncementQueue;
   settings: SettingsStore;
+  /** The mesoscale discussions in effect over the user's places, newest
+   *  first (DiscussionWatcher.inEffect). Asked for on entry and on each
+   *  switch to the mode. */
+  discussions?: () => DiscussionNotice[];
   active: boolean;
 }
+
+const NO_DISCUSSIONS = (): DiscussionNotice[] => [];
 
 export function MapNavView({
   place,
@@ -79,6 +90,7 @@ export function MapNavView({
   weather,
   announcer,
   settings,
+  discussions = NO_DISCUSSIONS,
   active
 }: Props) {
   const [mode, setMode] = useState<NavMode>("storms");
@@ -92,6 +104,8 @@ export function MapNavView({
   const [stormIdx, setStormIdx] = useState(0);
   const [alertIdx, setAlertIdx] = useState(0);
   const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
+  const [discussionIdx, setDiscussionIdx] = useState(0);
+  const [discussionList, setDiscussionList] = useState<DiscussionNotice[]>(() => discussions());
   const [gridCursor, setGridCursor] = useState<LatLon>({ ...place.coord });
   // Miles moved per arrow press in grid mode. Snap the persisted value to
   // the nearest preset in case an old/edited settings blob has an odd one.
@@ -133,6 +147,8 @@ export function MapNavView({
   stormIdxRef.current = stormIdx;
   const alertIdxRef = useRef(0);
   alertIdxRef.current = alertIdx;
+  const discussionIdxRef = useRef(0);
+  discussionIdxRef.current = discussionIdx;
 
   // Live storm list: subscribe to the scanner instead of reading a one-shot
   // snapshot at render — otherwise the list, canvas markers, and announced
@@ -161,10 +177,16 @@ export function MapNavView({
     return () => { cancelled = true; };
   }, [active, place, weather]);
 
+  // The discussions as they stand now, on entry and on each switch to them.
+  useEffect(() => {
+    if (active) setDiscussionList(discussions());
+  }, [active, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Reset indices when mode changes.
   useEffect(() => {
     setStormIdx(0);
     setAlertIdx(0);
+    setDiscussionIdx(0);
     gridCursorRef.current = { ...place.coord };
     lastSpokenPlaceRef.current = null;
     setGridCursor({ ...place.coord });
@@ -181,10 +203,12 @@ export function MapNavView({
       const poly = alerts[alertIdx].polygon!;
       const centroid = polygonCentroid(poly);
       setHighlightCoord(centroid);
+    } else if (mode === "discussions" && discussionList[discussionIdx]?.discussion.polygon.length) {
+      setHighlightCoord(polygonCentroid(discussionList[discussionIdx].discussion.polygon.map((p) => [p.lon, p.lat])));
     } else {
       setHighlightCoord(null);
     }
-  }, [active, mode, stormIdx, alertIdx, gridCursor, storms, alerts]);
+  }, [active, mode, stormIdx, alertIdx, discussionIdx, gridCursor, storms, alerts, discussionList]);
 
   /**
    * Probe the radar and check alert polygons at the current cursor.
@@ -327,6 +351,13 @@ export function MapNavView({
           break;
         case "alerts":
           handleAlertKeys(e);
+          break;
+        case "discussions":
+          walkList(
+            e, discussionList, discussionIdxRef, setDiscussionIdx,
+            discussionBrief, discussionDetail,
+            NO_DISCUSSION_TEXT
+          );
           break;
         case "grid":
           handleGridKeys(e);
@@ -484,7 +515,7 @@ export function MapNavView({
     // deliberately absent from this list — re-attaching the listener on
     // every cursor move was churn, and the closure it captured was stale
     // for exactly as long as it took React to commit.
-  }, [active, storms, alerts, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
+  }, [active, storms, alerts, discussionList, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
 
   // Announce mode on activation. This is the ONLY entry announcement — the
   // N shortcut in App.tsx deliberately stays silent so the two don't stack.
@@ -492,9 +523,11 @@ export function MapNavView({
     if (!active) return;
     const stormCount = storms.length;
     const alertCount = alerts.length;
+    const dCount = discussionList.length;
     announcer.announce(
       `Map navigation for ${place.name}. ${stormCount} storm${stormCount === 1 ? "" : "s"}, ` +
-      `${alertCount} alert${alertCount === 1 ? "" : "s"}. ` +
+      `${alertCount} alert${alertCount === 1 ? "" : "s"}` +
+      (dCount > 0 ? `, ${dCount} discussion${dCount === 1 ? "" : "s"}. ` : ". ") +
       `Currently in ${MODE_LABELS[mode]} mode. Page Down or Page Up to switch modes. ` +
       `Arrow keys to navigate. Escape or N to return to scenes.`,
       "ui"
@@ -514,7 +547,10 @@ export function MapNavView({
     }
   }, [mode, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const panelEmpty = (mode === "storms" && storms.length === 0) || (mode === "alerts" && alerts.length === 0);
+  const panelEmpty =
+    (mode === "storms" && storms.length === 0) ||
+    (mode === "alerts" && alerts.length === 0) ||
+    (mode === "discussions" && discussionList.length === 0);
 
   return (
     <section aria-label={`Map navigation for ${place.name}`}>
@@ -563,6 +599,9 @@ export function MapNavView({
           )}
           {mode === "alerts" && (
             <AlertNavPanel alerts={alerts} focusIdx={alertIdx} timeZone={place.timeZone} />
+          )}
+          {mode === "discussions" && (
+            <DiscussionNavPanel items={discussionList} focusIdx={discussionIdx} />
           )}
           {mode === "grid" && (
             <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />
@@ -637,7 +676,7 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
 }
 
 /** An id safe to point aria-activedescendant at: NWS alert ids are URLs. */
-function optionId(kind: "storm" | "alert", id: string): string {
+function optionId(kind: "storm" | "alert" | "discussion", id: string): string {
   return `${kind}-opt-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 }
 
@@ -688,6 +727,54 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
             {a.affectedAreaDescription}
             {" · Expires "}
             {formatLocalTime(a.expires, timeZone)}
+          </span>
+        </div>
+      ))}
+    </div>
+    </>
+  );
+}
+
+const NO_DISCUSSION_TEXT =
+  "No mesoscale discussions cover your places. Home's are told unless turned off in Settings; a favorite's once D in Favorites turns them on.";
+
+function DiscussionNavPanel({ items, focusIdx }: { items: DiscussionNotice[]; focusIdx: number }) {
+  if (items.length === 0) {
+    return <p className="ws-map-nav-empty">{NO_DISCUSSION_TEXT}</p>;
+  }
+  // No keydown handler of its own either; see StormNavPanel.
+  const active = items[Math.min(Math.max(focusIdx, 0), items.length - 1)];
+  const id = (n: DiscussionNotice) => optionId("discussion", `${n.discussion.center}-${n.discussion.number}`);
+  return (
+    <>
+    <p id="mapnav-discussions-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
+      {items.length} discussion{items.length === 1 ? "" : "s"} in effect, newest first. Up/down to navigate, Enter to hear the forecaster's discussion in full.
+    </p>
+    <div
+      className="ws-map-nav-list"
+      role="listbox"
+      aria-label="Discussions"
+      aria-describedby="mapnav-discussions-hint"
+      tabIndex={0}
+      aria-activedescendant={id(active)}
+    >
+      {items.map((n, i) => (
+        <div
+          key={id(n)}
+          id={id(n)}
+          className="ws-map-nav-item"
+          role="option"
+          aria-selected={i === focusIdx}
+          data-focused={i === focusIdx}
+          aria-label={discussionBrief(n)}
+        >
+          <span className="ws-map-nav-item-primary">
+            <span className="ws-map-nav-code">{discussionName(n.discussion)}</span>
+            {n.discussion.concerning}
+          </span>
+          <span className="ws-map-nav-item-secondary">
+            {`For ${placesText(n.places)}`}
+            {n.discussion.watchChance !== null ? ` · ${n.discussion.watchChance}% chance of a watch` : ""}
           </span>
         </div>
       ))}

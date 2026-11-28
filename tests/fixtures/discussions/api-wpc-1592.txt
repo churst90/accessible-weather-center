@@ -1,0 +1,62 @@
+
+000
+AWUS01 KWNH 211402
+FFGMPD
+SCZ000-GAZ000-212000-
+
+Mesoscale Precipitation Discussion 1592
+NWS Weather Prediction Center College Park MD
+900 AM EST Sat Nov 21 2026
+
+Areas affected...Far Eastern GA
+
+Concerning...Heavy rainfall...Flash flooding possible
+
+Valid 211400Z - 212000Z
+
+SUMMARY...Heavy showers and thunderstorms associated with a band
+of convection impacting coastal areas of eastern GA may result in
+some flash flooding. This may include some urban impacts around
+Brunswick and potentially Savannah over the next several hours.
+
+DISCUSSION....A band of strong cold-topped convection with very
+heavy rainfall rates is seen in GOES-E IR satellite imagery and
+radar data approaching and beginning to overspread coastal areas
+of eastern GA in close proximity to Brunswick. The convection is
+associated with the gradual advance of an elongated area of low
+pressure over northeast FL along with the poleward advance of a
+warm front.
+
+Enhanced low-level convergence and moisture transport along with
+proximity of a strong instability gradient along the coast should
+help to facilitate convective sustenance over the next few hours.
+This will be supported by forcing remaining maximized around the
+northeast flank of the low center in close proximity to at least
+the coastal areas.
+
+Rainfall rates with the stronger convective cores/updrafts which
+will be capable of reaching 2.5 inches/hour, which will be aided
+by nearby MUCAPE values as high as 1000 to 2000 J/kg, and the
+focused moisture transport associated with easterly 850 mb flow of
+40 to 45+ kts.
+
+The latest HRRR and RRFS guidance suggests some rainfall totals
+locally as high as 3 to 5 inches along and just inland of the
+coast given the cell-training concerns that are in place, and with
+the latest radar trends, this certainly seems plausible. Concerns
+for flash flooding will exist at least locally, with the greater
+potential for this generally around the more sensitive urban
+centers including Brunswick and potentially even Savannah over the
+next several hours.
+
+Orrison
+
+...Please see www.wpc.ncep.noaa.gov for graphic product...
+
+ATTN...WFO...CHS...JAX...
+
+ATTN...RFC...ALR...NWC...
+
+LAT...LON   32318179 32318135 32128098 31848077 31558079 
+            31178090 31048107 31068156 31338200 31688219 
+            32078212 

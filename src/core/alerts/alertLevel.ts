@@ -20,10 +20,11 @@ import type { FreshChange } from "./AlertWatcher";
  *   advisory   Everything else: statements, advisories, outlooks.
  *
  * allClear is not a level an alert has. It is the sound for a warning that
- * was cancelled or has ended.
+ * was cancelled or has ended. Nor is discussion: that is the sound for a
+ * mesoscale discussion, which is not an alert.
  */
 
-export type AlertLevel = Exclude<CueLevel, "allClear">;
+export type AlertLevel = Exclude<CueLevel, "allClear" | "discussion">;
 
 /** The level as a word, for speech and beside the shape on screen. The same
  *  names as the sounds (CUE_GUIDE in alertCues.ts). */
@@ -35,7 +36,7 @@ export const LEVEL_WORD: Record<AlertLevel, string> = {
   advisory: "Advisory"
 };
 
-const RANK: Record<CueLevel, number> = { allClear: 0, advisory: 1, watch: 2, prepare: 3, actNow: 4, emergency: 5 };
+const RANK: Record<CueLevel, number> = { discussion: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
 
 /** Seconds to minutes of warning: the threat is already happening or about to. */
 const ACT_NOW_EVENTS = new Set([

@@ -539,3 +539,62 @@ test("ids increase across channels", (t) => {
   assert.ok(a < b && b < c, `ids ${a}, ${b}, ${c}`);
   q.dispose();
 });
+
+// News kept on the polite channel: a mesoscale discussion, a warning at a
+// favorite. Said once and never again, so not aged out, not pushed off by
+// narration, and held through a dialog.
+
+test("kept news outlives the polite TTL", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 100, politeTtlMs: 50 });
+  q.announce("first", "polite");
+  q.announce("second, too old", "polite");
+  q.announce("third, too old", "polite");
+  q.announce("Mesoscale discussion 423.", "polite", { keep: true });
+  tick(0);
+  tick(300);
+  assert.deepEqual(log, ["0 polite: first", "100 polite: Mesoscale discussion 423."]);
+  q.dispose();
+});
+
+test("kept news isn't pushed off the backlog, and doesn't count toward its four", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 10 });
+  q.announce("Mesoscale discussion 423.", "polite", { keep: true });
+  q.announce("Mesoscale discussion 424.", "polite", { keep: true });
+  for (const n of [1, 2, 3, 4, 5]) q.announce(`item ${n}`, "polite");
+  tick(0);
+  tick(100);
+  assert.deepEqual(log.map((l) => l.split(": ")[1]), [
+    "Mesoscale discussion 423.", "Mesoscale discussion 424.", "item 2", "item 3", "item 4", "item 5"
+  ]);
+  q.dispose();
+});
+
+test("a dialog holds kept news until it closes, and drops the narration around it", (t) => {
+  resetModality();
+  const { q, log, tick } = clocked(t, { intervalMs: 100 });
+  pushModal();
+  q.announce("scene line 1", "polite");
+  q.announce("Mesoscale discussion 423.", "polite", { keep: true });
+  q.announce("scene line 2", "polite");
+  tick(0);
+  tick(1000);
+  assert.deepEqual(log, [], "nothing over the dialog");
+  popModal();
+  tick(100);
+  assert.deepEqual(log.map((l) => l.split(": ")[1]), ["Mesoscale discussion 423."]);
+  tick(1000);
+  assert.equal(log.length, 1, "said once");
+  resetModality();
+  q.dispose();
+});
+
+test("Escape clears kept news too", (t) => {
+  const { q, log, tick } = clocked(t, { intervalMs: 100 });
+  q.announce("scene line", "polite");
+  q.announce("Mesoscale discussion 423.", "polite", { keep: true });
+  tick(0);
+  q.cancel();
+  tick(1000);
+  assert.deepEqual(log, ["0 polite: scene line"]);
+  q.dispose();
+});

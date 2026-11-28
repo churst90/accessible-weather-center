@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -38,6 +38,8 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "Watches: conditions favor the hazard" },
   { level: "advisory", name: "Advisory", sound: "One soft high chime",
     meaning: "Advisories and statements, and a warning extended" },
+  { level: "discussion", name: "Discussion", sound: "One soft low chime",
+    meaning: "A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow" },
   { level: "allClear", name: "All clear", sound: "Two falling chimes",
     meaning: "A warning was cancelled or has ended" }
 ];
@@ -86,6 +88,10 @@ export function cueNotes(level: CueLevel): Note[] {
       ];
     case "advisory":
       return [{ at: 0, dur: 0.7, hz: 1319, gain: 0.45, partials: SOFT, shape: "bell" }];
+    // One note, so no more urgent than an advisory, and told from it by
+    // pitch: more than an octave lower, and left to ring.
+    case "discussion":
+      return [{ at: 0, dur: 0.9, hz: 587, gain: 0.45, partials: SOFT, shape: "bell" }];
     case "allClear":
       return [
         { at: 0, dur: 0.45, hz: 784, gain: 0.45, partials: SOFT, shape: "bell" },

@@ -17,6 +17,9 @@ interface Props {
   /** Called when the user presses Enter to commit a place as the active
    *  location and return to the scene cycle. */
   onDrillIn: (place: Place) => void;
+  /** Whether discussions are told at home (a setting), for D on home.
+   *  A getter, so it's read when D is pressed, not when the list rendered. */
+  homeDiscussions: () => boolean;
 }
 
 /**
@@ -25,13 +28,15 @@ interface Props {
  * the top adds new places. Enter drills into the focused place — setting it
  * as home and switching back to the scene cycle so the full app reflects the
  * new location. A turns warnings on or off for the focused favorite (off
- * until turned on; home always has them, see FavoriteAlertWatcher).
+ * until turned on; home always has them, see FavoriteAlertWatcher), and D
+ * mesoscale discussions (off until turned on; home's are a setting, see
+ * DiscussionWatcher).
  *
  * The entry/exit announcement is handled by the toggle shortcut in App.tsx,
  * not here — that way the user hears the transition immediately on M press,
  * even if this component is still mounting.
  */
-export function PlacesMode({ places, weather, announcer, store, active, onDrillIn }: Props) {
+export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions }: Props) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [obs, setObs] = useState<Record<string, Observation | null>>({});
   const obsRef = useRef(obs);
@@ -151,6 +156,25 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             : `Warnings off for ${p.name}, ${p.state}.`,
           "ui"
         );
+      } else if ((e.key === "d" || e.key === "D") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        if (p.isHome) {
+          void announcer.announce(
+            `${p.name}, ${p.state} is home. Discussions at home are ${homeDiscussions() ? "on" : "off"}. Change that in Settings, under Discussions.`,
+            "ui"
+          );
+          return;
+        }
+        const on = !p.watchDiscussions;
+        store.setWatchDiscussions(p.id, on);
+        void announcer.announce(
+          on
+            ? `Discussions on for ${p.name}, ${p.state}. You'll hear mesoscale discussions that cover it.`
+            : `Discussions off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
@@ -161,7 +185,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, places, focusIdx, store, announcer, onDrillIn]);
+  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,7 +219,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   return (
     <section aria-label="Favorites">
       <p id="awc-places-help" style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
-        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, Z adds a ZIP, Delete removes.
+        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, D turns mesoscale discussions on or off, Z adds a ZIP, Delete removes.
       </p>
       {/* noValidate: the field's pattern would otherwise make Enter on a short
           ZIP show the browser's own tooltip and never reach handleAdd. */}
@@ -267,7 +291,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             <span className="ws-list-row-name">
               {p.isHome ? <><span aria-hidden="true">★ </span><span className="sr-only">Home: </span></> : ""}
               {p.name}, {p.state}
-              {!p.isHome && p.watchAlerts ? <span className="ws-list-row-tag">, warnings on</span> : null}
+              {switchesText(p) ? <span className="ws-list-row-tag">{switchesText(p)}</span> : null}
             </span>
             <span className="ws-list-row-detail">
               {obs[p.id]?.temperatureF != null ? `${obs[p.id]!.temperatureF}°F` : "…"}
@@ -280,8 +304,17 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   );
 }
 
+/** What a favorite has switched on, after its name: ", warnings on",
+ *  ", discussions on", ", warnings and discussions on". Nothing for home,
+ *  whose warnings are always on and whose discussions are a setting. */
+export function switchesText(place: Place): string {
+  if (place.isHome) return "";
+  const on = [place.watchAlerts && "warnings", place.watchDiscussions && "discussions"].filter(Boolean);
+  return on.length ? `, ${on.join(" and ")} on` : "";
+}
+
 function describePlace(place: Place, obs: Observation | null): string {
-  const name = `${place.name}, ${place.state}${!place.isHome && place.watchAlerts ? ", warnings on" : ""}`;
+  const name = `${place.name}, ${place.state}${switchesText(place)}`;
   if (!obs) return `${name}. Loading.`;
   const temp = obs.temperatureF != null ? `${obs.temperatureF} degrees` : "temperature unavailable";
   const cond = obs.conditionText ?? "conditions unavailable";

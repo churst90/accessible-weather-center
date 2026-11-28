@@ -5,6 +5,7 @@ import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
+import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
 import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLevel";
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
@@ -703,14 +704,14 @@ export default function App() {
       // so what home just reported is left out (FavoriteAlertWatcher.ts).
       // Said, toasted and sounded like home's, but never a takeover: the
       // scenes and the ticker stay about home.
-      void services.favoriteAlerts.poll(homeSeenRef.current).then((round) => {
+      const favoritesDone = services.favoriteAlerts.poll(homeSeenRef.current).then((round) => {
         if (round.length === 0) return;
         const said = favoriteAnnouncement(round);
         if (said) void services.announcer.announce(said, "alert");
         for (const f of round) {
           const text = favoriteAlertText(f);
           const fresh = f.change.kind !== "ended" && f.change.kind !== "cancelled";
-          void services.announcer.announce(fresh ? `${text}. ${f.alert.headline}` : `${text}.`, "polite");
+          void services.announcer.announce(fresh ? `${text}. ${f.alert.headline}` : `${text}.`, "polite", { keep: true });
           const t = alertToast(f.alert, f.change, f.places[0].timeZone, placesText(f.places));
           void sendDesktopNotification({ ...t, silent: true });
         }
@@ -724,6 +725,27 @@ export default function App() {
           })();
         }
       }).catch(() => { /* a failed round is retried with the next home update */ });
+
+      // Then mesoscale discussions covering home or a favorite switched on
+      // for them (DiscussionWatcher.ts). Not warnings: forecasters saying
+      // they are watching an area, often before a watch. So politely, in
+      // one utterance each, with a soft chime after any warning's sound.
+      // Kept: said once, so it waits out a dialog rather than being lost,
+      // and Map Navigation's Discussions mode reads it again.
+      void favoritesDone.then(async () => {
+        const round = await services.discussions.poll(services.places.list(), discussionPrefs(services.settings.get()));
+        if (round.length === 0) return;
+        for (const n of round) {
+          void services.announcer.announce(discussionAnnouncement(n), "polite", { keep: true });
+          void sendDesktopNotification({ ...discussionToast(n), silent: true });
+        }
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "discussion").catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
 
       const takeoverActive = u.alerts.some((a) => a.messageType !== "Cancel" && interrupts(alertLevel(a)));
       if (!takeoverActive && services.scheduler.isInterrupted()) {
@@ -844,7 +866,7 @@ export default function App() {
               const intro =
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. Z to add a ZIP. Delete to remove. M to return to scenes.`;
+                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. Z to add a ZIP. Delete to remove. M to return to scenes.`;
               void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();
@@ -1258,6 +1280,7 @@ export default function App() {
             announcer={services.announcer}
             store={services.places}
             active
+            homeDiscussions={() => services.settings.get().discussionsHome}
             onDrillIn={(place) => {
               services.places.setHome(place.id);
               services.announcer.cancel();
@@ -1279,6 +1302,7 @@ export default function App() {
             weather={services.weather}
             announcer={services.announcer}
             settings={services.settings}
+            discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
             active
           />
         ) : (

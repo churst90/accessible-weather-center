@@ -7,9 +7,13 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - **Warnings at your favorites.** Press `A` in Favorites to turn warnings on for a place; it's off for every favorite until you do. A new, upgraded or replacing warning there is said with the place's name ("Tornado Warning for Moore, OK."), with one sound and a desktop notification; a cancelled or ended one is said politely. Watches, advisories and extensions stay with home, and a warning covering home is told once, at home. No takeover, and nothing takes focus.
+- **Mesoscale discussions.** SPC's and WPC's discussions are told when their outline covers home, or a favorite switched on with `D` in Favorites: the chance of a watch, until when, and the forecasters' summary, said politely with a soft chime of its own and a desktop notification. Once per discussion, naming every place it covers, and not again when it's re-sent with a correction. Settings → Discussions turns home's off, or severe, winter or heavy-rain discussions off everywhere.
+- **Map Navigation's Discussions mode.** The third mode lists the discussions in effect over your places, newest first, each read as it was announced. `Enter` reads the areas and the forecasters' whole discussion. It's the way to hear one again after a key press cut it off.
+- **Help lists `A` and `D` in Favorites.**
 
 ### Fixed
 
+- **News said politely could be lost.** A warning ended at a favorite, or a discussion, said while you were busy could age out of the speech queue or be pushed off it by narration, and was dropped if a dialog was open. These are now kept until said, and wait for the dialog to close.
 - **Held keys in Favorites repeated.** A held `Delete` removed place after place. `Delete`, `Z` and the new `A` now ignore Ctrl, Alt and Command, and `Delete` and `A` ignore key repeat.
 - **Favorites read the selected place over its own confirmation.** Adding a ZIP or changing a place re-read the highlighted place when focus was off the list, cutting off "Added …".
 

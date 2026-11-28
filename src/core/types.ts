@@ -18,6 +18,9 @@ export interface Place {
   /** Warnings here are told as well as home's. Off unless the user turns
    *  it on in Favorites (A); ignored for home, which is always watched. */
   watchAlerts?: boolean;
+  /** Mesoscale discussions covering this place are told. Off unless the
+   *  user turns it on in Favorites (D); home's is a setting, on by default. */
+  watchDiscussions?: boolean;
   /** NWS gridpoint cache, populated lazily. */
   nwsGrid?: NwsGridpoint;
   /**

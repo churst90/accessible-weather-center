@@ -110,10 +110,24 @@ interface Queued {
   text: string;
   /** Enqueue time, for the TTL check at drain. */
   at: number;
+  /** News: see `AnnounceOptions.keep`. */
+  keep?: boolean;
+}
+
+export interface AnnounceOptions {
+  /**
+   * Polite only. News that stays true for hours, a mesoscale discussion or a
+   * warning at a favorite, said once and not again: so never aged out, never
+   * pushed off the backlog by narration, and held while a dialog is open
+   * rather than dropped. Escape (`cancel`) still clears it; the user asked
+   * for quiet, and Map Navigation re-reads it.
+   */
+  keep?: boolean;
 }
 
 /** Polite backlog cap. Beyond this the OLDEST is dropped: during an outbreak
- *  the newest four statements are the true ones. */
+ *  the newest four statements are the true ones. Kept items don't count and
+ *  are never dropped. */
 const POLITE_MAX = 4;
 
 export class AnnouncementQueue {
@@ -144,7 +158,7 @@ export class AnnouncementQueue {
     this.uiTtlMs = opts.uiTtlMs ?? 2000;
   }
 
-  announce(text: string, channel: AnnouncementChannel = "polite"): void {
+  announce(text: string, channel: AnnouncementChannel = "polite", opts: AnnounceOptions = {}): void {
     if (!text) return;
     const now = Date.now();
 
@@ -170,8 +184,10 @@ export class AnnouncementQueue {
         return;
 
       case "polite":
-        this.politeQueue.push({ text, at: now });
-        if (this.politeQueue.length > POLITE_MAX) this.politeQueue.shift();
+        this.politeQueue.push({ text, at: now, keep: opts.keep === true });
+        if (this.politeQueue.filter((q) => !q.keep).length > POLITE_MAX) {
+          this.politeQueue.splice(this.politeQueue.findIndex((q) => !q.keep), 1);
+        }
         this.schedulePolite();
         return;
     }
@@ -263,7 +279,7 @@ export class AnnouncementQueue {
     let item: Queued | null = null;
     while (this.politeQueue.length > 0) {
       const candidate = this.politeQueue.shift()!;
-      if (now - candidate.at <= this.politeTtlMs) { item = candidate; break; }
+      if (candidate.keep || now - candidate.at <= this.politeTtlMs) { item = candidate; break; }
     }
 
     if (item) {
@@ -272,11 +288,16 @@ export class AnnouncementQueue {
       // `ui` stay live — an emergency and the user's own key feedback both
       // still need through.
       if (isModalOpen()) {
-        this.politeQueue = [];
-      } else {
-        this.politeLastWriteAt = Date.now();
-        this.write("polite", item.text);
+        // News waits for the dialog to close; narration is dropped. Looked
+        // at again an interval on, not at once: that would spin.
+        this.politeQueue = [item, ...this.politeQueue].filter((q) => q.keep);
+        if (this.politeQueue.length > 0) {
+          this.politeTimer = setTimeout(() => { this.politeTimer = null; this.drainPolite(); }, this.intervalMs);
+        }
+        return;
       }
+      this.politeLastWriteAt = Date.now();
+      this.write("polite", item.text);
     }
     this.schedulePolite();
   }

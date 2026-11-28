@@ -42,6 +42,13 @@ export interface Settings {
   /** After an Act now or Emergency sound, the narrator's recorded "A tornado
    *  warning has been issued" clip opens the alerts scene. */
   narratorAlertClips: boolean;
+  /** Tell mesoscale discussions covering home. Favorites have their own
+   *  switch (Place.watchDiscussions). */
+  discussionsHome: boolean;
+  /** Which kinds of discussion to tell, at home and favorites alike. */
+  discussionsSevere: boolean;
+  discussionsWinter: boolean;
+  discussionsRain: boolean;
   /** Active visual theme. */
   theme:
     | "ws3000"
@@ -106,6 +113,10 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   alertVolume: inRange(0, 1),
   machineAlertBeeps: isBool,
   narratorAlertClips: isBool,
+  discussionsHome: isBool,
+  discussionsSevere: isBool,
+  discussionsWinter: isBool,
+  discussionsRain: isBool,
   theme: (v) => THEMES.some((t) => t.id === v),
   narrator: (v) => v === null || NARRATORS.some((n) => n.id === v),
   postNarrationDelay: inRange(0, 10),
@@ -163,6 +174,10 @@ export const DEFAULT_SETTINGS: Settings = {
   alertVolume: 0.8,
   machineAlertBeeps: false,
   narratorAlertClips: true,
+  discussionsHome: true,
+  discussionsSevere: true,
+  discussionsWinter: true,
+  discussionsRain: true,
   theme: "ws4000-v2" as const,
   narrator: null,
   postNarrationDelay: 3,
