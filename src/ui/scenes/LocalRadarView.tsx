@@ -8,6 +8,7 @@ import { hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { RadarMapCanvas } from "./RadarMapCanvas";
 import type { BaseMapStyle } from "../../core/radar/MapTileCache";
+import type { RadarRampId } from "../../core/radar/RadarRamp";
 import { useReducedMotion } from "../useReducedMotion";
 import { useHighContrast } from "../useHighContrast";
 import { formatLocalTime } from "../../core/time";
@@ -20,15 +21,16 @@ import type { Said } from "../../core/said";
  * the live list of detected storms as a real HTML table for screen readers.
  * Arrow keys walk storms; each focus change announces a full descriptor.
  *
- * The canvas shows animated RainViewer radar tiles, NWS alert polygons,
- * storm movement arrows, and a precipitation legend over a dark base map.
+ * The canvas shows animated RainViewer radar, repainted in a TWC ramp, NWS
+ * alert polygons, storm movement arrows, and keys over a dark base map.
  * All meaningful content is in the table — the map is aria-hidden.
  */
 export function LocalRadarView({
   data,
   rainviewer,
   alerts = [],
-  baseMap = "dark"
+  baseMap = "dark",
+  ramp = "weatherscan"
 }: {
   data: LocalRadarData;
   rainviewer: RainViewerClient;
@@ -39,6 +41,8 @@ export function LocalRadarView({
    * band, which is frame chrome, so the frame renders it.
    */
   baseMap?: BaseMapStyle;
+  /** The WeatherStar 4000 v2 paints in its own PRECIP steps. */
+  ramp?: RadarRampId;
 }) {
   const announcer = useAnnouncer();
 
@@ -63,9 +67,11 @@ export function LocalRadarView({
         storms={data.storms}
         rainviewer={rainviewer}
         alerts={alerts}
-        // The light map (WeatherStar 4000 v2) washes out the bright radar
-        // colours; high contrast always gets the dark one.
+        // High contrast always gets the dark map, and with it Weatherscan's
+        // ramp and key: the v2's fourth step is near-black, and would vanish
+        // on a dark map. The v2's header key (PrecipLegend) steps aside.
         baseMap={highContrast ? "dark" : baseMap}
+        ramp={highContrast ? "weatherscan" : ramp}
         animate={!reducedMotion}
         describe
         timeZone={data.place.timeZone}

@@ -96,7 +96,7 @@ function collectSamples(
  * so setting `crossOrigin = "anonymous"` lets us read pixels without a
  * taint error.
  */
-async function fetchTilePixels(url: string): Promise<Uint8ClampedArray> {
+export async function fetchTilePixels(url: string): Promise<Uint8ClampedArray> {
   const img = new Image();
   img.crossOrigin = "anonymous";
   const loaded = new Promise<void>((resolve, reject) => {

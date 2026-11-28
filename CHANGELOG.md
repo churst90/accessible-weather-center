@@ -12,13 +12,14 @@ All notable changes to this project will be documented in this file.
 - **Reduce motion, in Settings → Display.** Stops the animated weather and alert icons, the radar loop, the crawls and the WeatherStar 4000's rotating conditions bar, which shows every reading at once instead, as the system's reduce-motion preference already did, for anyone who hasn't set that or can't. Either one is enough.
 - **The next four phases of the moon on the Almanac,** as the WS4000 showed them: each with its day and date where the place is, and on the WS4000s and the three Weatherscans, that unit's own moon pictures. The arrows walk the row; each phase is read as *"Full Moon, Wednesday, December 23."* The times are the true phases, to within a minute or two.
 - **Up Next on the Weatherscan Local.** An optional scene, off until switched on in Settings, listing the next three products the loop will show: *"Up next: Local Forecast, Local Radar, and Extended Forecast."* Products switched off, and ones with nothing to show, such as Alerts with none in effect, are left out.
+- **The radar in TWC's colours, with a key.** The map used to show RainViewer's own blue scheme, which no TWC unit ever showed. Each pixel is now read back to its strength and type and painted again: rain light green through dark green to yellow, orange and red, and snow grey turning white, the colours of Weatherscan's own key. That key is drawn under the map: *Light* to *Heavy*, or *Rain* and *Snow* each with its own bar when the loop holds snow. The faint wash below the lightest drizzle is no longer drawn, so the edge of the rain on the map is where the storm list starts counting it, and anything the storm list calls heavy rain is yellow or redder. The WeatherStar 4000 v2 paints in the eight steps of its own PRECIP key. The radar's description for screen readers now names the colours.
 - **`npm run assets:unused`** lists media on disk that nothing in the app can reach.
 - **Licensed under the GPL, version 3 or later.** The media library and the reference captures aren't covered; see the README.
 
 ### Fixed
 
-- **Arrowing through a grid or list could run the value into its position.** *"Wind NW 10 4 of 9"* is now *"Wind NW 10. 4 of 9."*
 - **The IntelliStar 2's rundown dropped the product on air** when it was switched off in Settings while showing. It now lists it until it ends.
+- **Arrowing through a grid or list could run the value into its position.** *"Wind NW 10 4 of 9"* is now *"Wind NW 10. 4 of 9."*
 - **New-discussion notices counted sections that hadn't changed.** Honolulu's updates move the old discussion under "Prev Discussion", which was counted as a changed section, and Anchorage rewords a section's name from issue to issue. Both now count as unchanged.
 
 ## [0.15.0] — 2026-11-28

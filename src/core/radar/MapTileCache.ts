@@ -5,10 +5,9 @@ export type BaseMapStyle = "dark" | "light";
  * Simple in-memory image cache for slippy map tiles. Loads tile PNGs into
  * HTMLImageElement instances so the canvas can drawImage() them directly.
  *
- * Two tile sources are supported:
- *   - Base map (CartoDB dark matter, or positron for the machines whose
- *     radar sat on a light map)
- *   - Radar overlay (RainViewer animated frames)
+ * Base map tiles only (CartoDB dark matter, or positron for the machines
+ * whose radar sat on a light map). Radar tiles are repainted before they are
+ * drawn, so they are cached painted, in RepaintedTileCache.
  *
  * The cache is bounded by a simple LRU eviction: once it exceeds MAX_ENTRIES,
  * the oldest entries are pruned. Tile images are small (~15-30 KB each) so
@@ -102,24 +101,6 @@ export class MapTileCache {
   static baseUrl(z: number, x: number, y: number, style: BaseMapStyle = "dark"): string {
     const set = style === "light" ? "light_all" : "dark_all";
     return `${TILE_BASE}/${set}/${z}/${x}/${y}.png`;
-  }
-
-  /** Build a RainViewer radar tile URL for a specific frame. */
-  static radarUrl(
-    host: string,
-    path: string,
-    z: number,
-    x: number,
-    y: number
-  ): string {
-    // Scheme 2 ("Universal Blue") — the only one the server actually serves;
-    // the value is ignored, so naming it honestly costs nothing. Smoothing
-    // stays ON here because these tiles are DRAWN, not decoded: blended edges
-    // look better on screen and nothing reads their pixels back. The sampler
-    // in RainViewerClient requests smooth=0 for exactly the opposite reason.
-    //
-    // Zoom above 7 gets a "Zoom Level Not Supported" placeholder image.
-    return `${host}${path}/256/${z}/${x}/${y}/2/1_1.png`;
   }
 
   /** One warning per cache instance is plenty; the tiles all share a fate. */

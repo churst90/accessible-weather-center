@@ -97,6 +97,7 @@ const THEME_VIEWS: Partial<Record<ThemeId, Partial<Record<string, SceneRenderer>
      *
      * The pink header and its PRECIP ramp are NOT here: the capture puts the
      * ramp inside the header band, which is frame chrome, not scene content.
+     * The map is painted in that ramp's eight steps, so the key is true.
      */
     radar: (c) => (
       <LocalRadarView
@@ -104,6 +105,7 @@ const THEME_VIEWS: Partial<Record<ThemeId, Partial<Record<string, SceneRenderer>
         rainviewer={c.rainviewer}
         alerts={c.alerts}
         baseMap="light"
+        ramp="ws4000-v2"
       />
     ),
   },

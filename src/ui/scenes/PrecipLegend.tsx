@@ -1,3 +1,6 @@
+import { WS4000_V2_STEPS } from "../../core/radar/RadarRamp";
+import { useHighContrast } from "../useHighContrast";
+
 /**
  * The WeatherStar 4000 v2 PRECIP legend.
  *
@@ -20,28 +23,27 @@
  * is called out here and pinned by a test rather than quietly "corrected"
  * into a green by the next person to read this file.
  *
+ * The map under it is painted in these same eight steps (RadarRamp.ts, which
+ * holds them). Under high contrast the map moves to a dark basemap, where the
+ * near-black step would vanish, so it paints in Weatherscan's ramp and draws
+ * that key itself; this one then steps aside rather than describe colours
+ * the map is not using.
+ *
  * The ramp is decoration for a canvas that is itself aria-hidden — the storm
  * list beside it is what a screen reader reads, and it names intensities in
  * words. So the swatches are hidden and only the Light/Heavy sense of the
  * scale is exposed, which is the one thing the words do not convey.
  */
 
-/** The eight ramp colours, light to heavy, as measured. */
-export const PRECIP_RAMP = [
-  "#33f339", // 1  bright green
-  "#049431", // 2  green
-  "#04460b", // 3  dark green
-  "#071506", // 4  near-black — see the note above, this is real
-  "#f1f304", // 5  yellow
-  "#e9690b", // 6  orange
-  "#c32804", // 7  red
-  "#86300c", // 8  dark red
-] as const;
+/** The eight ramp colours, light to heavy, as measured. The fourth is the
+ *  near-black one — see the note above, it is real. */
+export const PRECIP_RAMP = WS4000_V2_STEPS;
 
 /** The separate swatch for "no data", not part of the ramp. */
 export const INCOMPLETE_DATA_COLOR = "#ffaaee";
 
 export function PrecipLegend() {
+  if (useHighContrast()) return null;
   return (
     <div
       className="ws4000-precip"

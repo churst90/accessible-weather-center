@@ -5,6 +5,12 @@ import assert from "node:assert/strict";
 import { PrecipLegend, PRECIP_RAMP, INCOMPLETE_DATA_COLOR } from "../src/ui/scenes/PrecipLegend";
 import { MapTileCache } from "../src/core/radar/MapTileCache";
 import { resolveSceneView } from "../src/ui/scenes/sceneRegistry";
+import { LocalRadarView } from "../src/ui/scenes/LocalRadarView";
+import { WEATHERSCAN_RAMP, WS4000_V2_RAMP } from "../src/core/radar/RadarRamp";
+import type { RainViewerClient } from "../src/core/weather/RainViewerClient";
+import type { Place } from "../src/core/types";
+import { AnnouncerContext } from "../src/a11y/AnnouncerContext";
+import { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
 
 /**
  * The WeatherStar 4000 v2 radar chrome.
@@ -104,4 +110,56 @@ test("the override still resolves non-radar scenes to the shared views", () => {
     resolveSceneView("ws4000-v2" as never, "current"),
     resolveSceneView("ws4000-v1" as never, "current")
   );
+});
+
+/** Run `fn` with high contrast in effect, the way App.tsx signals it. */
+async function withHighContrast(fn: () => Promise<void> | void): Promise<void> {
+  document.body.dataset.contrast = "high";
+  try {
+    await fn();
+  } finally {
+    delete document.body.dataset.contrast;
+  }
+}
+
+const PLACE: Place = { id: "p1", name: "Testville", state: "TN", coord: { lat: 36, lon: -82 }, isHome: true };
+const RV = { getManifest: async () => ({ radar: { past: [] } }) } as unknown as RainViewerClient;
+const DATA = { place: PLACE, capturedAt: null, storms: [], summary: "All clear.", error: null };
+
+function radar(extra: Record<string, unknown> = {}) {
+  return (
+    <AnnouncerContext.Provider value={new AnnouncementQueue()}>
+      <LocalRadarView data={DATA as never} rainviewer={RV} {...extra} />
+    </AnnouncerContext.Provider>
+  );
+}
+
+function mapText(m: ReturnType<typeof mount>): string {
+  return [...m.container.querySelectorAll("p.sr-only")].map((p) => p.textContent).join(" ");
+}
+
+test("under high contrast the header key steps aside, as the map leaves its steps", async () => {
+  await withHighContrast(() => {
+    const m = mount(<PrecipLegend />);
+    assert.equal(m.container.querySelector(".ws4000-precip"), null);
+    m.unmount();
+  });
+});
+
+test("the map's text names the colours it is actually painted in", async () => {
+  const wx = mount(radar());
+  assert.ok(mapText(wx).includes(WEATHERSCAN_RAMP.sentence), "Weatherscan's ramp by default");
+  wx.unmount();
+
+  const v2 = mount(radar({ baseMap: "light", ramp: "ws4000-v2" }));
+  assert.ok(mapText(v2).includes(WS4000_V2_RAMP.sentence), "the v2's own eight steps");
+  v2.unmount();
+
+  await withHighContrast(() => {
+    const hc = mount(radar({ baseMap: "light", ramp: "ws4000-v2" }));
+    const text = mapText(hc);
+    assert.ok(text.includes(WEATHERSCAN_RAMP.sentence), "high contrast paints in Weatherscan's ramp");
+    assert.ok(!text.includes(WS4000_V2_RAMP.sentence));
+    hc.unmount();
+  });
 });

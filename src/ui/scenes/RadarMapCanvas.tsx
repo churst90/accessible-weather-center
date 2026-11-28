@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import type { LatLon, WeatherAlert } from "../../core/types";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { RainViewerClient, RainViewerManifest, RainViewerFrame } from "../../core/weather/RainViewerClient";
@@ -6,6 +6,8 @@ import { MapTileCache, type BaseMapStyle } from "../../core/radar/MapTileCache";
 import { bandCode, bandColor, intensityWord, radarKeySentence } from "../../core/radar/IntensityLegend";
 import { alertLevel, type AlertLevel } from "../../core/alerts/alertLevel";
 import { formatLocalTime } from "../../core/time";
+import { RepaintedTileCache } from "../../core/radar/RepaintedTileCache";
+import { radarKeyMode, radarRamp, type RadarRamp, type RadarRampId } from "../../core/radar/RadarRamp";
 import {
   TILE_SIZE,
   lonToTileX,
@@ -20,13 +22,14 @@ import {
  * Layers (bottom to top):
  *   1. CartoDB base tiles (geography/roads/labels) — dark matter, or
  *      positron on the machines whose radar ran on a light map
- *   2. RainViewer radar tiles (animated, same NEXRAD source as TV)
+ *   2. RainViewer radar tiles (animated, same NEXRAD source as TV),
+ *      repainted in a TWC ramp (RadarRamp.ts)
  *   3. NWS alert/warning polygons (red=warning, yellow=watch, cyan=advisory)
  *   4. Radar range rings + compass crosshair
  *   5. Storm markers with movement arrows
  *   6. Home location marker
  *   7. Highlight crosshair (for map nav focus)
- *   8. Precipitation legend + timestamp
+ *   8. Storm marker key, radar colour key, timestamp
  *
  * This component is purely decorative — aria-hidden. All meaningful content
  * is in the accessible storm table rendered alongside it.
@@ -70,6 +73,12 @@ interface Props {
    * which mounts the map beside every scene.
    */
   describe?: boolean;
+  /**
+   * The colours the radar is painted in. Weatherscan's by default; the
+   * WeatherStar 4000 v2 has its own eight steps, keyed in its header, so the
+   * map draws no colour key of its own for that one.
+   */
+  ramp?: RadarRampId;
 }
 
 /** High contrast is a body attribute (App.tsx); the canvas reads it per frame. */
@@ -94,8 +103,13 @@ export function RadarMapCanvas({
   animate: shouldAnimate = true,
   baseMap = "dark",
   timeZone,
-  describe = false
+  describe = false,
+  ramp: rampId = "weatherscan"
 }: Props) {
+  const ramp = radarRamp(rampId);
+  const paint = useMemo(() => new RepaintedTileCache(ramp), [ramp]);
+  /** Snow pixels painted per frame path, for the key. */
+  const snowByFrameRef = useRef(new Map<string, number>());
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cacheRef = useRef(new MapTileCache());
   const manifestRef = useRef<RainViewerManifest | null>(null);
@@ -188,21 +202,26 @@ export function RadarMapCanvas({
         }
       }
 
-      // Layer 2: Radar tiles (with opacity).
+      // Layer 2: Radar tiles, repainted, with opacity.
       if (manifest) {
         const frames = getFrames();
         const frame = frames[frameIdx];
         if (frame) {
           ctx.globalAlpha = radarOpacity;
+          let snow = 0;
           for (const t of tiles) {
-            const url = MapTileCache.radarUrl(manifest.host, frame.path, zoom, t.x, t.y);
-            const img = await cache.getTile(url);
-            if (img) {
+            const tile = await paint.get(
+              rainviewer.buildTileUrl(frame, manifest.host, zoom, t.x, t.y, false),
+              rainviewer.buildTileUrl(frame, manifest.host, zoom, t.x, t.y, true)
+            );
+            if (tile) {
+              snow += tile.snowPixels;
               const dx = (t.x - minTx) * tileW;
               const dy = (t.y - minTy) * tileH;
-              ctx.drawImage(img, dx, dy, tileW, tileH);
+              ctx.drawImage(tile.image, dx, dy, tileW, tileH);
             }
           }
+          snowByFrameRef.current.set(frame.path, snow);
           ctx.globalAlpha = 1;
         }
       }
@@ -240,8 +259,19 @@ export function RadarMapCanvas({
         drawHighlightMarker(ctx, pos.x, pos.y);
       }
 
-      // Layer 8: Precipitation legend + timestamp.
+      // Layer 8: Storm marker key, radar colour key, timestamp.
       drawPrecipLegend(ctx, w, h);
+      // The v2 keys its own steps in the header.
+      if (ramp.id === "weatherscan") {
+        // Like TWC's machines, the key follows the whole loop, not one frame.
+        let loopSnow = 0;
+        for (const f of getFrames()) loopSnow += snowByFrameRef.current.get(f.path) ?? 0;
+        // The canvas is drawn at 800 wide and scaled by CSS; where it is
+        // shown much smaller, as in the L-bar, grow the key to stay legible.
+        const shown = canvas.clientWidth;
+        const keyScale = shown > 0 ? Math.min(1.75, Math.max(1, w / shown)) : 1;
+        drawRadarKey(ctx, w, h, ramp, radarKeyMode(loopSnow), keyScale);
+      }
 
       if (manifest) {
         const frames = getFrames();
@@ -264,7 +294,7 @@ export function RadarMapCanvas({
         }
       }
     },
-    [center, zoom, radarOpacity, coordToCanvas, getFrames, baseMap, timeZone]
+    [center, zoom, radarOpacity, coordToCanvas, getFrames, baseMap, timeZone, paint, ramp, rainviewer]
   );
 
   /** Animation loop: advance through radar frames. */
@@ -312,10 +342,19 @@ export function RadarMapCanvas({
         await cacheRef.current.preload(baseUrls);
 
         const frames = [...manifest.radar.past, ...manifest.radar.nowcast];
-        const radarUrls = frames.flatMap((f) =>
-          tiles.map((t) => MapTileCache.radarUrl(manifest.host, f.path, zoom, t.x, t.y))
-        );
-        void cacheRef.current.preload(radarUrls);
+        // Frames that have aged out of the manifest stop counting for the key.
+        const live = new Set(frames.map((f) => f.path));
+        for (const path of snowByFrameRef.current.keys()) {
+          if (!live.has(path)) snowByFrameRef.current.delete(path);
+        }
+        for (const f of frames) {
+          for (const t of tiles) {
+            void paint.get(
+              rainviewer.buildTileUrl(f, manifest.host, zoom, t.x, t.y, false),
+              rainviewer.buildTileUrl(f, manifest.host, zoom, t.x, t.y, true)
+            );
+          }
+        }
 
         frameIndexRef.current = 0;
         animate();
@@ -335,7 +374,7 @@ export function RadarMapCanvas({
     // with it, so the effect was re-running correctly anyway. Naming it makes
     // the base-tile preload at the top of this effect self-evidently correct
     // rather than correct-by-transitivity through another hook's dep array.
-  }, [center, zoom, rainviewer, animate, drawFrame, baseMap]);
+  }, [center, zoom, rainviewer, animate, drawFrame, baseMap, paint]);
 
   // Re-draw the current frame when storms, alerts, or highlight change.
   useEffect(() => {
@@ -365,7 +404,7 @@ export function RadarMapCanvas({
     {describe && (
       <p className="sr-only">
         Radar map centered on your location, with rings at 50, 100 and {RADIUS_MI} miles.{" "}
-        {radarKeySentence()} Warning areas are outlined, solid for warnings, dashed for
+        {ramp.sentence} {radarKeySentence()} Warning areas are outlined, solid for warnings, dashed for
         watches, dotted for advisories. Map © OpenStreetMap contributors © CARTO, radar
         from RainViewer.
       </p>
@@ -764,5 +803,74 @@ function drawPrecipLegend(ctx: CanvasRenderingContext2D, w: number, h: number): 
     ctx.fillText(intensityWord(bands[i]), x0 + pad + 34, ey + 2);
   }
 
+  ctx.restore();
+}
+
+/**
+ * The key to the radar's colours, after Weatherscan's (`LocalDoppler.prod`):
+ * "Light" and "Heavy" either side of one bar, or, when the loop holds snow,
+ * "Rain" and "Snow" each with its own. The bars are drawn from the ramp the
+ * map is painted with, with the stops evenly spaced as TWC's `gradientBox`
+ * spaced them. TWC's third bar, "Mix", is left out: nothing is painted as mix
+ * (see `radarKeyMode`).
+ *
+ * The bars are opaque, as TWC's were, while the map lays the radar over the
+ * basemap at `radarOpacity`; the map's colours are those, a little muted.
+ * Each bar is outlined, because its dark greens and dark red would otherwise
+ * all but vanish against the box.
+ */
+function drawRadarKey(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  ramp: RadarRamp,
+  mode: "intensity" | "rain-snow",
+  scale = 1
+): void {
+  const hc = highContrast();
+  const font = `bold ${Math.round(13 * scale)}px sans-serif`;
+  const barW = Math.round(96 * scale);
+  const barH = Math.round(11 * scale);
+  const gap = Math.round(6 * scale);
+  const pad = Math.round(7 * scale);
+  ctx.save();
+  ctx.font = font;
+  const parts: Array<{ text: string } | { stops: RadarRamp["rain"] }> =
+    mode === "rain-snow"
+      ? [{ text: "Rain" }, { stops: ramp.rain }, { text: "Snow" }, { stops: ramp.snow ?? ramp.rain }]
+      : [{ text: "Light" }, { stops: ramp.rain }, { text: "Heavy" }];
+  const widths = parts.map((p) => ("text" in p ? ctx.measureText(p.text).width : barW));
+  const innerW = widths.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+  const boxW = innerW + pad * 2;
+  const boxH = Math.round(24 * scale);
+  // Centred, and raised clear of the basemap credit in the bottom-left corner.
+  const x0 = Math.max(0, Math.round((w - boxW) / 2));
+  const y0 = h - boxH - Math.round(40 * scale);
+
+  ctx.fillStyle = hc ? "#000000" : "rgba(0, 0, 0, 0.7)";
+  ctx.fillRect(x0, y0, boxW, boxH);
+  ctx.strokeStyle = hc ? "#ffffff" : "rgba(255, 255, 255, 0.2)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, boxW, boxH);
+
+  let x = x0 + pad;
+  const mid = y0 + boxH / 2;
+  parts.forEach((p, i) => {
+    if ("text" in p) {
+      ctx.fillStyle = "#ebebeb";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.text, x, mid + 1);
+    } else {
+      const g = ctx.createLinearGradient(x, 0, x + barW, 0);
+      p.stops.forEach(([, r, gr, b], k) => g.addColorStop(k / Math.max(1, p.stops.length - 1), `rgb(${r},${gr},${b})`));
+      ctx.fillStyle = g;
+      const by = Math.round(mid - barH / 2);
+      ctx.fillRect(x, by, barW, barH);
+      ctx.strokeStyle = hc ? "#ffffff" : "#ebebeb";
+      ctx.strokeRect(x + 0.5, by + 0.5, barW - 1, barH - 1);
+    }
+    x += widths[i] + gap;
+  });
   ctx.restore();
 }
