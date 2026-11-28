@@ -4,6 +4,7 @@ import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
+import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLevel";
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
@@ -171,6 +172,8 @@ export default function App() {
         // seen-set so alerts already active at the new home announce fresh.
         services.alertWatcher.setPlace(home);
       }
+      // Favorites switched on for warnings, minus home.
+      services.favoriteAlerts.sync(list);
     });
   }, [services]);
 
@@ -307,6 +310,7 @@ export default function App() {
     const home = services.places.home();
     if (home) {
       services.stormScanner.start(home);
+      services.favoriteAlerts.sync(services.places.list());
       services.alertWatcher.start(home);
     }
     return () => {
@@ -589,8 +593,15 @@ export default function App() {
   // re-pointing, and fresh-alert dedupe (core/alerts/AlertWatcher.ts).
   // This effect is pure presentation: announce, tone, notify, ticker,
   // and the severe scene interrupt.
+  //
+  // Every alert id home has reported, so a warning covering home and a
+  // favorite is told once, at home. And the sound in flight, so a favorite's
+  // sound waits for home's instead of cutting it off.
+  const homeSeenRef = useRef(new Set<string>());
+  const cueChainRef = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
     return services.alertWatcher.subscribe((u: AlertUpdate) => {
+      for (const a of u.alerts) homeSeenRef.current.add(a.id);
       setAlertCount(u.alerts.length);
       setAlertsList(u.alerts);
 
@@ -681,12 +692,38 @@ export default function App() {
       const cue = loudest([freshCue, endedWarnings.length > 0 ? "allClear" : null]);
       const takeover = interrupts(freshCue);
       if (cue) {
-        void (async () => {
+        cueChainRef.current = (async () => {
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
           await playAlertCue(services, cue).catch(() => {});
           if (takeover && !services.scheduler.isInterrupted()) void services.scheduler.interrupt("alerts");
         })();
       }
+
+      // Then the favorites switched on for warnings, polled now, after home,
+      // so what home just reported is left out (FavoriteAlertWatcher.ts).
+      // Said, toasted and sounded like home's, but never a takeover: the
+      // scenes and the ticker stay about home.
+      void services.favoriteAlerts.poll(homeSeenRef.current).then((round) => {
+        if (round.length === 0) return;
+        const said = favoriteAnnouncement(round);
+        if (said) void services.announcer.announce(said, "alert");
+        for (const f of round) {
+          const text = favoriteAlertText(f);
+          const fresh = f.change.kind !== "ended" && f.change.kind !== "cancelled";
+          void services.announcer.announce(fresh ? `${text}. ${f.alert.headline}` : `${text}.`, "polite");
+          const t = alertToast(f.alert, f.change, f.places[0].timeZone, placesText(f.places));
+          void sendDesktopNotification({ ...t, silent: true });
+        }
+        const favCue = favoriteCue(round);
+        if (favCue) {
+          const before = cueChainRef.current;
+          cueChainRef.current = (async () => {
+            await before.catch(() => {});
+            await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+            await playAlertCue(services, favCue).catch(() => {});
+          })();
+        }
+      }).catch(() => { /* a failed round is retried with the next home update */ });
 
       const takeoverActive = u.alerts.some((a) => a.messageType !== "Cancel" && interrupts(alertLevel(a)));
       if (!takeoverActive && services.scheduler.isInterrupted()) {
@@ -807,7 +844,7 @@ export default function App() {
               const intro =
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. Z to add a ZIP. Delete to remove. M to return to scenes.`;
+                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. Z to add a ZIP. Delete to remove. M to return to scenes.`;
               void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();

@@ -11,6 +11,12 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 
 In order. Each is described in full below or in its own section.
 
+0. **Notifications beyond home warnings** (Cody's request, 2026-11-27). Each step gets table tests on real SPC and NWS text, and a mutation run.
+   - [x] **Warnings at favorites,** off per place until turned on with `A` in Favorites. `FavoriteAlertWatcher` polls after each home update, leaves out what home already told, and tells Prepare-and-above only.
+   - [ ] **SPC mesoscale discussions** whose polygon covers home (on by default) or a favorite (a switch per place). One notification per discussion naming every covered place, with the chance of a watch. A softer sound of its own. Kinds selectable: severe, winter, heavy rain.
+   - [ ] **The AFD reader,** L5 below.
+   - [ ] **AFD update notifications,** opt-in per place: a quiet toast with no sound, naming the changed sections and saying when an update is off schedule. One per office.
+   - Then mention discussions and AFDs on the website.
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
 2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
 3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.
@@ -184,6 +190,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
   |---|---|---|---|---|
   | `queue` (AnnouncementQueue, modality) | 64% | 80% | d26a6cc | |
   | `alerts` (AlertWatcher) | 83% | 93% | 315c136 | |
+  | `favorites` (FavoriteAlertWatcher) | 95% | 100% | (with the feature) | A re-sync rebuilt every watcher and would have re-told warnings already told |
   | `time` (core/time.ts) | 85% | 92% | 5b4b0b0 | |
   | `scheduler` (SceneScheduler) | 54% | 87% | ddc9e09 | Two open questions, below |
   | `keyboard` (KeyboardRouter) | 55% | 89% | 87b87f3 | **Bug, fixed:** the 2.1.4 off-switch didn't silence Space |

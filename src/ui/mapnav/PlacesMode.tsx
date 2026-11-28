@@ -24,7 +24,8 @@ interface Props {
  * list and announces conditions at the focused place. A ZIP entry field at
  * the top adds new places. Enter drills into the focused place — setting it
  * as home and switching back to the scene cycle so the full app reflects the
- * new location.
+ * new location. A turns warnings on or off for the focused favorite (off
+ * until turned on; home always has them, see FavoriteAlertWatcher).
  *
  * The entry/exit announcement is handled by the toggle shortcut in App.tsx,
  * not here — that way the user hears the transition immediately on M press,
@@ -42,6 +43,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   const [zipError, setZipError] = useState<string | null>(null);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
+  const spokenIdRef = useRef<string | null>(null);
 
   // Focus the list on entry, so the screen reader reads the selected place
   // from aria-activedescendant and can read it again. Before the announce
@@ -66,15 +68,21 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   // follows only if we didn't already have it cached and the user is still
   // sitting on that place.
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      spokenIdRef.current = null;
+      return;
+    }
     const place = places[focusIdx];
     if (!place) return;
     const known = obsRef.current[place.id];
     // With the list focused the screen reader reads the option itself;
     // saying it here as well read every place twice.
-    if (document.activeElement !== listRef.current) {
+    // Nor when the list changed but not the place: adding a ZIP or turning
+    // warnings on re-ran this, and the place's name cut off the confirmation.
+    if (document.activeElement !== listRef.current && spokenIdRef.current !== place.id) {
       announcer.announce(describePlace(place, known ?? null), "navigation");
     }
+    spokenIdRef.current = place.id;
     if (known !== undefined) return;
     let cancelled = false;
     void weather.getObservation(place).then((o) => {
@@ -98,6 +106,12 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     const onKey = (e: KeyboardEvent) => {
       if (isModalOpen()) return;
       if (isEditable(e.target)) return;
+      // The letter keys and Delete only bare and once: Ctrl+A is select-all
+      // and Alt+letter belongs to the menu or the screen reader, and a held A
+      // flipped the setting and spoke on every repeat, a held Delete removed
+      // place after place.
+      const bare = !e.ctrlKey && !e.altKey && !e.metaKey;
+      const once = bare && !e.repeat;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setFocusIdx((i) => Math.min(i + 1, places.length - 1));
@@ -110,7 +124,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
       } else if (e.key === "End") {
         e.preventDefault();
         setFocusIdx(Math.max(0, places.length - 1));
-      } else if (e.key === "z" || e.key === "Z") {
+      } else if ((e.key === "z" || e.key === "Z") && bare) {
         e.preventDefault();
         zipInputRef.current?.focus();
       } else if (e.key === "Enter") {
@@ -121,7 +135,23 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
         const p = places[focusIdx];
         if (!p) return;
         onDrillIn(p);
-      } else if (e.key === "Delete" || e.key === "Backspace") {
+      } else if ((e.key === "a" || e.key === "A") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        if (p.isHome) {
+          void announcer.announce(`${p.name}, ${p.state} is home. Home always gets warnings.`, "ui");
+          return;
+        }
+        const on = !p.watchAlerts;
+        store.setWatchAlerts(p.id, on);
+        void announcer.announce(
+          on
+            ? `Warnings on for ${p.name}, ${p.state}. You'll hear warnings there as well as at home.`
+            : `Warnings off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
+      } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
         if (!p) return;
@@ -164,8 +194,8 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
 
   return (
     <section aria-label="Favorites">
-      <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
-        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, Z adds a ZIP, Delete removes.
+      <p id="awc-places-help" style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
+        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, Z adds a ZIP, Delete removes.
       </p>
       {/* noValidate: the field's pattern would otherwise make Enter on a short
           ZIP show the browser's own tooltip and never reach handleAdd. */}
@@ -221,6 +251,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
         className="ws-list"
         role="listbox"
         aria-label="Favorite places"
+        aria-describedby="awc-places-help"
         tabIndex={0}
         aria-activedescendant={places[focusIdx] ? `place-${places[focusIdx].id}` : undefined}
       >
@@ -236,6 +267,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             <span className="ws-list-row-name">
               {p.isHome ? <><span aria-hidden="true">★ </span><span className="sr-only">Home: </span></> : ""}
               {p.name}, {p.state}
+              {!p.isHome && p.watchAlerts ? <span className="ws-list-row-tag">, warnings on</span> : null}
             </span>
             <span className="ws-list-row-detail">
               {obs[p.id]?.temperatureF != null ? `${obs[p.id]!.temperatureF}°F` : "…"}
@@ -249,8 +281,9 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
 }
 
 function describePlace(place: Place, obs: Observation | null): string {
-  if (!obs) return `${place.name}, ${place.state}. Loading.`;
+  const name = `${place.name}, ${place.state}${!place.isHome && place.watchAlerts ? ", warnings on" : ""}`;
+  if (!obs) return `${name}. Loading.`;
   const temp = obs.temperatureF != null ? `${obs.temperatureF} degrees` : "temperature unavailable";
   const cond = obs.conditionText ?? "conditions unavailable";
-  return `${place.name}, ${place.state}. ${cond}. ${temp}.`;
+  return `${name}. ${cond}. ${temp}.`;
 }

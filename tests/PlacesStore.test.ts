@@ -282,3 +282,23 @@ test("removing an id that is not there changes nothing", () => {
   assert.deepEqual(store.list().map((p) => p.id), ["a", "b", "c"]);
   assert.deepEqual(homes(), ["a"]);
 });
+
+test("warnings for a favorite are off until turned on, and the choice persists", () => {
+  const map = installStorage();
+  const store = new PlacesStore(defaultPlaces());
+  store.completeFirstRun(NASHVILLE);
+  const knox: Place = { id: "zip_37902", name: "Knoxville", state: "TN", coord: { lat: 35.96, lon: -83.92 } };
+  store.upsert(knox);
+  assert.equal(store.byId(knox.id)!.watchAlerts, undefined, "a new favorite starts off");
+  let notified = 0;
+  store.subscribe(() => notified++);
+  store.setWatchAlerts(knox.id, true);
+  assert.equal(store.byId(knox.id)!.watchAlerts, true);
+  assert.equal(notified, 1, "subscribers hear it, so the favorites watcher re-syncs");
+  const saved = JSON.parse(map.get(KEY)!) as Place[];
+  assert.equal(saved.find((p) => p.id === knox.id)!.watchAlerts, true);
+  store.setWatchAlerts(knox.id, false);
+  assert.equal(new PlacesStore(defaultPlaces()).byId(knox.id)!.watchAlerts, false, "restored off after a restart");
+  store.setWatchAlerts("nowhere", true);
+  assert.equal(notified, 2, "an unknown id changes nothing");
+});

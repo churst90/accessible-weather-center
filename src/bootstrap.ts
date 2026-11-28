@@ -4,6 +4,7 @@ import { FaaClient } from "./core/weather/FaaClient";
 import { WeatherService } from "./core/weather/WeatherService";
 import { StormScanner } from "./core/radar/StormScanner";
 import { AlertWatcher } from "./core/alerts/AlertWatcher";
+import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { PlacesStore, defaultPlaces } from "./core/places/PlacesStore";
 import { SettingsStore } from "./core/settings/SettingsStore";
 import { getSceneOrder, type ThemeId } from "./core/settings/themes";
@@ -92,6 +93,7 @@ export function buildServices() {
   const places = new PlacesStore(defaultPlaces());
   const stormScanner = new StormScanner(rainviewer);
   const alertWatcher = new AlertWatcher(weather);
+  const favoriteAlerts = new FavoriteAlertWatcher(weather);
 
   const home = places.home()!;
   const sceneList: Scene[] = [
@@ -129,6 +131,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts
   };
 }

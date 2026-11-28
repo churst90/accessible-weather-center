@@ -163,13 +163,15 @@ export class AlertWatcher {
   /** Re-point at a new home. Clears the seen-set so alerts already in
    *  effect there announce as fresh — the user must never silently sit
    *  inside a warning they weren't told about. */
-  setPlace(place: Place): void {
+  setPlace(place: Place, refreshNow = true): void {
     if (this.place && this.place.id === place.id) return;
     this.place = place;
     this.seenIds.clear();
     this.known.clear();
     this.generation++;
-    void this.refresh();
+    // FavoriteAlertWatcher polls its watchers together with check(), so a
+    // refresh of its own here would race that and report alerts twice.
+    if (refreshNow) void this.refresh();
   }
 
   /**
@@ -220,18 +222,25 @@ export class AlertWatcher {
   }
 
   async refresh(): Promise<void> {
+    const update = await this.check();
+    if (update) for (const fn of this.listeners) fn(update);
+  }
+
+  /** One poll, returned rather than sent to subscribers; null when there
+   *  is no place, the fetch failed, or the place changed meanwhile. */
+  async check(): Promise<AlertUpdate | null> {
     const place = this.place;
-    if (!place) return;
+    if (!place) return null;
     const gen = this.generation;
     let alerts: WeatherAlert[];
     try {
       alerts = await this.weather.getActiveAlerts(place);
     } catch {
       // Network error or NWS outage — keep polling, keep previous state.
-      return;
+      return null;
     }
     // A setPlace()/stop() while we awaited makes this result stale.
-    if (gen !== this.generation) return;
+    if (gen !== this.generation) return null;
 
     const fresh: WeatherAlert[] = [];
     const continued: WeatherAlert[] = [];
@@ -261,6 +270,6 @@ export class AlertWatcher {
       ended,
       severeActive: alerts.some(isSevereAlert)
     };
-    for (const fn of this.listeners) fn(update);
+    return update;
   }
 }

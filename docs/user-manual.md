@@ -193,6 +193,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `↑` `↓` — walk your saved places. Each announces its name, state, and current conditions.
 - `Z` — jump to the ZIP entry field. Type a five-digit US ZIP and press Enter; the place is looked up, added and announced. If it can't be added, the reason is shown under the field as well as said. While the field has focus, ordinary keys type into it instead of firing shortcuts.
 - `Enter` — make the selected place your **home**, and return to the scenes.
+- `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
 - `Delete` or `Backspace` — remove the selected place.
 
 Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. There is exactly one "home changed" path in the code, so nothing can be left pointing at your old location.
@@ -262,6 +263,18 @@ The sounds play on their own channel, at their own volume, whether or not voice 
 - `3` — speak the currently active alerts on demand, at any time, sorted most severe first. Says "No active weather alerts" when there are none.
 
 **Changing your home location resets alert tracking**, so alerts already in effect at the new location are announced as if fresh. You will never silently sit inside a warning you were never told about because it was already active when you arrived.
+
+### Warnings at your favorites
+
+Turn warnings on for a favorite with `A` in Favorites. They're off until you do: a sound for a town you only look in on soon teaches you to ignore the sound.
+
+For a place with warnings on, the app checks right after each home check and tells you only what changes what someone there should do:
+
+- **A new warning**, or one upgraded or replaced, is said assertively with the place: "Tornado Warning for Moore, OK." Several at once are one utterance: "2 warnings at your favorites. Tornado Warning for Moore, OK and Edmond, OK. Severe Thunderstorm Warning for Edmond, OK." The headline of each follows politely.
+- **A warning cancelled or ended** is said politely: "Tornado Warning for Moore, OK has ended."
+- One sound per check, the most urgent, played after any home sound rather than over it. On desktop, a notification for each, naming the places.
+
+Warnings means the Prepare level and above, including particularly dangerous watches. Other watches, advisories and extensions are left out. A warning that covers home as well is told once, at home. Favorites don't take over the scene loop, and nothing takes focus or raises the window.
 
 Radar-derived storm announcements ("New storm detected", "Storm approaching", "Storm has intensified") are a separate, complementary layer. They can warn you about rain and storms *before* any official alert exists. Official NWS alerts always take priority.
 
@@ -392,7 +405,7 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `Delete` remove |
+| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `Delete` remove |
 | `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Grid |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |

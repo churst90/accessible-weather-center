@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Warnings at your favorites.** Press `A` in Favorites to turn warnings on for a place; it's off for every favorite until you do. A new, upgraded or replacing warning there is said with the place's name ("Tornado Warning for Moore, OK."), with one sound and a desktop notification; a cancelled or ended one is said politely. Watches, advisories and extensions stay with home, and a warning covering home is told once, at home. No takeover, and nothing takes focus.
+
+### Fixed
+
+- **Held keys in Favorites repeated.** A held `Delete` removed place after place. `Delete`, `Z` and the new `A` now ignore Ctrl, Alt and Command, and `Delete` and `A` ignore key repeat.
+- **Favorites read the selected place over its own confirmation.** Adding a ZIP or changing a place re-read the highlighted place when focus was off the list, cutting off "Added …".
+
 ## [0.14.0] — 2026-11-27
 
 The accessibility audit's release. It covers the two issues from the 2026-08-31 live-site investigation (`docs/archive/AWC-ISSUES-2026-08-31.md`), every Small and Medium batch off the audit in `docs/TODO.md`, and the first two Large ones (notifications and the tray, text scaling). Mutation testing turned up a set of narration bugs where the app said weather the forecast didn't. The plain-language version is [WHATS-NEW.md](WHATS-NEW.md).

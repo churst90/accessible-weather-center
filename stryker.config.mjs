@@ -26,7 +26,8 @@ const targets = {
     mutate: ["src/a11y/AnnouncementQueue.ts", "src/a11y/modality.ts"],
     tests: ["AnnouncementQueue", "AnnouncementRegion"]
   },
-  alerts: { mutate: ["src/core/alerts/**/*.ts"], tests: ["AlertWatcher"] },
+  alerts: { mutate: ["src/core/alerts/**/*.ts"], tests: ["AlertWatcher", "FavoriteAlertWatcher"] },
+  favorites: { mutate: ["src/core/alerts/FavoriteAlertWatcher.ts"], tests: ["FavoriteAlertWatcher"] },
   time: { mutate: ["src/core/time.ts"], tests: ["timeFormat"] },
   // Its tests run on real timers, so a mutant that stalls the loop shows up
   // as a timeout (which counts as caught) rather than a failure.

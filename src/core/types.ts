@@ -15,6 +15,9 @@ export interface Place {
   coord: LatLon;
   isHome?: boolean;
   isFavorite?: boolean;
+  /** Warnings here are told as well as home's. Off unless the user turns
+   *  it on in Favorites (A); ignored for home, which is always watched. */
+  watchAlerts?: boolean;
   /** NWS gridpoint cache, populated lazily. */
   nwsGrid?: NwsGridpoint;
   /**

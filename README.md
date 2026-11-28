@@ -144,7 +144,7 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 | `←` `→` `↑` `↓` | Navigate within the current scene (columns / rows / list) |
 | `Home` / `End` | Jump to the start / end of the current row or list |
 | `Space` | Pause or resume the scene loop |
-| `M` | Toggle Favorites mode (place picker) |
+| `M` | Toggle Favorites mode (place picker). In it, `A` turns warnings on or off for a place |
 | `N` | Toggle Map Navigation mode |
 | `Ctrl+M` | Mute / unmute background music |
 | `Ctrl+Shift+→` | Skip to the next music track |

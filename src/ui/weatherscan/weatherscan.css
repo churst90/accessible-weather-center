@@ -457,6 +457,12 @@ body[data-theme] .ws-list-row[data-focused="true"] {
   font-weight: 700;
 }
 
+/* "warnings on": not bold, so the name stays what the eye lands on. Same
+   colour as the name, so it keeps the name's contrast on every theme. */
+.ws-list-row-tag {
+  font-weight: 400;
+}
+
 .ws-list-row-detail {
   color: var(--ws-text-dim);
   font-size: 14px;
