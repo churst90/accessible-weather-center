@@ -195,7 +195,8 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `Z` — jump to the ZIP entry field. Type a five-digit US ZIP and press Enter; the place is looked up, added and announced. If it can't be added, the reason is shown under the field as well as said. While the field has focus, ordinary keys type into it instead of firing shortcuts.
 - `Enter` — make the selected place your **home**, and return to the scenes.
 - `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
-- `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "discussions on", or "warnings and discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
+- `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "mesoscale discussions on", or "warnings and mesoscale discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
+- `F` — turn new forecast discussions on or off for the selected place. Unlike `A` and `D`, it works on home too, and home is off until you press it. The list reads "forecast discussions on". See [New discussions](#new-discussions).
 - `Delete` or `Backspace` — remove the selected place.
 
 Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. There is exactly one "home changed" path in the code, so nothing can be left pointing at your old location.
@@ -263,6 +264,18 @@ On entry it says the office, when the discussion was issued and how long ago, wh
 Bullet lists are read an item at a time. The table of point temperatures and chances of precipitation is read a row at a time, as a sentence: *"Oklahoma City OK: low 39, high 62, low 40, high 52. Chance of precipitation 0, 0, 0 and 0 percent."*
 
 Everything said is also on the screen as headings, paragraphs, lists and a table, with the place you're at marked. To read it as a page with your screen reader's own commands, switch it to browse mode (NVDA: `NVDA+Space`; JAWS: `Insert+Z`), and back when you're done.
+
+### New discussions
+
+Offices issue a new discussion every few hours. To hear when they do, press `F` on a place in Favorites; home is off too until you do. Each new one is said politely, once per office however many of your places it covers, with which sections changed:
+
+*"New forecast discussion from Norman OK, for Norman, OK and Moore, OK. Changed: aviation."*
+
+*"2 sections changed: aviation; watches, warnings and advisories."* Or, when the forecaster rewrote it, *"Every section changed."*
+
+There is a desktop notification too, with no sound. The one already out when you switch a place on, or start the app, isn't told: press `T` to read it. A new issue identical to the last, sent again, isn't told either. It's heard only while the app is running: one issued while it was closed becomes the starting point, and so does the latest when you switch a place off and on again.
+
+A notice with more than three changed sections names the first three and says how many more (*"6 of 7 sections changed: synopsis; short term update; previous discussion; and 3 more."*). The notification lists them all.
 
 ## Alerts and severe weather
 
@@ -448,7 +461,7 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `Delete` remove |
+| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `Delete` remove |
 | `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Grid |
 | `T` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |

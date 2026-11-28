@@ -10,7 +10,8 @@ All notable changes to this project will be documented in this file.
 - **Mesoscale discussions.** SPC's and WPC's discussions are told when their outline covers home, or a favorite switched on with `D` in Favorites: the chance of a watch, until when, and the forecasters' summary, said politely with a soft chime of its own and a desktop notification. Once per discussion, naming every place it covers, and not again when it's re-sent with a correction. Settings → Discussions turns home's off, or severe, winter or heavy-rain discussions off everywhere.
 - **Map Navigation's Discussions mode.** The third mode lists the discussions in effect over your places, newest first, each read as it was announced. `Enter` reads the areas and the forecasters' whole discussion. It's the way to hear one again after a key press cut it off.
 - **The forecast discussion, `T`.** Your office's Area Forecast Discussion, read a section and a paragraph at a time: `↑` `↓` for sections, `←` `→` for paragraphs, `Enter` for a whole section, `Page Down` / `Page Up` for the offices of your favorites. It says when it was issued, which sections the update changed, and which were carried over from an earlier issue; one over twelve hours old says so first. The point-temperature table is read a row at a time as a sentence. On screen it's headings, paragraphs, lists and a table, for browse mode and for reading by eye.
-- **Help lists `A` and `D` in Favorites, and `T`.**
+- **New forecast discussions.** Press `F` in Favorites to hear when a place's office issues a new discussion, home included; it's off until you do. One polite line per office naming the sections that changed (*"Changed: aviation."*, *"Every section changed."*), and a desktop notification with no sound. Changed means the text changed, not what the update note claims: offices leave a note from an earlier issue, and redo the point table without one.
+- **Help lists `A`, `D` and `F` in Favorites, and `T`.**
 
 ### Fixed
 

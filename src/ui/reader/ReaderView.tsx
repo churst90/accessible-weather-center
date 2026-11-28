@@ -10,11 +10,12 @@ import {
 } from "../../core/afd/afdSpeech";
 import { formatLocalTime } from "../../core/time";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
+import { officesFor, type GridSource, type Office } from "../../core/afd/offices";
 
 interface Props {
   places: readonly Place[];
   /** Fills in a place's forecast office when it isn't saved yet. */
-  weather: { ensureGrid(place: Place): Promise<Place> };
+  weather: GridSource;
   afds: Pick<AfdStore, "latest">;
   announcer: AnnouncementQueue;
   active: boolean;
@@ -24,12 +25,6 @@ interface Props {
   /** Called once the first entry's full introduction has been said. */
   onIntroduced?: () => void;
   now?: () => Date;
-}
-
-/** One forecast office and the places it covers. */
-interface Office {
-  id: string;
-  places: Place[];
 }
 
 type Load =
@@ -42,21 +37,6 @@ type Load =
 interface Cursor {
   s: number;
   u: number;
-}
-
-/** Home's office first, then each favorite's, once each. */
-export async function officesFor(places: readonly Place[], weather: Props["weather"]): Promise<Office[]> {
-  const ordered = [...places].sort((a, b) => Number(!!b.isHome) - Number(!!a.isHome));
-  const ready = await Promise.all(ordered.map((p) => (p.nwsGrid ? p : weather.ensureGrid(p).catch(() => p))));
-  const out: Office[] = [];
-  for (const p of ready) {
-    const id = p.nwsGrid?.office;
-    if (!id) continue;
-    const hit = out.find((o) => o.id === id);
-    if (hit) hit.places.push(p);
-    else out.push({ id, places: [p] });
-  }
-  return out;
 }
 
 const unitId = (s: number, u: number) => (u < 0 ? `afd-s${s}` : `afd-s${s}-u${u}`);

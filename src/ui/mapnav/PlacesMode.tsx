@@ -175,6 +175,18 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             : `Discussions off for ${p.name}, ${p.state}.`,
           "ui"
         );
+      } else if ((e.key === "f" || e.key === "F") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        const on = !p.watchAfd;
+        store.setWatchAfd(p.id, on);
+        void announcer.announce(
+          on
+            ? `Forecast discussions on for ${p.name}, ${p.state}. While the app is running, you'll hear when its office issues a new one, and which sections changed. T reads them.`
+            : `Forecast discussions off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
@@ -219,7 +231,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   return (
     <section aria-label="Favorites">
       <p id="awc-places-help" style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
-        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, D turns mesoscale discussions on or off, Z adds a ZIP, Delete removes.
+        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, D turns mesoscale discussions on or off, F turns new forecast discussions on or off, Z adds a ZIP, Delete removes.
       </p>
       {/* noValidate: the field's pattern would otherwise make Enter on a short
           ZIP show the browser's own tooltip and never reach handleAdd. */}
@@ -304,13 +316,20 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   );
 }
 
-/** What a favorite has switched on, after its name: ", warnings on",
- *  ", discussions on", ", warnings and discussions on". Nothing for home,
- *  whose warnings are always on and whose discussions are a setting. */
+/** What a place has switched on, after its name: ", warnings on",
+ *  ", warnings and mesoscale discussions on", ", warnings, mesoscale
+ *  discussions and forecast discussions on". Each says its own kind, so the
+ *  two discussions are told apart. Home shows only forecast discussions:
+ *  its warnings are always on and its mesoscale discussions are a setting. */
 export function switchesText(place: Place): string {
-  if (place.isHome) return "";
-  const on = [place.watchAlerts && "warnings", place.watchDiscussions && "discussions"].filter(Boolean);
-  return on.length ? `, ${on.join(" and ")} on` : "";
+  // Home always gets warnings, and its discussions are a setting.
+  const on = [
+    !place.isHome && place.watchAlerts && "warnings",
+    !place.isHome && place.watchDiscussions && "mesoscale discussions",
+    place.watchAfd && "forecast discussions"
+  ].filter((x): x is string => !!x);
+  if (on.length === 0) return "";
+  return `, ${on.length === 1 ? on[0] : `${on.slice(0, -1).join(", ")} and ${on[on.length - 1]}`} on`;
 }
 
 function describePlace(place: Place, obs: Observation | null): string {

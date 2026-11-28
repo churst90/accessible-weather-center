@@ -67,6 +67,7 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
           ["Z", "Add a place by ZIP code"],
           ["A", "Warnings on or off for the focused place (home always has them)"],
           ["D", "Mesoscale discussions on or off for the focused place (home's are in Settings)"],
+          ["F", "New forecast discussions on or off for the focused place, home included"],
           ["Delete", "Remove the focused place"],
           ["Escape or M", "Return to scenes"]
         ]}

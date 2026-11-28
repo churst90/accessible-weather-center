@@ -21,6 +21,10 @@ export interface Place {
   /** Mesoscale discussions covering this place are told. Off unless the
    *  user turns it on in Favorites (D); home's is a setting, on by default. */
   watchDiscussions?: boolean;
+  /** Told when its forecast office issues a new Area Forecast Discussion,
+   *  and which sections changed. Off until the user turns it on in
+   *  Favorites (F), home included. */
+  watchAfd?: boolean;
   /** NWS gridpoint cache, populated lazily. */
   nwsGrid?: NwsGridpoint;
   /**

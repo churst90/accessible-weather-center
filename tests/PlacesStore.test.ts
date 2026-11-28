@@ -319,3 +319,24 @@ test("setWatchDiscussions is its own switch, kept across a restart", () => {
   store.setWatchDiscussions("nowhere", true);
   assert.equal(notified, 1, "an unknown id changes nothing");
 });
+
+test("setWatchAfd is its own switch, home's too, kept across a restart", () => {
+  installStorage();
+  const store = new PlacesStore(defaultPlaces());
+  store.completeFirstRun(NASHVILLE);
+  const knox: Place = { id: "zip_37902", name: "Knoxville", state: "TN", coord: { lat: 35.96, lon: -83.92 } };
+  store.upsert(knox);
+  let notified = 0;
+  store.subscribe(() => notified++);
+  store.setWatchAfd(knox.id, true);
+  const home = store.list().find((p) => p.isHome)!;
+  store.setWatchAfd(home.id, true);
+  assert.equal(store.byId(knox.id)!.watchAfd, true);
+  assert.equal(store.byId(knox.id)!.watchDiscussions, undefined, "discussions stay as they were");
+  assert.equal(notified, 2);
+  const restored = new PlacesStore(defaultPlaces());
+  assert.equal(restored.byId(knox.id)!.watchAfd, true, "restored after a restart");
+  assert.equal(restored.byId(home.id)!.watchAfd, true);
+  store.setWatchAfd("nowhere", true);
+  assert.equal(notified, 2, "an unknown id changes nothing");
+});

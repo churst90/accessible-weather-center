@@ -6,6 +6,7 @@ import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/Ale
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
+import { afdAnnouncement, afdToast } from "./core/afd/AfdWatcher";
 import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLevel";
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
@@ -738,7 +739,7 @@ export default function App() {
       // one utterance each, with a soft chime after any warning's sound.
       // Kept: said once, so it waits out a dialog rather than being lost,
       // and Map Navigation's Discussions mode reads it again.
-      void favoritesDone.then(async () => {
+      const discussionsDone = favoritesDone.then(async () => {
         const round = await services.discussions.poll(services.places.list(), discussionPrefs(services.settings.get()));
         if (round.length === 0) return;
         for (const n of round) {
@@ -751,6 +752,17 @@ export default function App() {
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
           await playAlertCue(services, "discussion").catch(() => {});
         })();
+      }).catch(() => { /* retried with the next home update */ });
+
+      // Then new forecast discussions at the offices of places switched on
+      // for them (AfdWatcher.ts). Routine, every few hours: said politely
+      // and toasted, with no sound. Kept, so one arriving during a dialog
+      // waits for it to close.
+      void discussionsDone.then(async () => {
+        for (const n of await services.afdUpdates.poll(services.places.list())) {
+          void services.announcer.announce(afdAnnouncement(n), "polite", { keep: true });
+          void sendDesktopNotification({ ...afdToast(n), silent: true });
+        }
       }).catch(() => { /* retried with the next home update */ });
 
       const takeoverActive = u.alerts.some((a) => a.messageType !== "Cancel" && interrupts(alertLevel(a)));
@@ -872,7 +884,7 @@ export default function App() {
               const intro =
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. Z to add a ZIP. Delete to remove. M to return to scenes.`;
+                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
               void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();

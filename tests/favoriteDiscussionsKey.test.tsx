@@ -52,7 +52,7 @@ test("D turns discussions on for a favorite, then off, and leaves warnings alone
     assert.match(said.join(" | "), /Discussions on for Moore, OK\. You'll hear mesoscale discussions that cover it\./);
 
     rerender([HOME, { ...MOORE, watchDiscussions: true }]);
-    assert.match(m.container.querySelector("#place-moore")!.textContent ?? "", /Moore, OK, discussions on/);
+    assert.match(m.container.querySelector("#place-moore")!.textContent ?? "", /Moore, OK, mesoscale discussions on/);
 
     said.length = 0;
     pressKey("D");
@@ -111,8 +111,8 @@ test("D typed in the ZIP field is a letter, not a toggle", async () => {
 test("the row says what is switched on, in one phrase", () => {
   assert.equal(switchesText(MOORE), "");
   assert.equal(switchesText({ ...MOORE, watchAlerts: true }), ", warnings on");
-  assert.equal(switchesText({ ...MOORE, watchDiscussions: true }), ", discussions on");
-  assert.equal(switchesText({ ...MOORE, watchAlerts: true, watchDiscussions: true }), ", warnings and discussions on");
+  assert.equal(switchesText({ ...MOORE, watchDiscussions: true }), ", mesoscale discussions on");
+  assert.equal(switchesText({ ...MOORE, watchAlerts: true, watchDiscussions: true }), ", warnings and mesoscale discussions on");
   assert.equal(switchesText({ ...HOME, watchAlerts: true, watchDiscussions: true }), "", "home has neither switch");
 });
 

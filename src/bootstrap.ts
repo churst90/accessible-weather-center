@@ -7,6 +7,7 @@ import { AlertWatcher } from "./core/alerts/AlertWatcher";
 import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { DiscussionWatcher } from "./core/discussions/DiscussionWatcher";
 import { AfdStore } from "./core/afd/AfdStore";
+import { AfdWatcher } from "./core/afd/AfdWatcher";
 import { PlacesStore, defaultPlaces } from "./core/places/PlacesStore";
 import { SettingsStore } from "./core/settings/SettingsStore";
 import { getSceneOrder, type ThemeId } from "./core/settings/themes";
@@ -98,6 +99,7 @@ export function buildServices() {
   const favoriteAlerts = new FavoriteAlertWatcher(weather);
   const discussions = new DiscussionWatcher(weather);
   const afds = new AfdStore(weather);
+  const afdUpdates = new AfdWatcher(afds, weather);
 
   const home = places.home()!;
   const sceneList: Scene[] = [
@@ -135,6 +137,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, afds
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, afds, afdUpdates
   };
 }
