@@ -128,9 +128,15 @@ test("with a unit's moon art, each phase gets its picture, hidden from screen re
   }
 });
 
-test("every moon picture a unit names is on disk, and only the units with art name one", () => {
+test("only the units with moon art name a set", () => {
   const withArt = DEVICES.filter((d) => d.visuals.moonIcons).map((d) => d.id).sort();
   assert.deepEqual(withArt, ["weatherscan-local", "weatherscan-v1", "weatherscan-v2", "ws4000-v1", "ws4000-v2"]);
+});
+
+// CI checks out the code without the media library.
+const HAS_MEDIA = existsSync(join(process.cwd(), "assets/shared/icons/legacy/ws4000-moon"));
+
+test("every moon picture a unit names is on disk", { skip: !HAS_MEDIA && "media library not present" }, () => {
   for (const d of DEVICES) {
     for (const src of Object.values(d.visuals.moonIcons ?? {})) {
       assert.ok(existsSync(join(process.cwd(), src)), `${d.id}: ${src}`);
