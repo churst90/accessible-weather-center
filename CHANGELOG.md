@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **What changed in the forecast discussion.** `T` now opens with what changed since the office's previous discussion, worked out from the two texts: *"Changed since the 11:37 AM CST issue: aviation."*, *"Every section has changed since…"*, or *"Nothing has changed since…"*, plus any section that's new or no longer included. Each section's heading leads with *Changed* or *New*. When the previous issue was yesterday or earlier, the day is said too. If the previous issue can't be fetched within a couple of seconds, the reader opens as before, with the office's own update note.
+- **Alert icons on the IntelliStar 2.** The Alerts scene on the IntelliStar 2 theme shows the unit's own animated glyph before each event name: a tornado, a flood, a snowflake. Only the IntelliStar 2 drew them, so the other units still show none. The icon is decorative, and screen readers aren't told it's there. Under reduced motion it's a still.
+- **Akko Pro on the IntelliStar 2's Local on the 8s bar,** the face the real layouts ask for. The bar had been falling back to Interstate. High contrast keeps Interstate, whose strokes are heavier.
+- **Licensed under the GPL, version 3 or later.** The media library and the reference captures aren't covered; see the README.
+
+### Fixed
+
+- **New-discussion notices counted sections that hadn't changed.** Honolulu's updates move the old discussion under "Prev Discussion", which was counted as a changed section, and Anchorage rewords a section's name from issue to issue. Both now count as unchanged.
+
 ## [0.15.0] — 2026-11-28
 
 The notifications release: the app now tells you about more than home's warnings, and reads the forecasters' own reasoning. Warnings at the favorites you choose, SPC and WPC mesoscale discussions, the local office's Area Forecast Discussion with `T`, and a short notice when a new one comes out. None is treated as a warning, everything beyond home is off until switched on, and nothing pops up the app. Each part has table tests on real NWS and SPC text and a mutation run. The plain-language version is [WHATS-NEW.md](WHATS-NEW.md).

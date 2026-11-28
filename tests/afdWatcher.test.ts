@@ -67,11 +67,12 @@ test("each office's real reissues name what changed", async () => {
   assert.deepEqual(await said("afc-20261127T1348.txt", "afc-20261128T0319.txt", "AFC"),
     ["New forecast discussion from Anchorage AK, for Here. Every section changed."]);
   assert.deepEqual(await said("hfo-20261127T1350.txt", "hfo-20261127T1924.txt", "HFO"),
-    ["New forecast discussion from Honolulu HI, for Here. 6 of 7 sections changed: synopsis; short term update; " +
-      "previous discussion; and 3 more."],
-    "a section the earlier issue didn't have is a change; past three, the first three and the count");
+    ["New forecast discussion from Honolulu HI, for Here. 5 of 7 sections changed: synopsis; short term update; " +
+      "aviation; and 2 more."],
+    "a section the earlier issue didn't have is a change, but not the old discussion moved under Prev Discussion; " +
+    "past three, the first three and the count");
   const [hfo] = await after("hfo-20261127T1350.txt", "hfo-20261127T1924.txt", [place("p", "Here", "", "HFO")]);
-  assert.equal(afdToast(hfo).body, "6 sections changed: synopsis; short term update; previous discussion; aviation; " +
+  assert.equal(afdToast(hfo).body, "5 sections changed: synopsis; short term update; aviation; " +
     "fire weather; watches, warnings and advisories.\nFor Here.", "the notification, read by eye, lists them all");
 });
 

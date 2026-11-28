@@ -6,8 +6,9 @@ import type { Afd, AfdBlock, AfdSection } from "../../core/afd/afd";
 import { sectionUnits } from "../../core/afd/afd";
 import type { AfdStore } from "../../core/afd/AfdStore";
 import {
-  afdIntro, carriedOver, isStale, issuedText, sectionArrival, sectionHeading, sectionInFull, updatedText, ageText
+  afdIntro, carriedOver, changesText, headingBadge, isStale, issuedText, sectionArrival, sectionHeading, sectionInFull, updatedText, ageText
 } from "../../core/afd/afdSpeech";
+import { afdChanges, type AfdChanges, type SectionChange } from "../../core/afd/afdChanges";
 import { formatLocalTime } from "../../core/time";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
 import { officesFor, type GridSource, type Office } from "../../core/afd/offices";
@@ -16,7 +17,8 @@ interface Props {
   places: readonly Place[];
   /** Fills in a place's forecast office when it isn't saved yet. */
   weather: GridSource;
-  afds: Pick<AfdStore, "latest">;
+  /** `previous`, when given, is the issue before, to say what changed. */
+  afds: Pick<AfdStore, "latest"> & Partial<Pick<AfdStore, "previous">>;
   announcer: AnnouncementQueue;
   active: boolean;
   /** The first visit this session: the entry says the keys, and that the
@@ -29,7 +31,7 @@ interface Props {
 
 type Load =
   | { status: "loading" }
-  | { status: "ready"; afd: Afd }
+  | { status: "ready"; afd: Afd; changes: AfdChanges | null }
   | { status: "none" }
   | { status: "error" };
 
@@ -40,6 +42,10 @@ interface Cursor {
 }
 
 const unitId = (s: number, u: number) => (u < 0 ? `afd-s${s}` : `afd-s${s}-u${u}`);
+
+/** How long the reader waits on the previous issue before opening without
+ *  saying what changed: "Loading" mustn't be the last thing heard. */
+export const PREVIOUS_WAIT_MS = 2500;
 
 /**
  * The forecast-discussion reader, T from the scenes: the local office's
@@ -114,16 +120,33 @@ export function ReaderView({ places, weather, afds, announcer, active, first, on
     move({ s: 0, u: -1 });
     if (switchedRef.current) announcer.announce(`Loading the forecast discussion from the ${o.id} office.`, "ui");
     switchedRef.current = true;
-    afds.latest(o.id).then(
-      (afd) => {
+    // The previous issue is only for saying what changed: without it, or
+    // past PREVIOUS_WAIT_MS, the discussion still opens, with the office's
+    // own update note. The store keeps fetching it for next time.
+    const withPrevious = async () => {
+      const afd = await afds.latest(o.id);
+      if (!afd || !afds.previous) return { afd, changes: null };
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const prev = await Promise.race([
+        afds.previous(o.id).catch(() => null),
+        new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), PREVIOUS_WAIT_MS); })
+      ]);
+      clearTimeout(timer);
+      // Older than the one read, or a new issue landed between the two
+      // calls and "previous" is the one being read: nothing to compare.
+      const older = prev && prev.issued.getTime() < afd.issued.getTime();
+      return { afd, changes: older ? afdChanges(afd, prev) : null };
+    };
+    withPrevious().then(
+      ({ afd, changes }) => {
         if (!live) return;
         if (!afd) {
           setLoad({ status: "none" });
           announcer.announce(`No forecast discussion from the ${o.id} office right now. Enter to try again.`, "ui");
           return;
         }
-        setLoad({ status: "ready", afd });
-        announcer.announce(afdIntro(afd, { timeZone: o.places[0]?.timeZone, now: now(), first: firstRef.current, places: o.places }), "ui");
+        setLoad({ status: "ready", afd, changes });
+        announcer.announce(afdIntro(afd, { timeZone: o.places[0]?.timeZone, now: now(), first: firstRef.current, places: o.places, changes }), "ui");
         if (firstRef.current) onIntroduced?.();
         firstRef.current = false;
       },
@@ -192,6 +215,7 @@ export function ReaderView({ places, weather, afds, announcer, active, first, on
       if (!sec) return;
       const units = sectionUnits(sec);
       const say = (t: string) => announcer.announce(t, "navigation");
+      const change = (i: number) => l.changes?.sections[i];
 
       switch (e.key) {
         case "ArrowDown":
@@ -200,10 +224,10 @@ export function ReaderView({ places, weather, afds, announcer, active, first, on
           const to = c.s + (e.key === "ArrowDown" ? 1 : -1);
           if (to < 0 || to >= sections.length) {
             move({ s: c.s, u: -1 });
-            say(`${to < 0 ? "First" : "Last"} section. ${sectionArrival(sec, afd, tzNow)}`);
+            say(`${to < 0 ? "First" : "Last"} section. ${sectionArrival(sec, afd, tzNow, change(c.s))}`);
           } else {
             move({ s: to, u: -1 });
-            say(sectionArrival(sections[to], afd, tzNow));
+            say(sectionArrival(sections[to], afd, tzNow, change(to)));
           }
           return;
         }
@@ -212,7 +236,7 @@ export function ReaderView({ places, weather, afds, announcer, active, first, on
           e.preventDefault();
           const to = e.key === "Home" ? 0 : sections.length - 1;
           move({ s: to, u: -1 });
-          say(sectionArrival(sections[to], afd, tzNow));
+          say(sectionArrival(sections[to], afd, tzNow, change(to)));
           return;
         }
         case "ArrowRight": {
@@ -233,13 +257,13 @@ export function ReaderView({ places, weather, afds, announcer, active, first, on
             say(units[c.u - 1]);
           } else {
             move({ s: c.s, u: -1 });
-            say(sectionHeading(sec, afd, tzNow));
+            say(sectionHeading(sec, afd, tzNow, change(c.s)));
           }
           return;
         }
         case "Enter": {
           e.preventDefault();
-          say(sectionInFull(sec, afd, tzNow));
+          say(sectionInFull(sec, afd, tzNow, change(c.s)));
           return;
         }
       }
@@ -272,13 +296,15 @@ export function ReaderView({ places, weather, afds, announcer, active, first, on
       ) : load.status === "error" ? (
         <p className="ws-map-nav-empty">Couldn't load the forecast discussion from the {office?.id} office. Press Enter to try again.</p>
       ) : (
-        <AfdText afd={load.afd} cursor={cursor} tz={tz} now={now()} office={office} />
+        <AfdText afd={load.afd} changes={load.changes} cursor={cursor} tz={tz} now={now()} office={office} />
       )}
     </div>
   );
 }
 
-function AfdText({ afd, cursor, tz, now, office }: { afd: Afd; cursor: Cursor; tz: string | null | undefined; now: Date; office: Office | null }) {
+function AfdText({ afd, changes, cursor, tz, now, office }: {
+  afd: Afd; changes: AfdChanges | null; cursor: Cursor; tz: string | null | undefined; now: Date; office: Office | null;
+}) {
   const upd = updatedText(afd);
   const stale = isStale(afd, now);
   return (
@@ -294,17 +320,20 @@ function AfdText({ afd, cursor, tz, now, office }: { afd: Afd; cursor: Cursor; t
           {stale ? `This discussion is ${ageText(afd.issued, now)} old. ` : ""}
           {issuedText(afd, tz, now, !stale)}
         </p>
-        {upd && <p className="ws-afd-meta">Updated: {upd}{afd.note && !/^new\b/i.test(afd.note) ? ` (“${afd.note}”)` : ""}.</p>}
+        {changes && <p className="ws-afd-meta">{changesText(afd, changes, tz, now)}</p>}
+        {!changes && upd && <p className="ws-afd-meta">Updated: {upd}{afd.note && !/^new\b/i.test(afd.note) ? ` (“${afd.note}”)` : ""}.</p>}
         <p className="ws-afd-meta">This is the forecaster's reasoning; the warnings are the authority.</p>
       </header>
       {afd.sections.map((s, i) => (
-        <AfdSectionView key={i} s={s} i={i} afd={afd} cursor={cursor} tz={tz} />
+        <AfdSectionView key={i} s={s} i={i} afd={afd} change={changes?.sections[i]} cursor={cursor} tz={tz} />
       ))}
     </article>
   );
 }
 
-function AfdSectionView({ s, i, afd, cursor, tz }: { s: AfdSection; i: number; afd: Afd; cursor: Cursor; tz: string | null | undefined }) {
+function AfdSectionView({ s, i, afd, change, cursor, tz }: {
+  s: AfdSection; i: number; afd: Afd; change: SectionChange | undefined; cursor: Cursor; tz: string | null | undefined;
+}) {
   // Number the units as sectionUnits does, so the keys and the marks agree.
   let u = 0;
   const mark = (id: number) => ({
@@ -351,16 +380,20 @@ function AfdSectionView({ s, i, afd, cursor, tz }: { s: AfdSection; i: number; a
     );
   });
   const carried = carriedOver(s, afd);
+  const badge = headingBadge(s, change);
   return (
     <div className="ws-afd-section">
-      <h4 className="ws-afd-unit ws-afd-heading" {...mark(-1)} aria-label={sectionHeading(s, afd, tz)}>
-        {s.updated && <span className="ws-afd-badge">Updated</span>}
+      <h4 className="ws-afd-unit ws-afd-heading" {...mark(-1)} aria-label={sectionHeading(s, afd, tz, change)}>
+        {badge && <><span className="ws-afd-badge">{badge}</span>{" "}</>}
         {s.title}
-        {s.period && <span className="ws-afd-period">{s.period}</span>}
+        {s.period && <>{" "}<span className="ws-afd-period">{s.period}</span></>}
         {carried && (
-          <span className="ws-afd-carried">
-            Written {formatLocalTime(s.written!, tz, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}, carried over
-          </span>
+          <>
+            {" "}
+            <span className="ws-afd-carried">
+              Written {formatLocalTime(s.written!, tz, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}, carried over
+            </span>
+          </>
         )}
       </h4>
       {blocks}

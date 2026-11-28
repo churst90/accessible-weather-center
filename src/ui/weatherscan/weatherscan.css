@@ -2893,7 +2893,7 @@ body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
   margin: 12px 0 4px;
 }
 .ws-afd-badge {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

@@ -1,6 +1,8 @@
 import type { Place } from "../types";
 import { placesText } from "../alerts/FavoriteAlertWatcher";
-import { sectionUnits, type Afd, type AfdSection } from "./afd";
+import type { Afd, AfdSection } from "./afd";
+import { afdChanges } from "./afdChanges";
+import { inSentence } from "./afdSpeech";
 import type { AfdStore } from "./AfdStore";
 import { officesFor, type GridSource } from "./offices";
 
@@ -34,18 +36,15 @@ export function watchedForAfd(places: readonly Place[]): Place[] {
   return places.filter((p) => p.watchAfd === true);
 }
 
-/** The sections whose text differs from the earlier issue's same-named
- *  section, or that it didn't have. The text, not the update note: an
- *  office's "...New AVIATION..." is sometimes left over from an earlier
- *  issue, and the table of point temperatures is redone without a word. */
+/** The sections whose text differs from the earlier issue's, or that it
+ *  didn't have (afdChanges, as the reader says it). The text, not the
+ *  update note: an office's "...New AVIATION..." is sometimes left over
+ *  from an earlier issue, and the table of point temperatures is redone
+ *  without a word. */
 export function changedSections(afd: Afd, prev: Afd): AfdSection[] {
-  const before = new Map(prev.sections.map((s) => [s.name, sectionUnits(s).join("\n")]));
-  return afd.sections.filter((s) => before.get(s.name) !== sectionUnits(s).join("\n"));
+  const ch = afdChanges(afd, prev);
+  return afd.sections.filter((_, i) => ch.sections[i] !== "same");
 }
-
-/** "aviation", but "Short Term Forecast Southcentral Alaska" keeps its
- *  capitals, which are places'. */
-const inSentence = (title: string) => (/[A-Z]/.test(title.slice(1)) ? title : title[0].toLowerCase() + title.slice(1));
 
 /** Past this many, the spoken notice names the first few and the count:
  *  it's said to decide whether to open the reader, not instead of it. */

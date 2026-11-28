@@ -254,7 +254,8 @@ Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `We
 
 ### L5. Text products reader (`T`)
 - [x] **AFD sections as navigable structure,** with the issuing office and time always shown (`T`, 2026-11-27).
-- [ ] **The rest of the reader:** a "what changed" diff against the previous issue, glossary on demand, other text products, and cross-links to the storm engine. Full design in the archive.
+- [x] **"What changed" against the previous issue** (2026-11-28). `afdChanges.ts` compares the two texts section by section. It matches names loosely, because Anchorage rewords them, and it catches a section moved unchanged, as when Honolulu's DISCUSSION becomes PREV DISCUSSION. The reader's entry and headings say it, and the `F` notices share the same comparison. `AfdStore.previous` gets the issue before from the same product list, so it works on the first open. A new issue doesn't fetch twice.
+- [ ] **The rest of the reader:** glossary on demand, other text products, and cross-links to the storm engine. Full design in `docs/archive/TODO-2026-11-26.md` ("Text products reader"). The glossary must not paraphrase: look up a term, never reword the forecaster.
 
 ### L6. Per-device fidelity
 - [ ] **Source a rundown per device,** model flavors (several rundowns per unit), and keep broadcast durations as ordering only.
