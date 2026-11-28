@@ -11,8 +11,8 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 
 In order. Each is described in full below or in its own section.
 
-1. **The website** (weather.codyhurst.com). The source is kept outside this repo, in `../awc-site`, with its own local history. A redesign in the app's broadcast style, with plain-language copy, a Resources page, counted downloads, and the accessibility lead's 14 findings on the current site fixed.
-2. **"Your weather" on the home page.** Current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. "Hear it" plays the narrator clips for those conditions, only on a button press. Built from the app's own NWS client and phrase code, as a small bundle `deploy/publish.sh` ships to `/widget/`.
+1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
+2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
 3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.
 4. **L2 follow-ups:** text spacing (1.4.12) and a px-to-rem pass, so the default font size is followed as well as zoom.
 5. **M6, radar after the snow fix,** then **M7, narration and audio.**
@@ -220,7 +220,7 @@ Tray-minimised is the everyday mode, and a hidden window has no accessibility tr
 - [x] **Toast text:** the event and what changed, then until when (in the place's zone), the instruction's first sentence if it is 300 characters or less, and the home place, or the county list cut between counties. No ellipses; every line ends in punctuation.
 - [x] **Tray menu:** the alerts in effect as the first, enabled item (GTK skips disabled items), a notification problem if there is one, a Show/Hide toggle and Quit, with mnemonics. The tooltip says the same.
 - [x] **Custom alert sound on the toast.** Toasts are silent and the app plays its own tone. Not yet heard with the window hidden on a real desktop. Decided 2026-11-26: the app never pops up or takes focus on an alert. The notification, with its own sound, is the whole tray-user path. Windows toasts take a custom sound only through the toast XML's `audio` element, and libnotify's `sound-file` hint is honoured by some daemons and not others. So play the sound from the app itself (the window is hidden, not closed) and keep the toast silent, so it is never doubled.
-- [ ] **Zoom accelerators** were lost with `Menu.setApplicationMenu(null)`; on macOS so were Cmd+Q, Cmd+W and the clipboard commands.
+- [ ] **Accelerators lost with `Menu.setApplicationMenu(null)`.** Zoom is back (`electron/zoom.ts`, L2) and Ctrl+Q / Cmd+Q quits (`electron/main.ts`). Still missing on macOS: Cmd+W and the clipboard commands.
 - [ ] **macOS needs a one-colour template tray icon.**
 
 ### L2. Text scaling

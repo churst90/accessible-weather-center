@@ -174,12 +174,12 @@ Ten themes across seven TWC hardware families. Each represents a specific broadc
 | WeatherStar 4000 v1 | 1992–1995 | Dan Chandler (product intros) | Flat orange header, solid blue content, 3-day Extended, 1992 4000 icons |
 | WeatherStar 4000 v2 | 2005–2009 | Silent | Skewed orange header, floating cyan-glow pane on orange-to-purple gradient, footer bar, 1992 4000 icons |
 | WeatherStar Jr | 1993–2014 | Silent (no source for any voice) | WS3000 layout in WS4000 font — text-only pages, no radar, no icons |
-| WeatherStar XL | 1998–2014 | Allan Jackson | Cloud wallpaper, gold Akzidenz, persistent LDL crawl, animated 1998 icons |
+| WeatherStar XL | 1998–2005 | Allan Jackson | Cloud wallpaper, gold Akzidenz, persistent LDL crawl, animated 1998 icons |
 | Weatherscan Local | 1999–2003 | Allan Jackson | Regional photo backgrounds, Akzidenz-Grotesk, Trammell Starks music, 1998 icons |
 | Weatherscan V1 | 2003–2005 | Amy Bargeron | City-skyline backgrounds, Frutiger, yellow-wedge chrome, in-house jazz, 1998 icons |
-| Weatherscan V2 | 2005–2022 | Amy Bargeron | Same skylines, Interstate chrome, L-bar layout (pending), 2006 icons |
+| Weatherscan V2 | 2005–2022 | Amy Bargeron | Same skylines, Interstate chrome, L-bar layout, 2006 icons |
 | IntelliStar 1 | 2003–2013 | Allan Jackson | Interstate, city-gradient backgrounds, LDL (sub-era splits pending), 2006 icons |
-| IntelliStar 2 / 2 Jr HD | 2013+ | Jim Cantore | HD, Interstate/Frutiger, glass panels, LDL (airport data via crawl), 2013 flat icons |
+| IntelliStar 2 / 2 Jr HD | 2013–2022 | Jim Cantore | HD, Interstate/Frutiger, glass panels, LDL (airport data via crawl), 2013 flat icons |
 
 An accessibility **high-contrast overlay** (boolean setting, not its own theme) can layer on top of any theme.
 

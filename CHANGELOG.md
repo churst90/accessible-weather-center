@@ -20,7 +20,7 @@ The accessibility audit's release. It covers the two issues from the 2026-08-31 
 
 ### Changed — each machine's own voice and icons
 
-- **The narrators are on the machines they spoke on.** Dan Chandler's clips are the WeatherStar 4000's 1990–95 narration, and the WeatherStar 4000 v1 is now that 1992–95 machine. Allen Jackson's Vocal Local was only on the IntelliStar and WeatherSTAR XL, so the later 4000 and the Jr are silent by default. A voice can still be chosen in Settings, where it is marked as not historically accurate.
+- **The narrators are on the machines they spoke on.** Dan Chandler's clips are the WeatherStar 4000's 1990–95 narration, and the WeatherStar 4000 v1 is now that 1992–95 machine. Allan Jackson's Vocal Local was only on the IntelliStar and WeatherSTAR XL, so the later 4000 and the Jr are silent by default. A voice can still be chosen in Settings, where it is marked as not historically accurate.
 - **The IntelliStar 1 narrates the way the unit did.** Across 2,710 real configurations, each product either read its data or only its title, and the app now follows that. Jackson says "our", as he did from November 2004.
 - **Each machine shows its own era's weather icons.** The XL, Weatherscan Local and V1 use the 1998 set, the IntelliStar 1 and Weatherscan V2 the 2006 set. They had shown the 4000's 1992 icons or the 2013 flat ones.
 - **Reduced motion shows still icons**, and is read before the first paint, so the radar no longer loops for one frame first.

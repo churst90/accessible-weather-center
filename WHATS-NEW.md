@@ -19,7 +19,7 @@ This release is about trust: when the app tells you something, it should be righ
 
 **Easier to see.** High contrast follows your system setting everywhere, including the radar, which now marks its bands with letters and patterns as well as colour. Zoom works in the desktop app, and a zoomed scene scrolls instead of being cut off. Shift+Down and Shift+Up scroll it from the keyboard.
 
-**Truer to the hardware.** Each machine has its own era's weather icons and its own narrator: Dan Chandler on the early WeatherStar 4000, Allen Jackson on the IntelliStar and XL, reading the screens the real units read.
+**Truer to the hardware.** Each machine has its own era's weather icons and its own narrator: Dan Chandler on the early WeatherStar 4000, Allan Jackson on the IntelliStar and XL, reading the screens the real units read.
 
 **Also:**
 - The radar tells snow from rain.
