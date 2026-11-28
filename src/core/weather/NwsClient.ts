@@ -171,6 +171,16 @@ export class NwsClient {
     }));
   }
 
+  /** The gridpoint's raw forecast grids, trimmed to the sky cover, for
+   *  Tonight's sky. The whole payload is a few hundred KB, so it is asked
+   *  for only when the sky reader or the aurora notice needs it. */
+  async getSkyCover(grid: NwsGridpoint): Promise<unknown> {
+    const json = await this.get<{ properties?: { updateTime?: unknown; skyCover?: unknown } }>(
+      `${this.base}/gridpoints/${grid.office}/${grid.gridX},${grid.gridY}`
+    );
+    return { properties: { updateTime: json.properties?.updateTime, skyCover: json.properties?.skyCover } };
+  }
+
   async getLatestObservation(grid: NwsGridpoint, placeId: string): Promise<Observation | null> {
     const stations = await this.get<NwsStationListResponse>(grid.observationStationsUrl);
     const first = stations.features[0];

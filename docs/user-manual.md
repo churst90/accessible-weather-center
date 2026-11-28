@@ -17,17 +17,19 @@ Current as of version 0.16.0.
 9. [Favorites: managing your locations](#favorites-managing-your-locations)
 10. [Map Navigation: exploring radar as data](#map-navigation-exploring-radar-as-data)
 11. [The forecast discussion](#the-forecast-discussion)
-12. [Alerts and severe weather](#alerts-and-severe-weather)
-13. [NOAA Weather Radio](#noaa-weather-radio)
-14. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
-15. [Narrators](#narrators)
-16. [Music and the audio mixer](#music-and-the-audio-mixer)
-17. [Settings reference](#settings-reference)
-18. [Full keyboard reference](#full-keyboard-reference)
-19. [Accessibility design notes](#accessibility-design-notes)
-20. [Your data and privacy](#your-data-and-privacy)
-21. [Assets](#assets)
-22. [Troubleshooting](#troubleshooting)
+12. [Tonight's sky](#tonights-sky)
+13. [Alerts and severe weather](#alerts-and-severe-weather)
+14. [Earthquakes](#earthquakes)
+15. [NOAA Weather Radio](#noaa-weather-radio)
+16. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
+17. [Narrators](#narrators)
+18. [Music and the audio mixer](#music-and-the-audio-mixer)
+19. [Settings reference](#settings-reference)
+20. [Full keyboard reference](#full-keyboard-reference)
+21. [Accessibility design notes](#accessibility-design-notes)
+22. [Your data and privacy](#your-data-and-privacy)
+23. [Assets](#assets)
+24. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -197,6 +199,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
 - `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "mesoscale discussions on", or "warnings and mesoscale discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
 - `F` — turn new forecast discussions on or off for the selected place. Unlike `A` and `D`, it works on home too, and home is off until you press it. The list reads "forecast discussions on". See [New discussions](#new-discussions).
+- `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
 - `Delete` or `Backspace` — remove the selected place.
 
 Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. There is exactly one "home changed" path in the code, so nothing can be left pointing at your old location.
@@ -207,7 +210,7 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Four modes: Storms, Alerts, Discussions and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and moves focus into the new mode. The modes are also tabs above the list: `Tab` reaches them, and `←` and `→` switch between them.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Five modes: Storms, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and moves focus into the new mode. The modes are also tabs above the list: `Tab` reaches them, and `←` and `→` switch between them.
 
 ### Storms mode
 
@@ -236,6 +239,16 @@ Walks every mesoscale discussion in effect over home, or over a favorite you've 
 - `Enter` — the areas affected, then the forecasters' whole discussion, without the routing lines and signatures
 
 With none in effect, it says so, and how to turn them on. Entering Map Navigation counts them with the storms and alerts.
+
+### Earthquakes mode
+
+Walks the earthquakes of magnitude 2 and up in the past week near home, and near any favorite you've switched on with `E`, newest first. They come from the US Geological Survey when you switch to the mode, so it says *"Loading earthquakes from the US Geological Survey."* first. It lists smaller ones, and over a wider area, than the notices do: within 250 miles, or the distance in Settings if that's more.
+
+- `↑` `↓` — previous / next earthquake: *"Magnitude 3.1, 185 miles south of home, 4 miles deep, yesterday at 9:04 AM, near Dyersburg, Tennessee. 75 people reported feeling it."*
+- `Home` / `End` — newest / oldest
+- `Enter` — the detail as well: the strongest shaking people reported, the USGS's impact estimate for a large one, whether the tsunami centers looked at it, and whether a seismologist has reviewed it yet
+
+With none, it says so, and that `E` in Favorites adds a place. When the Geological Survey can't be reached, it says that instead, and names any place it couldn't check: it never says there were none where it couldn't look.
 
 ### Grid Explorer mode
 
@@ -277,6 +290,33 @@ There is a desktop notification too, with no sound. The one already out when you
 
 A notice with more than three changed sections names the first three and says how many more (*"6 of 7 sections changed: synopsis; short term update; previous discussion; and 3 more."*). The notification lists them all.
 
+## Tonight's sky
+
+Press `S` for tonight's sky where you are: when it gets dark, the moon, the clouds, the planets, what's coming up, the northern lights and the space station. It uses the keys the forecast discussion does.
+
+- **Tonight** — sunset, the hours of full dark, and sunrise; the moon's phase, how much of it is lit, and when it rises or sets; and the forecast cloud cover from the Weather Service, for the evening and after midnight: *"The forecast sky: mostly clear this evening, about 20 percent cloud cover, then mostly cloudy after midnight, about 70 percent."*
+- **Planets** — each of the five you can see without a telescope that's up tonight, how bright, where and when: *"Jupiter, very bright, rises in the east at 10:43 PM, peaks nearly overhead in the south at 5:26 AM, and is still up at dawn."* Then the ones that aren't up.
+- **Coming up** — the next two phases of the moon, meteor showers in the next month with whether the moon will wash them out, eclipses you can see from here in the next year, and the next solstice or equinox.
+- **Northern lights** — tonight's geomagnetic activity from NOAA's Space Weather Prediction Center, what it usually takes to see the aurora from your latitude, and what that means tonight; then the next three days. South of about 40 degrees, it's usually only the rarest storms.
+- **Space station** — the passes you can see in the next five days: *"Tomorrow at 5:53 PM: appears in the northwest, climbs to 40 degrees up in the northeast at 5:56 PM, and fades out in the east at 5:58 PM, going into Earth's shadow."* It looks like a bright, steady star moving across the sky.
+
+Keys:
+
+- `↑` `↓` — previous / next section
+- `→` `←` — next / previous paragraph in the section
+- `Home` / `End` — the first / last section
+- `Enter` — read the whole section
+- `Page Down` / `Page Up`, or `]` / `[` — the next / previous place: home first, then each favorite
+- `S` or `Esc` — back to the scenes
+
+The sun, moon and planets are worked out in the app for the place's latitude and longitude, to within a minute or two. If one of the feeds can't be reached, its section says so and the rest is read.
+
+### The northern lights at home
+
+When the geomagnetic activity reaches what usually brings the aurora to home's latitude, the sun is well down, and the forecast sky at home is clear or mostly clear, the app tells you, politely, once a night: *"The northern lights may be visible from home now: geomagnetic activity is at Kp 6.3, a moderate geomagnetic storm, G2, and the sky is mostly clear. Look low to the north from somewhere dark."* A soft chime that rises slowly plays, and a desktop notification shows it too. Turn it off in Settings → Night sky.
+
+It's a rule of thumb: the aurora may not show, and city lights hide a faint one. A phone camera often shows more than the eye.
+
 ## Alerts and severe weather
 
 The application polls NWS alerts for your home location every minute.
@@ -298,6 +338,8 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | Two rising notes | Watch | Watches |
 | One soft high chime | Advisory | Advisories and statements, and a warning extended |
 | One soft low chime | Discussion | A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow |
+| One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
+| One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
 | Two falling chimes | All clear | A warning was cancelled or has ended |
 
 The sounds play on their own channel, at their own volume, whether or not voice clips are on. Music, voice and Weather Radio dip while one plays. None of them is the EAS Attention Signal or Weather Radio's 1050 Hz alarm, so the app's alerts can't be mistaken for a real broadcast.
@@ -333,6 +375,22 @@ To hear one again, or the forecasters' whole discussion, use [Discussions mode](
 Settings → Discussions turns home's off, or a kind off for every place: severe storms and tornadoes, winter weather, heavy rain and flash flooding. All are on by default; favorites are off until you press `D`.
 
 Radar-derived storm announcements ("New storm detected", "Storm approaching", "Storm has intensified") are a separate, complementary layer. They can warn you about rain and storms *before* any official alert exists. Official NWS alerts always take priority.
+
+## Earthquakes
+
+The app tells you about earthquakes the US Geological Survey has located near home, and near any favorite you switch on with `E` in Favorites. By default: magnitude 3.5 and up, within 100 miles of home. It checks every couple of minutes, so you hear one a few minutes after it happens, once, politely:
+
+*"An earthquake, magnitude 4.5, 19 miles southwest of home, 37 minutes ago, near Manhattan Beach, California."*
+
+A soft chime that falls plays, after any warning sound rather than over it, and a desktop notification shows it too. A quake is told only in its first hour, so one the USGS finishes locating later isn't told late. Three or more in one check, as in a run of aftershocks, are told as one: how many, and the largest. Map Navigation's [Earthquakes mode](#earthquakes-mode) lists the past week's, smaller ones too.
+
+**This is not an earthquake warning.** It is told after the shaking, from the USGS's list of earthquakes that have happened. An app on the web can't warn you before shaking arrives: the seconds of warning come from **ShakeAlert**, the USGS's early warning system on the West Coast, delivered through:
+
+- **Wireless Emergency Alerts** on your phone, for the strongest shaking. On by default; check that Emergency Alerts are on in your phone's settings.
+- **Android Earthquake Alerts**, built into Android phones, which uses ShakeAlert where it runs and phones' own sensors elsewhere. In Settings, under Safety and emergency.
+- **MyShake**, the free app from UC Berkeley, which alerts for lighter shaking than Wireless Emergency Alerts do.
+
+Settings → Earthquakes turns home's off, and sets the smallest magnitude (2.5 to 6) and how far away (25 to 500 miles), for home and favorites alike.
 
 ## NOAA Weather Radio
 
@@ -445,6 +503,14 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Scenes**
 - A checkbox per scene. Turn off anything you don't care about and it leaves the rotation.
 
+**Earthquakes**
+- *Tell earthquakes near home* — on by default. Favorites use `E` in Favorites.
+- *Smallest to tell* — magnitude 2.5 to 6; 3.5 by default.
+- *Farthest to tell* — 25 to 500 miles; 100 by default.
+
+**Night sky**
+- *Tell when the northern lights may be visible from home* — on by default. At most once a night.
+
 **Display**
 - *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
 - *Reduce motion* — icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once. Also on whenever your system asks for reduced motion.
@@ -464,9 +530,10 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `Delete` remove |
-| `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Grid |
+| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `E` earthquakes on / off, `Delete` remove |
+| `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Earthquakes / Grid |
 | `T` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
+| `S` | Tonight's sky — the same keys; `Page Down` / `Page Up` the next place |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |
@@ -476,7 +543,7 @@ Press `?` at any time for this list in-app.
 | `3` | Speak active weather alerts |
 | `,` or `Ctrl+,` | Settings |
 | `?` or `Ctrl+/` | Help |
-| `Esc` | Exit Favorites, Map Nav or the forecast discussion; in a dialog, silence speech and close it; otherwise silence speech |
+| `Esc` | Exit Favorites, Map Nav, the forecast discussion or tonight's sky; in a dialog, silence speech and close it; otherwise silence speech |
 | `Ctrl+Q` | Quit the desktop app (`Command+Q` on a Mac). Closing the window only hides it to the tray |
 
 Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.

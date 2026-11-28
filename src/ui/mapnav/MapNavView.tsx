@@ -16,6 +16,8 @@ import { formatLocalTime, formatLocalDateTime } from "../../core/time";
 import { SaidValue } from "../scenes/sceneSemantics";
 import * as said from "../../core/said";
 import { discussionBrief, discussionDetail, discussionName, type DiscussionNotice } from "../../core/discussions/DiscussionWatcher";
+import { fromText, kindAndMag, quakeBrief, quakeDetail, whenText, type QuakeAt } from "../../core/quakes/quake";
+import { LIST_DAYS, LIST_MIN_MAG, LIST_MIN_RADIUS_MI, type QuakeList } from "../../core/quakes/QuakeWatcher";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
 
 /**
@@ -27,7 +29,9 @@ import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
  *   2. Alerts  — walk active NWS alerts with area descriptions
  *   3. Discussions — the mesoscale discussions covering your places, the
  *              only way to hear one again after its announcement
- *   4. Grid    — pan a virtual cursor around the map with arrow keys
+ *   4. Earthquakes — the past week's quakes near home and the favorites
+ *              switched on for them, newest first
+ *   5. Grid    — pan a virtual cursor around the map with arrow keys
  *              — announces: location (city/county), precipitation,
  *                nearby storms, active alerts, and position from home
  *
@@ -36,12 +40,13 @@ import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
  * announcer for screen reader users.
  */
 
-type NavMode = "storms" | "alerts" | "discussions" | "grid";
-const NAV_MODES: NavMode[] = ["storms", "alerts", "discussions", "grid"];
+type NavMode = "storms" | "alerts" | "discussions" | "quakes" | "grid";
+const NAV_MODES: NavMode[] = ["storms", "alerts", "discussions", "quakes", "grid"];
 const MODE_LABELS: Record<NavMode, string> = {
   storms: "Storms",
   alerts: "Alerts",
   discussions: "Discussions",
+  quakes: "Earthquakes",
   grid: "Grid Explorer"
 };
 
@@ -78,10 +83,15 @@ interface Props {
    *  first (DiscussionWatcher.inEffect). Asked for on entry and on each
    *  switch to the mode. */
   discussions?: () => DiscussionNotice[];
+  /** The past week's earthquakes near home and the favorites switched on,
+   *  newest first (QuakeWatcher.recent). Asked for on each switch to the
+   *  mode; fetched, so it may take a moment. */
+  quakes?: () => Promise<QuakeList>;
   active: boolean;
 }
 
 const NO_DISCUSSIONS = (): DiscussionNotice[] => [];
+const NO_QUAKES = async (): Promise<QuakeList> => ({ quakes: [], missed: [] });
 
 export function MapNavView({
   place,
@@ -91,6 +101,7 @@ export function MapNavView({
   announcer,
   settings,
   discussions = NO_DISCUSSIONS,
+  quakes = NO_QUAKES,
   active
 }: Props) {
   const [mode, setMode] = useState<NavMode>("storms");
@@ -106,6 +117,14 @@ export function MapNavView({
   const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
   const [discussionIdx, setDiscussionIdx] = useState(0);
   const [discussionList, setDiscussionList] = useState<DiscussionNotice[]>(() => discussions());
+  const [quakeIdx, setQuakeIdx] = useState(0);
+  /** Null while the first list is being fetched. */
+  const [quakeList, setQuakeList] = useState<QuakeAt[] | null>(null);
+  const quakeListRef = useRef(quakeList);
+  quakeListRef.current = quakeList;
+  /** Why the list is short or old: the USGS couldn't be reached. Never
+   *  said as "no earthquakes". */
+  const [quakeTrouble, setQuakeTrouble] = useState<string | null>(null);
   const [gridCursor, setGridCursor] = useState<LatLon>({ ...place.coord });
   // Miles moved per arrow press in grid mode. Snap the persisted value to
   // the nearest preset in case an old/edited settings blob has an odd one.
@@ -149,6 +168,8 @@ export function MapNavView({
   alertIdxRef.current = alertIdx;
   const discussionIdxRef = useRef(0);
   discussionIdxRef.current = discussionIdx;
+  const quakeIdxRef = useRef(0);
+  quakeIdxRef.current = quakeIdx;
 
   // Live storm list: subscribe to the scanner instead of reading a one-shot
   // snapshot at render — otherwise the list, canvas markers, and announced
@@ -182,11 +203,36 @@ export function MapNavView({
     if (active) setDiscussionList(discussions());
   }, [active, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The earthquakes, fetched on each switch to them. The list already shown
+  // stays up while the next is fetched; it is the same list but for a quake
+  // or two, and blanking it would drop focus out of the listbox. The quake
+  // selected stays selected when the new list lands.
+  useEffect(() => {
+    if (!active || mode !== "quakes") return;
+    let cancelled = false;
+    void quakes().then((list) => {
+      if (cancelled) return;
+      const was = quakeListRef.current?.[quakeIdxRef.current]?.quake.id;
+      const at = was === undefined ? -1 : list.quakes.findIndex((a) => a.quake.id === was);
+      setQuakeList(list.quakes);
+      if (at >= 0) setQuakeIdx(at);
+      setQuakeTrouble(list.missed.length > 0 ? missedText(list.missed) : null);
+    }).catch(() => {
+      if (cancelled) return;
+      setQuakeTrouble(quakeListRef.current && quakeListRef.current.length > 0
+        ? "Couldn't reach the US Geological Survey, so this list may be out of date."
+        : "Couldn't reach the US Geological Survey, so the earthquakes can't be listed.");
+      setQuakeList((l) => l ?? []);
+    });
+    return () => { cancelled = true; };
+  }, [active, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Reset indices when mode changes.
   useEffect(() => {
     setStormIdx(0);
     setAlertIdx(0);
     setDiscussionIdx(0);
+    setQuakeIdx(0);
     gridCursorRef.current = { ...place.coord };
     lastSpokenPlaceRef.current = null;
     setGridCursor({ ...place.coord });
@@ -205,10 +251,12 @@ export function MapNavView({
       setHighlightCoord(centroid);
     } else if (mode === "discussions" && discussionList[discussionIdx]?.discussion.polygon.length) {
       setHighlightCoord(polygonCentroid(discussionList[discussionIdx].discussion.polygon.map((p) => [p.lon, p.lat])));
+    } else if (mode === "quakes" && quakeList?.[quakeIdx]) {
+      setHighlightCoord(quakeList[quakeIdx].quake.coord);
     } else {
       setHighlightCoord(null);
     }
-  }, [active, mode, stormIdx, alertIdx, discussionIdx, gridCursor, storms, alerts, discussionList]);
+  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, gridCursor, storms, alerts, discussionList, quakeList]);
 
   /**
    * Probe the radar and check alert polygons at the current cursor.
@@ -293,8 +341,9 @@ export function MapNavView({
     const gridHint = next === "grid"
       ? ` Arrow keys move ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}; press left or right bracket to change the step.`
       : "";
-    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}`, "ui");
-    else if (gridHint) void announcer.announce(gridHint.trim(), "ui");
+    const loading = next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}` : "";
+    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}${loading}`, "ui");
+    else if (gridHint || loading) void announcer.announce(`${gridHint}${loading}`.trim(), "ui");
   };
   const switchModeRef = useRef(switchMode);
   switchModeRef.current = switchMode;
@@ -309,6 +358,27 @@ export function MapNavView({
     if (!panel) return;
     (panel.querySelector<HTMLElement>('[tabindex="0"]') ?? panel).focus();
   }, [focusReq]);
+
+  // The first earthquakes arrive after the switch to them, and focus went to
+  // the panel while it said "Loading". If it is still there, move it into
+  // the list, which the screen reader then reads. Otherwise (none, or focus
+  // on the tab) say what came, since words changing on screen are not read.
+  // Later lists replace one already shown, and aren't said.
+  const quakesArrived = quakeList !== null;
+  useEffect(() => {
+    if (!quakesArrived || modeRef.current !== "quakes") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const items = quakeListRef.current ?? [];
+    const list = panel.querySelector<HTMLElement>('[role="listbox"]');
+    if (list && document.activeElement === panel) {
+      list.focus();
+    } else if (items.length > 0) {
+      void announcer.announce(`${quakeCountText(items.length)}${quakeTrouble ? ` ${quakeTrouble}` : ""}`, "ui");
+    } else {
+      void announcer.announce(quakeEmptyText(quakeRadiusMi(settings), quakeTrouble), "ui");
+    }
+  }, [quakesArrived]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard handler.
   useEffect(() => {
@@ -359,6 +429,15 @@ export function MapNavView({
             NO_DISCUSSION_TEXT
           );
           break;
+        case "quakes": {
+          const now = Date.now();
+          walkList(
+            e, quakeList ?? [], quakeIdxRef, setQuakeIdx,
+            (a) => quakeBrief(a, now), (a) => quakeDetail(a, now),
+            quakeList === null ? QUAKES_LOADING_TEXT : quakeEmptyText(quakeRadiusMi(settings), quakeTrouble)
+          );
+          break;
+        }
         case "grid":
           handleGridKeys(e);
           break;
@@ -515,7 +594,7 @@ export function MapNavView({
     // deliberately absent from this list — re-attaching the listener on
     // every cursor move was churn, and the closure it captured was stale
     // for exactly as long as it took React to commit.
-  }, [active, storms, alerts, discussionList, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
+  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
 
   // Announce mode on activation. This is the ONLY entry announcement — the
   // N shortcut in App.tsx deliberately stays silent so the two don't stack.
@@ -550,7 +629,8 @@ export function MapNavView({
   const panelEmpty =
     (mode === "storms" && storms.length === 0) ||
     (mode === "alerts" && alerts.length === 0) ||
-    (mode === "discussions" && discussionList.length === 0);
+    (mode === "discussions" && discussionList.length === 0) ||
+    (mode === "quakes" && (quakeList ?? []).length === 0);
 
   return (
     <section aria-label={`Map navigation for ${place.name}`}>
@@ -602,6 +682,9 @@ export function MapNavView({
           )}
           {mode === "discussions" && (
             <DiscussionNavPanel items={discussionList} focusIdx={discussionIdx} />
+          )}
+          {mode === "quakes" && (
+            <QuakeNavPanel items={quakeList} focusIdx={quakeIdx} radiusMi={quakeRadiusMi(settings)} trouble={quakeTrouble} />
           )}
           {mode === "grid" && (
             <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />
@@ -676,7 +759,7 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
 }
 
 /** An id safe to point aria-activedescendant at: NWS alert ids are URLs. */
-function optionId(kind: "storm" | "alert" | "discussion", id: string): string {
+function optionId(kind: "storm" | "alert" | "discussion" | "quake", id: string): string {
   return `${kind}-opt-${id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 }
 
@@ -775,6 +858,80 @@ function DiscussionNavPanel({ items, focusIdx }: { items: DiscussionNotice[]; fo
           <span className="ws-map-nav-item-secondary">
             {`For ${placesText(n.places)}`}
             {n.discussion.watchChance !== null ? ` · ${n.discussion.watchChance}% chance of a watch` : ""}
+          </span>
+        </div>
+      ))}
+    </div>
+    </>
+  );
+}
+
+const QUAKES_LOADING_TEXT = "Loading earthquakes from the US Geological Survey.";
+
+/** How far out the list reaches: the notice distance, and never under
+ *  LIST_MIN_RADIUS_MI, so a short notice distance still lists the region. */
+function quakeRadiusMi(settings: SettingsStore): number {
+  return Math.max(LIST_MIN_RADIUS_MI, settings.get().quakesRadiusMi);
+}
+
+function noQuakesText(radiusMi: number): string {
+  return `No earthquakes of magnitude ${LIST_MIN_MAG} or more within ${radiusMi} miles of your places in the past ${LIST_DAYS} days. ` +
+    "Home is always listed; a favorite once E in Favorites turns its earthquakes on.";
+}
+
+/** "Couldn't reach the US Geological Survey for home and Moore, OK, so their
+ *  earthquakes aren't listed." */
+function missedText(missed: readonly Place[]): string {
+  const names = missed.map((p) => (p.isHome ? "home" : [p.name, p.state].filter(Boolean).join(", ")));
+  const list = names.length <= 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `Couldn't reach the US Geological Survey for ${list}, so ${missed.length === 1 ? "its" : "their"} earthquakes aren't listed.`;
+}
+
+/** The empty panel: none found, or, when the USGS couldn't be reached,
+ *  that, and never "no earthquakes". */
+function quakeEmptyText(radiusMi: number, trouble: string | null): string {
+  return trouble ? `${trouble} Switch to another mode and back to try again.` : noQuakesText(radiusMi);
+}
+
+function quakeCountText(n: number): string {
+  return `${n} earthquake${n === 1 ? "" : "s"} in the past ${LIST_DAYS} days, magnitude ${LIST_MIN_MAG} and up, newest first.`;
+}
+
+function QuakeNavPanel({ items, focusIdx, radiusMi, trouble }: { items: QuakeAt[] | null; focusIdx: number; radiusMi: number; trouble: string | null }) {
+  if (items === null) return <p className="ws-map-nav-empty">{QUAKES_LOADING_TEXT}</p>;
+  if (items.length === 0) return <p className="ws-map-nav-empty">{quakeEmptyText(radiusMi, trouble)}</p>;
+  // No keydown handler of its own either; see StormNavPanel.
+  const active = items[Math.min(Math.max(focusIdx, 0), items.length - 1)];
+  const now = Date.now();
+  return (
+    <>
+    <p id="mapnav-quakes-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
+      {quakeCountText(items.length)}{trouble ? ` ${trouble}` : ""} Up/down to navigate, Enter for details.
+    </p>
+    <div
+      className="ws-map-nav-list"
+      role="listbox"
+      aria-label="Earthquakes"
+      aria-describedby="mapnav-quakes-hint"
+      tabIndex={0}
+      aria-activedescendant={optionId("quake", active.quake.id)}
+    >
+      {items.map((a, i) => (
+        <div
+          key={a.quake.id}
+          id={optionId("quake", a.quake.id)}
+          className="ws-map-nav-item"
+          role="option"
+          aria-selected={i === focusIdx}
+          data-focused={i === focusIdx}
+          aria-label={quakeBrief(a, now)}
+        >
+          <span className="ws-map-nav-item-primary">
+            <span className="ws-map-nav-code">{kindAndMag(a.quake)}</span>
+            {a.quake.near}
+          </span>
+          <span className="ws-map-nav-item-secondary">
+            {`${fromText(a)} · ${whenText(a.quake.time, now, a.place.timeZone)}`}
           </span>
         </div>
       ))}

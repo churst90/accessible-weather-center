@@ -1,0 +1,333 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated": 1795906214000,
+  "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=38.63&longitude=-90.2&maxradiuskm=322&starttime=2026-10-29&minmagnitude=1&orderby=time",
+  "title": "USGS Earthquakes",
+  "status": 200,
+  "api": "2.8.4",
+  "count": 20
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 2.34,
+    "place": "8 km SW of Tiptonville, Tennessee",
+    "time": 1795373241970,
+    "updated": 1795448140038,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629101",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629101&format=geojson",
+    "felt": 2,
+    "cdi": 3.1,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 85,
+    "net": "nm",
+    "code": "60629101",
+    "ids": ",nm60629101,",
+    "sources": ",nm,",
+    "types": ",dyfi,origin,phase-data,",
+    "nst": 42,
+    "dmin": 0.01992,
+    "rms": 0.07,
+    "gap": 37,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 2.3 - 8 km SW of Tiptonville, Tennessee"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.5435,
+     36.3313333333333,
+     9.86
+    ]
+   },
+   "id": "nm60629101"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.55,
+    "place": "6 km E of Marston, Missouri",
+    "time": 1795364917930,
+    "updated": 1795448923470,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629096",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629096&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 37,
+    "net": "nm",
+    "code": "60629096",
+    "ids": ",nm60629096,",
+    "sources": ",nm,",
+    "types": ",origin,phase-data,",
+    "nst": 24,
+    "dmin": 0.01949,
+    "rms": 0.07,
+    "gap": 55,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.6 - 6 km E of Marston, Missouri"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.5406666666667,
+     36.5195,
+     6.73
+    ]
+   },
+   "id": "nm60629096"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 3.09,
+    "place": "11 km WSW of Dyersburg, Tennessee",
+    "time": 1795359859540,
+    "updated": 1795454248049,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629086",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629086&format=geojson",
+    "felt": 75,
+    "cdi": 3.9,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 176,
+    "net": "nm",
+    "code": "60629086",
+    "ids": ",nm60629086,us6000ucsw,",
+    "sources": ",nm,us,",
+    "types": ",dyfi,origin,phase-data,",
+    "nst": 69,
+    "dmin": 0.05472,
+    "rms": 0.2,
+    "gap": 72,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 3.1 - 11 km WSW of Dyersburg, Tennessee"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.5095,
+     36.0103333333333,
+     6.7
+    ]
+   },
+   "id": "nm60629086"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 2.33,
+    "place": "2 km ESE of Marston, Missouri",
+    "time": 1794980581180,
+    "updated": 1795098957670,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629066",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629066&format=geojson",
+    "felt": 3,
+    "cdi": 2.2,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 84,
+    "net": "nm",
+    "code": "60629066",
+    "ids": ",nm60629066,",
+    "sources": ",nm,",
+    "types": ",dyfi,origin,phase-data,",
+    "nst": 30,
+    "dmin": 0.04398,
+    "rms": 0.1,
+    "gap": 49,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 2.3 - 2 km ESE of Marston, Missouri"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.5846666666667,
+     36.5115,
+     5.03
+    ]
+   },
+   "id": "nm60629066"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.52,
+    "place": "1 km NNW of Ridgely, Tennessee",
+    "time": 1794899463780,
+    "updated": 1794933422180,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629046",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629046&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 36,
+    "net": "nm",
+    "code": "60629046",
+    "ids": ",nm60629046,",
+    "sources": ",nm,",
+    "types": ",origin,phase-data,",
+    "nst": 16,
+    "dmin": 0.02201,
+    "rms": 0.02,
+    "gap": 50,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.5 - 1 km NNW of Ridgely, Tennessee"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.4971666666667,
+     36.275,
+     8.59
+    ]
+   },
+   "id": "nm60629046"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.48,
+    "place": "6 km SW of Imboden, Arkansas",
+    "time": 1794828135870,
+    "updated": 1794838132000,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60506578",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60506578&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 34,
+    "net": "nm",
+    "code": "60506578",
+    "ids": ",nm60506578,",
+    "sources": ",nm,",
+    "types": ",origin,phase-data,",
+    "nst": 4,
+    "dmin": 0.09945,
+    "rms": 0.32,
+    "gap": 255,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.5 - 6 km SW of Imboden, Arkansas"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -91.2216666666667,
+     36.1531666666667,
+     6.91
+    ]
+   },
+   "id": "nm60506578"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.93,
+    "place": "5 km ENE of Steele, Missouri",
+    "time": 1794686817850,
+    "updated": 1794840250240,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629041",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629041&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 57,
+    "net": "nm",
+    "code": "60629041",
+    "ids": ",nm60629041,",
+    "sources": ",nm,",
+    "types": ",origin,phase-data,",
+    "nst": 27,
+    "dmin": 0.0554,
+    "rms": 0.1,
+    "gap": 49,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.9 - 5 km ENE of Steele, Missouri"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.7656666666667,
+     36.0996666666667,
+     8.65
+    ]
+   },
+   "id": "nm60629041"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.82,
+    "place": "6 km ENE of Steele, Missouri",
+    "time": 1794686396230,
+    "updated": 1795016620180,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nm60629036",
+    "detail": "https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=nm60629036&format=geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 51,
+    "net": "nm",
+    "code": "60629036",
+    "ids": ",nm60629036,",
+    "sources": ",nm,",
+    "types": ",origin,phase-data,",
+    "nst": 22,
+    "dmin": 0.05185,
+    "rms": 0.1,
+    "gap": 92,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.8 - 6 km ENE of Steele, Missouri"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.7618333333333,
+     36.1015,
+     7.76
+    ]
+   },
+   "id": "nm60629036"
+  }
+ ]
+}

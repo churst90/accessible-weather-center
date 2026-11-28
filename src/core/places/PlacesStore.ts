@@ -92,6 +92,14 @@ export class PlacesStore {
     this.notify();
   }
 
+  setWatchQuakes(id: string, on: boolean): void {
+    const i = this.places.findIndex((p) => p.id === id);
+    if (i < 0) return;
+    this.places[i] = { ...this.places[i], watchQuakes: on };
+    this.persist();
+    this.notify();
+  }
+
   remove(id: string): void {
     const wasHome = this.places.find((p) => p.id === id)?.isHome;
     this.places = this.places.filter((p) => p.id !== id);

@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "earthquake" | "aurora" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "earthquake", "aurora", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -40,6 +40,10 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "Advisories and statements, and a warning extended" },
   { level: "discussion", name: "Discussion", sound: "One soft low chime",
     meaning: "A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow" },
+  { level: "earthquake", name: "Earthquake", sound: "One soft chime that falls",
+    meaning: "An earthquake has happened near one of your places. Told after it, so not a warning of shaking" },
+  { level: "aurora", name: "Northern lights", sound: "One soft chime that rises slowly",
+    meaning: "The northern lights may be visible from home now: the sky is dark and mostly clear" },
   { level: "allClear", name: "All clear", sound: "Two falling chimes",
     meaning: "A warning was cancelled or has ended" }
 ];
@@ -92,6 +96,15 @@ export function cueNotes(level: CueLevel): Note[] {
     // pitch: more than an octave lower, and left to ring.
     case "discussion":
       return [{ at: 0, dur: 0.9, hz: 587, gain: 0.45, partials: SOFT, shape: "bell" }];
+    // One note, like a discussion's, told from every other by its fall: the
+    // only falling sweep.
+    case "earthquake":
+      return [{ at: 0, dur: 1, hz: 698, to: 523, gain: 0.45, partials: SOFT, shape: "bell" }];
+    // The earthquake's chime turned over: one soft note rising slowly. The
+    // emergency's sweep also rises, but it's loud, bright, a third as long,
+    // and followed by eight beeps.
+    case "aurora":
+      return [{ at: 0, dur: 1.2, hz: 587, to: 784, gain: 0.45, partials: SOFT, shape: "bell" }];
     case "allClear":
       return [
         { at: 0, dur: 0.45, hz: 784, gain: 0.45, partials: SOFT, shape: "bell" },

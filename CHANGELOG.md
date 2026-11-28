@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+Two overlays of their own, outside the weather machines: earthquakes near your places, and tonight's sky.
+
+### Added
+
+- **Earthquakes.** The US Geological Survey's earthquakes near home are told a few minutes after they happen, politely, once: *"An earthquake, magnitude 4.5, 19 miles southwest of home, 37 minutes ago, near Manhattan Beach, California."* A soft falling chime plays, after any warning sound, and a desktop notification shows it. By default magnitude 3.5 and up within 100 miles; Settings → Earthquakes sets both and turns home's off. Favorites are off until `E` in Favorites switches them on. Only a quake's first hour is told, so one the USGS finishes locating later isn't told late. Three or more in one check are one summary: how many, and the largest. It is never worded or sounded as a warning, and the manual says why the app can't warn before shaking, and what can: Wireless Emergency Alerts, Android's own earthquake alerts and MyShake.
+- **Map Navigation's Earthquakes mode,** the fifth: the past week's earthquakes of magnitude 2 and up near your places, newest first. `Enter` adds the strongest shaking people reported, the USGS's impact estimate for a large one, whether the tsunami centers looked at it, and whether a seismologist has reviewed it. When the USGS can't be reached it says so, naming any place it couldn't check, and never that there were none.
+- **Tonight's sky, `S`.** Read with the forecast discussion's keys, for home and then each favorite: when it gets dark, the moon and the forecast cloud cover; the planets you can see without a telescope, where and when; the next phases of the moon, meteor showers, eclipses you can see from there, and the next solstice or equinox; the aurora forecast from NOAA's Space Weather Prediction Center and what it takes at that latitude; and the space station's visible passes over the next five days. The sun, moon and planets are worked out in the app; a feed that can't be reached leaves its section saying so.
+- **The northern lights at home.** Once a night, when the geomagnetic activity reaches what usually brings the aurora to home's latitude, the sun is well down and home's sky is forecast clear or mostly clear: *"The northern lights may be visible from home now: …"*, with a soft rising chime and a desktop notification. On by default; Settings → Night sky turns it off.
+- **Help and Settings → Alert sounds list the earthquake and northern lights chimes,** and Help lists `S` and `E` in Favorites.
+
 ## [0.16.0] — 2026-11-28
 
 The broadcast-look release: the radar in Weatherscan's colours with its key, the Almanac's moon phases, the IntelliStar 2's alert icons and Akko Pro, and Up Next on the Weatherscan Local. Reduce motion becomes a setting of its own, and the forecast discussion says what changed since the previous issue.

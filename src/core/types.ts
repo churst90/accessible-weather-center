@@ -25,6 +25,9 @@ export interface Place {
    *  and which sections changed. Off until the user turns it on in
    *  Favorites (F), home included. */
   watchAfd?: boolean;
+  /** Earthquakes near this place are told. Off unless the user turns it
+   *  on in Favorites (E); home's is a setting, on by default. */
+  watchQuakes?: boolean;
   /** NWS gridpoint cache, populated lazily. */
   nwsGrid?: NwsGridpoint;
   /**

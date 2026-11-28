@@ -217,6 +217,12 @@ export class WeatherService {
     );
   }
 
+  /** The sky cover grid. Not cached here: SkyService keeps it an hour. */
+  async getSkyCover(place: Place): Promise<unknown> {
+    const ready = await this.ensureGrid(place);
+    return this.nws.getSkyCover(ready.nwsGrid!);
+  }
+
   async getHourly(place: Place): Promise<HourlyForecastPoint[]> {
     const ready = await this.ensureGrid(place);
     return this.cached(this.hourlyCache, ready.id, WeatherService.HOURLY_TTL_MS, "hourly", () =>

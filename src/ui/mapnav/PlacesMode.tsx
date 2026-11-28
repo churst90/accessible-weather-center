@@ -20,6 +20,8 @@ interface Props {
   /** Whether discussions are told at home (a setting), for D on home.
    *  A getter, so it's read when D is pressed, not when the list rendered. */
   homeDiscussions: () => boolean;
+  /** Whether earthquakes are told at home (a setting), for E on home. */
+  homeQuakes: () => boolean;
 }
 
 /**
@@ -30,13 +32,13 @@ interface Props {
  * new location. A turns warnings on or off for the focused favorite (off
  * until turned on; home always has them, see FavoriteAlertWatcher), and D
  * mesoscale discussions (off until turned on; home's are a setting, see
- * DiscussionWatcher).
+ * DiscussionWatcher), and E earthquakes (the same, see QuakeWatcher).
  *
  * The entry/exit announcement is handled by the toggle shortcut in App.tsx,
  * not here — that way the user hears the transition immediately on M press,
  * even if this component is still mounting.
  */
-export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions }: Props) {
+export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeQuakes }: Props) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [obs, setObs] = useState<Record<string, Observation | null>>({});
   const obsRef = useRef(obs);
@@ -187,6 +189,25 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             : `Forecast discussions off for ${p.name}, ${p.state}.`,
           "ui"
         );
+      } else if ((e.key === "e" || e.key === "E") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        if (p.isHome) {
+          void announcer.announce(
+            `${p.name}, ${p.state} is home. Earthquakes at home are ${homeQuakes() ? "on" : "off"}. Change that in Settings, under Earthquakes.`,
+            "ui"
+          );
+          return;
+        }
+        const on = !p.watchQuakes;
+        store.setWatchQuakes(p.id, on);
+        void announcer.announce(
+          on
+            ? `Earthquakes on for ${p.name}, ${p.state}. You'll hear of earthquakes near it, at the size and distance set in Settings.`
+            : `Earthquakes off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
@@ -197,7 +218,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions]);
+  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeQuakes]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -231,7 +252,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   return (
     <section aria-label="Favorites">
       <p id="awc-places-help" style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
-        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, D turns mesoscale discussions on or off, F turns new forecast discussions on or off, Z adds a ZIP, Delete removes.
+        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, D turns mesoscale discussions on or off, F turns new forecast discussions on or off, E turns earthquakes on or off, Z adds a ZIP, Delete removes.
       </p>
       {/* noValidate: the field's pattern would otherwise make Enter on a short
           ZIP show the browser's own tooltip and never reach handleAdd. */}
@@ -320,13 +341,15 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
  *  ", warnings and mesoscale discussions on", ", warnings, mesoscale
  *  discussions and forecast discussions on". Each says its own kind, so the
  *  two discussions are told apart. Home shows only forecast discussions:
- *  its warnings are always on and its mesoscale discussions are a setting. */
+ *  its warnings are always on, and its mesoscale discussions and
+ *  earthquakes are settings. */
 export function switchesText(place: Place): string {
   // Home always gets warnings, and its discussions are a setting.
   const on = [
     !place.isHome && place.watchAlerts && "warnings",
     !place.isHome && place.watchDiscussions && "mesoscale discussions",
-    place.watchAfd && "forecast discussions"
+    place.watchAfd && "forecast discussions",
+    !place.isHome && place.watchQuakes && "earthquakes"
   ].filter((x): x is string => !!x);
   if (on.length === 0) return "";
   return `, ${on.length === 1 ? on[0] : `${on.slice(0, -1).join(", ")} and ${on[on.length - 1]}`} on`;

@@ -2,6 +2,16 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## Next version
+
+Two new things to hear about that aren't the weather: earthquakes near you, and the night sky.
+
+**Earthquakes.** When the US Geological Survey locates an earthquake near home, magnitude 3.5 or more within 100 miles unless you change it in Settings, the app tells you a few minutes later, with a soft chime and a notification. Press E on a place in Favorites to hear about it too. Map Navigation has a new Earthquakes mode listing the past week's. This tells you about an earthquake after it happens; it can't warn you before shaking. For that, keep Emergency Alerts on in your phone, and on Android its own earthquake alerts, or install MyShake. The manual says more.
+
+**Tonight's sky.** Press S. You'll hear when it gets dark, the moon, how cloudy it will be, which planets are up and where, what's coming up (meteor showers, eclipses, the next solstice or equinox), whether the northern lights are likely, and when the space station goes over where you can see it. Page Down moves to your favorites.
+
+**The northern lights.** When they may be visible from home, the sky is dark and mostly clear, the app tells you once that night, with a soft rising chime. Turn it off in Settings, under Night sky.
+
 ## 0.16.0 — 28 November 2026
 
 This release is about looking more like the real units, and about a calmer screen for anyone who needs one.

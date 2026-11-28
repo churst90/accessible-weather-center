@@ -6,6 +6,8 @@ import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/Ale
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
+import { QUAKE_NOTICES_SPOKEN, quakeAnnouncement, quakePrefs, quakeSummary, quakeSummaryToast, quakeToast } from "./core/quakes/QuakeWatcher";
+import { auroraAnnouncement, auroraToast } from "./core/sky/SkyService";
 import { afdAnnouncement, afdToast } from "./core/afd/AfdWatcher";
 import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLevel";
 import { machineBeepSrc } from "./audio/AlertTones";
@@ -53,12 +55,13 @@ import { getDevice, productAvailability, absentNote, resolveNarrator, narrationO
 import { resolveSceneView } from "./ui/scenes/sceneRegistry";
 import { PlacesMode } from "./ui/mapnav/PlacesMode";
 import { ReaderView } from "./ui/reader/ReaderView";
+import { SkyReader } from "./ui/sky/SkyReader";
 import { MapNavView } from "./ui/mapnav/MapNavView";
 import { SettingsPanel } from "./ui/settings/SettingsPanel";
 
 import "./ui/weatherscan/weatherscan.css";
 
-type ViewMode = "scenes" | "places" | "mapnav" | "reader";
+type ViewMode = "scenes" | "places" | "mapnav" | "reader" | "sky";
 
 export default function App() {
   const services = useMemo(() => buildServices(), []);
@@ -107,6 +110,8 @@ export default function App() {
   // reader when it's said, not on the key: an entry left before the
   // discussion loads hasn't heard it, and StrictMode runs updaters twice.
   const readerIntroducedRef = useRef(false);
+  // The same for tonight's sky (S): its keys are said the first time only.
+  const skyIntroducedRef = useRef(false);
   const startedRef = useRef(false);
   const audioStartedRef = useRef(false);
   /** The audio-unlock routine, exposed so a known-good user gesture (the
@@ -777,11 +782,52 @@ export default function App() {
         })();
       }).catch(() => { /* retried with the next home update */ });
 
+      // Then earthquakes near home or a favorite switched on for them
+      // (QuakeWatcher.ts). Told after the fact, so never as a warning:
+      // politely, toasted, with their own soft falling chime. Kept, as
+      // discussions are; Map Navigation's Earthquakes mode lists them.
+      const quakesDone = discussionsDone.then(async () => {
+        const round = await services.quakes.poll(services.places.list(), quakePrefs(services.settings.get()));
+        if (round.length === 0) return;
+        const now = Date.now();
+        if (round.length > QUAKE_NOTICES_SPOKEN) {
+          void services.announcer.announce(quakeSummary(round, now), "polite", { keep: true });
+          void sendDesktopNotification({ ...quakeSummaryToast(round), silent: true });
+        } else {
+          for (const n of round) {
+            void services.announcer.announce(quakeAnnouncement(n, now), "polite", { keep: true });
+            void sendDesktopNotification({ ...quakeToast(n), silent: true });
+          }
+        }
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "earthquake").catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
+
+      // Then the northern lights at home (SkyService.ts): at most once a
+      // night, when the Kp is what it usually takes here, it's dark, and the
+      // sky is mostly clear. Polite, toasted, with its own soft rising chime.
+      const auroraDone = quakesDone.then(async () => {
+        const n = await services.sky.pollAurora(services.places.list(), { home: services.settings.get().skyAuroraHome });
+        if (!n) return;
+        void services.announcer.announce(auroraAnnouncement(n), "polite", { keep: true });
+        void sendDesktopNotification({ ...auroraToast(n, new Date()), silent: true });
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "aurora").catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
+
       // Then new forecast discussions at the offices of places switched on
       // for them (AfdWatcher.ts). Routine, every few hours: said politely
       // and toasted, with no sound. Kept, so one arriving during a dialog
       // waits for it to close.
-      void discussionsDone.then(async () => {
+      void auroraDone.then(async () => {
         for (const n of await services.afdUpdates.poll(services.places.list())) {
           void services.announcer.announce(afdAnnouncement(n), "polite", { keep: true });
           void sendDesktopNotification({ ...afdToast(n), silent: true });
@@ -907,7 +953,7 @@ export default function App() {
               const intro =
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
+                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. E to turn earthquakes on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
               void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();
@@ -928,6 +974,25 @@ export default function App() {
             if (next === "reader") {
               services.scheduler.pause();
               // The reader says what it opened once the discussion is in.
+            } else {
+              void services.scheduler.resume();
+              void services.announcer.announce("Returning to scenes.", "ui");
+              focusStage(stageRef.current);
+            }
+            return next;
+          });
+        }
+      }),
+      r.register({
+        id: "toggle-sky", keys: "s", group: "Sky",
+        description: "Open or close tonight's sky",
+        handler: () => {
+          setViewMode((v) => {
+            const next: ViewMode = v === "sky" ? "scenes" : "sky";
+            services.announcer.cancel();
+            if (next === "sky") {
+              services.scheduler.pause();
+              // The reader says what it opened once the sky is worked out.
             } else {
               void services.scheduler.resume();
               void services.announcer.announce("Returning to scenes.", "ui");
@@ -1065,13 +1130,13 @@ export default function App() {
       }),
       r.register({
         id: "stop-speech", keys: "Escape", group: "Speech",
-        description: "Exit Favorites, Map Nav or the forecast discussion, otherwise silence current speech",
+        description: "Exit Favorites, Map Nav, the forecast discussion or tonight's sky, otherwise silence current speech",
         handler: () => {
           // Priority 1: if we're in a non-scene view mode, Escape exits it.
           // This matches the announced contract ("N or Escape to exit")
           // and matches user expectation for modal-like overlays.
           const mode = viewModeRef.current;
-          if (mode === "places" || mode === "mapnav" || mode === "reader") {
+          if (mode === "places" || mode === "mapnav" || mode === "reader" || mode === "sky") {
             services.announcer.cancel();
             services.sequencer.stop();
             setViewMode("scenes");
@@ -1260,6 +1325,7 @@ export default function App() {
           viewMode === "places" ? "Favorites"
           : viewMode === "mapnav" ? "Map Navigation"
           : viewMode === "reader" ? "Forecast Discussion"
+          : viewMode === "sky" ? "Tonight's Sky"
           : event.scene?.title ?? "Loading"
         }
         scenePlace={viewMode === "scenes" ? (event.scene?.data as { place?: { name: string } } | undefined)?.place?.name : undefined}
@@ -1342,6 +1408,7 @@ export default function App() {
             store={services.places}
             active
             homeDiscussions={() => services.settings.get().discussionsHome}
+            homeQuakes={() => services.settings.get().quakesHome}
             onDrillIn={(place) => {
               services.places.setHome(place.id);
               services.announcer.cancel();
@@ -1365,6 +1432,15 @@ export default function App() {
             onIntroduced={() => { readerIntroducedRef.current = true; }}
             active
           />
+        ) : viewMode === "sky" ? (
+          <SkyReader
+            places={placesList}
+            sky={services.sky}
+            announcer={services.announcer}
+            first={!skyIntroducedRef.current}
+            onIntroduced={() => { skyIntroducedRef.current = true; }}
+            active
+          />
         ) : viewMode === "mapnav" ? (
           <MapNavView
             place={placesList.find((p) => p.isHome) ?? placesList[0]}
@@ -1374,6 +1450,7 @@ export default function App() {
             announcer={services.announcer}
             settings={services.settings}
             discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
+            quakes={() => services.quakes.recent(services.places.list(), quakePrefs(services.settings.get()))}
             active
           />
         ) : (

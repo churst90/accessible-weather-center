@@ -52,6 +52,15 @@ export interface Settings {
   discussionsSevere: boolean;
   discussionsWinter: boolean;
   discussionsRain: boolean;
+  /** Tell earthquakes near home. Favorites have their own switch
+   *  (Place.watchQuakes). */
+  quakesHome: boolean;
+  /** The smallest earthquake told, at home and favorites alike. */
+  quakesMinMagnitude: number;
+  /** How far from a place an earthquake is told, in miles. */
+  quakesRadiusMi: number;
+  /** Tell when the northern lights may be visible from home now. */
+  skyAuroraHome: boolean;
   /** Active visual theme. */
   theme:
     | "ws3000"
@@ -92,6 +101,10 @@ export const SCENE_LENGTH_PRESETS = [0.5, 0.75, 1, 1.5, 2, 3, 5, 10] as const;
 
 /** Allowed grid-explorer step sizes, miles per arrow press. */
 export const GRID_STEP_PRESETS_MI = [1, 3, 5, 10, 25] as const;
+/** Magnitude 2.5 is about the smallest most people feel; 3.5 is felt
+ *  widely enough to be talked about, which is why it is the default. */
+export const QUAKE_MAGNITUDE_PRESETS = [2.5, 3, 3.5, 4, 4.5, 5, 6] as const;
+export const QUAKE_RADIUS_PRESETS_MI = [25, 50, 100, 200, 300, 500] as const;
 
 const STORAGE_KEY = "awc.settings.v1";
 
@@ -121,6 +134,10 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   discussionsSevere: isBool,
   discussionsWinter: isBool,
   discussionsRain: isBool,
+  quakesHome: isBool,
+  quakesMinMagnitude: oneOf(QUAKE_MAGNITUDE_PRESETS),
+  quakesRadiusMi: oneOf(QUAKE_RADIUS_PRESETS_MI),
+  skyAuroraHome: isBool,
   theme: (v) => THEMES.some((t) => t.id === v),
   narrator: (v) => v === null || NARRATORS.some((n) => n.id === v),
   postNarrationDelay: inRange(0, 10),
@@ -184,6 +201,10 @@ export const DEFAULT_SETTINGS: Settings = {
   discussionsSevere: true,
   discussionsWinter: true,
   discussionsRain: true,
+  quakesHome: true,
+  quakesMinMagnitude: 3.5,
+  quakesRadiusMi: 100,
+  skyAuroraHome: true,
   theme: "ws4000-v2" as const,
   narrator: null,
   postNarrationDelay: 3,

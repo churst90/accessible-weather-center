@@ -46,8 +46,10 @@
     "test:mutation": "stryker run"
   },
   "dependencies": {
+    "astronomy-engine": "2.1.19",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "satellite.js": "7.1.0"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",

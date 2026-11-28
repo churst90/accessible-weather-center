@@ -1,0 +1,453 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated": 1795906158000,
+  "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson",
+  "title": "USGS All Earthquakes, Past Week",
+  "status": 200,
+  "api": "2.8.2",
+  "count": 1992
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.99,
+    "place": "6 km SW of Manhattan Beach, CA",
+    "time": 1795896792310,
+    "updated": 1795898468580,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41581632",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41581632.geojson",
+    "felt": 21,
+    "cdi": 0,
+    "mmi": null,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 61,
+    "net": "ci",
+    "code": "41581632",
+    "ids": ",ci41581632,",
+    "sources": ",ci,",
+    "types": ",dyfi,focal-mechanism,nearby-cities,origin,phase-data,scitech-link,",
+    "nst": 67,
+    "dmin": 0.09666,
+    "rms": 0.26,
+    "gap": 113,
+    "magType": "ml",
+    "type": "earthquake",
+    "title": "M 2.0 - 6 km SW of Manhattan Beach, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -118.46767,
+     33.85183,
+     11.63
+    ]
+   },
+   "id": "ci41581632"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.5,
+    "place": "7 km WSW of Manhattan Beach, CA",
+    "time": 1795894881010,
+    "updated": 1795902453431,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41581512",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41581512.geojson",
+    "felt": 3957,
+    "cdi": 4.9,
+    "mmi": 5.145,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 1,
+    "sig": 802,
+    "net": "ci",
+    "code": "41581512",
+    "ids": ",ci41581512,us6000ue6a,attp89cx,ew1795894880,",
+    "sources": ",ci,us,at,ew,",
+    "types": ",dyfi,focal-mechanism,general-text,ground-failure,impact-link,losspager,moment-tensor,nearby-cities,origin,phase-data,scitech-link,shake-alert,shakemap,",
+    "nst": 198,
+    "dmin": 0.09743,
+    "rms": 0.25,
+    "gap": 61,
+    "magType": "mw",
+    "type": "earthquake",
+    "title": "M 4.5 - 7 km WSW of Manhattan Beach, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -118.47033,
+     33.852,
+     12.75
+    ]
+   },
+   "id": "ci41581512"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 5.01,
+    "place": "5 km SW of Manhattan Beach, CA",
+    "time": 1795887029730,
+    "updated": 1795902044133,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41581136",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41581136.geojson",
+    "felt": 26916,
+    "cdi": 5.6,
+    "mmi": 5.277,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 1,
+    "sig": 946,
+    "net": "ci",
+    "code": "41581136",
+    "ids": ",ew1795887030,ci41581136,us6000ue4x,attp83au,",
+    "sources": ",ew,ci,us,at,",
+    "types": ",dyfi,event-sequence,focal-mechanism,general-text,ground-failure,impact-link,losspager,moment-tensor,nearby-cities,oaf,origin,phase-data,scitech-link,shake-alert,shakemap,",
+    "nst": 155,
+    "dmin": 0.08924,
+    "rms": 0.22,
+    "gap": 111,
+    "magType": "mw",
+    "type": "earthquake",
+    "title": "M 5.0 - 5 km SW of Manhattan Beach, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -118.45983,
+     33.85717,
+     12.82
+    ]
+   },
+   "id": "ci41581136"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 6.7,
+    "place": "62 km NNW of Yelizovo, Russia",
+    "time": 1795871707475,
+    "updated": 1795886516715,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000ue3p",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us6000ue3p.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": 4.462,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 1,
+    "sig": 691,
+    "net": "us",
+    "code": "6000ue3p",
+    "ids": ",us6000ue3p,attp7rh7,aka2026xojvzn,",
+    "sources": ",us,at,ak,",
+    "types": ",ground-failure,impact-link,losspager,moment-tensor,origin,phase-data,shakemap,",
+    "nst": 317,
+    "dmin": 0.623,
+    "rms": 0.53,
+    "gap": 10,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 6.7 - 62 km NNW of Yelizovo, Russia"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     157.9928,
+     53.7048,
+     191
+    ]
+   },
+   "id": "us6000ue3p"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 5.7,
+    "place": "Revilla Gigedo Islands region",
+    "time": 1795706804294,
+    "updated": 1795793546616,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us6000udq5",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us6000udq5.geojson",
+    "felt": 1,
+    "cdi": 1,
+    "mmi": 0,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 500,
+    "net": "us",
+    "code": "6000udq5",
+    "ids": ",us6000udq5,",
+    "sources": ",us,",
+    "types": ",dyfi,losspager,moment-tensor,origin,phase-data,shakemap,",
+    "nst": 51,
+    "dmin": 6.926,
+    "rms": 0.75,
+    "gap": 197,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 5.7 - Revilla Gigedo Islands region"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.2958,
+     19.8135,
+     10
+    ]
+   },
+   "id": "us6000udq5"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 3.58,
+    "place": "27 km NW of Ocotillo, CA",
+    "time": 1795677641080,
+    "updated": 1795764113914,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41580392",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41580392.geojson",
+    "felt": 238,
+    "cdi": 3.8,
+    "mmi": 3.992,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 288,
+    "net": "ci",
+    "code": "41580392",
+    "ids": ",ci41580392,us6000udli,",
+    "sources": ",ci,us,",
+    "types": ",dyfi,focal-mechanism,nearby-cities,origin,phase-data,scitech-link,shakemap,",
+    "nst": 103,
+    "dmin": 0.09677,
+    "rms": 0.270000011,
+    "gap": 34,
+    "magType": "mlr",
+    "type": "earthquake",
+    "title": "M 3.6 - 27 km NW of Ocotillo, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -116.2315,
+     32.87883,
+     10.63
+    ]
+   },
+   "id": "ci41580392"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.8,
+    "place": "113 km NW of Yakutat, Alaska",
+    "time": 1795657772301,
+    "updated": 1795684971021,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/aka2026xjuvym",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/aka2026xjuvym.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 50,
+    "net": "ak",
+    "code": "a2026xjuvym",
+    "ids": ",aka2026xjuvym,",
+    "sources": ",ak,",
+    "types": ",origin,phase-data,",
+    "nst": 9,
+    "dmin": 0.1,
+    "rms": 0.5,
+    "gap": 147,
+    "magType": "ml",
+    "type": "ice quake",
+    "title": "M 1.8 Ice Quake - 113 km NW of Yakutat, Alaska"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -141.267,
+     60.203,
+     0
+    ]
+   },
+   "id": "aka2026xjuvym"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": null,
+    "place": "19 km W of Nikiski, Alaska",
+    "time": 1795555881114,
+    "updated": 1795562714380,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/aka2026xhqfom",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/aka2026xhqfom.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 0,
+    "net": "ak",
+    "code": "a2026xhqfom",
+    "ids": ",aka2026xhqfom,",
+    "sources": ",ak,",
+    "types": ",origin,phase-data,",
+    "nst": 18,
+    "dmin": 0.4,
+    "rms": 0.2,
+    "gap": 72,
+    "magType": null,
+    "type": "earthquake",
+    "title": "M ? - 19 km W of Nikiski, Alaska"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -151.652,
+     60.695,
+     80.1
+    ]
+   },
+   "id": "aka2026xhqfom"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.67,
+    "place": "4 km SE of Home Gardens, CA",
+    "time": 1795545023170,
+    "updated": 1795555049094,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41579952",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41579952.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 43,
+    "net": "ci",
+    "code": "41579952",
+    "ids": ",ci41579952,",
+    "sources": ",ci,",
+    "types": ",nearby-cities,origin,phase-data,scitech-link,",
+    "nst": 44,
+    "dmin": 0.05223,
+    "rms": 0.26,
+    "gap": 48,
+    "magType": "ml",
+    "type": "quarry blast",
+    "title": "M 1.7 Quarry Blast - 4 km SE of Home Gardens, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -117.49567,
+     33.84833,
+     -0.52
+    ]
+   },
+   "id": "ci41579952"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.37,
+    "place": "19 km WSW of Delta, B.C., MX",
+    "time": 1795500629210,
+    "updated": 1795548676907,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41579792",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41579792.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 29,
+    "net": "ci",
+    "code": "41579792",
+    "ids": ",ci41579792,",
+    "sources": ",ci,",
+    "types": ",nearby-cities,origin,phase-data,scitech-link,",
+    "nst": 19,
+    "dmin": 0.1597,
+    "rms": 0.21,
+    "gap": 66,
+    "magType": "ml",
+    "type": "earthquake",
+    "title": "M 1.4 - 19 km WSW of Delta, B.C., MX"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -115.3715,
+     32.277,
+     0
+    ]
+   },
+   "id": "ci41579792"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 4.9,
+    "place": "5 km SW of Manhattan Beach, CA",
+    "time": 1795887029730,
+    "updated": 1795902044133,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/ci41581136",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/ci41581136.geojson",
+    "felt": 26916,
+    "cdi": 5.6,
+    "mmi": 5.277,
+    "alert": "green",
+    "status": "reviewed",
+    "tsunami": 1,
+    "sig": 946,
+    "net": "ci",
+    "code": "41581136",
+    "ids": ",us6000ue4x,",
+    "sources": ",ew,ci,us,at,",
+    "types": ",dyfi,event-sequence,focal-mechanism,general-text,ground-failure,impact-link,losspager,moment-tensor,nearby-cities,oaf,origin,phase-data,scitech-link,shake-alert,shakemap,",
+    "nst": 155,
+    "dmin": 0.08924,
+    "rms": 0.22,
+    "gap": 111,
+    "magType": "mw",
+    "type": "earthquake",
+    "title": "M 5.0 - 5 km SW of Manhattan Beach, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -118.45983,
+     33.85717,
+     12.82
+    ]
+   },
+   "id": "us6000ue4x"
+  }
+ ]
+}

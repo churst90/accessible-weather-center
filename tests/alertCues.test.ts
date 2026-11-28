@@ -36,6 +36,28 @@ test("a discussion's chime is told from the advisory's by pitch", () => {
   assert.ok(a.hz / d.hz > 2, "more than an octave apart");
 });
 
+test("an earthquake's chime is one note, and falls where nothing else does", () => {
+  const notes = cueNotes("earthquake");
+  assert.equal(notes.length, 1, "no more urgent than an advisory");
+  const [q] = notes;
+  assert.ok(q.to !== undefined && q.to < q.hz, "it falls");
+  for (const level of CUE_LEVELS) {
+    if (level === "earthquake") continue;
+    for (const n of cueNotes(level)) assert.ok(n.to === undefined || n.to > n.hz, `${level} also falls`);
+  }
+});
+
+test("the northern lights' chime is one soft note rising slowly, unlike the emergency's sweep", () => {
+  const notes = cueNotes("aurora");
+  assert.equal(notes.length, 1, "no more urgent than an advisory");
+  const [a] = notes;
+  const [e] = cueNotes("emergency");
+  assert.ok(a.to !== undefined && a.to > a.hz, "it rises");
+  assert.equal(a.shape, "bell");
+  assert.ok(a.dur >= 2.5 * e.dur, "far slower than the emergency's sweep");
+  assert.ok(a.gain <= 0.5 && e.gain > 0.8, "and far softer");
+});
+
 test("a watch rises and an all-clear falls", () => {
   const [w1, w2] = cueNotes("watch");
   assert.ok(w2.hz > w1.hz);

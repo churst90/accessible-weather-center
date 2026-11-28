@@ -91,7 +91,7 @@ test("favorites keeps focus in the ZIP field while it looks the ZIP up", async (
   const announcer = { announce: () => {} } as unknown as AnnouncementQueue;
   const store = { upsert: () => {}, remove: () => {} } as unknown as PlacesStore;
   const m = mount(
-    <PlacesMode homeDiscussions={() => true}
+    <PlacesMode homeDiscussions={() => true} homeQuakes={() => true}
       places={[]}
       weather={{} as WeatherService}
       announcer={announcer}
@@ -113,7 +113,7 @@ test("a short ZIP in favorites is refused out loud, not silently", () => {
   const announcer = { announce: (t: string) => { said.push(t); } } as unknown as AnnouncementQueue;
   const store = { upsert: () => {}, remove: () => {} } as unknown as PlacesStore;
   const m = mount(
-    <PlacesMode homeDiscussions={() => true}
+    <PlacesMode homeDiscussions={() => true} homeQuakes={() => true}
       places={[]}
       weather={{} as WeatherService}
       announcer={announcer}

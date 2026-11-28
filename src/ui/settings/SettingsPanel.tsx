@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GRID_STEP_PRESETS_MI, SCENE_LENGTH_PRESETS, type SettingsStore, type Settings } from "../../core/settings/SettingsStore";
+import { GRID_STEP_PRESETS_MI, QUAKE_MAGNITUDE_PRESETS, QUAKE_RADIUS_PRESETS_MI, SCENE_LENGTH_PRESETS, type SettingsStore, type Settings } from "../../core/settings/SettingsStore";
 // Narrator questions now go to the device profile rather than the theme —
 // the theme is a rendering of the machine, and the machine is what had (or
 // did not have) a voice.
@@ -396,6 +396,81 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               </label>
             ))}
           </fieldset>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>Earthquakes</legend>
+          {/* As with Discussions, the first sentence describes the checkbox,
+              and so does the last: what the app cannot do, which matters
+              more than any setting here, so Tab reaches it too. */}
+          <p style={{ ...HINT, marginTop: 0 }}>
+            <span id="awc-quakes-desc">
+              Earthquakes the US Geological Survey has located, told a few minutes after they happen.
+            </span>{" "}
+            You hear one with a soft falling chime when it is at least the size below and within the
+            distance below of your place; Map Navigation's Earthquakes mode lists the past week's.
+            Favorites have their own switch: press E in Favorites.{" "}
+            <span id="awc-quakes-warn">
+              This is not an earthquake warning: a warning before the shaking comes from ShakeAlert,
+              through Wireless Emergency Alerts, Android's own earthquake alerts, or the MyShake app.
+            </span>
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.quakesHome}
+              aria-describedby="awc-quakes-desc awc-quakes-warn"
+              onChange={(e) => store.update({ quakesHome: e.target.checked })}
+            />{" "}
+            Tell earthquakes near home
+          </label>
+          <label style={{ display: "block", marginTop: 8 }}>
+            Smallest to tell, at home and favorites:{" "}
+            <select
+              value={String(settings.quakesMinMagnitude)}
+              onChange={(e) => store.update({ quakesMinMagnitude: Number(e.target.value) })}
+              aria-describedby="awc-quakes-mag-help"
+            >
+              {QUAKE_MAGNITUDE_PRESETS.map((m) => (
+                <option key={m} value={String(m)}>Magnitude {m.toFixed(1)}</option>
+              ))}
+            </select>
+          </label>
+          <p id="awc-quakes-mag-help" style={HINT}>
+            Around magnitude 2.5 is the smallest most people feel. Each whole step is about 30 times the energy.
+          </p>
+          <label style={{ display: "block" }}>
+            Farthest to tell, at home and favorites:{" "}
+            <select
+              value={String(settings.quakesRadiusMi)}
+              onChange={(e) => store.update({ quakesRadiusMi: Number(e.target.value) })}
+            >
+              {QUAKE_RADIUS_PRESETS_MI.map((mi) => (
+                <option key={mi} value={String(mi)}>Within {mi} miles</option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>Night sky</legend>
+          <p style={{ ...HINT, marginTop: 0 }}>
+            <span id="awc-aurora-desc">
+              Told at most once a night, with a soft rising chime, when NOAA's geomagnetic activity reaches what
+              usually brings the northern lights to home's latitude, it is dark, and the sky is clear or mostly clear.
+            </span>{" "}
+            Press S from the scenes for tonight's sky: the moon, planets, meteor showers, the aurora forecast and
+            space station passes.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.skyAuroraHome}
+              aria-describedby="awc-aurora-desc"
+              onChange={(e) => store.update({ skyAuroraHome: e.target.checked })}
+            />{" "}
+            Tell when the northern lights may be visible from home
+          </label>
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
