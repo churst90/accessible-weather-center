@@ -209,3 +209,19 @@ test("upcoming() on an empty rotation is empty, not a crash", () => {
   assert.deepEqual(s.upcoming(2), []);
   assert.deepEqual(s.upcoming(0), []);
 });
+
+test("upcoming() keeps the scene on air until it ends, even once it's switched off", async () => {
+  let enabled = new Set(["a", "b", "c"]);
+  const s = new SceneScheduler(
+    [fakeScene("a", "Alpha"), fakeScene("b", "Bravo"), fakeScene("c", "Charlie")],
+    { place: null as never, weather: null as never, themeId: "intellistar2" },
+    (id) => enabled.has(id)
+  );
+  s.setAutoCycle(false);
+  await s.start();
+  enabled = new Set(["b", "c"]);
+  assert.deepEqual(s.upcoming(2), ["Alpha", "Bravo"], "Alpha is still on screen");
+  await s.next();
+  assert.deepEqual(s.upcoming(3), ["Bravo", "Charlie"], "and gone once it has ended");
+  s.stop();
+});

@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **Arrowing through a grid or list could run the value into its position.** *"Wind NW 10 4 of 9"* is now *"Wind NW 10. 4 of 9."*
+- **The IntelliStar 2's rundown dropped the product on air** when it was switched off in Settings while showing. It now lists it until it ends.
 - **New-discussion notices counted sections that hadn't changed.** Honolulu's updates move the old discussion under "Prev Discussion", which was counted as a changed section, and Anchorage rewords a section's name from issue to issue. Both now count as unchanged.
 
 ## [0.15.0] — 2026-11-28

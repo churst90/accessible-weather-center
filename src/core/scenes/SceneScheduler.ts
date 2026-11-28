@@ -257,9 +257,11 @@ export class SceneScheduler {
     for (let i = 0; i < count; i++) {
       const scene = this.scenes[idx];
       if (!scene) break;
-      // i === 0 is the scene on air, which is showing whether or not the
-      // enabled set has changed under it since it was entered.
-      if (i > 0 || this.isEnabled(scene.id)) out.push(scene.title);
+      // i === 0 is the scene on air. It is listed until it ends, even when
+      // it was switched off while showing: the rundown names what is on
+      // screen. Before anything is on air, it counts only if enabled.
+      const onAir = i === 0 && this.current?.id === scene.id;
+      if (i > 0 || onAir || this.isEnabled(scene.id)) out.push(scene.title);
       const nextIdx = this.findNextEnabled(idx, +1);
       if (nextIdx < 0 || nextIdx === this.index) break;
       idx = nextIdx;
