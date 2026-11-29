@@ -20,10 +20,11 @@ interface Props {
   /** Whether discussions are told at home (a setting), for D on home.
    *  A getter, so it's read when D is pressed, not when the list rendered. */
   homeDiscussions: () => boolean;
-  /** Whether storm outlooks, hurricanes and earthquakes are told at home
-   *  (settings), for O, H and E on home. */
+  /** Whether storm outlooks, hurricanes, river floods and earthquakes are
+   *  told at home (settings), for O, H, R and E on home. */
   homeOutlooks: () => boolean;
   homeTropical: () => boolean;
+  homeRivers: () => boolean;
   homeQuakes: () => boolean;
 }
 
@@ -42,7 +43,7 @@ interface Props {
  * not here — that way the user hears the transition immediately on M press,
  * even if this component is still mounting.
  */
-export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeQuakes }: Props) {
+export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeRivers, homeQuakes }: Props) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [obs, setObs] = useState<Record<string, Observation | null>>({});
   const obsRef = useRef(obs);
@@ -250,6 +251,25 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             : `Hurricanes off for ${p.name}, ${p.state}.`,
           "ui"
         );
+      } else if ((e.key === "r" || e.key === "R") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        if (p.isHome) {
+          void announcer.announce(
+            `${p.name}, ${p.state} is home. River floods at home are ${homeRivers() ? "on" : "off"}. Change that in Settings, under River and coastal floods.`,
+            "ui"
+          );
+          return;
+        }
+        const on = !p.watchRivers;
+        store.setWatchRivers(p.id, on);
+        void announcer.announce(
+          on
+            ? `River floods on for ${p.name}, ${p.state}. You'll hear when a river or tide gauge within 15 miles floods or is forecast to, when that worsens, and when it's over. Nothing is said while none is.`
+            : `River floods off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
@@ -260,7 +280,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeQuakes]);
+  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeRivers, homeQuakes]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -393,6 +413,7 @@ export function switchesText(place: Place): string {
     place.watchAfd && "forecast discussions",
     !place.isHome && place.watchOutlooks && "storm outlooks",
     !place.isHome && place.watchTropical && "hurricanes",
+    !place.isHome && place.watchRivers && "river floods",
     !place.isHome && place.watchQuakes && "earthquakes"
   ].filter((x): x is string => !!x);
   if (on.length === 0) return "";

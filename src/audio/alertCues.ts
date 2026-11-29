@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "earthquake" | "aurora" | "radar" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "earthquake", "aurora", "radar", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -46,6 +46,8 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "The Storm Prediction Center's severe risk for one of your places, today or in the next two days, is new or has changed. Planning, not a warning" },
   { level: "tropical", name: "Hurricane", sound: "Four quick soft notes that rise, then curl back down",
     meaning: "A hurricane or tropical storm is forecast to come within 500 miles of one of your places, or nearer, or has strengthened or weakened. Its watches and warnings come as alerts" },
+  { level: "river", name: "River flood", sound: "Three soft notes stepping up, like rising water",
+    meaning: "A river or tide gauge near one of your places is flooding or forecast to, is worse, or is over. Its flood warnings come as alerts" },
   { level: "earthquake", name: "Earthquake", sound: "One soft chime that falls",
     meaning: "An earthquake has happened near one of your places. Told after it, so not a warning of shaking" },
   { level: "aurora", name: "Northern lights", sound: "One soft chime that rises slowly",
@@ -124,6 +126,11 @@ export function cueNotes(level: CueLevel): Note[] {
     // cue of more than two notes that isn't a warning's beeps.
     case "tropical":
       return [587, 740, 659, 523].map((hz, i) => ({ at: i * 0.16, dur: 0.4, hz, gain: 0.4, partials: SOFT, shape: "bell" as const }));
+    // Rising water: three soft struck notes, each a step up, evenly paced.
+    // Told from a watch, which rises in two beeps, by being struck and
+    // three; from the hurricane's swirl by never turning back.
+    case "river":
+      return [523, 587, 659].map((hz, i) => ({ at: i * 0.22, dur: 0.45, hz, gain: 0.4, partials: SOFT, shape: "bell" as const }));
     // One note, like a discussion's, told from every other by its fall: the
     // only falling sweep.
     case "earthquake":

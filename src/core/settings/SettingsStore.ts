@@ -58,6 +58,9 @@ export interface Settings {
   /** Tell hurricanes and tropical storms near home. Favorites have their
    *  own switch (Place.watchTropical). */
   tropicalHome: boolean;
+  /** Tell river and coastal flooding at gauges near home. Favorites have
+   *  their own switch (Place.watchRivers). */
+  riversHome: boolean;
   /** Tell earthquakes near home. Favorites have their own switch
    *  (Place.watchQuakes). */
   quakesHome: boolean;
@@ -142,6 +145,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   discussionsRain: isBool,
   outlooksHome: isBool,
   tropicalHome: isBool,
+  riversHome: isBool,
   quakesHome: isBool,
   quakesMinMagnitude: oneOf(QUAKE_MAGNITUDE_PRESETS),
   quakesRadiusMi: oneOf(QUAKE_RADIUS_PRESETS_MI),
@@ -211,6 +215,7 @@ export const DEFAULT_SETTINGS: Settings = {
   discussionsRain: true,
   outlooksHome: true,
   tropicalHome: true,
+  riversHome: true,
   quakesHome: true,
   quakesMinMagnitude: 3.5,
   quakesRadiusMi: 100,

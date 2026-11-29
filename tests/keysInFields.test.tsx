@@ -67,7 +67,7 @@ function favorites(onDrillIn: (p: Place) => void) {
   const { announcer } = listener();
   const store = { upsert: () => {}, remove: () => {} } as unknown as PlacesStore;
   return mount(
-    <PlacesMode homeDiscussions={() => true} homeOutlooks={() => true} homeTropical={() => true} homeQuakes={() => true}
+    <PlacesMode homeDiscussions={() => true} homeOutlooks={() => true} homeTropical={() => true} homeRivers={() => true} homeQuakes={() => true}
       places={PLACES}
       weather={{ getObservation: () => new Promise(() => {}) } as unknown as WeatherService}
       announcer={announcer}

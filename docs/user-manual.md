@@ -22,17 +22,18 @@ Current as of version 0.17.0.
 14. [Storms on radar](#storms-on-radar)
 15. [Storm outlooks](#storm-outlooks)
 16. [Hurricanes](#hurricanes)
-17. [Earthquakes](#earthquakes)
-18. [NOAA Weather Radio](#noaa-weather-radio)
-19. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
-20. [Narrators](#narrators)
-21. [Music and the audio mixer](#music-and-the-audio-mixer)
-22. [Settings reference](#settings-reference)
-23. [Full keyboard reference](#full-keyboard-reference)
-24. [Accessibility design notes](#accessibility-design-notes)
-25. [Your data and privacy](#your-data-and-privacy)
-26. [Assets](#assets)
-27. [Troubleshooting](#troubleshooting)
+17. [River and coastal floods](#river-and-coastal-floods)
+18. [Earthquakes](#earthquakes)
+19. [NOAA Weather Radio](#noaa-weather-radio)
+20. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
+21. [Narrators](#narrators)
+22. [Music and the audio mixer](#music-and-the-audio-mixer)
+23. [Settings reference](#settings-reference)
+24. [Full keyboard reference](#full-keyboard-reference)
+25. [Accessibility design notes](#accessibility-design-notes)
+26. [Your data and privacy](#your-data-and-privacy)
+27. [Assets](#assets)
+28. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -206,6 +207,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `F` — turn new forecast discussions on or off for the selected place. Unlike `A` and `D`, it works on home too, and home is off until you press it. The list reads "forecast discussions on". See [New discussions](#new-discussions).
 - `O` — turn storm outlooks on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `O` on home says how it's set. The list reads "storm outlooks on". See [Storm outlooks](#storm-outlooks).
 - `H` — turn hurricanes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `H` on home says how it's set. The list reads "hurricanes on". See [Hurricanes](#hurricanes).
+- `R` — turn river floods on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `R` on home says how it's set. The list reads "river floods on". See [River and coastal floods](#river-and-coastal-floods).
 - `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
 - `Delete` or `Backspace` — remove the selected place.
 
@@ -349,6 +351,7 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | One soft low chime | Mesoscale discussion | A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow |
 | One short, soft middle tick | Forecast discussion | Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day |
 | Four quick soft notes that rise, then curl back down | Hurricane | A hurricane or tropical storm is forecast to come within 500 miles of one of your places, or nearer, or has strengthened or weakened. Its watches and warnings come as alerts |
+| Three soft notes stepping up, like rising water | River flood | A river or tide gauge near one of your places is flooding or forecast to, is worse, or is over. Its flood warnings come as alerts |
 | One soft, open two-note chord | Storm outlook | The Storm Prediction Center's severe risk for one of your places, today or in the next two days, is new or has changed. Planning, not a warning |
 | One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
@@ -414,6 +417,18 @@ The National Hurricane Center, in Miami, tracks every hurricane, tropical storm 
 After that you hear about it again when it's forecast nearer, within 250 and then 100 miles; when it strengthens or weakens, a new category or a new name (*"Tropical Storm Melissa is now Hurricane Melissa, category 1"*); and once when it's no longer forecast to come within 500 miles, or when the Hurricane Center stops advising on it because it has died out or is no longer tropical. Each new advisory, every six hours, moves the forecast track a little. A track that moves back out a band isn't told, and the 500-mile line counts only once a storm is well past it, at 550, so a storm on the edge isn't told coming and going with every advisory. Storms already out when the app starts are told then. Nothing is said while none is near.
 
 Distances are to the storm's center, and a hurricane's winds reach out from it: tropical-storm winds can be felt a hundred miles or more away. The hurricane and tropical storm watches and warnings for where you are come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → Hurricanes turns home's off.
+
+## River and coastal floods
+
+The National Water Prediction Service reads thousands of river and tide gauges, and the river forecast centers forecast many of them days ahead: how high the water will crest, and when. Each gauge has flood stages set by the local Weather Service office, minor, moderate and major. The app tells you when a gauge within 15 miles of home, or of a favorite you switch on with `R` in Favorites, is flooding or forecast to: politely, with three soft notes stepping up and a desktop notification, so it reaches you with the window closed to the tray.
+
+*"Flood forecast for Tar River at Tarboro: minor flooding, cresting at 19.5 feet tomorrow morning. Flood stage is 19 feet. It's at 15.9 feet now."*
+
+*"Flooding now for St. Johns River near Sanford: major, at 9.1 feet. Flood stage is 5.5 feet. Forecast to crest at 9.2 feet after midnight tonight."*
+
+A gauge is named as the Weather Service names it, with your place added when the name doesn't already say where: *"Contentnea Creek at Hookerton, near Kinston, NC"*. After the first notice you hear about it again when the forecast is raised to a worse level, when the forecast flood arrives, when the flooding gets worse, and once when it's over: *"Flooding over for Tar River at Tarboro: below flood stage, and not forecast to flood again"*, or *"Flood no longer forecast"* if it never flooded. Easing from major to minor isn't told: it's still flooding. Action stage, when the water is near flood stage and officials start to prepare, isn't told either. A gauge near home and a favorite is told once, named with the nearer. Gauges already flooding when the app starts are told then. When more than three gauges change at once, as in a big flood, you hear them as one summary, worst first: *"5 flood changes at gauges near your places, worst first: St. Johns River near Sanford, major flooding now; …"*
+
+Tide gauges on the coast count too, so coastal flooding at high tide is told the same way. The flood warnings themselves come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → River and coastal floods turns home's off.
 
 ## Earthquakes
 
@@ -554,6 +569,9 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Hurricanes**
 - *Tell hurricanes for home* — on by default. Favorites use `H` in Favorites.
 
+**River and coastal floods**
+- *Tell river and coastal floods for home* — on by default. Favorites use `R` in Favorites.
+
 **Earthquakes**
 - *Tell earthquakes near home* — on by default. Favorites use `E` in Favorites.
 - *Smallest to tell* — magnitude 2.5 to 6; 3.5 by default.
@@ -581,7 +599,7 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `E` earthquakes on / off, `Delete` remove |
+| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `R` river floods on / off, `E` earthquakes on / off, `Delete` remove |
 | `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Earthquakes / Grid |
 | `T` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
 | `S` | Tonight's sky — the same keys; `Page Down` / `Page Up` the next place |
@@ -619,7 +637,7 @@ For anyone evaluating the app, or curious how the accessibility is actually impl
 
 There is no account, no server-side profile, and no analytics. The application is entirely client-side.
 
-Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm outlooks, NOAA's tropical map service for hurricanes, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
+Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm outlooks, NOAA's tropical map service for hurricanes, the National Water Prediction Service for river and coastal floods, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
 
 On the web version, the only thing the server does with your location is nothing — it never sees it. ZIP lookup and weather requests go from your browser to those public APIs directly.
 

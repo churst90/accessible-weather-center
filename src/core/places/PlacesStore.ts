@@ -108,6 +108,14 @@ export class PlacesStore {
     this.notify();
   }
 
+  setWatchRivers(id: string, on: boolean): void {
+    const i = this.places.findIndex((p) => p.id === id);
+    if (i < 0) return;
+    this.places[i] = { ...this.places[i], watchRivers: on };
+    this.persist();
+    this.notify();
+  }
+
   setWatchQuakes(id: string, on: boolean): void {
     const i = this.places.findIndex((p) => p.id === id);
     if (i < 0) return;

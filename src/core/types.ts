@@ -33,6 +33,10 @@ export interface Place {
    *  the user turns it on in Favorites (H); home's is a setting, on by
    *  default. */
   watchTropical?: boolean;
+  /** Flooding at river and tide gauges near this place is told. Off unless
+   *  the user turns it on in Favorites (R); home's is a setting, on by
+   *  default. */
+  watchRivers?: boolean;
   /** Earthquakes near this place are told. Off unless the user turns it
    *  on in Favorites (E); home's is a setting, on by default. */
   watchQuakes?: boolean;

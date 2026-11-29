@@ -9,6 +9,8 @@ import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
 import { outlookAnnouncement, outlookPrefs, outlookToast } from "./core/spc/OutlookWatcher";
 import { tropicalAnnouncement, tropicalPrefs, tropicalToast } from "./core/tropical/TropicalWatcher";
+import { riverPrefs } from "./core/rivers/RiverWatcher";
+import { RIVER_NOTICES_SPOKEN, riverAnnouncement, riverSummary, riverSummaryToast, riverToast } from "./core/rivers/gauge";
 import { QUAKE_NOTICES_SPOKEN, quakeAnnouncement, quakePrefs, quakeSummary, quakeSummaryToast, quakeToast } from "./core/quakes/QuakeWatcher";
 import { auroraAnnouncement, auroraToast } from "./core/sky/SkyService";
 import { afdAnnouncement, afdToast } from "./core/afd/AfdWatcher";
@@ -864,7 +866,34 @@ export default function App() {
       // (QuakeWatcher.ts). Told after the fact, so never as a warning:
       // politely, toasted, with their own soft falling chime. Kept, as
       // discussions are; Map Navigation's Earthquakes mode lists them.
-      const quakesDone = tropicalDone.then(async () => {
+      // Then flooding at river and tide gauges near home or a favorite
+      // switched on for them (RiverWatcher.ts): flooding, forecast to, worse,
+      // or over. The flood warnings come as alerts, so politely, one
+      // utterance a gauge, with water rising. Kept, as hurricanes are.
+      const riversDone = tropicalDone.then(async () => {
+        const round = await services.rivers.poll(services.places.list(), riverPrefs(services.settings.get()));
+        if (round.length === 0) return;
+        const now = new Date();
+        // A big flood can change many gauges at once: past a few, one
+        // summary, as with a run of earthquakes.
+        if (round.length > RIVER_NOTICES_SPOKEN) {
+          void services.announcer.announce(riverSummary(round), "polite", { keep: true });
+          void sendDesktopNotification({ ...riverSummaryToast(round), silent: true });
+        } else {
+          for (const n of round) {
+            void services.announcer.announce(riverAnnouncement(n, now), "polite", { keep: true });
+            void sendDesktopNotification({ ...riverToast(n, now), silent: true });
+          }
+        }
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "river").catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
+
+      const quakesDone = riversDone.then(async () => {
         const round = await services.quakes.poll(services.places.list(), quakePrefs(services.settings.get()));
         if (round.length === 0) return;
         const now = Date.now();
@@ -1039,7 +1068,7 @@ export default function App() {
               const intro =
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. O to turn storm outlooks on or off. H to turn hurricanes on or off. E to turn earthquakes on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
+                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. O to turn storm outlooks on or off. H to turn hurricanes on or off. R to turn river floods on or off. E to turn earthquakes on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
               void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();
@@ -1541,6 +1570,7 @@ export default function App() {
             homeDiscussions={() => services.settings.get().discussionsHome}
             homeOutlooks={() => services.settings.get().outlooksHome}
             homeTropical={() => services.settings.get().tropicalHome}
+            homeRivers={() => services.settings.get().riversHome}
             homeQuakes={() => services.settings.get().quakesHome}
             onDrillIn={(place) => {
               services.places.setHome(place.id);

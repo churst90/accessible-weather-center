@@ -482,6 +482,30 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>River and coastal floods</legend>
+          {/* As with Discussions, only the first sentence describes the
+              checkbox. */}
+          <p style={{ ...HINT, marginTop: 0 }}>
+            <span id="awc-rivers-desc">
+              Flooding at river and tide gauges within 15 miles, measured and forecast by the National Water
+              Prediction Service.
+            </span>{" "}
+            You hear a gauge with three soft rising notes when it floods or is forecast to, again when that
+            worsens, and when it's over. Nothing is said while none is. Flood warnings still come as alerts.
+            Favorites have their own switch: press R in Favorites.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.riversHome}
+              aria-describedby="awc-rivers-desc"
+              onChange={(e) => store.update({ riversHome: e.target.checked })}
+            />{" "}
+            Tell river and coastal floods for home
+          </label>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
           <legend>Earthquakes</legend>
           {/* As with Discussions, the first sentence describes the checkbox,
               and so does the last: what the app cannot do, which matters

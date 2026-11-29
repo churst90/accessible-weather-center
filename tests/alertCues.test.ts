@@ -106,6 +106,15 @@ test("a hurricane's swirl rises, then curls back below where it began, softly", 
   assert.ok(Math.max(...notes.map((n) => n.gain)) <= cueNotes("advisory")[0].gain, "no louder than an advisory");
 });
 
+test("a river flood is water rising: struck notes, each a step up, never turning back", () => {
+  const notes = cueNotes("river");
+  const hz = notes.map((n) => n.hz);
+  assert.equal(notes.length, 3, "more than a watch's two");
+  assert.ok(hz.every((h, i) => i === 0 || h > hz[i - 1]), "each higher");
+  assert.ok(notes.every((n) => n.shape === "bell" && n.to === undefined), "struck, never beeped like a warning");
+  assert.ok(Math.max(...notes.map((n) => n.gain)) <= cueNotes("advisory")[0].gain, "no louder than an advisory");
+});
+
 test("a watch rises and an all-clear falls", () => {
   const [w1, w2] = cueNotes("watch");
   assert.ok(w2.hz > w1.hz);
