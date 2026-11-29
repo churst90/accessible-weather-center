@@ -40,7 +40,8 @@ export const WEATHERSCAN_V1: Device = {
     traffic:       { availability: "optional", name: "Traffic Flow" },
     airport:       { availability: "optional", name: "Airport Delays" },
     detailed:      { availability: "optional" },
-    feelslike:     { availability: "optional" }
+    feelslike:     { availability: "optional" },
+    marine:        { availability: "optional", name: "Boat & Beach", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",

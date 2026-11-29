@@ -9,6 +9,7 @@ import type { RainViewerClient } from "../src/core/weather/RainViewerClient";
 import { DetailedConditionsView } from "../src/ui/scenes/DetailedConditionsView";
 import { FeelsLikeView } from "../src/ui/scenes/FeelsLikeView";
 import { AirportDelaysView } from "../src/ui/scenes/AirportDelaysView";
+import { MarineView } from "../src/ui/scenes/MarineView";
 import type { Place } from "../src/core/types";
 import type { TrackedStorm } from "../src/core/radar/StormTracker";
 
@@ -118,6 +119,25 @@ test("AirportDelaysView survives availability flipping under it", () => {
     ],
   } as never} />, q));
   assert.match(view.text(), /Nashville/);
+  view.unmount();
+});
+
+test("MarineView survives its forecast arriving under it, and walks it", () => {
+  const q = new AnnouncementQueue();
+  const view = mount(withAnnouncer(
+    <MarineView data={{ place: PLACE, zoneName: null, items: [], reason: "The marine forecast is not available right now." }} />, q));
+  assert.match(view.text(), /not available right now/);
+
+  view.rerender(withAnnouncer(<MarineView data={{ place: PLACE, zoneName: "Tampa Bay waters", reason: "", items: [
+    { label: "Tonight", text: "South winds 5 to 10 knots." },
+    { label: "Tides at St. Petersburg, Tampa Bay", text: "High at 8:28 PM, 1.4 feet." },
+  ] }} />, q));
+  assert.match(view.text(), /Tampa Bay waters/);
+  assert.match(view.text(), /South winds/);
+  pressKey("ArrowDown");
+  pressKey("ArrowDown");
+  assert.match(q.getState().navigation!.text, /^Tides at St\. Petersburg, Tampa Bay: High at 8:28 PM, 1\.4 feet\./);
+  assert.match(view.text(), /High at 8:28 PM/);
   view.unmount();
 });
 

@@ -17,6 +17,7 @@ import { TravelCitiesView } from "../src/ui/scenes/TravelCitiesView";
 import { OvernightForecastView } from "../src/ui/scenes/OvernightForecastView";
 import { PrecipOutlookView } from "../src/ui/scenes/PrecipOutlookView";
 import { AirportDelaysView } from "../src/ui/scenes/AirportDelaysView";
+import { MarineView } from "../src/ui/scenes/MarineView";
 import { SceneUnavailable } from "../src/ui/scenes/SceneUnavailable";
 import { WeatherscanFrame } from "../src/ui/weatherscan/WeatherscanFrame";
 import { SCENE_TITLE_ID, SpokenItem } from "../src/ui/scenes/sceneSemantics";
@@ -93,6 +94,11 @@ function views(): Array<[string, React.ReactElement]> {
     ["Airport Delays", <AirportDelaysView data={{ place: PLACE, available: true, reason: "", fetchedAt: new Date(), delays: [
       { iata: "ATL", name: "Hartsfield-Jackson", kind: "ground-delay", reason: "weather", avgDelayMinutes: null, maxDelayMinutes: null, closureStart: null, closureReopen: null },
     ] } as never} />],
+    ["Marine Forecast", <MarineView data={{ place: PLACE, zoneName: "Tampa Bay waters", reason: "", items: [
+      { label: "In effect", text: "Small Craft Advisory until 7:00 PM EST." },
+      { label: "Tonight", text: "South winds 5 to 10 knots. Bay and inland waters light chop." },
+      { label: "Tides at St. Petersburg, Tampa Bay", text: "Low at 12:25 PM, minus 0.2 feet; high at 8:28 PM, 1.4 feet." },
+    ] }} />],
     ["Unavailable", <SceneUnavailable title="Airport Delays" reason="No delays reported nationwide." />],
   ];
 }

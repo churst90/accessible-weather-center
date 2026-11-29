@@ -198,6 +198,8 @@ export const DEFAULT_SETTINGS: Settings = {
     traffic: false,
     airport: false,
     upnext: false,
+    // On: it only comes up where there's water near home.
+    marine: true,
   },
   musicEnabled: true,
   clipConfidence: "likely",

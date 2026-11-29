@@ -34,6 +34,8 @@ import { TravelCitiesScene } from "./core/scenes/scenes/TravelCitiesScene";
 import { TemperatureTrendScene } from "./core/scenes/scenes/TemperatureTrendScene";
 import { TrafficScene } from "./core/scenes/scenes/TrafficScene";
 import { AirportDelaysScene } from "./core/scenes/scenes/AirportDelaysScene";
+import { MarineScene } from "./core/scenes/scenes/MarineScene";
+import { LocalZoneStore, MarineService, WebTideSource } from "./core/marine/MarineService";
 import type { Scene } from "./core/scenes/Scene";
 import { AnnouncementQueue } from "./a11y/AnnouncementQueue";
 import { KeyboardRouter } from "./a11y/KeyboardRouter";
@@ -75,6 +77,7 @@ export const FLAVORS: ReadonlyArray<{ id: string; title: string }> = [
   { id: "temptrend",    title: "Temperature Trend" },
   { id: "traffic",      title: "Traffic" },
   { id: "airport",      title: "Airport Delays" },
+  { id: "marine",       title: "Marine Forecast" },
   { id: "upnext",       title: "Up Next" },
   { id: "alerts",       title: "Alerts" }
 ];
@@ -137,6 +140,7 @@ export function buildServices() {
     new TemperatureTrendScene(),
     new TrafficScene(),
     new AirportDelaysScene(faa),
+    new MarineScene(new MarineService(nws, new WebTideSource(), new LocalZoneStore())),
     new UpNextScene(),
     new AlertsScene()
   ];

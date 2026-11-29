@@ -31,7 +31,7 @@ export type ProductId =
   | "current" | "localforecast" | "radar" | "extended" | "hourly"
   | "travel" | "almanac" | "detailed" | "feelslike"
   | "overnight" | "weekend" | "precip" | "temptrend" | "traffic"
-  | "airport" | "alerts" | "upnext";
+  | "airport" | "alerts" | "upnext" | "marine";
 
 /**
  * How a machine treats one product.

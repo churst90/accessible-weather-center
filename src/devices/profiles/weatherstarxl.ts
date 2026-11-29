@@ -32,7 +32,8 @@ export const WEATHERSTAR_XL: Device = {
     almanac:       { availability: "core" },
     alerts:        { availability: "core" },
     detailed:      { availability: "optional", name: "Latest Observations" },
-    airport:       { availability: "optional" }
+    airport:       { availability: "optional" },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",

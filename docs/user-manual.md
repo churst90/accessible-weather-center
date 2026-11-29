@@ -132,7 +132,7 @@ The application continuously cycles through weather scenes. Each is displayed an
 
 **How long a scene stays up.** Each scene has its own length, and *Scene length* in Settings stretches or shortens all of them. Whatever the setting, a scene stays at least long enough for its text to be read at a steady screen reader pace (180 words a minute). Using a scene, with an arrow key, any other key or a click, starts its time over, so it doesn't change under you halfway down the hours. Narrator clips are waited for, then *Post-narration delay*.
 
-**Scenes with nothing to show are passed over.** Alerts with no active alerts, and Airport Delays or Traffic when their feed is down, drop out of the rotation until they have something. Page Down and Page Up still reach them.
+**Scenes with nothing to show are passed over.** Alerts with no active alerts, Marine Forecast away from the coast, and Airport Delays or Traffic when their feed is down, drop out of the rotation until they have something. Page Down and Page Up still reach them.
 
 These work while the weather display has focus, which it does from startup. If focus has wandered, `Escape` brings it back. Tab does not change scenes: in the desktop app it stays on the display and tells you which keys do. `Alt+←` and `Alt+→` are not used, because a browser takes them for Back and Forward.
 - `Escape` — silence the current narration
@@ -143,7 +143,7 @@ Each scene announces its content as structured speech in a fixed, predictable or
 
 ## Every scene, one by one
 
-Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
+Eighteen scenes exist. Enable or disable any of them in Settings → Scenes.
 
 **Current Conditions** — the anchor scene. Temperature, condition text, humidity, wind speed and direction, barometric pressure, visibility. Visually a hero layout: oversized temperature, large condition icon, supporting readouts in a grid.
 
@@ -174,6 +174,8 @@ Seventeen scenes exist. Enable or disable any of them in Settings → Scenes.
 **Traffic** — a placeholder scene. There is no free public traffic API that works nationwide without a key, so this scene is honest about having no data rather than inventing it. Disabled by default.
 
 **Airport Delays** — live delays and ground stops from the FAA's NAS Status feed. Also feeds the LDL crawl.
+
+**Marine Forecast** (*Boat & Beach* on the Weatherscan machines) — for a home within 15 miles of the coast: the Weather Service's forecast for the nearest coastal waters, any small craft advisory or gale warning in effect there, and the next four tides at the nearest NOAA tide station within 10 miles. *"Marine forecast for Tampa Bay waters. Tonight: South winds 5 to 10 knots. Bay and inland waters light chop. … Tides at Saint Petersburg: Low at 12:25 PM, minus 0.2 feet; high at 8:28 PM, 1.4 feet; …"* Up/Down walks what's in effect, each forecast period, then the tides. The forecast's abbreviations are said in words: *knots*, *feet*, *southwest*, *nautical miles*. On by default, since inland it never comes up. The Weather Service doesn't publish Great Lakes, Alaska or Marianas waters forecasts in the form the app reads, so there it doesn't come up either. Tide heights are above mean lower low water, so a low tide can be minus a few tenths of a foot.
 
 **Up Next** — the next three products the loop will show: *"Up next: Local Forecast, Local Radar, and Extended Forecast."* Products switched off, and ones with nothing to show, are left out. On the Weatherscan Local only, and off until you switch it on in Settings.
 
@@ -637,7 +639,7 @@ For anyone evaluating the app, or curious how the accessibility is actually impl
 
 There is no account, no server-side profile, and no analytics. The application is entirely client-side.
 
-Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm outlooks, NOAA's tropical map service for hurricanes, the National Water Prediction Service for river and coastal floods, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
+Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm outlooks, NOAA's tropical map service for hurricanes, the National Water Prediction Service for river and coastal floods, NOAA Tides and Currents for tide times, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
 
 On the web version, the only thing the server does with your location is nothing — it never sees it. ZIP lookup and weather requests go from your browser to those public APIs directly.
 

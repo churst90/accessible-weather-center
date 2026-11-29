@@ -20,6 +20,7 @@ import { TravelCitiesView } from "./TravelCitiesView";
 import { TemperatureTrendView } from "./TemperatureTrendView";
 import { TrafficView } from "./TrafficView";
 import { AirportDelaysView } from "./AirportDelaysView";
+import { MarineView } from "./MarineView";
 
 import type { CurrentConditionsData } from "../../core/scenes/scenes/CurrentConditionsScene";
 import type { HourlyForecastData } from "../../core/scenes/scenes/HourlyForecastScene";
@@ -38,6 +39,7 @@ import type { TravelCitiesData } from "../../core/scenes/scenes/TravelCitiesScen
 import type { TemperatureTrendData } from "../../core/scenes/scenes/TemperatureTrendScene";
 import type { TrafficData } from "../../core/scenes/scenes/TrafficScene";
 import type { AirportDelaysData } from "../../core/scenes/scenes/AirportDelaysScene";
+import type { MarineData } from "../../core/scenes/scenes/MarineScene";
 
 /**
  * (themeId, sceneId) → view resolution.
@@ -78,6 +80,7 @@ const DEFAULT_VIEWS: Record<string, SceneRenderer> = {
   travel:        (c) => <TravelCitiesView data={c.data as TravelCitiesData} />,
   traffic:       (c) => <TrafficView data={c.data as TrafficData} />,
   airport:       (c) => <AirportDelaysView data={c.data as AirportDelaysData} />,
+  marine:        (c) => <MarineView data={c.data as MarineData} />,
   alerts:        (c) => <AlertsView data={c.data as AlertsData} />,
   upnext:        (c) => <UpNextView data={c.data as UpNextData} />,
 };

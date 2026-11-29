@@ -78,6 +78,7 @@ export const INTELLISTAR1: Device = {
     detailed:      { availability: "optional", name: "Latest Observations", narration: "none" },
     traffic:       { availability: "optional", name: "Traffic Pulse", narration: "title" },
     feelslike:     { availability: "optional", narration: "none" },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/2006",

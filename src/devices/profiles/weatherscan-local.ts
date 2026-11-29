@@ -51,7 +51,8 @@ export const WEATHERSCAN_LOCAL: Device = {
     traffic:       { availability: "optional", narration: "none" },
     // The neighborhood pack's sixth plate is "upnext"; there is no capture
     // of the screen itself, so it stays off until someone switches it on.
-    upnext:        { availability: "optional", narration: "none" }
+    upnext:        { availability: "optional", narration: "none" },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",

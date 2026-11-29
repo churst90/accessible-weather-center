@@ -334,7 +334,34 @@ export class NwsClient {
   }
 
   async getActiveAlerts(coord: LatLon): Promise<WeatherAlert[]> {
-    const url = `${this.base}/alerts/active?point=${coord.lat.toFixed(4)},${coord.lon.toFixed(4)}`;
+    return this.alerts(`${this.base}/alerts/active?point=${coord.lat.toFixed(4)},${coord.lon.toFixed(4)}`);
+  }
+
+  /** Alerts for one zone: a marine zone, which no land point is in. */
+  async getZoneAlerts(zoneId: string): Promise<WeatherAlert[]> {
+    return this.alerts(`${this.base}/alerts/active?zone=${encodeURIComponent(zoneId)}`);
+  }
+
+  /** The coastal or Great Lakes waters zone a point is in; null on land. */
+  async getCoastalZoneAt(coord: LatLon): Promise<{ id: string; name: string } | null> {
+    const json = await this.get<{ features?: Array<{ properties?: { id?: unknown; name?: unknown } }> }>(
+      `${this.base}/zones?type=coastal&point=${coord.lat.toFixed(4)},${coord.lon.toFixed(4)}`
+    );
+    const p = json.features?.[0]?.properties;
+    return typeof p?.id === "string" && typeof p.name === "string" ? { id: p.id, name: p.name } : null;
+  }
+
+  /** The coastal waters forecast for a zone, period by period. */
+  async getCoastalForecast(zoneId: string): Promise<Array<{ name: string; text: string }>> {
+    const json = await this.get<{ properties?: { periods?: Array<{ name?: unknown; detailedForecast?: unknown }> } }>(
+      `${this.base}/zones/coastal/${encodeURIComponent(zoneId)}/forecast`
+    );
+    return (json.properties?.periods ?? [])
+      .filter((p): p is { name: string; detailedForecast: string } => typeof p.name === "string" && typeof p.detailedForecast === "string")
+      .map((p) => ({ name: p.name, text: p.detailedForecast.trim() }));
+  }
+
+  private async alerts(url: string): Promise<WeatherAlert[]> {
     const json = await this.get<NwsAlertsResponse>(url);
     return json.features.map((f) => {
       const p = f.properties;

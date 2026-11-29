@@ -1929,6 +1929,15 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   border-radius: 4px;
   flex: 1;
 }
+/* The waters a marine forecast is for: a caption, not a second box. */
+.ws-narrative-zone {
+  font-family: var(--ws-font-display);
+  color: var(--ws-text);
+  font-size: 18px;
+  line-height: 1.4;
+  text-align: center;
+  margin: 0;
+}
 .ws-narrative-pager {
   color: var(--ws-text-dim);
   font-size: 12px;

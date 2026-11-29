@@ -35,7 +35,8 @@ export const WS3000: Device = {
     hourly:        { availability: "absent", absentNote: "Hourly/daypart forecasts did not exist on the 3000." },
     weekend:       { availability: "absent", absentNote: "No weekend product on the 3000." },
     airport:       { availability: "absent", absentNote: "Airport delays were not a 3000 product." },
-    traffic:       { availability: "absent", absentNote: "Traffic was not a 3000 product." }
+    traffic:       { availability: "absent", absentNote: "Traffic was not a 3000 product." },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/legacy/1990-regional",

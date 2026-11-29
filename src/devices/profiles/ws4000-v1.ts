@@ -51,7 +51,8 @@ export const WS4000_V1: Device = {
     travel:        { availability: "core", name: "Travel Cities Forecast" },
     alerts:        { availability: "core" },
     hourly:        { availability: "optional", name: "Daily Planner", intro: ["dailyPlanner"] },
-    airport:       { availability: "absent", absentNote: "Airport delays were not a WeatherStar 4000 product." }
+    airport:       { availability: "absent", absentNote: "Airport delays were not a WeatherStar 4000 product." },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons",

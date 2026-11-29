@@ -33,7 +33,8 @@ export const WSJR: Device = {
     alerts:        { availability: "core" },
     radar:         { availability: "absent", absentNote: "The WeatherStar Jr had no on-unit radar." },
     hourly:        { availability: "absent", absentNote: "Inherited the 3000 product set, which had no hourly." },
-    weekend:       { availability: "absent", absentNote: "No weekend product." }
+    weekend:       { availability: "absent", absentNote: "No weekend product." },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons",

@@ -211,7 +211,7 @@ setClipReferenceTable(fullTable as never);
 const SCENE_IDS = [
   "current", "localforecast", "radar", "extended", "hourly", "travel", "almanac",
   "detailed", "feelslike", "stormtracker", "overnight", "weekend", "precip",
-  "temptrend", "traffic", "airport", "alerts", "upnext"
+  "temptrend", "traffic", "airport", "marine", "alerts", "upnext"
 ] as const;
 
 /** Scenes with a dedicated composer, which supplies its own intro. */
@@ -244,6 +244,9 @@ const KNOWN_SILENT = new Set([
   // "coming up" clip is "Coming up... but first", a lead-in to something
   // else); the screen reader reads the list.
   "upnext",
+  // No narrator recorded a marine or boat-and-beach intro: the libraries'
+  // only coastal clips are flood and rip current headlines.
+  "marine",
 ]);
 
 test("every scene is announced by at least one narrator", () => {

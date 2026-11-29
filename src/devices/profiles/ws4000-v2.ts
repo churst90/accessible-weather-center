@@ -48,7 +48,8 @@ export const WS4000_V2: Device = {
     hourly:        { availability: "optional", name: "Daypart Forecast" },
     detailed:      { availability: "optional" },
     feelslike:     { availability: "optional" },
-    airport:       { availability: "absent", absentNote: "Airport delays were not a WeatherStar 4000 product." }
+    airport:       { availability: "absent", absentNote: "Airport delays were not a WeatherStar 4000 product." },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons",

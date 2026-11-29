@@ -61,6 +61,7 @@ export const INTELLISTAR2: Device = {
     detailed:      { availability: "optional" },
     feelslike:     { availability: "optional" },
     temptrend:     { availability: "optional" },
+    marine:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/68x68",
