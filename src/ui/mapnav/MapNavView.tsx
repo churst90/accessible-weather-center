@@ -738,12 +738,17 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
           // readout speaks; the screen reader adds the position.
           aria-label={describeStormNav(s)}
         >
-          <span className="ws-map-nav-item-primary">
+          {/* The visible text, here and in the other lists, is shorthand
+              for the eye: the map key's letters, "mi NE", "ETA". The label
+              says it all in words. Some screen readers read an option's
+              inner text as well, which came out as a bare "VL", so it's
+              hidden from them. */}
+          <span className="ws-map-nav-item-primary" aria-hidden="true">
             <span className="ws-map-nav-dot" style={{ background: bandColor(s.band) }} />
             <span className="ws-map-nav-code">{bandCode(s.band)}</span>
             {intensityLabel(s)} — {Math.round(s.distanceFromHomeMi)} mi {bearingShort(s.bearingFromHomeDeg)}
           </span>
-          <span className="ws-map-nav-item-secondary">
+          <span className="ws-map-nav-item-secondary" aria-hidden="true">
             {s.movementMph != null && s.movementMph > 0 && s.movementDeg != null
               ? `Moving ${bearingShort(s.movementDeg)} at ${s.movementMph} mph`
               : s.movementMph === 0
@@ -796,7 +801,7 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
           data-focused={i === focusIdx}
           aria-label={describeAlertNav(a)}
         >
-          <span className="ws-map-nav-item-primary">
+          <span className="ws-map-nav-item-primary" aria-hidden="true">
             {/* The level by shape and word, never colour alone. */}
             <span
               className={`ws-map-nav-level ws-level-${alertLevel(a)}`}
@@ -806,7 +811,7 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
             <span className="ws-map-nav-code">{LEVEL_WORD[alertLevel(a)]}</span>
             {a.event}
           </span>
-          <span className="ws-map-nav-item-secondary">
+          <span className="ws-map-nav-item-secondary" aria-hidden="true">
             {a.affectedAreaDescription}
             {" · Expires "}
             {formatLocalTime(a.expires, timeZone)}
@@ -851,11 +856,11 @@ function DiscussionNavPanel({ items, focusIdx }: { items: DiscussionNotice[]; fo
           data-focused={i === focusIdx}
           aria-label={discussionBrief(n)}
         >
-          <span className="ws-map-nav-item-primary">
+          <span className="ws-map-nav-item-primary" aria-hidden="true">
             <span className="ws-map-nav-code">{discussionName(n.discussion)}</span>
             {n.discussion.concerning}
           </span>
-          <span className="ws-map-nav-item-secondary">
+          <span className="ws-map-nav-item-secondary" aria-hidden="true">
             {`For ${placesText(n.places)}`}
             {n.discussion.watchChance !== null ? ` · ${n.discussion.watchChance}% chance of a watch` : ""}
           </span>
@@ -926,11 +931,11 @@ function QuakeNavPanel({ items, focusIdx, radiusMi, trouble }: { items: QuakeAt[
           data-focused={i === focusIdx}
           aria-label={quakeBrief(a, now)}
         >
-          <span className="ws-map-nav-item-primary">
+          <span className="ws-map-nav-item-primary" aria-hidden="true">
             <span className="ws-map-nav-code">{kindAndMag(a.quake)}</span>
             {a.quake.near}
           </span>
-          <span className="ws-map-nav-item-secondary">
+          <span className="ws-map-nav-item-secondary" aria-hidden="true">
             {`${fromText(a)} · ${whenText(a.quake.time, now, a.place.timeZone)}`}
           </span>
         </div>

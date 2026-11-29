@@ -75,6 +75,11 @@ test("entering Map Navigation focuses the storm list, which names its selection"
     const active = document.getElementById(list.getAttribute("aria-activedescendant")!);
     assert.equal(active?.getAttribute("aria-selected"), "true");
     assert.doesNotMatch(active!.getAttribute("aria-label")!, /\d+ of \d+/, "the screen reader gives the position");
+    // The visible shorthand ("H", "mi NE", "ETA") is for the eye; the label says it in words.
+    assert.equal(active!.querySelector(".ws-map-nav-code")!.textContent, "H");
+    const shown = [...active!.children];
+    assert.ok(shown.length > 0);
+    assert.ok(shown.every((c) => c.getAttribute("aria-hidden") === "true"), "the letters aren't read as a bare \"VL\"");
     assert.match(said[0], /Page Down or Page Up to switch modes/);
     assert.doesNotMatch(said.join(" "), /Tab to switch/);
   } finally {
