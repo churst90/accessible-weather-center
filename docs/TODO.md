@@ -18,7 +18,7 @@ In order. Each is described in full below or in its own section.
 3. **W1, a real screen reader.** NVDA (2026-11-26) and Orca on MATE (2026-11-29) both reported working by Cody. JAWS and VoiceOver still untried.
 4. **L2 follow-ups:** text spacing (1.4.12) done 2026-11-29: no text cut under the four overrides in any theme at 320, 1280 and 1920 wide, measured scene by scene with a Playwright probe. Still open: a px-to-rem pass, so the default font size is followed as well as zoom.
 5. **M6, radar after the snow fix,** then **M7, narration and audio.**
-6. **Cody's 2026-11-29 list, before the next release:** storm outlooks done 2026-11-29 (SPC Day 1–3, `O` in Favorites). Then hurricanes (NHC), rivers and marine, fire weather, and a talk about storm chaser and meteorologist streams. Outlook follow-ups: a Map Navigation mode or `T`-style reader to hear the current outlooks again, and SPC's own outlook text (the forecaster's summary).
+6. **Cody's 2026-11-29 list, before the next release:** storm outlooks done 2026-11-29 (SPC Day 1–3, `O` in Favorites); hurricanes done 2026-11-29 (NHC forecast track, `H` in Favorites; untested against a live storm, since the season is over: tested on Melissa's advisory 30 from the NHC archive). Then rivers and marine, fire weather, and a talk about storm chaser and meteorologist streams. Outlook follow-ups: a Map Navigation mode or `T`-style reader to hear the current outlooks again, and SPC's own outlook text (the forecaster's summary).
 
 ## Cody's list (2026-11-26)
 

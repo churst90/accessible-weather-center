@@ -167,7 +167,7 @@ test("the Favorites list takes focus on entry and is not read twice", async () =
   const said: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); } } as unknown as AnnouncementQueue;
   const m = mount(
-    <PlacesMode homeDiscussions={() => true} homeOutlooks={() => true} homeQuakes={() => true} places={[PLACE]} weather={{ getObservation: () => new Promise(() => {}) } as unknown as WeatherService}
+    <PlacesMode homeDiscussions={() => true} homeOutlooks={() => true} homeTropical={() => true} homeQuakes={() => true} places={[PLACE]} weather={{ getObservation: () => new Promise(() => {}) } as unknown as WeatherService}
       announcer={announcer} store={{} as unknown as PlacesStore} active onDrillIn={() => {}} />
   );
   try {

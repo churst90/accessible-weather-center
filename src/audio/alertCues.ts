@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "earthquake" | "aurora" | "radar" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "earthquake" | "aurora" | "radar" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "earthquake", "aurora", "radar", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "earthquake", "aurora", "radar", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -44,6 +44,8 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day" },
   { level: "outlook", name: "Storm outlook", sound: "One soft, open two-note chord",
     meaning: "The Storm Prediction Center's severe risk for one of your places, today or in the next two days, is new or has changed. Planning, not a warning" },
+  { level: "tropical", name: "Hurricane", sound: "Four quick soft notes that rise, then curl back down",
+    meaning: "A hurricane or tropical storm is forecast to come within 500 miles of one of your places, or nearer, or has strengthened or weakened. Its watches and warnings come as alerts" },
   { level: "earthquake", name: "Earthquake", sound: "One soft chime that falls",
     meaning: "An earthquake has happened near one of your places. Told after it, so not a warning of shaking" },
   { level: "aurora", name: "Northern lights", sound: "One soft chime that rises slowly",
@@ -117,6 +119,11 @@ export function cueNotes(level: CueLevel): Note[] {
         { at: 0, dur: 0.9, hz: 523, gain: 0.4, partials: SOFT, shape: "bell" },
         { at: 0, dur: 0.9, hz: 784, gain: 0.3, partials: SOFT, shape: "bell" }
       ];
+    // Days off, as an outlook is, so as soft: four quick struck notes, up a
+    // third, then curling back below where they began, a swirl. The only
+    // cue of more than two notes that isn't a warning's beeps.
+    case "tropical":
+      return [587, 740, 659, 523].map((hz, i) => ({ at: i * 0.16, dur: 0.4, hz, gain: 0.4, partials: SOFT, shape: "bell" as const }));
     // One note, like a discussion's, told from every other by its fall: the
     // only falling sweep.
     case "earthquake":

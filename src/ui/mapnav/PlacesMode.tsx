@@ -20,8 +20,10 @@ interface Props {
   /** Whether discussions are told at home (a setting), for D on home.
    *  A getter, so it's read when D is pressed, not when the list rendered. */
   homeDiscussions: () => boolean;
-  /** Whether earthquakes are told at home (a setting), for E on home. */
+  /** Whether storm outlooks, hurricanes and earthquakes are told at home
+   *  (settings), for O, H and E on home. */
   homeOutlooks: () => boolean;
+  homeTropical: () => boolean;
   homeQuakes: () => boolean;
 }
 
@@ -40,7 +42,7 @@ interface Props {
  * not here — that way the user hears the transition immediately on M press,
  * even if this component is still mounting.
  */
-export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeOutlooks, homeQuakes }: Props) {
+export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeQuakes }: Props) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [obs, setObs] = useState<Record<string, Observation | null>>({});
   const obsRef = useRef(obs);
@@ -229,6 +231,25 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             : `Storm outlooks off for ${p.name}, ${p.state}.`,
           "ui"
         );
+      } else if ((e.key === "h" || e.key === "H") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        if (p.isHome) {
+          void announcer.announce(
+            `${p.name}, ${p.state} is home. Hurricanes at home are ${homeTropical() ? "on" : "off"}. Change that in Settings, under Hurricanes.`,
+            "ui"
+          );
+          return;
+        }
+        const on = !p.watchTropical;
+        store.setWatchTropical(p.id, on);
+        void announcer.announce(
+          on
+            ? `Hurricanes on for ${p.name}, ${p.state}. You'll hear of a hurricane or tropical storm forecast to come within 500 miles, and as it nears or changes. Nothing is said while none is near.`
+            : `Hurricanes off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
@@ -239,7 +260,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeOutlooks, homeQuakes]);
+  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeQuakes]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -363,7 +384,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
  *  discussions and forecast discussions on". Each says its own kind, so the
  *  two discussions are told apart. Home shows only forecast discussions:
  *  its warnings are always on, and its mesoscale discussions, storm
- *  outlooks and earthquakes are settings. */
+ *  outlooks, hurricanes and earthquakes are settings. */
 export function switchesText(place: Place): string {
   // Home always gets warnings, and its discussions are a setting.
   const on = [
@@ -371,6 +392,7 @@ export function switchesText(place: Place): string {
     !place.isHome && place.watchDiscussions && "mesoscale discussions",
     place.watchAfd && "forecast discussions",
     !place.isHome && place.watchOutlooks && "storm outlooks",
+    !place.isHome && place.watchTropical && "hurricanes",
     !place.isHome && place.watchQuakes && "earthquakes"
   ].filter((x): x is string => !!x);
   if (on.length === 0) return "";

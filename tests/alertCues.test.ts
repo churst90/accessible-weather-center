@@ -96,6 +96,16 @@ test("a storm outlook's chord is struck once, so no more urgent than an advisory
   }
 });
 
+test("a hurricane's swirl rises, then curls back below where it began, softly", () => {
+  const notes = cueNotes("tropical");
+  const hz = notes.map((n) => n.hz);
+  assert.ok(notes.length >= 3, "more than a chime");
+  assert.ok(hz[1] > hz[0], "rises");
+  assert.ok(hz[hz.length - 1] < hz[0], "and ends below its start");
+  assert.ok(notes.every((n) => n.shape === "bell" && n.to === undefined), "struck, never beeped like a warning");
+  assert.ok(Math.max(...notes.map((n) => n.gain)) <= cueNotes("advisory")[0].gain, "no louder than an advisory");
+});
+
 test("a watch rises and an all-clear falls", () => {
   const [w1, w2] = cueNotes("watch");
   assert.ok(w2.hz > w1.hz);

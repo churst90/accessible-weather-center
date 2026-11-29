@@ -458,6 +458,30 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>Hurricanes</legend>
+          {/* As with Discussions, only the first sentence describes the
+              checkbox. */}
+          <p style={{ ...HINT, marginTop: 0 }}>
+            <span id="awc-tropical-desc">
+              Hurricanes and tropical storms the National Hurricane Center forecasts to come within 500 miles.
+            </span>{" "}
+            You hear one with a soft swirl of notes when it first does, again as it is forecast within 250
+            and then 100 miles, when it strengthens or weakens, and when it no longer comes near. Nothing
+            is said while none is near. Hurricane and tropical storm watches and warnings still come as
+            alerts. Favorites have their own switch: press H in Favorites.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.tropicalHome}
+              aria-describedby="awc-tropical-desc"
+              onChange={(e) => store.update({ tropicalHome: e.target.checked })}
+            />{" "}
+            Tell hurricanes for home
+          </label>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
           <legend>Earthquakes</legend>
           {/* As with Discussions, the first sentence describes the checkbox,
               and so does the last: what the app cannot do, which matters

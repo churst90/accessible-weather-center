@@ -21,17 +21,18 @@ Current as of version 0.17.0.
 13. [Alerts and severe weather](#alerts-and-severe-weather)
 14. [Storms on radar](#storms-on-radar)
 15. [Storm outlooks](#storm-outlooks)
-16. [Earthquakes](#earthquakes)
-17. [NOAA Weather Radio](#noaa-weather-radio)
-18. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
-19. [Narrators](#narrators)
-20. [Music and the audio mixer](#music-and-the-audio-mixer)
-21. [Settings reference](#settings-reference)
-22. [Full keyboard reference](#full-keyboard-reference)
-23. [Accessibility design notes](#accessibility-design-notes)
-24. [Your data and privacy](#your-data-and-privacy)
-25. [Assets](#assets)
-26. [Troubleshooting](#troubleshooting)
+16. [Hurricanes](#hurricanes)
+17. [Earthquakes](#earthquakes)
+18. [NOAA Weather Radio](#noaa-weather-radio)
+19. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
+20. [Narrators](#narrators)
+21. [Music and the audio mixer](#music-and-the-audio-mixer)
+22. [Settings reference](#settings-reference)
+23. [Full keyboard reference](#full-keyboard-reference)
+24. [Accessibility design notes](#accessibility-design-notes)
+25. [Your data and privacy](#your-data-and-privacy)
+26. [Assets](#assets)
+27. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -204,6 +205,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "mesoscale discussions on", or "warnings and mesoscale discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
 - `F` — turn new forecast discussions on or off for the selected place. Unlike `A` and `D`, it works on home too, and home is off until you press it. The list reads "forecast discussions on". See [New discussions](#new-discussions).
 - `O` — turn storm outlooks on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `O` on home says how it's set. The list reads "storm outlooks on". See [Storm outlooks](#storm-outlooks).
+- `H` — turn hurricanes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `H` on home says how it's set. The list reads "hurricanes on". See [Hurricanes](#hurricanes).
 - `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
 - `Delete` or `Backspace` — remove the selected place.
 
@@ -346,6 +348,7 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | One soft high chime | Advisory | Advisories and statements, and a warning extended |
 | One soft low chime | Mesoscale discussion | A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow |
 | One short, soft middle tick | Forecast discussion | Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day |
+| Four quick soft notes that rise, then curl back down | Hurricane | A hurricane or tropical storm is forecast to come within 500 miles of one of your places, or nearer, or has strengthened or weakened. Its watches and warnings come as alerts |
 | One soft, open two-note chord | Storm outlook | The Storm Prediction Center's severe risk for one of your places, today or in the next two days, is new or has changed. Planning, not a warning |
 | One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
@@ -401,6 +404,16 @@ The Storm Prediction Center, in Norman, Oklahoma, rates the risk of severe storm
 The percentages are the forecasters' chance of that hazard within 25 miles of the place. After that you hear about that day again only when its risk changes: *"Today: raised to Enhanced Risk, level 3 of 5, from Slight Risk"*, or lowered, or *"no severe risk now; it was Marginal Risk."* Today's outlook is updated five times a day, and most updates keep the same risk; those aren't news, so they aren't told. Nor is a change in the chances alone: the risk level is drawn from them, so a change that matters moves it. After midnight, the day before's outlook runs until early morning beside the new day's, and is called *Tonight*. A risk told for Tuesday on Sunday isn't told again on Monday, unless it has changed. General thunderstorms alone aren't a severe risk and aren't told. Risks already out when the app starts are told then.
 
 An outlook is for planning your day, not a warning, and it is never worded or sounded as one. A watch or warning, when one comes, is what counts. Settings → Storm outlooks turns home's off.
+
+## Hurricanes
+
+The National Hurricane Center, in Miami, tracks every hurricane, tropical storm and tropical depression in the Atlantic and the eastern and central Pacific, and forecasts where each one's center will go for the next five days. The app tells you when one is first forecast to come within 500 miles of home, or of a favorite you switch on with `H` in Favorites: politely, with a soft swirl of four notes and a desktop notification, so it reaches you with the window closed to the tray.
+
+*"Hurricane Melissa, category 4, is forecast to come within 100 miles of Hamilton, Bermuda. Its center is about 1,250 miles southwest of Hamilton, Bermuda, moving north-northeast at 8 miles an hour, with top winds of 145 miles an hour. Forecast to pass nearest early Friday morning, about 70 miles northwest of Hamilton, Bermuda, as a hurricane."*
+
+After that you hear about it again when it's forecast nearer, within 250 and then 100 miles; when it strengthens or weakens, a new category or a new name (*"Tropical Storm Melissa is now Hurricane Melissa, category 1"*); and once when it's no longer forecast to come within 500 miles, or when the Hurricane Center stops advising on it because it has died out or is no longer tropical. Each new advisory, every six hours, moves the forecast track a little. A track that moves back out a band isn't told, and the 500-mile line counts only once a storm is well past it, at 550, so a storm on the edge isn't told coming and going with every advisory. Storms already out when the app starts are told then. Nothing is said while none is near.
+
+Distances are to the storm's center, and a hurricane's winds reach out from it: tropical-storm winds can be felt a hundred miles or more away. The hurricane and tropical storm watches and warnings for where you are come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → Hurricanes turns home's off.
 
 ## Earthquakes
 
@@ -538,6 +551,9 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Storm outlooks**
 - *Tell storm outlooks for home* — on by default. Favorites use `O` in Favorites.
 
+**Hurricanes**
+- *Tell hurricanes for home* — on by default. Favorites use `H` in Favorites.
+
 **Earthquakes**
 - *Tell earthquakes near home* — on by default. Favorites use `E` in Favorites.
 - *Smallest to tell* — magnitude 2.5 to 6; 3.5 by default.
@@ -565,7 +581,7 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `E` earthquakes on / off, `Delete` remove |
+| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `E` earthquakes on / off, `Delete` remove |
 | `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Earthquakes / Grid |
 | `T` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
 | `S` | Tonight's sky — the same keys; `Page Down` / `Page Up` the next place |
@@ -603,7 +619,7 @@ For anyone evaluating the app, or curious how the accessibility is actually impl
 
 There is no account, no server-side profile, and no analytics. The application is entirely client-side.
 
-Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
+Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm outlooks, NOAA's tropical map service for hurricanes, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
 
 On the web version, the only thing the server does with your location is nothing — it never sees it. ZIP lookup and weather requests go from your browser to those public APIs directly.
 

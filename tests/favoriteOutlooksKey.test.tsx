@@ -36,7 +36,7 @@ function setup(places: Place[]) {
   const el = (list: Place[]) => (
     <PlacesMode
       places={list} weather={weather} announcer={announcer} store={store} active onDrillIn={() => {}}
-      homeDiscussions={() => true} homeOutlooks={() => home} homeQuakes={() => true}
+      homeDiscussions={() => true} homeOutlooks={() => home} homeTropical={() => true} homeQuakes={() => true}
     />
   );
   const m = mount(el(places));

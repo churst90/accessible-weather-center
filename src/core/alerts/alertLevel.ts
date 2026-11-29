@@ -21,12 +21,13 @@ import type { FreshChange } from "./AlertWatcher";
  *
  * allClear is not a level an alert has. It is the sound for a warning that
  * was cancelled or has ended. Nor is discussion: that is the sound for a
- * mesoscale discussion, which is not an alert, earthquake for a quake
+ * mesoscale discussion, which is not an alert, tropical for a hurricane
+ * nearing a place, whose watches and warnings are, earthquake for a quake
  * that has happened near a place, and aurora for the northern lights,
  * which are not alerts either.
  */
 
-export type AlertLevel = Exclude<CueLevel, "allClear" | "discussion" | "forecastDiscussion" | "outlook" | "earthquake" | "aurora" | "radar">;
+export type AlertLevel = Exclude<CueLevel, "allClear" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "earthquake" | "aurora" | "radar">;
 
 /** The level as a word, for speech and beside the shape on screen. The same
  *  names as the sounds (CUE_GUIDE in alertCues.ts). */
@@ -38,7 +39,7 @@ export const LEVEL_WORD: Record<AlertLevel, string> = {
   advisory: "Advisory"
 };
 
-const RANK: Record<CueLevel, number> = { discussion: 0, forecastDiscussion: 0, outlook: 0, earthquake: 0, aurora: 0, radar: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
+const RANK: Record<CueLevel, number> = { discussion: 0, forecastDiscussion: 0, outlook: 0, tropical: 0, earthquake: 0, aurora: 0, radar: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
 
 /** Seconds to minutes of warning: the threat is already happening or about to. */
 const ACT_NOW_EVENTS = new Set([

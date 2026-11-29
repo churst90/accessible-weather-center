@@ -29,6 +29,10 @@ export interface Place {
    *  change to it. Off unless the user turns it on in Favorites (O); home's
    *  is a setting, on by default. */
   watchOutlooks?: boolean;
+  /** Hurricanes and tropical storms near this place are told. Off unless
+   *  the user turns it on in Favorites (H); home's is a setting, on by
+   *  default. */
+  watchTropical?: boolean;
   /** Earthquakes near this place are told. Off unless the user turns it
    *  on in Favorites (E); home's is a setting, on by default. */
   watchQuakes?: boolean;
