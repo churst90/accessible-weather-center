@@ -15,8 +15,10 @@ import type { Device } from "../types";
  * The voice gave product titles and never read the data: at launch only
  * Current Conditions ("your current conditions") and the 36-hour forecast
  * ("the forecast for your area") spoke, and Weatherscan used only generic
- * narrations (TWC Archive; docs/reference/vocal-local.md). Every year of it
- * is before Jackson's November 2004 switch to "our".
+ * narrations (TWC Archive; docs/reference/vocal-local.md). The radar's
+ * title ("your local Doppler radar") is from a viewer who watched it, as
+ * the sources only describe the launch. Every year of it is before
+ * Jackson's November 2004 switch to "our".
  *
  * Alerts still read the warning. No source says this unit did, but it is
  * the one screen where staying quiet for accuracy's sake would cost the
@@ -40,7 +42,7 @@ export const WEATHERSCAN_LOCAL: Device = {
   products: {
     current:       { availability: "core", narration: "title" },
     localforecast: { availability: "core", name: "36 Hour Forecast", intro: ["thirtySixHour"], narration: "title" },
-    radar:         { availability: "core", name: "Local Doppler Radar", narration: "none" },
+    radar:         { availability: "core", name: "Local Doppler Radar", narration: "title" },
     extended:      { availability: "core", name: "Extended Forecast", narration: "none" },
     hourly:        { availability: "core", name: "Daily Planner", intro: ["dailyPlanner"], narration: "none" },
     travel:        { availability: "core", narration: "none" },

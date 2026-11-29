@@ -383,12 +383,13 @@ test("the IntelliStar 1 voice reads, titles or skips each screen as its configs 
   }
 });
 
-test("Weatherscan Local titles its current conditions and 36-hour forecast and reads nothing else", () => {
+test("Weatherscan Local titles its current conditions, 36-hour forecast and radar and reads nothing else", () => {
   // At launch only those two screens spoke, as titles; Weatherscan used only
-  // generic narrations (docs/reference/vocal-local.md). Alerts still read.
+  // generic narrations (docs/reference/vocal-local.md); the radar's title is
+  // a viewer's memory of it later. Alerts still read.
   const expected: Record<string, string> = {
     current: "title", localforecast: "title", alerts: "read",
-    extended: "none", radar: "none", hourly: "none", travel: "none", almanac: "none", traffic: "none", upnext: "none",
+    extended: "none", radar: "title", hourly: "none", travel: "none", almanac: "none", traffic: "none", upnext: "none",
   };
   for (const [product, mode] of Object.entries(expected)) {
     assert.equal(narrationOf("weatherscan-local", product), mode, product);
@@ -403,7 +404,7 @@ test("Weatherscan Local's titles say \"your\", and are titles rather than lead-i
   setProductEra("weatherscan-local");
   const real = Math.random;
   try {
-    for (const scene of ["current", "localforecast"]) {
+    for (const scene of ["current", "localforecast", "radar"]) {
       const heard = new Set<string>();
       for (let r = 0; r < 1; r += 0.02) {
         Math.random = () => r;
