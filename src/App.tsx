@@ -844,14 +844,22 @@ export default function App() {
       }).catch(() => { /* retried with the next home update */ });
 
       // Then new forecast discussions at the offices of places switched on
-      // for them (AfdWatcher.ts). Routine, every few hours: said politely
-      // and toasted, with no sound. Kept, so one arriving during a dialog
-      // waits for it to close.
+      // for them (AfdWatcher.ts). Routine, every few hours: said politely,
+      // toasted, and one chime for the round, the quietest. Kept, so one
+      // arriving during a dialog waits for it to close.
       void auroraDone.then(async () => {
-        for (const n of await services.afdUpdates.poll(services.places.list())) {
+        const round = await services.afdUpdates.poll(services.places.list());
+        if (round.length === 0) return;
+        for (const n of round) {
           void services.announcer.announce(afdAnnouncement(n), "polite", { keep: true });
           void sendDesktopNotification({ ...afdToast(n), silent: true });
         }
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "forecastDiscussion").catch(() => {});
+        })();
       }).catch(() => { /* retried with the next home update */ });
 
       const takeoverActive = u.alerts.some((a) => a.messageType !== "Cancel" && interrupts(alertLevel(a)));

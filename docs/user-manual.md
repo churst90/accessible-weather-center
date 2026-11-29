@@ -286,7 +286,7 @@ Offices issue a new discussion every few hours. To hear when they do, press `F` 
 
 *"2 sections changed: aviation; watches, warnings and advisories."* Or, when the forecaster rewrote it, *"Every section changed."*
 
-There is a desktop notification too, with no sound. The one already out when you switch a place on, or start the app, isn't told: press `T` to read it. A new issue identical to the last, sent again, isn't told either. It's heard only while the app is running: one issued while it was closed becomes the starting point, and so does the latest when you switch a place off and on again.
+A short, soft tick plays, once however many arrive together, after any warning sound rather than over it, and a desktop notification shows it too. The one already out when you switch a place on, or start the app, isn't told: press `T` to read it. A new issue identical to the last, sent again, isn't told either. It's heard only while the app is running: one issued while it was closed becomes the starting point, and so does the latest when you switch a place off and on again.
 
 A notice with more than three changed sections names the first three and says how many more (*"6 of 7 sections changed: synopsis; short term update; previous discussion; and 3 more."*). The notification lists them all.
 
@@ -337,7 +337,8 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | Two steady low beeps | Prepare | Other warnings, such as winter storm or flood warnings, and particularly dangerous watches |
 | Two rising notes | Watch | Watches |
 | One soft high chime | Advisory | Advisories and statements, and a warning extended |
-| One soft low chime | Discussion | A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow |
+| One soft low chime | Mesoscale discussion | A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow |
+| One short, soft middle tick | Forecast discussion | Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day |
 | One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
 | Two falling chimes | All clear | A warning was cancelled or has ended |

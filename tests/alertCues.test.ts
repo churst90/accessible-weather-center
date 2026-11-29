@@ -28,12 +28,28 @@ test("the level is in the beep count: more urgent, more beeps", () => {
   assert.ok(count("actNow") > count("prepare"));
   assert.equal(count("advisory"), 1);
   assert.equal(count("discussion"), 1, "a discussion is no more urgent than an advisory");
+  assert.equal(count("forecastDiscussion"), 1, "nor is a forecast discussion");
 });
 
 test("a discussion's chime is told from the advisory's by pitch", () => {
   const [d] = cueNotes("discussion");
   const [a] = cueNotes("advisory");
   assert.ok(a.hz / d.hz > 2, "more than an octave apart");
+});
+
+test("a forecast discussion's tick sits between the discussion's and the advisory's, and is the quietest and shortest", () => {
+  const [f] = cueNotes("forecastDiscussion");
+  const [d] = cueNotes("discussion");
+  const [a] = cueNotes("advisory");
+  assert.equal(f.to, undefined, "held, so not the earthquake's or the aurora's");
+  assert.ok(f.hz / d.hz >= 1.3 && a.hz / f.hz >= 1.5, "a fourth or more from each");
+  for (const level of CUE_LEVELS) {
+    if (level === "forecastDiscussion") continue;
+    for (const n of cueNotes(level)) {
+      assert.ok(n.gain >= f.gain, `${level} is quieter`);
+      if (n.shape === "bell") assert.ok(n.dur >= 1.5 * f.dur, `${level} stops as quickly`);
+    }
+  }
 });
 
 test("an earthquake's chime is one note, and falls where nothing else does", () => {
