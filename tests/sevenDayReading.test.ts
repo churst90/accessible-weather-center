@@ -85,9 +85,17 @@ test("rain that is more than a chance, or ice, or a chance too small to say, kee
   assert.ok(!rainy("Chance Wintry Mix", 40).some((s) => s.endsWith("Ext_Fcast/3000.mp3")), "nor is a wintry mix");
   const iceFurtherDown = srcs(week([period({ shortForecast: "Chance Snow", detailedForecast: "A chance of snow, possibly mixed with freezing rain. Partly sunny, with a high near 33.", precipProbabilityPct: 40 })]));
   assert.ok(!iceFurtherDown.some((s) => s.endsWith("Ext_Fcast/3000.mp3")), "ice in the detailed text counts too");
+  const sleetMixingIn = srcs(week([period({ shortForecast: "Chance Rain", detailedForecast: "A chance of rain, with sleet mixing in after midnight. Mostly cloudy, with a high near 36.", precipProbabilityPct: 40 })]));
+  assert.ok(!sleetMixingIn.some((s) => s.endsWith("Ext_Fcast/3000.mp3") || s.endsWith("Ext_Fcast/3400.mp3")));
   // NWS words this Slight Chance at 20, but a grid can say 10: then no
   // percentage carries the chance, and the clip must.
   assert.ok(rainy("Slight Chance Light Rain", 10).some((s) => s.endsWith("Ext_Fcast/1201.mp3")));
+});
+
+test("a mix of sun and clouds is not a wintry mix", () => {
+  const day = week([period({ shortForecast: "Chance Light Rain", detailedForecast: "A chance of rain. Partly sunny, then a mix of sun and clouds, with a high near 58.", precipProbabilityPct: 30 })]);
+  assert.ok(!srcs(day).some((s) => s.endsWith("Ext_Fcast/1201.mp3")), "not with a light rain");
+  assert.ok(texts(day).includes("30 percent chance of rain."));
 });
 
 test("partly sunny is partly cloudy, and a sunny day isn't 'mainly clear'", () => {
