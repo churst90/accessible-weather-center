@@ -11,6 +11,7 @@ import { pointInPolygon } from "../../core/radar/TileMath";
 import { bandCode, bandColor, hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
 import { alertLevel, LEVEL_WORD, type AlertLevel } from "../../core/alerts/alertLevel";
 import { isModalOpen } from "../../a11y/modality";
+import type { MapNavMode } from "../../a11y/keyHelp";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
 import { useReducedMotion } from "../useReducedMotion";
 import { formatLocalTime, formatLocalDateTime } from "../../core/time";
@@ -41,7 +42,7 @@ import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
  * announcer for screen reader users.
  */
 
-type NavMode = "storms" | "alerts" | "discussions" | "quakes" | "grid";
+type NavMode = MapNavMode;
 const NAV_MODES: NavMode[] = ["storms", "alerts", "discussions", "quakes", "grid"];
 const MODE_LABELS: Record<NavMode, string> = {
   storms: "Storms",
@@ -89,6 +90,8 @@ interface Props {
    *  mode; fetched, so it may take a moment. */
   quakes?: () => Promise<QuakeList>;
   active: boolean;
+  /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
+  onModeChange?: (mode: NavMode) => void;
 }
 
 const NO_DISCUSSIONS = (): DiscussionNotice[] => [];
@@ -103,9 +106,11 @@ export function MapNavView({
   settings,
   discussions = NO_DISCUSSIONS,
   quakes = NO_QUAKES,
-  active
+  active,
+  onModeChange
 }: Props) {
   const [mode, setMode] = useState<NavMode>("storms");
+  useEffect(() => onModeChange?.(mode), [mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const reducedMotion = useReducedMotion();
   /** Where focus goes after the next render: into the panel (a mode switch
    *  by Page Down, or entering Map Navigation) or onto the selected tab
@@ -347,9 +352,8 @@ export function MapNavView({
     modeRef.current = next;
     setMode(next);
     setFocusReq((r) => ({ to: focusTo, n: r.n + 1 }));
-    const gridHint = next === "grid"
-      ? ` Arrow keys move ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}; press left or right bracket to change the step.`
-      : "";
+    // Just the step: the grid's own description says the keys on focus.
+    const gridHint = next === "grid" ? ` Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.` : "";
     const loading = next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}` : "";
     if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}${loading}`, "ui");
     else if (gridHint || loading) void announcer.announce(`${gridHint}${loading}`.trim(), "ui");
@@ -370,9 +374,10 @@ export function MapNavView({
 
   // The first earthquakes arrive after the switch to them, and focus went to
   // the panel while it said "Loading". If it is still there, move it into
-  // the list, which the screen reader then reads. Otherwise (none, or focus
-  // on the tab) say what came, since words changing on screen are not read.
-  // Later lists replace one already shown, and aren't said.
+  // the list, which the screen reader then reads. Either way say what came:
+  // the count isn't in the list's description (see QuakeNavPanel), and words
+  // changing on screen are not read. Later lists replace one already shown,
+  // and aren't said.
   const quakesArrived = quakeList !== null;
   useEffect(() => {
     if (!quakesArrived || modeRef.current !== "quakes") return;
@@ -380,9 +385,8 @@ export function MapNavView({
     if (!panel) return;
     const items = quakeListRef.current ?? [];
     const list = panel.querySelector<HTMLElement>('[role="listbox"]');
-    if (list && document.activeElement === panel) {
-      list.focus();
-    } else if (items.length > 0) {
+    if (list && document.activeElement === panel) list.focus();
+    if (items.length > 0) {
       void announcer.announce(`${quakeCountText(items.length)}${quakeTrouble ? ` ${quakeTrouble}` : ""}`, "ui");
     } else {
       void announcer.announce(quakeEmptyText(quakeRadiusMi(settings), quakeTrouble), "ui");
@@ -573,8 +577,11 @@ export function MapNavView({
         // Re-announce full context at current position.
         e.preventDefault();
         const { probe, alertsHere } = probeAtCursor(cursor);
+        // The step last: it's out of the grid's description, so this is
+        // where it's heard again after a mode switch.
         announcer.announce(
-          buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current),
+          `${buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current)} ` +
+            `Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.`,
           "ui"
         );
         return;
@@ -605,8 +612,8 @@ export function MapNavView({
     // for exactly as long as it took React to commit.
   }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
 
-  // Announce mode on activation. This is the ONLY entry announcement — the
-  // N shortcut in App.tsx deliberately stays silent so the two don't stack.
+  // Announce mode on activation. This is the ONLY entry announcement — App's
+  // view keys (N, Ctrl+1) deliberately stay silent so the two don't stack.
   useEffect(() => {
     if (!active) return;
     const stormCount = storms.length;
@@ -617,7 +624,7 @@ export function MapNavView({
       `${alertCount} alert${alertCount === 1 ? "" : "s"}` +
       (dCount > 0 ? `, ${dCount} discussion${dCount === 1 ? "" : "s"}. ` : ". ") +
       `Currently in ${MODE_LABELS[mode]} mode. Page Down or Page Up to switch modes. ` +
-      `Arrow keys to navigate. Escape or N to return to scenes.`,
+      `Shift+F1 says the keys here.`,
       "ui"
     );
     setFocusReq((r) => ({ to: "panel", n: r.n + 1 }));
@@ -727,8 +734,13 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
   const active = storms[Math.min(Math.max(focusIdx, 0), storms.length - 1)];
   return (
     <>
-    <p id="mapnav-storms-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-      {storms.length} storm{storms.length === 1 ? "" : "s"} detected. Up/down to navigate, Enter for details.
+    {/* The count stays out of the list's description: NVDA reads a
+        description again each time it changes, and the storms are tracked
+        live, so a count there would be said over an arrow press as a storm
+        came or went. NVDA's own "2 of 5" on each storm says it instead. */}
+    <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
+      {storms.length} storm{storms.length === 1 ? "" : "s"} detected.{" "}
+      <span id="mapnav-storms-hint">Up and down arrows walk the storms; Enter for details.</span>
     </p>
     <div
       className="ws-map-nav-list"
@@ -795,8 +807,11 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
   const active = alerts[Math.min(Math.max(focusIdx, 0), alerts.length - 1)];
   return (
     <>
+    {/* The count can be in the description here: alerts are fetched once a
+        visit, so it doesn't change under focus. See StormNavPanel. */}
     <p id="mapnav-alerts-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-      {alerts.length} active alert{alerts.length === 1 ? "" : "s"}. Up/down to navigate, Enter for full description.
+      {alerts.length} active alert{alerts.length === 1 ? "" : "s"}. Up and down arrows walk the
+      alerts; Enter for the full text.
     </p>
     <div
       className="ws-map-nav-list"
@@ -850,8 +865,11 @@ function DiscussionNavPanel({ items, focusIdx }: { items: DiscussionNotice[]; fo
   const id = (n: DiscussionNotice) => optionId("discussion", `${n.discussion.center}-${n.discussion.number}`);
   return (
     <>
+    {/* The count can be in the description here: the list is taken on each
+        switch to the mode, so it doesn't change under focus. See StormNavPanel. */}
     <p id="mapnav-discussions-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-      {items.length} discussion{items.length === 1 ? "" : "s"} in effect, newest first. Up/down to navigate, Enter to hear the forecaster's discussion in full.
+      {items.length} discussion{items.length === 1 ? "" : "s"} in effect, newest first. Up and down
+      arrows walk the discussions; Enter to hear one in full.
     </p>
     <div
       className="ws-map-nav-list"
@@ -925,8 +943,13 @@ function QuakeNavPanel({ items, focusIdx, radiusMi, trouble }: { items: QuakeAt[
   const now = Date.now();
   return (
     <>
-    <p id="mapnav-quakes-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-      {quakeCountText(items.length)}{trouble ? ` ${trouble}` : ""} Up/down to navigate, Enter for details.
+    {/* The count stays out of the description, as the storms' does: the
+        list is fetched again on each switch to it while the last one stays
+        up, so a count there could change under focus and be said over again.
+        The first list's count is announced as it arrives. */}
+    <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
+      {quakeCountText(items.length)}{trouble ? ` ${trouble}` : ""}{" "}
+      <span id="mapnav-quakes-hint">Up and down arrows walk the earthquakes; Enter for details.</span>
     </p>
     <div
       className="ws-map-nav-list"
@@ -975,17 +998,24 @@ function GridNavPanel({
 
   return (
     <div className="ws-map-nav-grid">
-      <p id="mapnav-grid-hint" style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
-        Arrow keys move {stepMi} mile{stepMi === 1 ? "" : "s"} per press; left and right
-        bracket change the step. Home returns to your location. Enter repeats full context.
+      {/* DECISION, do not undo: the group's description is this static
+          hint and nothing else. NVDA reads a focused element's description
+          again whenever it changes, so with the readout and the step in it,
+          every arrow press said the hint and the whole readout, twice as
+          the place name loaded. A move is said by the announcer; Enter says
+          everything; the step is said when it changes and shown below. */}
+      <p style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
+        <span id="mapnav-grid-hint">
+          Arrow keys move the cursor; left and right bracket change how far. Home returns
+          to your location. Enter says everything here.
+        </span>{" "}
+        Each press moves {stepMi} mile{stepMi === 1 ? "" : "s"}.
       </p>
 
       {/* Focusable so focus has somewhere to be in this mode, and so a
-          screen reader can read the readout as label-value pairs. Arrow
-          keys stay with the window listener. */}
-      <div role="group" aria-label="Grid explorer" aria-describedby="mapnav-grid-hint mapnav-grid-readout" tabIndex={0} className="ws-map-nav-grid-group">
-      {/* The readout is its description too: focused, a group is read by
-          name only, and NVDA said just "Grid explorer, grouping". */}
+          screen reader can read the readout as label-value pairs in browse
+          mode. Arrow keys stay with the window listener. */}
+      <div role="group" aria-label="Grid explorer" aria-describedby="mapnav-grid-hint" tabIndex={0} className="ws-map-nav-grid-group">
       <dl id="mapnav-grid-readout" className="ws-map-nav-grid-rows">
         {/* Location */}
         <div className="ws-map-nav-grid-row">

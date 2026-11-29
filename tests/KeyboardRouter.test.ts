@@ -304,3 +304,44 @@ test("Ctrl+Space pauses with single-key shortcuts off", () => {
   press({ key: " ", code: "Space", ctrlKey: true });
   assert.deepEqual(fired, ["ctrl+ "]);
 });
+
+test("Shift+F1 and F1 reach the app from a text field, and with single keys off", () => {
+  const router = new KeyboardRouter();
+  const fired: string[] = [];
+  router.register({ id: "keys-here", description: "", keys: "shift+F1", group: "Help", handler: () => fired.push("keys") });
+  router.register({ id: "help", description: "", keys: "F1", group: "Help", handler: () => fired.push("help") });
+  router.register({ id: "x", description: "", keys: "x", group: "Help", handler: () => fired.push("x") });
+  router.setEnabled(false);
+  const dispatch = attachRouter(router);
+  const input = { tagName: "INPUT" } as unknown as EventTarget;
+  dispatch({ key: "F1", code: "F1", shiftKey: true, target: input });
+  dispatch({ key: "F1", code: "F1" });
+  dispatch({ key: "x", code: "KeyX" });
+  assert.deepEqual(fired, ["keys", "help"]);
+});
+
+test("Ctrl+number matches by the key, so it works where the number row types symbols", () => {
+  const router = new KeyboardRouter();
+  let fired = 0;
+  router.register({ id: "favorites", description: "", keys: "ctrl+2", group: "Favorites", handler: () => fired++ });
+  const dispatch = attachRouter(router);
+  dispatch({ key: "2", code: "Digit2", ctrlKey: true });
+  // A French keyboard: the 2 key types "é" without Shift.
+  dispatch({ key: "é", code: "Digit2", ctrlKey: true });
+  assert.equal(fired, 2);
+  // The keypad's 2 with Num Lock off is Down Arrow: Ctrl+Down, not Ctrl+2.
+  dispatch({ key: "ArrowDown", code: "Numpad2", ctrlKey: true });
+  assert.equal(fired, 2);
+});
+
+test("Ctrl+number works from a text field: it types nothing", () => {
+  const router = new KeyboardRouter();
+  let fired = 0;
+  router.register({ id: "mapnav", description: "", keys: "ctrl+1", group: "Map", handler: () => fired++ });
+  router.register({ id: "letter", description: "", keys: "n", group: "Map", handler: () => fired += 10 });
+  const dispatch = attachRouter(router);
+  const input = { tagName: "INPUT" } as unknown as EventTarget;
+  dispatch({ key: "1", code: "Digit1", ctrlKey: true, target: input });
+  dispatch({ key: "n", code: "KeyN", target: input });
+  assert.equal(fired, 1);
+});

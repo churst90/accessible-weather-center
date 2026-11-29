@@ -53,6 +53,8 @@ import { CityTicker } from "./ui/weatherscan/CityTicker";
 import { AnnouncementRegion } from "./ui/semantic/AnnouncementRegion";
 import { ErrorBoundary } from "./ui/semantic/ErrorBoundary";
 import { HelpDialog } from "./ui/semantic/HelpDialog";
+import { keysHereSpeech, type MapNavMode } from "./a11y/keyHelp";
+import { VIEW_KEYS, letterApplies, viewAfterKey, type View, type ViewMode } from "./a11y/viewKeys";
 import { WhatsNewDialog } from "./ui/semantic/WhatsNewDialog";
 import { UpdateService, availableText } from "./core/update/UpdateService";
 import { showWhatsNew, whatsNewFor } from "./core/update/whatsNew";
@@ -69,8 +71,6 @@ import { MapNavView } from "./ui/mapnav/MapNavView";
 import { SettingsPanel } from "./ui/settings/SettingsPanel";
 
 import "./ui/weatherscan/weatherscan.css";
-
-type ViewMode = "scenes" | "places" | "mapnav" | "reader" | "sky";
 
 /** How long after the window is back before music, radio and narration
  *  resume: room for the screen reader to say where focus is. */
@@ -160,6 +160,8 @@ export default function App() {
    *  the window-level listeners having seen the keystroke. */
   const unlockAudioRef = useRef<(() => void) | null>(null);
   const viewModeRef = useRef<ViewMode>(viewMode);
+  /** Map Navigation's mode, for Shift+F1. */
+  const mapNavModeRef = useRef<MapNavMode>("storms");
   viewModeRef.current = viewMode;
   /** Which scene is on screen, readable from service callbacks without
    *  re-subscribing them on every scene change. */
@@ -596,11 +598,10 @@ export default function App() {
     const showNotes = whatsNewAtStart.current && whatsNew !== null;
     void services.announcer.announce(
       showNotes
-        ? "Accessible Weather Center is ready. Press question mark for help."
+        ? "Accessible Weather Center is ready. Press F1 for help."
         : "Accessible Weather Center is ready. Page Down and Page Up change scenes. " +
           "Space pauses or resumes. " +
-          "Arrow keys navigate within the current scene. Press M for favorites, " +
-          "N for map navigation, comma for settings, question mark for help.",
+          "Shift+F1 says the keys for where you are, wherever you are. F1 is help.",
       "polite",
       { keep: showNotes }
     );
@@ -1092,6 +1093,39 @@ export default function App() {
   useEffect(() => {
     const r = services.router;
     const detach = r.attach(window);
+    /** Open a view, or close it to the scenes if it's the one open. From
+     *  another view it goes straight there. */
+    const openView = (view: View) => {
+      const from = viewModeRef.current;
+      const next = viewAfterKey(from, view);
+      // Cancel any in-flight speech so the transition announcement is the
+      // next thing the user hears, not queued behind a stale one.
+      services.announcer.cancel();
+      if (next === "scenes") {
+        void services.scheduler.resume();
+        void services.announcer.announce("Returning to scenes.", "ui");
+        focusStage(stageRef.current);
+      } else {
+        if (from !== "scenes") services.sequencer.stop();
+        services.scheduler.pause();
+        if (next === "places") {
+          const list = services.places.list();
+          void services.announcer.announce(
+            list.length === 0
+              ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
+              // The keys are Shift+F1's to say, not this: the list's own
+              // description is said right after, on focus.
+              : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved.`,
+            "ui"
+          );
+        }
+        // Map Navigation, the discussion and the sky say themselves on
+        // arrival, with what they opened; a generic line first was heard
+        // twice over.
+      }
+      viewModeRef.current = next;
+      setViewMode(next);
+    };
     const offs = [
       // Page Down / Page Up change scenes, with Ctrl+Right / Ctrl+Left for
       // keyboards without them (Alt+arrows are a browser's back and forward).
@@ -1160,93 +1194,25 @@ export default function App() {
       // walk every scene in order. The digit keys are reserved for instant audio
       // controls: 1 / Shift+1 = music vol, 2 / Shift+2 = NWR vol, 3 = read
       // active alerts on demand, 0 = toggle NWR.
-      r.register({
-        id: "toggle-favorites", keys: "m", group: "Favorites",
-        description: "Toggle favorites list",
-        handler: () => {
-          setViewMode((v) => {
-            const next: ViewMode = v === "scenes" ? "places" : "scenes";
-            // Cancel any in-flight speech so the transition announcement is
-            // the next thing the user hears, not queued behind a stale one.
-            services.announcer.cancel();
-            if (next === "places") {
-              services.scheduler.pause();
-              const list = services.places.list();
-              const intro =
-                list.length === 0
-                  ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. O to turn storm outlooks on or off. H to turn hurricanes on or off. R to turn river floods on or off. E to turn earthquakes on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
-              void services.announcer.announce(intro, "ui");
-            } else {
-              void services.scheduler.resume();
-              void services.announcer.announce("Returning to scenes.", "ui");
-              focusStage(stageRef.current);
-            }
-            return next;
-          });
-        }
-      }),
-      r.register({
-        id: "toggle-reader", keys: "t", group: "Forecast discussion",
-        description: "Open or close the forecast discussion",
-        handler: () => {
-          setViewMode((v) => {
-            const next: ViewMode = v === "reader" ? "scenes" : "reader";
-            services.announcer.cancel();
-            if (next === "reader") {
-              services.scheduler.pause();
-              // The reader says what it opened once the discussion is in.
-            } else {
-              void services.scheduler.resume();
-              void services.announcer.announce("Returning to scenes.", "ui");
-              focusStage(stageRef.current);
-            }
-            return next;
-          });
-        }
-      }),
-      r.register({
-        id: "toggle-sky", keys: "s", group: "Sky",
-        description: "Open or close tonight's sky",
-        handler: () => {
-          setViewMode((v) => {
-            const next: ViewMode = v === "sky" ? "scenes" : "sky";
-            services.announcer.cancel();
-            if (next === "sky") {
-              services.scheduler.pause();
-              // The reader says what it opened once the sky is worked out.
-            } else {
-              void services.scheduler.resume();
-              void services.announcer.announce("Returning to scenes.", "ui");
-              focusStage(stageRef.current);
-            }
-            return next;
-          });
-        }
-      }),
-      r.register({
-        id: "toggle-mapnav", keys: "n", group: "Map",
-        description: "Toggle map navigation mode",
-        handler: () => {
-          setViewMode((v) => {
-            const next: ViewMode = v === "mapnav" ? "scenes" : "mapnav";
-            services.announcer.cancel();
-            if (next === "mapnav") {
-              services.scheduler.pause();
-              // No announcement here on the way IN. MapNavView announces
-              // itself on activation with the storm and alert counts and the
-              // same key hints; saying a generic version first meant the
-              // user heard "Page Down to switch modes, arrows to navigate, N or
-              // Escape to exit" twice in a row on every N press.
-            } else {
-              void services.scheduler.resume();
-              void services.announcer.announce("Returning to scenes.", "ui");
-              focusStage(stageRef.current);
-            }
-            return next;
-          });
-        }
-      }),
+      // The views, two ways. The letter works on the main screen, and in its
+      // own view to go back; in any other view letters are that view's, so T
+      // in Favorites no longer jumps to the discussion. Ctrl+number works
+      // from anywhere, with single-key shortcuts off too, and goes straight
+      // from one view to another. Only in the desktop app: in a browser,
+      // Ctrl+number changes tabs before the page sees it.
+      ...VIEW_KEYS.flatMap(({ view, letter, digit, group, description }) => [
+        r.register({
+          id: `toggle-${view}`, keys: letter, group, description,
+          shouldHandle: () => letterApplies(viewModeRef.current, view),
+          handler: () => openView(view)
+        }),
+        ...(window.awc
+          ? [r.register({
+              id: `toggle-${view}-ctrl`, keys: `ctrl+${digit}`, group, description,
+              handler: () => openView(view)
+            })]
+          : [])
+      ]),
       r.register({
         id: "toggle-music", keys: "ctrl+m", group: "Audio",
         description: "Mute or unmute background music",
@@ -1337,6 +1303,28 @@ export default function App() {
       r.register({
         id: "open-help", keys: "?", group: "Help", description: "Open help dialog",
         handler: () => setHelpOpen(true)
+      }),
+      // The function keys work with single-key shortcuts off, and from a
+      // text field, and are where Windows programs keep help.
+      r.register({
+        id: "open-help-f1", keys: "F1", group: "Help", description: "Open help dialog",
+        handler: () => setHelpOpen(true)
+      }),
+      r.register({
+        id: "keys-here", keys: "shift+F1", group: "Help",
+        description: "Say the keys for where you are, and what each one does",
+        handler: () => {
+          const v = viewModeRef.current;
+          services.announcer.cancel();
+          void services.announcer.announce(
+            keysHereSpeech(v === "mapnav" ? `mapnav-${mapNavModeRef.current}` : v, !!window.awc),
+            "ui"
+          );
+        }
+      }),
+      r.register({
+        id: "whats-new", keys: "F2", group: "Help", description: "What's new in this version",
+        handler: () => setWhatsNewOpen(true)
       }),
       // Not single keys, so they still work with single-key shortcuts
       // turned off. Without them that setting could only be turned back on
@@ -1722,6 +1710,7 @@ export default function App() {
             discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
             quakes={() => services.quakes.recent(services.places.list(), quakePrefs(services.settings.get()))}
             active
+            onModeChange={(m) => { mapNavModeRef.current = m; }}
           />
         ) : (
           <ErrorBoundary resetKey={`${event.scene?.id ?? "none"}:${event.index}`}>

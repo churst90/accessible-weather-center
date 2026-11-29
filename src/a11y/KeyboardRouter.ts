@@ -72,8 +72,13 @@ export class KeyboardRouter {
       const e = raw as KeyboardEvent;
       // When the user is typing in an editable field (ZIP input, settings
       // inputs, etc.), do not consume keystrokes. Only Escape bubbles
-      // through so the user can still close modals.
-      if (isEditable(e.target) && e.key !== "Escape") return;
+      // through so the user can still close modals, and the keys that type
+      // nothing: the function keys (Shift+F1 says the keys from the ZIP field
+      // too) and Ctrl with the number row (Ctrl+1 leaves Favorites from it).
+      if (
+        isEditable(e.target) && e.key !== "Escape" && !/^F\d{1,2}$/.test(e.key)
+        && !(e.ctrlKey && !e.altKey && !e.metaKey && /^Digit[0-9]$/.test(e.code))
+      ) return;
       const spec = specFromEvent(e);
       if (!this.enabled && isCharacterShortcut(spec)) return;
       const hit = this.shortcuts.get(spec);
@@ -157,5 +162,9 @@ function eventKeyName(e: KeyboardEvent): string {
   if (e.shiftKey && /^(Digit|Numpad)[0-9]$/.test(e.code)) {
     return e.code.replace(/^(Digit|Numpad)/, "");
   }
+  // Ctrl+number by the key too: on a French keyboard the number row types
+  // "&" and "é" unshifted. The number row only: with Num Lock off the keypad
+  // 1 is End, and Ctrl+End must stay Ctrl+End.
+  if (e.ctrlKey && /^Digit[0-9]$/.test(e.code)) return e.code.slice(5);
   return e.key.toLowerCase();
 }

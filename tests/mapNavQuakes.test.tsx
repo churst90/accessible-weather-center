@@ -84,7 +84,11 @@ test("the fourth mode, before the grid, lists the quakes newest first, each read
     assert.equal(opt, opts[0]);
     assert.match(opt.getAttribute("aria-label")!, /^Magnitude 2\.3, \d+ miles \w+ of home, 6 miles deep, .*near Tiptonville, Tennessee\. 2 people reported feeling it\.$/);
     assert.match(opt.textContent!, /Magnitude 2\.3near Tiptonville, Tennessee/);
-    assert.match(document.getElementById(list.getAttribute("aria-describedby")!)!.textContent!, /8 earthquakes in the past 7 days, magnitude 2 and up, newest first/);
+    // The count is beside the description, not in it: the list is fetched
+    // again on each visit, and NVDA says a changed description over again.
+    const hint = document.getElementById(list.getAttribute("aria-describedby")!)!;
+    assert.match(hint.textContent!, /^Up and down arrows walk the earthquakes; Enter for details\.$/);
+    assert.match(hint.parentElement!.textContent!, /8 earthquakes in the past 7 days, magnitude 2 and up, newest first/);
   } finally {
     m.unmount();
   }
@@ -169,12 +173,14 @@ test("a failed fetch says the USGS couldn't be reached, never that there are non
 
 test("a place that couldn't be checked is named with the list", async () => {
   const moore: Place = { id: "moore", name: "Moore", state: "OK", coord: { lat: 35.34, lon: -97.49 } };
-  const { m } = mapNav(async () => ({ quakes: LIST, missed: [moore] }));
+  const { m, said } = mapNav(async () => ({ quakes: LIST, missed: [moore] }));
   try {
     await toQuakes();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
-    assert.match(document.getElementById(list.getAttribute("aria-describedby")!)!.textContent!,
+    assert.match(document.getElementById(list.getAttribute("aria-describedby")!)!.parentElement!.textContent!,
       /8 earthquakes in the past 7 days, magnitude 2 and up, newest first\. Couldn't reach the US Geological Survey for Moore, OK, so its earthquakes aren't listed\./);
+    // Out of the description, so said as the list comes in.
+    assert.match(said.join(" "), /Couldn't reach the US Geological Survey for Moore, OK/);
   } finally {
     m.unmount();
   }

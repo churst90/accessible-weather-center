@@ -12,6 +12,7 @@ import type { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
 import type { PlacesStore } from "../src/core/places/PlacesStore";
 import type { WeatherService } from "../src/core/weather/WeatherService";
 import type { Place } from "../src/core/types";
+import { keysHereSpeech } from "../src/a11y/keyHelp";
 
 const HOME: Place = { id: "home", name: "Memphis", state: "TN", coord: { lat: 35.15, lon: -90.05 }, isHome: true };
 const DYERSBURG: Place = { id: "dyer", name: "Dyersburg", state: "TN", coord: { lat: 36.03, lon: -89.39 } };
@@ -119,13 +120,6 @@ test("the row names earthquakes last among what is switched on, and never on hom
   assert.equal(switchesText({ ...HOME, watchQuakes: true }), "", "home's is a setting");
 });
 
-test("the help line names E", () => {
-  const { m } = setup([HOME, DYERSBURG]);
-  try {
-    const list = m.container.querySelector('[role="listbox"]')!;
-    const help = document.getElementById(list.getAttribute("aria-describedby")!)!;
-    assert.match(help.textContent ?? "", /E turns earthquakes on or off/);
-  } finally {
-    m.unmount();
-  }
+test("Shift+F1 in Favorites names E", () => {
+  assert.match(keysHereSpeech("places", true), /E: turn earthquakes here on or off\./);
 });

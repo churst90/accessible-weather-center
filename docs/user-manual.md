@@ -204,7 +204,7 @@ Arrow keys are free for this because scene switching lives on Page Down and Page
 
 ## Favorites: managing your locations
 
-Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scene loop.
+Press `M` to enter Favorites; `M` or `Escape` to leave. In the desktop app `Ctrl+2` does too, from anywhere. Entering pauses the scene loop. `Shift+F1` says these keys.
 
 - `↑` `↓` — walk your saved places. Each announces its name, state, and current conditions.
 - `Home` / `End` — the first / last place
@@ -225,7 +225,7 @@ Your favourites also populate the Travel Cities scene.
 
 ## Map Navigation: exploring radar as data
 
-Press `N` to enter; `N` or `Escape` to leave. This is the deepest accessibility feature in the application, and the reason it was built.
+Press `N` to enter; `N` or `Escape` to leave. In the desktop app `Ctrl+1` does too, from anywhere. This is the deepest accessibility feature in the application, and the reason it was built.
 
 Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Five modes: Storms, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
 
@@ -278,13 +278,15 @@ A virtual cursor you move across the map. Every keypress answers "what is the we
 - `Home` — jump the cursor back to your location
 - `Enter` — repeat the full description for the current position
 
+Focus on the grid says its keys once. After that, an arrow press says only where the cursor is and what's there; the full readout is on screen, and in browse mode, as label and value pairs.
+
 The radar's lowest beam leaves the ground at half a degree, and the earth curves away beneath it: about 3,500 feet up 50 miles from the radar, about 9,500 feet at 100. Rain or snow from low clouds can fall entirely below it. So the full description says *"Nothing on radar at this location"*, not that it's dry, and where the beam is 6,000 feet up or more it adds: *"The nearest radar is the Springfield site, 90 miles away. Its lowest beam passes roughly 8,000 feet up here, so light rain or snow below it would not show."* The height is above the radar itself, so in hills and mountains the beam over a point can be lower or higher. The short readout on each arrow press still says *Clear*.
 
 Steps are true miles in both directions — the app compensates for the fact that a degree of longitude shrinks as you move north, so a "10 mile" step east really is ten miles whether you're in Texas or Minnesota.
 
 ## The forecast discussion
 
-Press `T` for the Area Forecast Discussion from your forecast office: the forecaster's own reasoning behind the forecast, written a few times a day. It's where you hear *why* — how sure they are, what could go differently, what they're watching. It is not the warnings: those stay the authority, and keep coming while you read.
+Press `T` (or `Ctrl+4` in the desktop app) for the Area Forecast Discussion from your forecast office: the forecaster's own reasoning behind the forecast, written a few times a day. It's where you hear *why* — how sure they are, what could go differently, what they're watching. It is not the warnings: those stay the authority, and keep coming while you read.
 
 On entry it says the office, when the discussion was issued and how long ago, what changed since the office's previous discussion (*"Changed since the 11:37 AM CST issue: aviation."*, or that every section, or nothing, has changed), and how many sections there are. A section new since then is named too. Each section's heading leads with *Changed* or *New* where it is. Past twelve hours old, the age is said first. The first time in a session it also says the keys; after that it's short.
 
@@ -313,7 +315,7 @@ A notice with more than three changed sections names the first three and says ho
 
 ## Tonight's sky
 
-Press `S` for tonight's sky where you are: when it gets dark, the moon, the clouds, the planets, what's coming up, the northern lights and the space station. It uses the keys the forecast discussion does.
+Press `S` (or `Ctrl+3` in the desktop app) for tonight's sky where you are: when it gets dark, the moon, the clouds, the planets, what's coming up, the northern lights and the space station. It uses the keys the forecast discussion does.
 
 - **Tonight** — sunset, the hours of full dark, and sunrise; the moon's phase, how much of it is lit, and when it rises or sets; and the forecast cloud cover from the Weather Service, for the evening and after midnight: *"The forecast sky: mostly clear this evening, about 20 percent cloud cover, then mostly cloudy after midnight, about 70 percent."*
 - **Planets** — each of the five you can see without a telescope that's up tonight, how bright, where and when: *"Jupiter, very bright, rises in the east at 10:43 PM, peaks nearly overhead in the south at 5:26 AM, and is still up at dawn."* Then the ones that aren't up.
@@ -551,7 +553,7 @@ Settings has five tabs: General, Sound, What to tell me, Scenes, and Updates and
 ### General
 
 **Accessibility**
-- *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `R`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings, `Ctrl+/` opens Help and `Ctrl+Space` pauses.
+- *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `R`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape, the function keys and every key with Ctrl keep working: `Ctrl+1` to `Ctrl+4` open the views in the desktop app, `Ctrl+,` opens Settings, `F1` or `Ctrl+/` opens Help, `Shift+F1` says the keys for where you are and `Ctrl+Space` pauses.
 - *Map grid step* — default cursor step for Grid Explorer (1, 3, 5, 10 or 25 miles). Also changeable live with `[` and `]`.
 
 **Theme**
@@ -635,10 +637,13 @@ All settings apply immediately and persist between sessions.
 
 ## Full keyboard reference
 
-Press `?` at any time for this list in-app.
+Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just the keys for where you are, and what each one does: in the scenes, in Favorites, in each mode of Map Navigation, in the forecast discussion or in tonight's sky. It works from the ZIP field too, and with single-key shortcuts off.
 
 | Key | Action |
 |-----|--------|
+| `Shift+F1` | Say the keys for where you are, and what each does |
+| `F1` | Help: every key |
+| `F2` | What's new in this version |
 | `Page Down` / `Page Up` | Next / previous scene. `Ctrl+→` / `Ctrl+←` do the same |
 | `←` `→` `↑` `↓` | Navigate within the current scene or mode |
 | `Home` / `End` | First / last item in row or list |
@@ -646,10 +651,10 @@ Press `?` at any time for this list in-app.
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `M` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `R` river floods on / off, `E` earthquakes on / off, `Delete` remove |
-| `N` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Earthquakes / Grid |
-| `T` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
-| `S` | Tonight's sky — the same keys; `Page Down` / `Page Up` the next place |
+| `N` or `Ctrl+1` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Earthquakes / Grid |
+| `M` or `Ctrl+2` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `R` river floods on / off, `E` earthquakes on / off, `Delete` remove |
+| `S` or `Ctrl+3` | Tonight's sky — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next place |
+| `T` or `Ctrl+4` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |
@@ -658,11 +663,13 @@ Press `?` at any time for this list in-app.
 | `2` / `Shift+2` | Weather Radio volume up / down 5% |
 | `3` | Speak active weather alerts |
 | `,` or `Ctrl+,` | Settings |
-| `?` or `Ctrl+/` | Help |
+| `F1`, `?` or `Ctrl+/` | Help |
 | `Esc` | Exit Favorites, Map Nav, the forecast discussion or tonight's sky; in a dialog, silence speech and close it; otherwise silence speech |
 | `Ctrl+Q` | Quit the desktop app (`Command+Q` on a Mac). Closing the window only hides it to the tray |
 
-Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
+**Getting between the views.** `N`, `M`, `S` and `T` open their view from the scenes, and the same letter takes you back. Inside a view, letters are that view's own: `T` in Favorites doesn't open the forecast discussion. `Ctrl+1` to `Ctrl+4` work from anywhere, in the order Map Navigation, Favorites, tonight's sky, the forecast discussion. They go straight from one view to another, and the one you're in takes you back to the scenes. They work with single-key shortcuts off, and from the ZIP field. They're in the desktop app only: in a web browser, `Ctrl` and a number change browser tabs.
+
+The plain number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
 
 ## Built for screen readers
 
@@ -780,7 +787,7 @@ How it updates depends on how you installed it:
 
 ### What's new
 
-The first time a new version starts, a short dialog says what changed. Read it from the top with the arrow keys, then press Escape or choose **Close** to go back to the weather display. **What's new** in Settings → Updates and media opens it again any time.
+The first time a new version starts, a short dialog says what changed. Read it from the top with the arrow keys, then press Escape or choose **Close** to go back to the weather display. `F2`, or **What's new** in Settings → Updates and media, opens it again any time.
 
 ## Troubleshooting
 

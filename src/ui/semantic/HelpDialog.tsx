@@ -1,6 +1,14 @@
 import type { KeyboardRouter, Shortcut } from "../../a11y/KeyboardRouter";
 import { ModalDialog } from "./ModalDialog";
 import { CUE_GUIDE } from "../../audio/alertCues";
+import { KEY_LISTS, SCENE_ROWS, VIEW_ROWS, mapNavListRows, type KeyRow } from "../../a11y/keyHelp";
+
+/** A row of keys and what it does, capitalized for the table. */
+const row = (r: KeyRow): string[] => [r.keys, r.does[0].toUpperCase() + r.does.slice(1)];
+
+/** A view's rows without the Ctrl+number one: the router's list above has
+ *  those, one by one, where they work. */
+const own = (rows: KeyRow[]): string[][] => rows.filter((r) => !VIEW_ROWS.includes(r)).map(row);
 
 interface Props {
   router: KeyboardRouter;
@@ -11,8 +19,8 @@ interface Props {
 }
 
 /**
- * Modal listing every keyboard shortcut, grouped. Reachable via the `?`
- * shortcut or the help button. Focus, Escape, Tab trap, portal, and
+ * Modal listing every keyboard shortcut, grouped. Reachable by F1, `?`
+ * or the help button. Focus, Escape, Tab trap, portal, and
  * background inert live in ModalDialog.
  */
 export function HelpDialog({ router, open, onClose, onEscape }: Props) {
@@ -21,7 +29,7 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
     <ModalDialog open={open} onClose={onClose} onEscape={onEscape} labelledBy="awc-help-title" minWidth={520}>
       <h2 id="awc-help-title" style={{ marginTop: 0 }}>Keyboard shortcuts</h2>
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
-        All keys below are global — you don't need to focus a specific element. If arrow
+        Shift+F1 says just the keys for where you are, without opening this. If arrow
         keys don't move anything, your screen reader is in browse mode and is consuming
         them: press Tab to go back to the weather display, or switch to focus mode (NVDA
         and JAWS: Insert+Space), and they'll reach the app.
@@ -49,44 +57,12 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
           </ul>
         </section>
       ))}
-      <KeyTable
-        title="Inside a scene"
-        rows={[
-          ["Up / Down", "Walk the current scene's readings one at a time"],
-          ["Left / Right", "Walk columns on scenes laid out as a grid (forecast days, hours)"],
-          ["Home / End", "First / last item in the row"],
-          ["Shift+Down / Shift+Up", "Scroll the scene, when it is too big for the window"],
-          ["Enter", "Full detail for the focused item, where the scene offers one"]
-        ]}
-      />
-      <KeyTable
-        title="Inside Favorites (M)"
-        rows={[
-          ["Up / Down", "Walk saved places; each announces its current conditions"],
-          ["Home / End", "First / last place"],
-          ["Enter", "Make the focused place your home location"],
-          ["Z", "Add a place by ZIP code"],
-          ["A", "Warnings on or off for the focused place (home always has them)"],
-          ["D", "Mesoscale discussions on or off for the focused place (home's are in Settings)"],
-          ["F", "New forecast discussions on or off for the focused place, home included"],
-          ["Delete", "Remove the focused place"],
-          ["Escape or M", "Return to scenes"]
-        ]}
-      />
-      <KeyTable
-        title="Inside Map Navigation (N)"
-        rows={[
-          ["Page Down / Page Up", "Switch mode: Storms, Alerts, Discussions, Grid Explorer (or Ctrl+Right / Ctrl+Left)"],
-          ["Tab", "Between the mode tabs and the list; Left / Right on the tabs also switch"],
-          ["Up / Down", "Walk storms, alerts or discussions"],
-          ["Arrows", "Grid Explorer: move the cursor across the map"],
-          ["Home / End", "First / last storm, alert or discussion"],
-          ["[ and ]", "Grid Explorer: smaller / larger step (1, 3, 5, 10, 25 miles)"],
-          ["Home", "Grid Explorer: jump back to your location"],
-          ["Enter", "Full detail for the current storm, alert, discussion or grid position"],
-          ["Escape or N", "Return to scenes"]
-        ]}
-      />
+      <KeyTable title="Inside a scene" rows={SCENE_ROWS.map(row)} />
+      <KeyTable title="Inside Favorites (M)" rows={own(KEY_LISTS.places.rows)} />
+      <KeyTable title="Inside Map Navigation (N): Storms, Alerts, Discussions, Earthquakes" rows={own(mapNavListRows("storm, alert, discussion or earthquake", "hear that one in full"))} />
+      <KeyTable title="Inside Map Navigation: Grid Explorer" rows={own(KEY_LISTS["mapnav-grid"].rows)} />
+      <KeyTable title="Inside the forecasters' discussion (T)" rows={own(KEY_LISTS.reader.rows)} />
+      <KeyTable title="Inside tonight's sky (S)" rows={own(KEY_LISTS.sky.rows)} />
       {/* Not keys, but where people look to learn what the app's sounds
           mean. Settings has a button to hear each one. */}
       <KeyTable
@@ -107,8 +83,8 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
   );
 }
 
-/** A section of keys the KeyboardRouter doesn't know about — the mode- and
- *  scene-local ones handled by their own window listeners. */
+/** A section of keys the KeyboardRouter doesn't know about: the mode- and
+ *  scene-local ones handled by their own window listeners (keyHelp.ts). */
 function KeyTable({ title, rows }: { title: string; rows: string[][] }) {
   return (
     <section style={{ marginBottom: 16 }}>

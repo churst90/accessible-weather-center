@@ -181,3 +181,33 @@ test("the Favorites list takes focus on entry and is not read twice", async () =
     m.unmount();
   }
 });
+
+// Sean, with NVDA: each arrow press in the grid said the keys and the whole
+// readout, twice, because both were the focused group's description and NVDA
+// says a description again when it changes.
+test("the grid's description doesn't change as the cursor moves or the step changes", async () => {
+  const { m, said } = mapNav();
+  try {
+    await settle();
+    keyOn(document.activeElement!, "PageUp");
+    await settle();
+    const group = document.querySelector('[role="group"][aria-label="Grid explorer"]') as HTMLElement;
+    assertFocused(group);
+    assert.equal(group.getAttribute("aria-describedby"), "mapnav-grid-hint", "the readout isn't in it");
+    const hint = () => document.getElementById("mapnav-grid-hint")!.textContent;
+    const before = hint();
+    assert.doesNotMatch(before!, /\d/, "no step in it");
+    said.length = 0;
+    keyOn(group, "ArrowUp");
+    keyOn(group, "]");
+    await settle();
+    assert.equal(hint(), before);
+    assert.match(said.join(" "), /Grid step/, "the step is said when it changes");
+    assert.doesNotMatch(said.join(" "), /Arrow keys/, "and the keys aren't said again");
+    said.length = 0;
+    keyOn(group, "Enter");
+    assert.match(said.join(" "), /\. Each press moves \d+ miles\.$/, "Enter says the step, last");
+  } finally {
+    m.unmount();
+  }
+});

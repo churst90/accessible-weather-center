@@ -313,8 +313,14 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
 
   return (
     <section aria-label="Favorites">
-      <p id="awc-places-help" style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
-        {places.length} favorite{places.length === 1 ? "" : "s"}. Up/down walks the list, Enter sets as home and returns to scenes, A turns warnings on or off for a place, D turns mesoscale discussions on or off, F turns new forecast discussions on or off, E turns earthquakes on or off, Z adds a ZIP, Delete removes.
+      {/* The list's description is the short, unchanging part: NVDA reads a
+          description again when it changes, and the whole key list on every
+          focus was too much. Shift+F1 says every key; the count is for the eye. */}
+      <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
+        {places.length} favorite{places.length === 1 ? "" : "s"}.{" "}
+        <span id="awc-places-help">
+          Up and down arrows walk your places; Enter makes one home. Shift+F1 says every key here.
+        </span>
       </p>
       {/* noValidate: the field's pattern would otherwise make Enter on a short
           ZIP show the browser's own tooltip and never reach handleAdd. */}

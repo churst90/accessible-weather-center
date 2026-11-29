@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.19.1] — 2026-11-29
+
+Keys that make sense wherever you are, from a tester using NVDA: the grid explorer no longer repeats itself, `Shift+F1` says the keys for where you are, and `Ctrl+1` to `Ctrl+4` go between the views.
+
+### Added
+
+- **`Ctrl+1` to `Ctrl+4` go between the views from anywhere**, in the desktop app: Map Navigation, Favorites, tonight's sky, the forecast discussion. From one view they go straight to another; the one you're in goes back to the scenes. They work with single-key shortcuts off. Not in the web app, where a browser takes Ctrl and a number for its tabs. `Ctrl+0` stays the zoom reset.
+
+- **`Shift+F1` says the keys for where you are**, each with what it does: the scenes, Favorites, each mode of Map Navigation, the forecast discussion, tonight's sky. `F1` opens Help, and `F2` What's new. They work from a text field and with single-key shortcuts off. The Help dialog's tables come from the same lists, so Favorites' `O`, `H`, `R` and `E` are in it now.
+
+### Fixed
+
+- **In Map Navigation's Grid Explorer, NVDA said the keys and the whole readout on every arrow press**, often twice as the place name came in. A focused element's description is said again whenever it changes, and the grid's held the readout and the step. It now holds only the keys, said once on focus; a move says where you are and what's there. The storm and earthquake lists' counts are out of their descriptions for the same reason, and Enter in the grid now ends with the step.
+- **Entering Favorites and Map Navigation, and starting the app, no longer read out every key.** They say where you are and that `Shift+F1` has the keys.
+
+### Changed
+
+- **`N`, `M`, `S` and `T` belong to the main screen.** Inside a view the letters are that view's own: `T` in Favorites, or `S` in Map Navigation, used to jump to another view. Each still takes you back from its own view.
+
 ## [0.19.0] — 2026-11-29
 
 The updates release: the app tells you when there's a new version and updates itself from Settings, Settings is in tabs, and fixes from a tester using NVDA.

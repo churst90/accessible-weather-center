@@ -12,6 +12,7 @@ import type { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
 import type { PlacesStore } from "../src/core/places/PlacesStore";
 import type { WeatherService } from "../src/core/weather/WeatherService";
 import type { Place } from "../src/core/types";
+import { keysHereSpeech } from "../src/a11y/keyHelp";
 
 const HOME: Place = { id: "home", name: "Norman", state: "OK", coord: { lat: 35.22, lon: -97.44 }, isHome: true };
 const MOORE: Place = { id: "moore", name: "Moore", state: "OK", coord: { lat: 35.34, lon: -97.49 } };
@@ -153,7 +154,9 @@ test("the list is described by the keys that work in it", () => {
   try {
     const list = m.container.querySelector('[role="listbox"]')!;
     const help = document.getElementById(list.getAttribute("aria-describedby")!)!;
-    assert.match(help.textContent ?? "", /A turns warnings on or off/);
+    // Short and unchanging: NVDA says a description again when it changes.
+    assert.equal(help.textContent?.trim(), "Up and down arrows walk your places; Enter makes one home. Shift+F1 says every key here.");
+    assert.match(keysHereSpeech("places", true), /A: turn warnings here on or off\. Home always has them\./);
   } finally {
     m.unmount();
   }

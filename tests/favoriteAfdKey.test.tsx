@@ -11,6 +11,7 @@ import type { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
 import type { PlacesStore } from "../src/core/places/PlacesStore";
 import type { WeatherService } from "../src/core/weather/WeatherService";
 import type { Place } from "../src/core/types";
+import { keysHereSpeech } from "../src/a11y/keyHelp";
 
 const HOME: Place = { id: "home", name: "Norman", state: "OK", coord: { lat: 35.22, lon: -97.44 }, isHome: true };
 const MOORE: Place = { id: "moore", name: "Moore", state: "OK", coord: { lat: 35.34, lon: -97.49 } };
@@ -106,13 +107,6 @@ test("the row lists three switches with commas and one and", () => {
     ", forecast discussions on", "home's warnings and discussions aren't its switches");
 });
 
-test("the help line names F", () => {
-  const { m } = setup([HOME, MOORE]);
-  try {
-    const list = m.container.querySelector('[role="listbox"]')!;
-    const help = document.getElementById(list.getAttribute("aria-describedby")!)!;
-    assert.match(help.textContent ?? "", /F turns new forecast discussions on or off/);
-  } finally {
-    m.unmount();
-  }
+test("Shift+F1 in Favorites names F", () => {
+  assert.match(keysHereSpeech("places", true), /F: turn news of a new forecast discussion here on or off\./);
 });

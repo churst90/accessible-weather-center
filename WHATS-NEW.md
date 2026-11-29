@@ -2,6 +2,16 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.19.1 — 29 November 2026
+
+Keys that make more sense wherever you are, from a tester using NVDA.
+
+**The keys for where you are.** Press Shift+F1 anywhere and you hear the keys for that place, and what each one does: the scenes, Favorites, each mode of Map Navigation, the forecast discussion, tonight's sky. F1 opens help with every key, and F2 this message. Opening Favorites or Map Navigation no longer reads out every key first.
+
+**Going between the views.** Control+1 is Map Navigation, Control+2 Favorites, Control+3 tonight's sky and Control+4 the forecast discussion. They work from anywhere, straight from one view to another, and the one you're in takes you back to the scenes. N, M, S and T still open them from the scenes. Inside a view, letters are only that view's, so T in Favorites no longer opens the discussion.
+
+**The grid explorer is quieter.** In Map Navigation's Grid Explorer, NVDA said the keys and the whole readout on every arrow press, sometimes twice. Now the keys are said once, and each move says only where you are and what's there.
+
 ## 0.19.0 — 29 November 2026
 
 Updates come to you now, and some fixes for NVDA.
