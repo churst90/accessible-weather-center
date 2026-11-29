@@ -1,15 +1,17 @@
-import { app, BrowserWindow, Tray, Menu, nativeImage, Notification, ipcMain, protocol, net, screen } from "electron";
+import { app, BrowserWindow, Tray, Menu, nativeImage, Notification, ipcMain, protocol, net, screen, shell } from "electron";
 import type { NotificationConstructorOptions } from "electron";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as os from "node:os";
+import { spawn } from "node:child_process";
 import { parseZoom, stepZoom, zoomKey } from "./zoom";
 import { AUTOSTART_FILE, BACKGROUND_ARG, autostartDir, autostartEntry, autostartExec } from "./autostart";
 import {
   MEDIA_BASE, applyStaged, download, extractPack, markReady, packStates, parseManifest, sha256File, stagedPacks, stagingFor,
   type MediaPack
 } from "./mediaLibrary";
+import { DOWNLOADS_PAGE, UPDATE_BASE, compareVersions, installKind, newest, parseSums } from "./updater";
 
 const isDev = process.env.NODE_ENV === "development";
 /** Started at login (autostart.ts): open to the tray, in the background.
@@ -310,6 +312,10 @@ function createWindow(): void {
       return;
     }
     mainWindow?.show();
+    // The page itself, not just the window: on Windows a shown window can
+    // hold focus while its page doesn't, and a screen reader then hears no
+    // focus inside it.
+    mainWindow?.webContents.focus();
   });
   mainWindow.once("show", () => { shownOnce = true; });
 
@@ -439,6 +445,7 @@ function revealWindow(): void {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+  mainWindow.webContents.focus();
 }
 
 /** Shown, and not minimized. `isVisible()` alone is true for a minimized
@@ -805,6 +812,129 @@ ipcMain.handle("media:restart", () => {
   app.quit();
 });
 
+// ─── Updates ────────────────────────────────────────────────────────────────
+// The page asks (Settings, and on its own at start and every few hours);
+// nothing here runs unasked. See updater.ts.
+
+const updateBase = () => (process.env.AWC_UPDATE_BASE || UPDATE_BASE).replace(/\/+$/, "");
+const updatesDir = () => path.join(app.getPath("userData"), "updates");
+const updateKind = () => installKind(process.platform, process.env);
+let updateJob: AbortController | null = null;
+let updateSentAt = 0;
+
+/** What went wrong, in words, with the update server's name. */
+const updateError = (err: unknown) => mediaError(err);
+
+async function findUpdate() {
+  const res = await fetch(`${updateBase()}/SHA256SUMS`, {
+    signal: AbortSignal.timeout(20_000),
+    headers: { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}`, "Cache-Control": "no-cache" }
+  });
+  if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+  return newest(parseSums(await res.text()), updateKind());
+}
+
+ipcMain.handle("update:check", async () => {
+  const current = app.getVersion();
+  const kind = updateKind();
+  if (!app.isPackaged && !process.env.AWC_UPDATE_BASE) {
+    return { supported: false, current, kind, reason: "Only the installed app checks for updates." };
+  }
+  try {
+    const found = await findUpdate();
+    const latest = found?.latest ?? current;
+    return { supported: true, current, kind, latest, available: compareVersions(latest, current) > 0 };
+  } catch (err) {
+    return { supported: true, current, kind, error: updateError(err) };
+  }
+});
+
+ipcMain.handle("update:install", async () => {
+  const kind = updateKind();
+  if (kind === "manual") return { ok: false, reason: "This copy of the app is updated from the downloads page." };
+  if (updateJob) return { ok: false, reason: "The update is already downloading." };
+  const job = new AbortController();
+  updateJob = job;
+  try {
+    const found = await findUpdate();
+    if (!found?.file || compareVersions(found.latest, app.getVersion()) <= 0) return { ok: false, reason: "There's no newer version now." };
+    const { file, sha256 } = found.file;
+    const url = `${updateBase()}/${encodeURIComponent(file)}`;
+    const head = await fetch(url, { method: "HEAD", signal: AbortSignal.any([job.signal, AbortSignal.timeout(20_000)]) });
+    const total = Number(head.headers.get("content-length"));
+    if (!head.ok || !Number.isSafeInteger(total) || total <= 0) throw new Error(`The server answered ${head.status}.`);
+
+    const dir = updatesDir();
+    await fs.promises.mkdir(dir, { recursive: true });
+    // Only this version's download is kept, to carry on from.
+    for (const name of await fs.promises.readdir(dir)) {
+      if (name !== file && name !== `${file}.part`) await fs.promises.rm(path.join(dir, name), { recursive: true, force: true });
+    }
+    const dest = path.join(dir, file);
+    const send = (done: number, force = false) => {
+      const now = Date.now();
+      if (!force && now - updateSentAt < 250) return;
+      updateSentAt = now;
+      if (mainWindow && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("update:progress", { done, total });
+    };
+    send(0, true);
+    let ok = fs.existsSync(dest) && (await sha256File(dest, job.signal)) === sha256;
+    if (!ok) {
+      await fs.promises.rm(dest, { force: true });
+      await download(url, dest, total, job.signal, (n) => send(n));
+      send(total, true);
+      ok = (await sha256File(dest, job.signal)) === sha256;
+      if (!ok) {
+        await fs.promises.rm(dest, { force: true });
+        throw new Error("The download was damaged on the way. Try again.");
+      }
+    }
+
+    const args = process.argv.slice(1).filter((a) => a !== BACKGROUND_ARG);
+    if (kind === "portable") {
+      // A running .exe can't be replaced, so the new one goes beside it.
+      const beside = path.join(process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(dest), file);
+      if (beside !== dest) await fs.promises.copyFile(dest, beside);
+      return { ok: true, version: found.latest, then: "portable", path: beside };
+    }
+    if (kind === "appimage") {
+      // Renamed over the running one, which Linux allows: the old one stays
+      // open until the app quits, and the next start is the new one.
+      const target = process.env.APPIMAGE!;
+      const next = `${target}.new`;
+      await fs.promises.copyFile(dest, next);
+      await fs.promises.chmod(next, 0o755);
+      await fs.promises.rename(next, target);
+      await fs.promises.rm(dest, { force: true });
+      // A moment for the screen reader to say so before the window goes.
+      setTimeout(() => {
+        app.relaunch({ execPath: target, args });
+        app.quit();
+      }, 2500);
+      return { ok: true, version: found.latest, then: "restart" };
+    }
+    // The Windows installer, quietly over this one, the way it was installed
+    // (for you or for everyone, and where), then the app again. A moment
+    // first for the screen reader to say so.
+    setTimeout(() => {
+      spawn(dest, ["/S", "--updated", "--force-run"], { detached: true, stdio: "ignore" }).unref();
+      app.quit();
+    }, 2500);
+    return { ok: true, version: found.latest, then: "restart" };
+  } catch (err) {
+    if (job.signal.aborted) return { ok: false, stopped: true, reason: "Stopped." };
+    return { ok: false, reason: updateError(err) };
+  } finally {
+    updateJob = null;
+  }
+});
+
+ipcMain.handle("update:cancel", () => {
+  updateJob?.abort();
+});
+
+ipcMain.handle("update:downloads", () => shell.openExternal(DOWNLOADS_PAGE));
+
 // Installed before `whenReady` so a failure during startup is still caught.
 installCrashHandlers();
 
@@ -823,6 +953,10 @@ app.whenReady().then(async () => {
     }
     void fs.promises.rm(p.trash, { recursive: true, force: true }).catch(() => {});
   }
+  // The installer an update ran from, once it's surely done with it.
+  setTimeout(() => {
+    if (!updateJob) void fs.promises.rm(updatesDir(), { recursive: true, force: true }).catch(() => {});
+  }, 120_000);
   // Kill the default native menu entirely — this app is keyboard-driven
   // and the menu just clutters the frame. DevTools can still be opened
   // with AWC_DEVTOOLS=1 at launch.

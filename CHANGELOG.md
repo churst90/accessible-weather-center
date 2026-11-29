@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-11-29
+
+The updates release: the app tells you when there's a new version and updates itself from Settings, Settings is in tabs, and fixes from a tester using NVDA.
+
+### Added
+
+- **Updates.** The desktop app checks weather.codyhurst.com for a new version about a minute after it starts and every six hours. A new one is told once a run: spoken politely, kept for after any dialog, a desktop notification, and a new sound, two soft chimes, the second an octave higher. *"Accessible Weather Center version 0.19.0 is available. You have 0.18.0. To update, open Settings with comma and go to the Updates and media tab."* Settings → Updates and media says which version you have, has **Check for updates now**, and **Update to version …**, which downloads the installer, checks it against the published checksum, then closes the app, installs quietly over it and opens it again. The screen reader hears the download at each quarter, and **Stop download** stops it. The Windows portable saves the new one beside the old; the Linux AppImage replaces itself; the .deb, the tar.gz and macOS get a button for the downloads page. *Check for updates automatically* turns the checks off. The app never raises its window for one.
+- **What's new.** The first time a new version starts, a short dialog says what changed in it, read from the top. Escape or Close returns to the display, and the app then says it's ready. Settings → Updates and media opens it again any time.
+- **Settings has tabs.** Its 70-odd settings are in five tabs: General, Sound, What to tell me, Scenes, and Updates and media (in the desktop app). It opens on the tab used last, with focus on the tab, so the screen reader says which one and how many. The arrows move between tabs, `Tab` goes into one, and `Ctrl+Tab` or `Ctrl+Page Down` (with Shift, or `Ctrl+Page Up`, back) changes tab from anywhere in Settings.
+- **Choose all not installed** and **Choose none** in Settings → Updates and media. The download button now says how many packs are chosen as well as their size, or *"nothing chosen"*.
+
+### Fixed
+
+- **NVDA could lose the display, so Page Up, Page Down and the arrows did nothing** while single-letter keys still worked. The display is now a `Tab` stop: `Tab` from anywhere outside it goes back to it, and NVDA hears it again. The app also hands focus back to the display when its window comes to the front, so NVDA hears where it is, and it no longer takes the keyboard while its window is in the background.
+- **Settings read its heading and first control twice** on opening with NVDA. A dialog now moves focus in before hiding what's behind it.
+- **Map Navigation's empty pages** said only *"property page"* or *"grouping"*. A page with nothing to list, or still loading, now says so, and Grid Explorer's group reads what's under the cursor.
+- **The media library's download was silent while Settings was open.** Its progress waited for Settings to close and then came all at once. It's heard as it happens now, and so are the update's.
+- **The media library's checkboxes** kept their place in `Tab` order while downloading, and say why they can't change.
+
 ## [0.18.0] — 2026-11-29
 
 The storms, floods and fire release: the Storm Prediction Center's storm and fire outlooks, hurricanes, river and coastal floods, and a Marine Forecast with tides, all told for home and, when you ask, favorites. And the media library downloads from Settings.

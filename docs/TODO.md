@@ -7,7 +7,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - **L** — several sittings, or a design decision comes first.
 - **Waiting** — blocked on something code cannot supply: a capture, a recording, a certificate, a real screen reader, or a decision.
 
-## Next up (after 0.18.0)
+## Next up (after 0.19.0)
 
 In order. Each is described in full below or in its own section.
 
@@ -19,6 +19,7 @@ In order. Each is described in full below or in its own section.
 4. **L2 follow-ups:** text spacing (1.4.12) done 2026-11-29: no text cut under the four overrides in any theme at 320, 1280 and 1920 wide, measured scene by scene with a Playwright probe. Still open: a px-to-rem pass, so the default font size is followed as well as zoom.
 5. **M6, radar after the snow fix,** then **M7, narration and audio.**
 6. **Cody's 2026-11-29 list,** released in 0.18.0 with the media library downloader in Settings (`electron/mediaLibrary.ts`; untested on a real Windows install yet): storm outlooks done 2026-11-29 (SPC Day 1–3, `O` in Favorites); hurricanes done 2026-11-29 (NHC forecast track, `H` in Favorites; untested against a live storm, since the season is over: tested on Melissa's advisory 30 from the NHC archive). River and coastal floods done 2026-11-29 (NWPS gauges within 15 miles, `R` in Favorites; tested live on the Tar, Neuse and St. Johns floods). Marine forecast scene done 2026-11-29 (nearest coastal waters zone and NOAA tides, home only; Great Lakes, Alaska and Marianas forecasts aren't in the API's zone forecast, so it's empty there: a follow-up could read the NSH/CWF text products). Fire weather outlooks done 2026-11-29 (SPC Day 1–2 wind/RH and dry thunderstorms, with storm outlooks' `O`; labels checked against the 2026 archive). Then a talk about storm chaser and meteorologist streams. Outlook follow-ups: a Map Navigation mode or `T`-style reader to hear the current outlooks again, and SPC's own outlook text (the forecaster's summary).
+7. **Sean's NVDA feedback (2026-11-29),** released in 0.19.0 with the updater (`electron/updater.ts`, `src/core/update/`) and Settings in tabs. Fixed: Settings read twice, the stage lost to NVDA (now a `Tab` stop, refocused on window focus), empty Map Navigation panels, media Choose all/none. Kept native selects (Alt+Down opens). Waiting: custom names for favorites (a new Place field, said everywhere the name is); the silent Windows update (`/S --updated --force-run`) and a for-everyone install's elevation, untested until 0.19.0 updates to a later version on real Windows.
 
 ## Cody's list (2026-11-26)
 

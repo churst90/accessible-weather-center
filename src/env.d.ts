@@ -43,6 +43,8 @@ interface AwcBridge {
   setStartAtLogin?(on: boolean): Promise<{ ok: true } | { ok: false; reason: string }>;
   /** The media library downloader. Absent in a build older than the page. */
   media?: import("./core/media/mediaTypes").MediaBridge;
+  /** Updates from weather.codyhurst.com. Absent in a build older than the page. */
+  updates?: import("./core/update/updateTypes").UpdateBridge;
 }
 
 interface Window {
@@ -57,3 +59,5 @@ interface Window {
  * ships without one.
  */
 declare const __APP_VERSION__: string;
+/** WHATS-NEW.md, built in (vite.config.ts). */
+declare const __WHATS_NEW__: string;

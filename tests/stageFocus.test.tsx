@@ -24,7 +24,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assertFocused, mount, React } from "./dom";
 import { WeatherscanFrame } from "../src/ui/weatherscan/WeatherscanFrame";
-import { focusStage, stageHasFocus, stageIsOnlyTabStop } from "../src/a11y/stageFocus";
+import { focusStage, refocusStage, stageHasFocus, stageIsOnlyTabStop } from "../src/a11y/stageFocus";
 import { pushModal, popModal, resetModality } from "../src/a11y/modality";
 
 function frame(sceneTitle = "Current Conditions") {
@@ -61,8 +61,8 @@ test("exactly one application region, inside main, and focusable", () => {
 
   const stage = stageOf(view.container);
   assert.equal(stage.closest("main"), view.container.querySelector("main"));
-  assert.equal(stage.getAttribute("tabindex"), "-1",
-    "role=application does nothing until something can put focus inside it");
+  assert.equal(stage.getAttribute("tabindex"), "0",
+    "role=application does nothing until something can put focus inside it, and NVDA's browse cursor never will: Tab is the way in");
   assert.ok(stage.querySelector('[data-testid="scene-content"]'),
     "the scene has to be inside the application region, or focus mode covers nothing");
   view.unmount();
@@ -253,5 +253,24 @@ test("the stage is the only tab stop in the scene loop, until something else can
   assert.equal(stageIsOnlyTabStop(stage), true, "an inert control is not reachable");
 
   inert.remove();
+  view.unmount();
+});
+
+test("refocusStage fires a fresh focus even when the stage already has it", () => {
+  // A screen reader that missed the first focus stays in browse mode, with
+  // the arrows its own. Tab on the stage refocuses it so it hears one now.
+  resetModality();
+  const view = frame();
+  const stage = stageOf(view.container);
+  focusStage(stage);
+  let heard = 0;
+  stage.addEventListener("focus", () => { heard++; });
+  refocusStage(stage);
+  assert.equal(heard, 1);
+  assertFocused(stage);
+  pushModal();
+  refocusStage(stage);
+  assert.equal(heard, 1, "not from behind a dialog");
+  popModal();
   view.unmount();
 });

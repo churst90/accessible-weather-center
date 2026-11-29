@@ -111,7 +111,11 @@ const appVersion = JSON.parse(
 export default defineConfig({
   plugins: [react(), serveAssetsPlugin(), warnMissingAssetsPlugin()],
   base: "./",
-  define: { __APP_VERSION__: JSON.stringify(appVersion) },
+  // WHATS-NEW.md as well, for the What's new dialog (src/core/update/whatsNew.ts).
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+    __WHATS_NEW__: JSON.stringify(fs.readFileSync(fileURLToPath(new URL("./WHATS-NEW.md", import.meta.url)), "utf8"))
+  },
   resolve: {
     alias: {
       "@core": fileURLToPath(new URL("./src/core", import.meta.url)),

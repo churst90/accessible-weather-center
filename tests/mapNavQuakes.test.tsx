@@ -118,6 +118,9 @@ test("while fetching it says so; with none, it says how far it looked and how to
     await toQuakes();
     const panel = document.getElementById("mapnav-panel")!;
     assert.match(panel.textContent!, /Loading earthquakes from the US Geological Survey/);
+    // Focused and empty, its words are its description, or NVDA says only
+    // "property page".
+    assert.match(document.getElementById(panel.getAttribute("aria-describedby")!)!.textContent!, /Loading earthquakes/);
     said.length = 0;
     key("ArrowDown");
     assert.match(said.join(" "), /Loading earthquakes/);

@@ -88,7 +88,7 @@ test("the packs are listed with their size and state, the theme in use's own tic
     assert.match(document.getElementById(select.getAttribute("aria-describedby")!)!.textContent!, /aren't installed/);
 
     const go = button("Download and install")!;
-    assert.equal(go.textContent, "Download and install, 835 MB");
+    assert.equal(go.textContent, "Download and install, 3 chosen, 835 MB");
     act(() => { go.click(); });
     await flush();
     assert.deepEqual(fake.installed, [["shared/music", "shared/icons", "devices/intellistar2"]]);
@@ -160,10 +160,14 @@ test("a failure is said in words, and the browser build has no media library", a
   const m = mount(<SettingsPanel store={new SettingsStore()} open onClose={() => {}} flavors={[]} playAlertSound={async () => {}} announce={(t) => said.push(t)} />);
   try {
     await flush();
-    for (const [t] of boxes()) {
-      const box = [...section()!.querySelectorAll("label")].find((l) => l.textContent!.trim() === t)!.querySelector("input")!;
-      if (box.checked) act(() => { box.click(); });
-    }
+    act(() => { button("Choose all")!.click(); });
+    assert.deepEqual(boxes().map(([, on]) => on), [true, true, false, true, true], "not Fonts, installed already");
+    assert.equal(said.at(-1), "4 chosen, 892 MB. Installed ones are left out.");
+    act(() => { button("Choose none")!.click(); });
+    assert.ok(boxes().every(([, on]) => !on));
+    assert.equal(said.at(-1), "None chosen.");
+    assert.equal(button("Download and install")!.textContent, "Download and install, nothing chosen");
+    said.length = 0;
     act(() => { button("Download and install")!.click(); });
     assert.deepEqual(said, ["Choose at least one pack first."]);
     said.length = 0;

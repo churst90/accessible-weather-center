@@ -64,7 +64,8 @@ await build({
     "process.env.NODE_ENV": '"development"',
     __APP_VERSION__: JSON.stringify(
       JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version
-    )
+    ),
+    __WHATS_NEW__: JSON.stringify(readFileSync(path.join(root, "WHATS-NEW.md"), "utf8"))
   },
   // happy-dom stays external. Bundling it drags in `ws`, which uses dynamic
   // require() — legal in CJS, fatal once esbuild has flattened everything

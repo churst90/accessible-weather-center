@@ -44,6 +44,19 @@ export function focusStage(el: HTMLElement | null, opts: { onlyIfLost?: boolean 
 }
 
 /**
+ * Focus the stage again even when it already has focus, so the screen reader
+ * hears a fresh focus event. NVDA ignores one from a window that isn't in
+ * front, and until it hears one it stays in browse mode, with the arrows and
+ * Page Down its own while the page says the stage has focus. Only for a key
+ * the user pressed to get back in (Tab), never on a scene change.
+ */
+export function refocusStage(el: HTMLElement | null): void {
+  if (!el || isModalOpen()) return;
+  if (document.activeElement === el) el.blur();
+  el.focus({ preventScroll: true });
+}
+
+/**
  * The scene keys (Page Down / Page Up, Ctrl+Right / Ctrl+Left) change scene
  * only while the stage itself holds focus.
  *

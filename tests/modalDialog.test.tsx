@@ -41,3 +41,31 @@ test("Escape calls the latest onClose, not the one from opening", () => {
     m.unmount();
   }
 });
+
+test("focus is in the dialog before the app behind it goes inert", () => {
+  // Made inert while it holds focus, the stage drops focus to <body> first,
+  // and NVDA hears two focus changes: Settings and its first control were
+  // read twice over.
+  resetModality();
+  const root = document.createElement("div");
+  root.id = "root";
+  const stage = document.createElement("div");
+  stage.tabIndex = 0;
+  root.append(stage);
+  document.body.append(root);
+  stage.focus();
+  let focusedWhenInert: Element | null = null;
+  const set = root.setAttribute.bind(root);
+  root.setAttribute = (name: string, value: string) => {
+    if (name === "inert") focusedWhenInert = document.activeElement;
+    set(name, value);
+  };
+  const m = mount(dialog(() => {}));
+  try {
+    assert.equal(focusedWhenInert, document.querySelector('[aria-label="first"]'));
+    assert.ok(root.hasAttribute("inert"));
+  } finally {
+    m.unmount();
+    root.remove();
+  }
+});

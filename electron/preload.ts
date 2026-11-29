@@ -10,6 +10,21 @@ export type NotifyResult =
   | { ok: true; confirmed: boolean }
   | { ok: false; reason: string };
 
+/** Mirrors src/core/update/updateTypes.ts. */
+export interface UpdateStatus {
+  supported: boolean;
+  current: string;
+  kind: "setup" | "portable" | "appimage" | "manual";
+  reason?: string;
+  latest?: string;
+  available?: boolean;
+  error?: string;
+}
+
+export type UpdateInstallResult =
+  | { ok: true; version: string; then: "restart" | "portable"; path?: string }
+  | { ok: false; reason: string; stopped?: boolean };
+
 export type MediaPackState = "missing" | "current" | "update" | "present";
 
 export interface MediaProgress {
@@ -90,6 +105,29 @@ const bridge = {
       const listener = (_e: Electron.IpcRendererEvent, p: MediaProgress) => fn(p);
       ipcRenderer.on("media:progress", listener);
       return () => { ipcRenderer.removeListener("media:progress", listener); };
+    }
+  },
+  /** Updates from weather.codyhurst.com. */
+  updates: {
+    check(): Promise<UpdateStatus> {
+      return ipcRenderer.invoke("update:check");
+    },
+    /** Download the newest version and install it, or save it beside a
+     *  portable copy. Resolves when it's ready; the app then closes itself. */
+    install(): Promise<UpdateInstallResult> {
+      return ipcRenderer.invoke("update:install");
+    },
+    cancel(): Promise<void> {
+      return ipcRenderer.invoke("update:cancel");
+    },
+    /** The downloads page, in the browser, for a copy that can't update itself. */
+    openDownloads(): Promise<void> {
+      return ipcRenderer.invoke("update:downloads");
+    },
+    onProgress(fn: (p: { done: number; total: number }) => void): () => void {
+      const listener = (_e: Electron.IpcRendererEvent, p: { done: number; total: number }) => fn(p);
+      ipcRenderer.on("update:progress", listener);
+      return () => { ipcRenderer.removeListener("update:progress", listener); };
     }
   },
   /** Quit outright, for a dialog that offers it as a button. */

@@ -2,6 +2,20 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.19.0 — 29 November 2026
+
+Updates come to you now, and some fixes for NVDA.
+
+**Updates.** The app checks for a new version when it starts and every six hours. When there is one, you hear two soft chimes and a message saying which version it is. Open Settings with comma, go to the Updates and media tab, and choose Update. It downloads, closes, updates and opens again by itself. You can turn the checks off there too.
+
+**Settings in tabs.** Settings is split into five tabs: General, Sound, What to tell me, Scenes, and Updates and media. Left and Right Arrow change tab, Tab goes into it, and Control+Tab changes tab from anywhere in Settings. It opens on the tab you used last.
+
+**What's new.** This message. It shows once, the first time a new version starts, and again from Settings, on the Updates and media tab.
+
+**When the arrows stop working.** If Page Down, Page Up and the arrows do nothing with NVDA, press Tab. That takes you back to the weather display.
+
+**Choosing media packs.** In Settings, on the Updates and media tab, Choose all not installed ticks every pack you don't have, and Choose none clears them. The download button says how many you've chosen and how big they are.
+
 ## 0.18.0 — 29 November 2026
 
 More of what the forecasters know, told to you before you'd think to ask: storms days ahead, fire weather, hurricanes, floods and the sea. And the music and voices now install from Settings.

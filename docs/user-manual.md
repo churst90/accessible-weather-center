@@ -33,7 +33,8 @@ Current as of version 0.18.0.
 25. [Built for screen readers](#built-for-screen-readers)
 26. [Your data and privacy](#your-data-and-privacy)
 27. [The media library](#the-media-library)
-28. [Troubleshooting](#troubleshooting)
+28. [Updates](#updates)
+29. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -67,7 +68,7 @@ With a screen reader, each value is read once, in words: "southwest at 12 miles 
 
 **Severe weather takeover.** When a Severe or Extreme alert is active the whole look changes: the theme switches to an emergency palette (the same alert red The Weather Channel used), a crawl runs the alert text across the screen, and the scene loop jumps to Alerts. It's visually loud on purpose, and it's matched by an assertive spoken announcement and an attention tone, so it reads the same whether you're watching or listening.
 
-**Motion.** The LDL crawl scrolls, icons animate, the radar loops, scenes cross-fade. Turn on *Reduce motion* in Settings → Display, or your system's own reduce-motion setting, and it all stands still: animated icons swap to still frames, the radar shows its latest picture, the crawl stops scrolling (the text is still there as a list), and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating. Either one is enough.
+**Motion.** The LDL crawl scrolls, icons animate, the radar loops, scenes cross-fade. Turn on *Reduce motion* in Settings → General → Display, or your system's own reduce-motion setting, and it all stands still: animated icons swap to still frames, the radar shows its latest picture, the crawl stops scrolling (the text is still there as a list), and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating. Either one is enough.
 
 If you use a screen reader, none of this is required knowledge. It's the skin. The information is in the speech.
 
@@ -107,7 +108,7 @@ Desktop and web are the same application. The differences are small: the desktop
 
 In the desktop app, closing the window hides it to the system tray, where it keeps watching for alerts. The first time it hides each session, a notification says where it went. `Ctrl+Q` (`Command+Q` on a Mac) quits. To check that your system shows the app's notifications, use **Send test notification** in Settings; if the system refuses one, the tray menu says so and the app tells you the next time its window is open.
 
-To have it running whenever you're logged in, turn on **Start when I log in** in Settings → Startup. It's off until you do. At login it starts in the background with no window and no music, only alerts: straight to the tray, or, on a desktop with no tray such as plain GNOME, minimized to the taskbar. Open it from there when you want it; it never takes focus at login. On Linux it adds a file to `~/.config/autostart`, which MATE, GNOME, KDE, Xfce and Cinnamon all read; turning it off removes the file. Only the installed app can do this, not a development build.
+To have it running whenever you're logged in, turn on **Start when I log in** in Settings → General → Startup. It's off until you do. At login it starts in the background with no window and no music, only alerts: straight to the tray, or, on a desktop with no tray such as plain GNOME, minimized to the taskbar. Open it from there when you want it; it never takes focus at login. On Linux it adds a file to `~/.config/autostart`, which MATE, GNOME, KDE, Xfce and Cinnamon all read; turning it off removes the file. Only the installed app can do this, not a development build.
 
 ## First-run setup
 
@@ -134,7 +135,7 @@ The application continuously cycles through weather scenes. Each is displayed an
 - `Space` or `Ctrl+Space` — pause or resume automatic cycling. Paused, the current scene stays put until you press Page Down.
 - `R` — say the current scene again. Its time on screen starts over.
 
-**How long a scene stays up.** Each scene has its own length, and *Scene length* in Settings → Scene Cycle stretches or shortens all of them. Whatever the setting, a scene stays at least long enough for its text to be read at a steady screen reader pace (180 words a minute). Using a scene, with an arrow key, any other key or a click, starts its time over, so it doesn't change under you halfway down the hours. Narrator clips are waited for, then *Post-narration delay*.
+**How long a scene stays up.** Each scene has its own length, and *Scene length* in Settings → Scenes stretches or shortens all of them. Whatever the setting, a scene stays at least long enough for its text to be read at a steady screen reader pace (180 words a minute). Using a scene, with an arrow key, any other key or a click, starts its time over, so it doesn't change under you halfway down the hours. Narrator clips are waited for, then *Post-narration delay*.
 
 **Scenes with nothing to show are passed over.** Alerts with no active alerts, Marine Forecast away from the coast, and Airport Delays or Traffic when their feed is down, drop out of the rotation until they have something. Page Down and Page Up still reach them.
 
@@ -147,7 +148,7 @@ Each scene announces its content as structured speech in a fixed, predictable or
 
 ## Every scene, one by one
 
-Eighteen scenes exist. Switch any of them on or off in Settings → Scene Cycle.
+Eighteen scenes exist. Switch any of them on or off in Settings → Scenes.
 
 **Current Conditions** — the anchor scene. Temperature, condition text, humidity, wind speed and direction, barometric pressure, visibility. Visually a hero layout: oversized temperature, large condition icon, supporting readouts in a grid.
 
@@ -333,7 +334,7 @@ The sun, moon and planets are worked out in the app for the place's latitude and
 
 ### The northern lights at home
 
-When the geomagnetic activity reaches what usually brings the aurora to home's latitude, the sun is well down, and the forecast sky at home is clear or mostly clear, the app tells you, politely, once a night: *"The northern lights may be visible from home now: geomagnetic activity is at Kp 6.3, a moderate geomagnetic storm, G2, and the sky is mostly clear. Look low to the north from somewhere dark."* A soft chime that rises slowly plays, and a desktop notification shows it too. Turn it off in Settings → Night sky.
+When the geomagnetic activity reaches what usually brings the aurora to home's latitude, the sun is well down, and the forecast sky at home is clear or mostly clear, the app tells you, politely, once a night: *"The northern lights may be visible from home now: geomagnetic activity is at Kp 6.3, a moderate geomagnetic storm, G2, and the sky is mostly clear. Look low to the north from somewhere dark."* A soft chime that rises slowly plays, and a desktop notification shows it too. Turn it off in Settings → What to tell me → Night sky.
 
 It's a rule of thumb: the aurora may not show, and city lights hide a faint one. A phone camera often shows more than the eye.
 
@@ -348,7 +349,7 @@ The application polls NWS alerts for your home location every minute.
 
 ### Alert sounds
 
-The level is what you should do, not NWS's severity field. The app plays one sound per poll, the most urgent of the batch. Settings → Alert sounds has a button to hear each one, and Help lists them too.
+The level is what you should do, not NWS's severity field. The app plays one sound per poll, the most urgent of the batch. Settings → Sound → Alert sounds has a button to hear each one, and Help lists them too.
 
 | Sound | Level | For |
 | --- | --- | --- |
@@ -397,7 +398,7 @@ A soft, low chime plays, after any warning sound rather than over it, and on des
 
 To hear one again, or the forecasters' whole discussion, use [Discussions mode](#discussions-mode) in Map Navigation.
 
-Settings → Discussions turns home's off, or a kind off for every place: severe storms and tornadoes, winter weather, heavy rain and flash flooding. All are on by default; favorites are off until you press `D`.
+Settings → What to tell me → Discussions turns home's off, or a kind off for every place: severe storms and tornadoes, winter weather, heavy rain and flash flooding. All are on by default; favorites are off until you press `D`.
 
 ## Storms on radar
 
@@ -405,7 +406,7 @@ The app reads the radar around home every couple of minutes and tells you, polit
 
 When one of them is heading for home or within 30 miles, a soft ping and a quieter repeat plays, after any alert sound, and a desktop notification shows it too, so it reaches you with the window closed to the tray. Storms farther off are only spoken: on a busy day the radar finds new cells all over its 150 miles every couple of minutes, and a sound for each would soon be one you stopped hearing.
 
-This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Storms mode list every storm the scanner has found.
+This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → What to tell me → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Storms mode list every storm the scanner has found.
 
 ## Storm and fire outlooks
 
@@ -415,7 +416,7 @@ The Storm Prediction Center, in Norman, Oklahoma, rates the risk of severe storm
 
 The percentages are the forecasters' chance of that hazard within 25 miles of the place. After that you hear about that day again only when its risk changes: *"Today: raised to Enhanced Risk, level 3 of 5, from Slight Risk"*, or lowered, or *"no severe risk now; it was Marginal Risk."* Today's outlook is updated five times a day, and most updates keep the same risk; those aren't news, so they aren't told. Nor is a change in the chances alone: the risk level is drawn from them, so a change that matters moves it. After midnight, the day before's outlook runs until early morning beside the new day's, and is called *Tonight*. A risk told for Tuesday on Sunday isn't told again on Monday, unless it has changed. General thunderstorms alone aren't a severe risk and aren't told. Risks already out when the app starts are told then.
 
-An outlook is for planning your day, not a warning, and it is never worded or sounded as one. A watch or warning, when one comes, is what counts. Settings → Storm and fire outlooks turns home's off.
+An outlook is for planning your day, not a warning, and it is never worded or sounded as one. A watch or warning, when one comes, is what counts. Settings → What to tell me → Storm and fire outlooks turns home's off.
 
 ### Fire weather
 
@@ -423,7 +424,7 @@ The same forecasters rate the risk of fires spreading, from wind and dry air, fo
 
 *"Fire weather outlook for Amarillo, TX. Tomorrow: Critical fire weather, level 2 of 3."*
 
-And again only when a day's risk changes: *"Today: Fire weather raised from Critical to Extremely Critical, level 3 of 3"*, or *"No fire weather risk now. It was Elevated."* A Red Flag Warning, when one is issued, comes as an alert like any other warning. Home's fire outlooks have their own checkbox in Settings → Storm and fire outlooks; a favorite gets them along with its storm outlooks when you press `O`.
+And again only when a day's risk changes: *"Today: Fire weather raised from Critical to Extremely Critical, level 3 of 3"*, or *"No fire weather risk now. It was Elevated."* A Red Flag Warning, when one is issued, comes as an alert like any other warning. Home's fire outlooks have their own checkbox in Settings → What to tell me → Storm and fire outlooks; a favorite gets them along with its storm outlooks when you press `O`.
 
 ## Hurricanes
 
@@ -433,7 +434,7 @@ The National Hurricane Center, in Miami, tracks every hurricane, tropical storm 
 
 After that you hear about it again when it's forecast nearer, within 250 and then 100 miles; when it strengthens or weakens, a new category or a new name (*"Tropical Storm Melissa is now Hurricane Melissa, category 1"*); and once when it's no longer forecast to come within 500 miles, or when the Hurricane Center stops advising on it because it has died out or is no longer tropical. Each new advisory, every six hours, moves the forecast track a little. A track that moves back out a band isn't told, and the 500-mile line counts only once a storm is well past it, at 550, so a storm on the edge isn't told coming and going with every advisory. Storms already out when the app starts are told then. Nothing is said while none is near.
 
-Distances are to the storm's center, and a hurricane's winds reach out from it: tropical-storm winds can be felt a hundred miles or more away. The hurricane and tropical storm watches and warnings for where you are come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → Hurricanes turns home's off.
+Distances are to the storm's center, and a hurricane's winds reach out from it: tropical-storm winds can be felt a hundred miles or more away. The hurricane and tropical storm watches and warnings for where you are come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → What to tell me → Hurricanes turns home's off.
 
 ## River and coastal floods
 
@@ -445,7 +446,7 @@ The National Water Prediction Service reads thousands of river and tide gauges, 
 
 A gauge is named as the Weather Service names it, with your place added when the name doesn't already say where: *"Contentnea Creek at Hookerton, near Kinston, NC"*. After the first notice you hear about it again when the forecast is raised to a worse level, when the forecast flood arrives, when the flooding gets worse, and once when it's over: *"Flooding over for Tar River at Tarboro: below flood stage, and not forecast to flood again"*, or *"Flood no longer forecast"* if it never flooded. Easing from major to minor isn't told: it's still flooding. Action stage, when the water is near flood stage and officials start to prepare, isn't told either. A gauge near home and a favorite is told once, named with the nearer. Gauges already flooding when the app starts are told then. When more than three gauges change at once, as in a big flood, you hear them as one summary, worst first: *"5 flood changes at gauges near your places, worst first: St. Johns River near Sanford, major flooding now; …"*
 
-Tide gauges on the coast count too, so coastal flooding at high tide is told the same way. The flood warnings themselves come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → River and coastal floods turns home's off.
+Tide gauges on the coast count too, so coastal flooding at high tide is told the same way. The flood warnings themselves come from the National Weather Service as alerts, with their own sounds, and they are what to act on. Settings → What to tell me → River and coastal floods turns home's off.
 
 ## Earthquakes
 
@@ -461,7 +462,7 @@ A soft chime that falls plays, after any warning sound rather than over it, and 
 - **Android Earthquake Alerts**, built into Android phones, which uses ShakeAlert where it runs and phones' own sensors elsewhere. In Settings, under Safety and emergency.
 - **MyShake**, the free app from UC Berkeley, which alerts for lighter shaking than Wireless Emergency Alerts do.
 
-Settings → Earthquakes turns home's off, and sets the smallest magnitude (2.5 to 6) and how far away (25 to 500 miles), for home and favorites alike.
+Settings → What to tell me → Earthquakes turns home's off, and sets the smallest magnitude (2.5 to 6) and how far away (25 to 500 miles), for home and favorites alike.
 
 ## NOAA Weather Radio
 
@@ -469,7 +470,7 @@ The application can stream live NOAA Weather Radio transmitters in the backgroun
 
 - `0` — toggle the stream on or off. Turning it on announces the station.
 - `2` / `Shift+2` — radio volume up / down 5%, announced
-- Settings → NOAA Weather Radio — enable, station picker, volume
+- Settings → Sound → NOAA Weather Radio — enable, station picker, volume
 
 **Choosing a station.** The picker lists stations known to be live right now: a bundled snapshot merged with a live check each time you open Settings. Leave it blank and the app matches your home city *and state* to the nearest known transmitter — matching on city alone used to hand a Columbus, Ohio user the Columbus, Georgia transmitter, which is exactly the kind of error a blind user has no easy way to notice.
 
@@ -483,7 +484,7 @@ Note that weatherUSA relays user-contributed receiver feeds, not the full NWS tr
 
 ## Themes: seven generations of hardware
 
-Ten themes recreate seven generations of TWC hardware. A theme sets the visual skin, typography, background art, music pool, **scene order**, and default narrator. Change it in Settings → Theme.
+Ten themes recreate seven generations of TWC hardware. A theme sets the visual skin, typography, background art, music pool, **scene order**, and default narrator. Change it in Settings → General → Theme.
 
 They are not equally complete. Some are finished reconstructions; others are correct in palette and typography while their distinctive page layouts are still being built. Honest status is given for each.
 
@@ -511,7 +512,7 @@ In a narrow window the column folds into a band above the scene, since side by s
 
 **IntelliStar 2 / 2 Jr HD (2013–2022)** — the modern HD look. Bright blue palette, Interstate chrome with Helvetica Neue LDL body text (matching the June 2008 LDL redesign), and a combined background pool of 254 sharp HD generics plus 28 blurred IS2 Jr plates. Severe weather draws from a dedicated LOT8 severe background set. Jim Cantore's voice. The Local on the 8s windowed frame is built: the scene sits in a window above the LOT8s bar, which carries the wordmarks as text because the original logo art isn't in the repo.
 
-**High contrast** (Settings → Display) can be layered on any theme for low vision. It replaces the photographs behind the text with black, so the text isn't fighting a picture.
+**High contrast** (Settings → General → Display) can be layered on any theme for low vision. It replaces the photographs behind the text with black, so the text isn't fighting a picture.
 
 ## Narrators
 
@@ -523,7 +524,7 @@ The narrators are libraries of recorded voice clips, stitched together at runtim
 - **Chandler** — Dan Chandler's WeatherStar 4000 product intros, used until 1995.
 - **Silent** — no clip narration at all. Era-correct for the WeatherStar 3000, which had no local voice, and the default for the later WeatherStar 4000 and the WeatherStar Jr, which had no Vocal Local (on those two you can still pick a voice in Settings). Your screen reader still announces everything, so nothing is lost — you just get the machine as it actually was.
 
-Override the narrator for any theme in Settings → Audio → Voice narrator.
+Override the narrator for any theme in Settings → Sound → Audio → Voice narrator.
 
 **Clip confidence.** Clip libraries were reconstructed from fan archives, and not every filename's meaning is certain. Each clip carries a confidence rating — confirmed, likely, or guess — and the "Clip confidence threshold" setting controls how adventurous the matching is. Set it to *confirmed* for only verified clips; *likely* (the default) is a good balance; *guess* uses everything. Anything without a suitable clip is simply carried by your screen reader instead, so a stricter setting means less recorded voice, never less information.
 
@@ -545,13 +546,25 @@ Music pools are era-matched to the theme: Trammell Starks' *Music for Local Fore
 
 Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech, and takes you back where you were. Settings is a dialog: `Tab` and `Shift+Tab` move through its controls without leaving it, and the app's shortcuts wait until it's closed, so typing in it never sets anything off behind it.
 
+Settings has five tabs: General, Sound, What to tell me, Scenes, and Updates and media (in the desktop app). It opens on the tab you used last, with focus on that tab, so your screen reader says which tab you're on and how many there are. Left and Right Arrow (or Up and Down) move between the tabs and show each one at once; Home and End go to the first and last. `Tab` goes from the tab into its settings, and on to **Close**. From anywhere in Settings, `Ctrl+Tab` or `Ctrl+Page Down` goes to the next tab and `Ctrl+Shift+Tab` or `Ctrl+Page Up` to the one before.
+
+### General
+
 **Accessibility**
 - *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `R`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings, `Ctrl+/` opens Help and `Ctrl+Space` pauses.
-- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture; one heading for home or within 30 miles also gets a soft ping and a desktop notification. Weather Service alerts are announced whatever this says.
 - *Map grid step* — default cursor step for Grid Explorer (1, 3, 5, 10 or 25 miles). Also changeable live with `[` and `]`.
 
 **Theme**
 - *Theme* — one of the ten hardware eras
+
+**Display**
+- *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
+- *Reduce motion* — icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once. Also on whenever your system asks for reduced motion.
+
+**Startup** (installed desktop app)
+- *Start when I log in* — off by default. Starts in the background, in the tray or minimized: alerts only.
+
+### Sound
 
 **Audio**
 - *Background music* — on/off, and volume
@@ -569,20 +582,10 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **NOAA Weather Radio**
 - *Enable*, *station* (autocomplete over the live list), *volume*
 
-**Notifications** (desktop app)
-- *Send test notification* — check that your system shows them
+### What to tell me
 
-**Startup** (installed desktop app)
-- *Start when I log in* — off by default. Starts in the background, in the tray or minimized: alerts only.
-
-**Media library** (installed desktop app)
-- A checkbox per pack, with its size and whether it's installed. See [The media library](#the-media-library).
-- *Download and install*, *Stop download*, and *Restart now* once the packs are downloaded.
-
-**Scene Cycle**
-- *Automatically advance scenes* — turn off to step through them yourself with Page Down and Page Up
-- *Scene length* — half as long to ten times as long as normal. Shorter settings never cut a scene off before its text can be read.
-- A checkbox per scene, in two groups: the core loop and the extras. Turn off anything you don't care about and it leaves the rotation.
+**Storms on radar**
+- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture; one heading for home or within 30 miles also gets a soft ping and a desktop notification. Weather Service alerts are announced whatever this says.
 
 **Discussions**
 - *Tell discussions covering home* — on by default. Favorites use `D` in Favorites.
@@ -606,9 +609,27 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Night sky**
 - *Tell when the northern lights may be visible from home* — on by default. At most once a night.
 
-**Display**
-- *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
-- *Reduce motion* — icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once. Also on whenever your system asks for reduced motion.
+**Notifications** (desktop app)
+- *Send test notification* — check that your system shows them
+
+### Scenes
+
+**Scene Cycle**
+- *Automatically advance scenes* — turn off to step through them yourself with Page Down and Page Up
+- *Scene length* — half as long to ten times as long as normal. Shorter settings never cut a scene off before its text can be read.
+- A checkbox per scene, in two groups: the core loop and the extras. Turn off anything you don't care about and it leaves the rotation.
+
+### Updates and media (desktop app)
+
+**Updates** (installed desktop app)
+- *This is version …* — the version you have.
+- *Check for updates automatically* — on by default. See [Updates](#updates).
+- *Check for updates now*, *What's new*, and *Update to version …* when there's a newer one.
+
+**Media library** (installed desktop app)
+- A checkbox per pack, with its size and whether it's installed. See [The media library](#the-media-library).
+- *Choose all not installed* and *Choose none*.
+- *Download and install*, *Stop download*, and *Restart now* once the packs are downloaded.
 
 All settings apply immediately and persist between sessions.
 
@@ -671,10 +692,10 @@ The music, the narrators' recorded voices, the era fonts, the weather icons and 
 
 ### From Settings, in the desktop app
 
-The easiest way: open Settings with `,` (comma) and go to **Media library**, after Startup. Each pack is a checkbox, saying its size and whether it's installed, for example *"Music, 504 MB, not installed"*. They come in two groups: the packs every theme uses, and each theme's own pictures and sounds. Ticked to begin with are what's missing for every theme, the theme you're using, and anything with an update.
+The easiest way: open Settings with `,` (comma) and go to the **Updates and media** tab. Each pack is a checkbox, saying its size and whether it's installed, for example *"Music, 504 MB, not installed"*. They come in two groups: the packs every theme uses, and each theme's own pictures and sounds. Ticked to begin with are what's missing for every theme, the theme you're using, and anything with an update.
 
-1. Tick the packs you want, or leave the choice as it is.
-2. Choose **Download and install**. The button says how much it will download.
+1. Tick the packs you want, or leave the choice as it is. **Choose all not installed** ticks every pack you don't have yet, and **Choose none** clears them all.
+2. Choose **Download and install**. The button says how many packs you've chosen and how much it will download.
 3. Your screen reader tells you as each pack starts and at each quarter of the way. You can close Settings and carry on; the download goes on. **Stop download** stops it, and the next **Download and install** carries on where it stopped.
 4. When it's done, choose **Restart now**, or quit and open the app again. The packs go in place as it starts.
 
@@ -736,13 +757,38 @@ Each pack unpacks into a folder of its own inside the assets folder, so they don
 
 Where the library comes from, and who made it, is in the README's attribution section. How it's encoded is in `docs/asset-pipeline.md`.
 
+## Updates
+
+The desktop app checks weather.codyhurst.com for a new version about a minute after it starts, and every six hours while it runs. When there is one, you hear two soft chimes, the second higher, and your screen reader says *"Accessible Weather Center version 0.19.0 is available. You have 0.18.0. To update, open Settings with comma and go to the Updates and media tab."* A desktop notification says the same. You're told once each time the app runs, and the window never jumps to the front for it.
+
+To update, open Settings with `,` (comma) and go to the **Updates and media** tab:
+
+1. *This is version …* says which version you have, and below it, which version is available.
+2. Choose **Update to version …**. Your screen reader hears the download at each quarter of the way, and **Stop download** stops it.
+3. The download is checked against its published checksum, so a damaged one is never installed. Then the app says it's ready, closes, updates itself and opens again, usually in under a minute. Your settings, places and media library stay as they were.
+
+How it updates depends on how you installed it:
+
+| Installed with | What Update does |
+|---|---|
+| The Windows installer | Installs the new version quietly over the old one, then opens it |
+| The Windows portable | Saves the new version in the same folder and tells you its name. Quit the old one with `Ctrl+Q` and start the new one |
+| The Linux AppImage | Replaces the AppImage file with the new one, then opens it |
+| The .deb, the tar.gz or macOS | **Open the downloads page in your browser**, to install it the usual way |
+
+**Check for updates now** checks straight away and says what it found. To stop the checks, untick *Check for updates automatically*; **Check for updates now** still works.
+
+### What's new
+
+The first time a new version starts, a short dialog says what changed. Read it from the top with the arrow keys, then press Escape or choose **Close** to go back to the weather display. **What's new** in Settings → Updates and media opens it again any time.
+
 ## Troubleshooting
 
 **No sound at all.** Audio needs one keypress after launch ("Press any key to start audio"). Then check that music and radio volumes weren't nudged to zero with `1` and `2`.
 
-**Two voices talking over each other.** That's your screen reader and a recorded narrator, by design: the app has no speaking voice of its own. If the narrator gets in the way, turn off *Use voice clips for narration* in Settings → Audio; your screen reader still says everything.
+**Two voices talking over each other.** That's your screen reader and a recorded narrator, by design: the app has no speaking voice of its own. If the narrator gets in the way, turn off *Use voice clips for narration* in Settings → Sound → Audio; your screen reader still says everything.
 
-**Scenes advance before I finish reading.** Raise *Scene length* in Settings → Scene Cycle, press `R` to hear the scene again and start its time over, press `Space` to pause, or turn off *Automatically advance scenes* and drive the loop yourself with Page Down.
+**Scenes advance before I finish reading.** Raise *Scene length* in Settings → Scenes, press `R` to hear the scene again and start its time over, press `Space` to pause, or turn off *Automatically advance scenes* and drive the loop yourself with Page Down.
 
 **Scenes say "unavailable".** The National Weather Service can't be reached. The app tries again on its own, and shows the last forecast it had where it has one, saying how old it is. A scene that errored shows a retry note and heals on the next cycle.
 
@@ -750,7 +796,11 @@ Where the library comes from, and who made it, is in the README's attribution se
 
 **A shortcut doesn't fire.** If focus is in a text field (ZIP entry, station picker), ordinary keys type instead of triggering shortcuts — press Escape first. NVDA users: the app forces focus mode automatically, but if you manually switched to browse mode, switch back with NVDA+Space.
 
-**No music or narrator voices, and the fonts look plain.** The media library isn't installed, or isn't in the right folder. In the desktop app, open Settings → Media library and download it; see [The media library](#the-media-library). If you downloaded packs there and didn't restart, restart now.
+**Page Down, Page Up and the arrows do nothing, but letters like `M` and `N` still work.** Your screen reader has left the weather display. Press `Tab`: it takes you back to the display, and the app reminds you of the keys. With NVDA, if `Tab` doesn't help, press NVDA+Space to switch to focus mode.
+
+**A drop-down list turns into a list when I press Enter.** That's how your screen reader shows a drop-down's choices. Up and Down Arrow change the choice without opening it; Alt+Down Arrow opens the full list, and Enter or Escape closes it again.
+
+**No music or narrator voices, and the fonts look plain.** The media library isn't installed, or isn't in the right folder. In the desktop app, open Settings → Updates and media and download it; see [The media library](#the-media-library). If you downloaded packs there and didn't restart, restart now.
 
 **The media library won't download.** Settings says why in words: no internet connection, the website not answering, or not enough disk space. Choose **Download and install** again to carry on where it stopped. As a last resort, download the packs by hand from the downloads page.
 

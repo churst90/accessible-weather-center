@@ -73,6 +73,12 @@ export interface Settings {
   quakesRadiusMi: number;
   /** Tell when the northern lights may be visible from home now. */
   skyAuroraHome: boolean;
+  /** The desktop app checks weather.codyhurst.com for a newer version at
+   *  start and every few hours, and says when there is one. */
+  checkForUpdates: boolean;
+  /** The version that last ran here, so the first start of a newer one shows
+   *  What's new. Null until a version that knows to set it has run. */
+  lastVersion: string | null;
   /** Active visual theme. */
   theme:
     | "ws3000"
@@ -154,6 +160,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   quakesMinMagnitude: oneOf(QUAKE_MAGNITUDE_PRESETS),
   quakesRadiusMi: oneOf(QUAKE_RADIUS_PRESETS_MI),
   skyAuroraHome: isBool,
+  checkForUpdates: isBool,
+  lastVersion: (v) => v === null || (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)),
   theme: (v) => THEMES.some((t) => t.id === v),
   narrator: (v) => v === null || NARRATORS.some((n) => n.id === v),
   postNarrationDelay: inRange(0, 10),
@@ -227,6 +235,8 @@ export const DEFAULT_SETTINGS: Settings = {
   quakesMinMagnitude: 3.5,
   quakesRadiusMi: 100,
   skyAuroraHome: true,
+  checkForUpdates: true,
+  lastVersion: null,
   theme: "ws4000-v2" as const,
   narrator: null,
   postNarrationDelay: 3,

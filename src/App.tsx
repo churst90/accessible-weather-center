@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { buildServices, FLAVORS } from "./bootstrap";
+import { buildServices, FLAVORS, type Services } from "./bootstrap";
 import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import type { StormEvent } from "./core/radar/StormScanner";
 import { STORM_NOTICES_SPOKEN, stormAnnouncement, stormNotices, stormRoundNotifies, stormSummary, stormSummaryToast, stormToast } from "./core/radar/stormNotices";
@@ -32,7 +32,7 @@ import type { OvernightForecastData } from "./core/scenes/scenes/OvernightForeca
 import type { WeekendForecastData } from "./core/scenes/scenes/WeekendForecastScene";
 
 import { AnnouncerContext } from "./a11y/AnnouncerContext";
-import { focusStage, stageHasFocus, stageIsOnlyTabStop } from "./a11y/stageFocus";
+import { focusStage, refocusStage, stageHasFocus, stageIsOnlyTabStop } from "./a11y/stageFocus";
 import { usePauseWhileOpen } from "./a11y/usePauseWhileOpen";
 import { isActivatable, isEditable } from "./a11y/KeyboardRouter";
 import { isModalOpen } from "./a11y/modality";
@@ -53,6 +53,9 @@ import { CityTicker } from "./ui/weatherscan/CityTicker";
 import { AnnouncementRegion } from "./ui/semantic/AnnouncementRegion";
 import { ErrorBoundary } from "./ui/semantic/ErrorBoundary";
 import { HelpDialog } from "./ui/semantic/HelpDialog";
+import { WhatsNewDialog } from "./ui/semantic/WhatsNewDialog";
+import { UpdateService, availableText } from "./core/update/UpdateService";
+import { showWhatsNew, whatsNewFor } from "./core/update/whatsNew";
 import { FirstRunSetup } from "./ui/semantic/FirstRunSetup";
 import { StartupSplash } from "./ui/semantic/StartupSplash";
 import { SceneUnavailable } from "./ui/scenes/SceneUnavailable";
@@ -72,6 +75,17 @@ type ViewMode = "scenes" | "places" | "mapnav" | "reader" | "sky";
 /** How long after the window is back before music, radio and narration
  *  resume: room for the screen reader to say where focus is. */
 const RESUME_AFTER_MS = 1500;
+
+/**
+ * What a download or check the user started says as it goes (media library,
+ * updates). With Settings or another dialog open, on the "ui" channel, which
+ * a dialog doesn't hold, so it's heard as it happens; otherwise polite and
+ * kept, so a dialog opened meanwhile doesn't lose it.
+ */
+function tellProgress(services: Services, text: string): void {
+  if (isModalOpen()) void services.announcer.announce(text, "ui");
+  else void services.announcer.announce(text, "polite", { keep: true });
+}
 
 export default function App() {
   const services = useMemo(() => buildServices(), []);
@@ -106,6 +120,14 @@ export default function App() {
   // until the user picks a home — otherwise we'd fetch and announce weather
   // for a location they never chose.
   const [needsSetup, setNeedsSetup] = useState(() => services.places.isFirstRun());
+  // What's new, once, on the first start of a newer version than last ran
+  // here; decided before this start records its own version.
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const whatsNewAtStart = useRef(showWhatsNew(services.settings.get().lastVersion, __APP_VERSION__, !needsSetup));
+  const whatsNew = useMemo(() => whatsNewFor(__WHATS_NEW__, __APP_VERSION__), []);
+  useEffect(() => {
+    if (services.settings.get().lastVersion !== __APP_VERSION__) services.settings.update({ lastVersion: __APP_VERSION__ });
+  }, [services]);
   const [activeThemeId, setActiveThemeId] = useState<ThemeId>(services.settings.get().theme as ThemeId);
   const [ldlIconName, setLdlIconName] = useState<string | undefined>(undefined);
   // Persistent chrome — the Weatherscan V2 L-bar and the WeatherStar 4000 v2
@@ -156,11 +178,40 @@ export default function App() {
       if (!stage || !window.awc || isModalOpen() || viewModeRef.current !== "scenes") return;
       if (!stageHasFocus(stage) || !stageIsOnlyTabStop(stage)) return;
       e.preventDefault();
+      // Focused again, so a screen reader that missed the first focus (and
+      // stayed in browse mode, keeping the arrows) hears it now.
+      refocusStage(stage);
       void services.announcer.announce("Page Down for the next scene, Page Up for the previous.", "ui");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [services]);
+
+  // The window back in front (from the tray, Alt+Tab, a restart): focus the
+  // stage again, or the scene keys go to the screen reader's browse mode and
+  // nothing says why. Again even when the page says the stage has focus:
+  // NVDA drops a focus event from a window that isn't in front yet, so the
+  // stage could hold focus with NVDA never told. A beat later, once NVDA has
+  // seen the window come forward.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const recover = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (viewModeRef.current !== "scenes" || document.visibilityState === "hidden" || !document.hasFocus()) return;
+        const stage = stageRef.current;
+        if (stageHasFocus(stage)) refocusStage(stage);
+        else focusStage(stage, { onlyIfLost: true });
+      }, 150);
+    };
+    window.addEventListener("focus", recover);
+    document.addEventListener("visibilitychange", recover);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", recover);
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, []);
 
   // Wire scheduler subscription.
   useEffect(() => services.scheduler.subscribe(setEvent), [services]);
@@ -540,19 +591,27 @@ export default function App() {
     if (needsSetup) return;
     if (!mnemonicDone) return;
     startedRef.current = true;
+    // When What's new opens over it, kept for when that closes, and short:
+    // someone updating has heard the keys before, and has just read notes.
+    const showNotes = whatsNewAtStart.current && whatsNew !== null;
     void services.announcer.announce(
-      "Accessible Weather Center is ready. Page Down and Page Up change scenes. " +
-      "Space pauses or resumes. " +
-      "Arrow keys navigate within the current scene. Press M for favorites, " +
-      "N for map navigation, comma for settings, question mark for help.",
-      "polite"
+      showNotes
+        ? "Accessible Weather Center is ready. Press question mark for help."
+        : "Accessible Weather Center is ready. Page Down and Page Up change scenes. " +
+          "Space pauses or resumes. " +
+          "Arrow keys navigate within the current scene. Press M for favorites, " +
+          "N for map navigation, comma for settings, question mark for help.",
+      "polite",
+      { keep: showNotes }
     );
     void services.scheduler.start();
     // The one unconditional focus in the app. Everything the startup
     // announcement just promised — Page Down, the arrows, M, N — only works once
     // focus is inside the application region.
     focusStage(stageRef.current);
-  }, [services, mnemonicDone, needsSetup]);
+    // What's new returns focus to the stage when it closes.
+    if (showNotes) setWhatsNewOpen(true);
+  }, [services, mnemonicDone, needsSetup, whatsNew]);
 
   // On every scene change: stop any playing clips and unduck music,
   // then announce via NVDA and optionally play AJ clips.
@@ -675,6 +734,33 @@ export default function App() {
   // sound waits for home's instead of cutting it off.
   const homeSeenRef = useRef(new Set<string>());
   const cueChainRef = useRef<Promise<unknown>>(Promise.resolve());
+
+  // Updates (UpdateService.ts): checked soon after start and every six
+  // hours while the setting is on. A newer version is told once a run, like
+  // the app's other news: politely, kept through a dialog, toasted for the
+  // tray, and its own chime. Never by raising the window.
+  const updates = useMemo(() => new UpdateService(window.awc?.updates, {
+    say: (text) => tellProgress(services, text),
+    found: (status) => {
+      void services.announcer.announce(
+        `Accessible Weather Center version ${status.latest} is available. You have ${status.current}. To update, open Settings with comma and go to the Updates and media tab.`,
+        "polite", { keep: true }
+      );
+      void sendDesktopNotification({
+        title: "Accessible Weather Center update",
+        body: `${availableText(status)} Update from Settings, on the Updates and media tab.`,
+        urgency: "normal",
+        silent: true
+      });
+      const before = cueChainRef.current;
+      cueChainRef.current = (async () => {
+        await before.catch(() => {});
+        await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+        await playAlertCue(services, "update").catch(() => {});
+      })();
+    }
+  }), [services]);
+  useEffect(() => updates.start(() => services.settings.get().checkForUpdates), [updates, services]);
   useEffect(() => {
     return services.alertWatcher.subscribe((u: AlertUpdate) => {
       for (const a of u.alerts) homeSeenRef.current.add(a.id);
@@ -1000,7 +1086,7 @@ export default function App() {
     };
   }, [services]);
 
-  usePauseWhileOpen(settingsOpen || helpOpen, services);
+  usePauseWhileOpen(settingsOpen || helpOpen || whatsNewOpen, services);
 
   // Register keyboard shortcuts.
   useEffect(() => {
@@ -1652,11 +1738,19 @@ export default function App() {
       <SettingsPanel
         store={services.settings}
         playAlertSound={(level) => playAlertCue(services, level)}
-        announce={(text) => services.announcer.announce(text, "polite", { keep: true })}
+        announce={(text) => tellProgress(services, text)}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onEscape={silence}
         flavors={FLAVORS}
+        updates={updates.supported ? updates : undefined}
+        onWhatsNew={() => { setSettingsOpen(false); setWhatsNewOpen(true); }}
+      />
+      <WhatsNewDialog
+        open={whatsNewOpen}
+        notes={whatsNew}
+        version={__APP_VERSION__}
+        onClose={() => setWhatsNewOpen(false)}
       />
       <HelpDialog
         router={services.router}

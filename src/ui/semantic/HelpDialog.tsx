@@ -23,7 +23,8 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
       <p style={{ color: "var(--ws-text-dim)", marginTop: 0 }}>
         All keys below are global — you don't need to focus a specific element. If arrow
         keys don't move anything, your screen reader is in browse mode and is consuming
-        them: switch to focus mode (NVDA and JAWS: Insert+Space) and they'll reach the app.
+        them: press Tab to go back to the weather display, or switch to focus mode (NVDA
+        and JAWS: Insert+Space), and they'll reach the app.
       </p>
       {Object.entries(groups).map(([group, items]) => (
         <section key={group} style={{ marginBottom: 16 }}>

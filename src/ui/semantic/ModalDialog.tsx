@@ -71,18 +71,14 @@ export function ModalDialog({
     // Remember what was focused before the dialog opened so we can restore it.
     previousFocusRef.current = (document.activeElement as HTMLElement) ?? null;
 
-    // Mark the main app inert so background controls aren't reachable by
-    // Tab or screen-reader navigation while the dialog is open. `inert` is
-    // supported natively in Chromium (Electron) without any polyfill.
-    const root = document.getElementById("root");
-    if (root) root.setAttribute("inert", "");
-
-    // Move focus into the dialog. Prefer the first interactive control
-    // (button, input, select, textarea, [tabindex]); fall back to the
-    // dialog container itself with a programmatic tabindex of -1.
+    // Move focus into the dialog. Prefer what the dialog marks
+    // data-autofocus (a heading, so reading starts at the top), then the
+    // first interactive control (button, input, select, textarea,
+    // [tabindex]); fall back to the dialog container itself with a
+    // programmatic tabindex of -1.
     const dialog = dialogRef.current;
     if (dialog) {
-      const firstFocusable = dialog.querySelector<HTMLElement>(
+      const firstFocusable = dialog.querySelector<HTMLElement>("[data-autofocus]") ?? dialog.querySelector<HTMLElement>(
         FOCUSABLE_SELECTOR
       );
       if (firstFocusable) {
@@ -92,6 +88,15 @@ export function ModalDialog({
         dialog.focus();
       }
     }
+
+    // Mark the main app inert so background controls aren't reachable by
+    // Tab or screen-reader navigation while the dialog is open. `inert` is
+    // supported natively in Chromium (Electron) without any polyfill.
+    // Inert after focus has moved, never before. Made inert while it holds
+    // focus, the stage loses it to <body> first, and a screen reader hears
+    // two focus changes: Settings and its first control were read twice.
+    const root = document.getElementById("root");
+    if (root) root.setAttribute("inert", "");
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -107,7 +112,8 @@ export function ModalDialog({
         onCloseRef.current();
         return;
       }
-      if (e.key === "Tab") {
+      // Control+Tab is a dialog's own (Settings' sections), not a move.
+      if (e.key === "Tab" && !e.ctrlKey) {
         trapTab(e, dialog);
       }
     };
@@ -182,7 +188,7 @@ function trapTab(e: KeyboardEvent, dialog: HTMLDivElement | null): void {
   if (!dialog) return;
   const focusables = Array.from(
     dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-  ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+  ).filter((el) => !el.hasAttribute("disabled") && el.tabIndex >= 0 && el.offsetParent !== null);
   if (focusables.length === 0) {
     e.preventDefault();
     return;

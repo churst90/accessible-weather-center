@@ -78,8 +78,10 @@ interface Props {
  *     one, so putting it there deleted the only `main` landmark in the
  *     document and left NVDA's D-cycling and main quick-nav with nowhere to
  *     land.
- *   - The wrapper is FOCUSABLE (tabIndex -1) and something actually focuses
- *     it. role="application" alone does nothing at all: the mode switch
+ *   - The wrapper is FOCUSABLE and something actually focuses it. It is
+ *     a Tab stop too (tabIndex 0): NVDA's browse cursor never puts focus on
+ *     an application, so with focus anywhere else Tab is the one way back
+ *     in, and without it the arrows and Page Down simply stopped working. role="application" alone does nothing at all: the mode switch
  *     happens when DOM focus is inside the element, and until this change
  *     there was not one focusable element in the whole app outside the
  *     dialogs, so focus sat on <body> for the entire session and every
@@ -201,7 +203,7 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
           role="application"
           aria-label="Weather display"
           aria-keyshortcuts="PageDown PageUp Control+ArrowRight Control+ArrowLeft Shift+ArrowDown Shift+ArrowUp"
-          tabIndex={-1}
+          tabIndex={0}
           ref={stageRef}
         >
           {windowed ? windowed(children) : children}

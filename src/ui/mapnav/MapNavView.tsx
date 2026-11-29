@@ -679,7 +679,10 @@ export function MapNavView({
           id="mapnav-panel"
           role="tabpanel"
           aria-labelledby={`mapnav-tab-${mode}`}
-          // Focusable itself only when it holds nothing that is.
+          // Focusable itself only when it holds nothing that is. Then its
+          // words are its description, or NVDA says "property page" and
+          // nothing else.
+          aria-describedby={panelEmpty ? MAPNAV_EMPTY_ID : undefined}
           tabIndex={panelEmpty ? 0 : -1}
           className="ws-map-nav-tabpanel"
         >
@@ -706,10 +709,13 @@ export function MapNavView({
 
 // ─── Sub-panels ───
 
+/** The empty panel's words, which describe the panel. */
+const MAPNAV_EMPTY_ID = "mapnav-empty";
+
 function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx: number }) {
   if (storms.length === 0) {
     return (
-      <p className="ws-map-nav-empty">
+      <p id={MAPNAV_EMPTY_ID} className="ws-map-nav-empty">
         No storms detected within radar range. All clear.
       </p>
     );
@@ -780,7 +786,7 @@ function optionId(kind: "storm" | "alert" | "discussion" | "quake", id: string):
 function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[]; focusIdx: number; timeZone?: string }) {
   if (alerts.length === 0) {
     return (
-      <p className="ws-map-nav-empty">
+      <p id={MAPNAV_EMPTY_ID} className="ws-map-nav-empty">
         No active weather alerts for this area.
       </p>
     );
@@ -837,7 +843,7 @@ const NO_DISCUSSION_TEXT =
 
 function DiscussionNavPanel({ items, focusIdx }: { items: DiscussionNotice[]; focusIdx: number }) {
   if (items.length === 0) {
-    return <p className="ws-map-nav-empty">{NO_DISCUSSION_TEXT}</p>;
+    return <p id={MAPNAV_EMPTY_ID} className="ws-map-nav-empty">{NO_DISCUSSION_TEXT}</p>;
   }
   // No keydown handler of its own either; see StormNavPanel.
   const active = items[Math.min(Math.max(focusIdx, 0), items.length - 1)];
@@ -912,8 +918,8 @@ function quakeCountText(n: number): string {
 }
 
 function QuakeNavPanel({ items, focusIdx, radiusMi, trouble }: { items: QuakeAt[] | null; focusIdx: number; radiusMi: number; trouble: string | null }) {
-  if (items === null) return <p className="ws-map-nav-empty">{QUAKES_LOADING_TEXT}</p>;
-  if (items.length === 0) return <p className="ws-map-nav-empty">{quakeEmptyText(radiusMi, trouble)}</p>;
+  if (items === null) return <p id={MAPNAV_EMPTY_ID} className="ws-map-nav-empty">{QUAKES_LOADING_TEXT}</p>;
+  if (items.length === 0) return <p id={MAPNAV_EMPTY_ID} className="ws-map-nav-empty">{quakeEmptyText(radiusMi, trouble)}</p>;
   // No keydown handler of its own either; see StormNavPanel.
   const active = items[Math.min(Math.max(focusIdx, 0), items.length - 1)];
   const now = Date.now();
@@ -977,8 +983,10 @@ function GridNavPanel({
       {/* Focusable so focus has somewhere to be in this mode, and so a
           screen reader can read the readout as label-value pairs. Arrow
           keys stay with the window listener. */}
-      <div role="group" aria-label="Grid explorer" aria-describedby="mapnav-grid-hint" tabIndex={0} className="ws-map-nav-grid-group">
-      <dl className="ws-map-nav-grid-rows">
+      <div role="group" aria-label="Grid explorer" aria-describedby="mapnav-grid-hint mapnav-grid-readout" tabIndex={0} className="ws-map-nav-grid-group">
+      {/* The readout is its description too: focused, a group is read by
+          name only, and NVDA said just "Grid explorer, grouping". */}
+      <dl id="mapnav-grid-readout" className="ws-map-nav-grid-rows">
         {/* Location */}
         <div className="ws-map-nav-grid-row">
           <dt className="ws-map-nav-grid-label">Location</dt>

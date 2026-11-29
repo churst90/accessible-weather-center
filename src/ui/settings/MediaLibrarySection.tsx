@@ -72,6 +72,8 @@ export interface MediaLibrary {
   note: string;
   chosen: Set<string>;
   toggle(category: string, on: boolean): void;
+  /** Tick every pack not already waiting for a restart, or none. */
+  chooseAll(on: boolean): void;
   install(): void;
   stop(): void;
   restart(): void;
@@ -150,11 +152,29 @@ export function useMediaLibrary(open: boolean, theme: string, announce: (text: s
     note,
     chosen,
     toggle(category, on) {
+      if (busy) {
+        announceRef.current("Already downloading, the choice can't change.");
+        return;
+      }
       setNote("");
       const next = new Set(chosen);
       if (on) next.add(category);
       else next.delete(category);
       setPicked(next);
+    },
+    chooseAll(on) {
+      if (busy) {
+        announceRef.current("Already downloading, the choice can't change.");
+        return;
+      }
+      setNote("");
+      // All that would change anything: not one already installed and up to
+      // date, or downloaded and waiting for a restart.
+      const next = new Set(on ? packs.filter((p) => (p.state === "missing" || p.state === "update") && !staged.includes(p.category)).map((p) => p.category) : []);
+      setPicked(next);
+      const bytes = packs.filter((p) => next.has(p.category)).reduce((s, p) => s + p.bytes, 0);
+      const left = next.size < packs.length ? " Installed ones are left out." : "";
+      announceRef.current(!on ? "None chosen." : next.size === 0 ? "Everything is installed already." : `${next.size} chosen, ${sizeText(bytes)}.${left}`);
     },
     install() {
       if (busy) {
@@ -253,7 +273,7 @@ export function MediaLibrarySection({ m, theme }: { m: MediaLibrary; theme: stri
         <input
           type="checkbox"
           checked={m.chosen.has(p.category)}
-          disabled={m.busy}
+          aria-disabled={m.busy}
           onChange={(e) => m.toggle(p.category, e.target.checked)}
         />{" "}
         {packLabel(p.category)}, {sizeText(p.bytes)}, {extra}{mine}
@@ -290,8 +310,12 @@ export function MediaLibrarySection({ m, theme }: { m: MediaLibrary; theme: stri
           <div style={{ marginTop: 12 }}>
             {/* aria-disabled rather than disabled, so focus stays on the
                 button while the download runs. */}
+            {/* What the button will fetch is in its name, so it never says a
+                size with nothing ticked that the user can see. */}
+            <button type="button" aria-disabled={m.busy} onClick={() => m.chooseAll(true)}>Choose all not installed</button>{" "}
+            <button type="button" aria-disabled={m.busy} onClick={() => m.chooseAll(false)}>Choose none</button>{" "}
             <button ref={goRef} type="button" aria-disabled={m.busy} onClick={m.install}>
-              Download and install{chosenBytes > 0 ? `, ${sizeText(chosenBytes)}` : ""}
+              Download and install{m.chosen.size > 0 ? `, ${m.chosen.size} chosen, ${sizeText(chosenBytes)}` : ", nothing chosen"}
             </button>{" "}
             {m.busy && <button type="button" aria-disabled={m.stopping} onClick={m.stop}>Stop download</button>}
           </div>
