@@ -4,7 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-Two overlays of their own, outside the weather machines: earthquakes near your places, and tonight's sky.
+## [0.17.0] — 2026-11-28
+
+The earthquakes and night sky release: two overlays of their own, outside the weather machines. Earthquakes near your places, and tonight's sky with the northern lights at home.
 
 ### Added
 

@@ -2,7 +2,7 @@
 
 A fully accessible, speech- and keyboard-driven weather application with a Weatherscan-style cycling display. Designed accessibility-first: every visual is mirrored by a semantic narration so blind and low-vision users get the same information at the same fidelity as sighted users — including weather radar, which is normally inaccessible.
 
-> Status: **v0.16.0 — the broadcast-look release.** The radar is painted in Weatherscan's own colours, with its key, instead of RainViewer's; the Almanac shows the next four phases of the moon; the IntelliStar 2 draws its alert icons and sets its bar in Akko Pro; the Weatherscan Local can show Up Next. Reduce motion is a setting of its own, and the forecast discussion (`T`) opens with what changed since the previous issue. 1038 unit tests. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.15.0 — the notifications release.** Warnings at favorites (`A`), mesoscale discussions (`D`), the forecast discussion reader (`T`) and new-discussion notices (`F`).
+> Status: **v0.17.0 — the earthquakes and night sky release.** Earthquakes near your places, told politely and never as a warning (`E` in Favorites, and a fifth Map Navigation mode); tonight's sky (`S`): the dark, the moon and clouds, the planets, what's coming up, the aurora forecast and the space station's passes; and a notice when the northern lights may be visible from home. 1098 unit tests. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.16.0 — the broadcast-look release.** The radar in Weatherscan's colours with its key, the Almanac's moon phases, the IntelliStar 2's alert icons and Akko Pro, Up Next, Reduce motion, and what changed in the forecast discussion (`T`).
 >
 > **Not 1.0, deliberately.** The Windows and macOS builds are unsigned and unnotarized, there is no auto-updater, two products (Almanac and Precip Outlook) have no narrator who can announce them, and several scenes declared optional on the hardware have no renderer yet. The code is in good shape; the commitments a 1.0 implies are not all made. See [docs/TODO.md](docs/TODO.md) for what stands between here and there.
 
@@ -81,7 +81,7 @@ Cross-platform builds are better left to CI: push a `v*` tag and
 Unit tests (uses only what's already installed — esbuild plus Node's built-in test runner):
 
 ```bash
-npm test             # all tests — 1038 of them
+npm test             # all tests — 1098 of them
 npm test Storm       # only test files whose name matches
 ```
 

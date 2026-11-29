@@ -7,12 +7,12 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - **L** — several sittings, or a design decision comes first.
 - **Waiting** — blocked on something code cannot supply: a capture, a recording, a certificate, a real screen reader, or a decision.
 
-## Next up (after 0.16.0)
+## Next up (after 0.17.0)
 
 In order. Each is described in full below or in its own section.
 
 0. ~~**Notifications beyond home warnings.**~~ Done and released in 0.15.0 (2026-11-28): warnings at favorites, mesoscale discussions, the AFD reader (`T`) and AFD update notifications (`F`). The full record is in the CHANGELOG. What remains of the reader is L5.
-0b. **Earthquakes and tonight's sky.** Done 2026-11-28, unreleased: USGS earthquake notices and Map Navigation's Earthquakes mode (`E` in Favorites), and the `S` reader with the aurora notice. Still open: a mutation run over `src/core/quakes` and `src/core/sky`; real-USGS-text probes of `near` wording for places outside the US (the "km SSW of" titles); the aurora notice at favorites, if anyone asks for it.
+0b. **Earthquakes and tonight's sky.** Done 2026-11-28, released in 0.17.0: USGS earthquake notices and Map Navigation's Earthquakes mode (`E` in Favorites), and the `S` reader with the aurora notice. Still open: a mutation run over `src/core/quakes` and `src/core/sky`; real-USGS-text probes of `near` wording for places outside the US (the "km SSW of" titles); the aurora notice at favorites, if anyone asks for it.
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
 2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
 3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.

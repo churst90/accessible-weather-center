@@ -2,7 +2,7 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
-## Next version
+## 0.17.0 — 28 November 2026
 
 Two new things to hear about that aren't the weather: earthquakes near you, and the night sky.
 
