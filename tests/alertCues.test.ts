@@ -45,8 +45,9 @@ test("a forecast discussion's tick sits between the discussion's and the advisor
   assert.ok(f.hz / d.hz >= 1.3 && a.hz / f.hz >= 1.5, "a fourth or more from each");
   for (const level of CUE_LEVELS) {
     if (level === "forecastDiscussion") continue;
+    // By its loudest note: radar's echo is part of its ping.
+    assert.ok(Math.max(...cueNotes(level).map((n) => n.gain)) >= f.gain, `${level} is quieter`);
     for (const n of cueNotes(level)) {
-      assert.ok(n.gain >= f.gain, `${level} is quieter`);
       if (n.shape === "bell") assert.ok(n.dur >= 1.5 * f.dur, `${level} stops as quickly`);
     }
   }
@@ -72,6 +73,15 @@ test("the northern lights' chime is one soft note rising slowly, unlike the emer
   assert.equal(a.shape, "bell");
   assert.ok(a.dur >= 2.5 * e.dur, "far slower than the emergency's sweep");
   assert.ok(a.gain <= 0.5 && e.gain > 0.8, "and far softer");
+});
+
+test("radar's ping is one note and its quieter echo, so no more urgent than an advisory", () => {
+  const [ping, echo] = cueNotes("radar");
+  assert.equal(cueNotes("radar").length, 2);
+  assert.equal(echo.hz, ping.hz, "an echo of the same note");
+  assert.ok(echo.gain >= ping.gain * 0.4 && echo.gain <= ping.gain * 0.6, "about half as strong: quieter, but not lost under music");
+  assert.ok(echo.at >= ping.dur, "heard after the ping, not over it");
+  assert.notEqual(ping.hz, cueNotes("advisory")[0].hz, "told from the advisory by pitch, too");
 });
 
 test("a watch rises and an all-clear falls", () => {

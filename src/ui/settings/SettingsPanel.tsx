@@ -174,8 +174,9 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
             Announce storms found on radar
           </label>
           <p id="awc-nowcast-help" style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
-            New, approaching and strengthening storms, judged from the radar picture. Weather Service
-            alerts are always announced.
+            New, approaching and strengthening storms, judged from the radar picture. Not Weather
+            Service warnings, which are always announced. A storm heading for home or within 30 miles
+            also gets a soft ping and a desktop notification.
           </p>
           <label style={{ display: "block", marginTop: 8 }}>
             Map grid step:{" "}

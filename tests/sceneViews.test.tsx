@@ -159,7 +159,7 @@ test("arrowing a scene speaks the item on the interrupting navigation channel", 
 
   // The position must be announced exactly once. The view supplies the storm
   // sentence and useArrowList appends "N of M"; having both do it read
-  // "...ETA 41 minutes. 1 of 1 1 of 1."
+  // "...about 41 minutes away. 1 of 1 1 of 1."
   assert.equal((again.text.match(/1 of 3/g) ?? []).length, 1, "position announced twice");
   view.unmount();
 });

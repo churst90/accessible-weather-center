@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildServices, FLAVORS } from "./bootstrap";
 import type { RainViewerClient } from "./core/weather/RainViewerClient";
-import { describeStorm, type StormEvent } from "./core/radar/StormScanner";
+import type { StormEvent } from "./core/radar/StormScanner";
+import { STORM_NOTICES_SPOKEN, stormAnnouncement, stormNotices, stormRoundNotifies, stormSummary, stormSummaryToast, stormToast } from "./core/radar/stormNotices";
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
@@ -450,6 +451,7 @@ export default function App() {
   // Note this is SEPARATE from NWS alerts (Tier 1) polled below — both
   // routes can fire, with NWS always taking priority.
   useEffect(() => {
+    const stormRound: StormEvent[] = [];
     return services.stormScanner.subscribe((e: StormEvent) => {
       const home = services.places.home();
       if (!home) return;
@@ -470,25 +472,38 @@ export default function App() {
       // Radar's own judgement, which some people would rather not hear. NWS
       // alerts come through the alert watcher and are not affected.
       if (!services.settings.get().radarNowcasts) return;
-      if (e.kind === "storm-new" && e.storm) {
-        void services.announcer.announce(
-          `New storm detected. ${describeStorm(e.storm, home.coord)}`,
-          "polite"
-        );
-      } else if (e.kind === "storm-approaching" && e.storm) {
-        // Polite, not alert: this is radar-derived judgement, not an NWS
-        // product, and letting a 2-minute poller fire role="alert" is exactly
-        // what devalued the alert prefix in the first place.
-        void services.announcer.announce(
-          `Storm approaching. ${describeStorm(e.storm, home.coord)}`,
-          "polite"
-        );
-      } else if (e.kind === "storm-intensified" && e.storm) {
-        void services.announcer.announce(
-          `Storm has intensified. ${describeStorm(e.storm, home.coord)}`,
-          "polite"
-        );
-      }
+      if (e.kind === "updated") return;
+      // A scan's per-storm events arrive together, one after another, so
+      // they are gathered and told as one round (stormNotices.ts): a storm
+      // new and approaching is one line, and a squall line one summary.
+      // Polite, not alert: this is radar-derived judgement, not an NWS
+      // product, and letting a 2-minute poller fire role="alert" is exactly
+      // what devalued the alert prefix in the first place. Kept and toasted,
+      // like the earthquakes, with one radar chime after any alert sound,
+      // when a storm is heading for home or close by; a far one is only said.
+      stormRound.push(e);
+      if (stormRound.length > 1) return;
+      queueMicrotask(() => {
+        const round = stormNotices(stormRound.splice(0));
+        if (round.length === 0) return;
+        const notify = stormRoundNotifies(round);
+        if (round.length > STORM_NOTICES_SPOKEN) {
+          void services.announcer.announce(stormSummary(round, home.coord), "polite", { keep: true });
+          if (notify) void sendDesktopNotification({ ...stormSummaryToast(round, home.coord), silent: true });
+        } else {
+          for (const n of round) {
+            void services.announcer.announce(stormAnnouncement(n, home.coord), "polite", { keep: true });
+            if (notify) void sendDesktopNotification({ ...stormToast(n, home.coord), silent: true });
+          }
+        }
+        if (!notify) return;
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "radar").catch(() => {});
+        })();
+      });
     });
   }, [services]);
 

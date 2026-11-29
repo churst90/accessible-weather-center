@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 
 - **Start when I log in,** in Settings → Startup, for the installed desktop app. Off by default. At login the app starts in the background, alerts only, with no window and no music, and never takes focus; open it from the tray (or the taskbar, on a desktop with no tray) when you want it. On Linux it's a file in `~/.config/autostart`, which turning it off removes.
 
+- **Storms on radar are told like the app's other notices.** A storm heading for home, a new one, or one grown stronger is said politely and kept for after any dialog, and when one is heading for home or within 30 miles, a desktop notification, so it reaches you with the window closed to the tray, and a new sound: a soft ping, then a quieter repeat. Farther ones are only spoken, so a busy storm day isn't a ping every two minutes. A storm that is new and already heading your way is one notice, *"New storm approaching"*, not two, and three or more in one check are one summary led by the nearest storm heading for home. Still the app's own reading of the radar, never worded or sounded as a warning; Settings → *Announce storms found on radar* turns them off. A storm's arrival is said as *"about 40 minutes away"*, not *"ETA 40 minutes"*, which some screen readers say as a word.
+
 ### Fixed
 
 - **Text stays whole with wider spacing** (WCAG 1.4.12): with line, letter and word spacing raised, as some readers set them, no scene's text is cut off in any of the ten themes, from a phone-width window to a wide one. The crawl at the bottom grows a line instead of losing one, the Local on the 8s bar keeps the city and the clock apart, and the narrow Weatherscan sidebar puts two readings to a row instead of four.

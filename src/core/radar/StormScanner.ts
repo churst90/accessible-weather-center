@@ -331,7 +331,9 @@ export function describeStorm(storm: TrackedStorm, home: LatLon): string {
   } else if (storm.movementMph === 0) {
     movement = ", stationary";
   }
-  const eta = storm.etaMinutes != null ? `, ETA ${storm.etaMinutes} minutes` : "";
+  // "About": it is a straight line drawn from two scans. Not "ETA", which
+  // some screen readers say as a word.
+  const eta = storm.etaMinutes != null ? `, about ${storm.etaMinutes} minute${storm.etaMinutes === 1 ? "" : "s"} away` : "";
   return `${intensityWord}, ${distance} ${direction} of you${movement}${eta}.`;
 }
 

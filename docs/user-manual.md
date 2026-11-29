@@ -19,17 +19,18 @@ Current as of version 0.17.0.
 11. [The forecast discussion](#the-forecast-discussion)
 12. [Tonight's sky](#tonights-sky)
 13. [Alerts and severe weather](#alerts-and-severe-weather)
-14. [Earthquakes](#earthquakes)
-15. [NOAA Weather Radio](#noaa-weather-radio)
-16. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
-17. [Narrators](#narrators)
-18. [Music and the audio mixer](#music-and-the-audio-mixer)
-19. [Settings reference](#settings-reference)
-20. [Full keyboard reference](#full-keyboard-reference)
-21. [Accessibility design notes](#accessibility-design-notes)
-22. [Your data and privacy](#your-data-and-privacy)
-23. [Assets](#assets)
-24. [Troubleshooting](#troubleshooting)
+14. [Storms on radar](#storms-on-radar)
+15. [Earthquakes](#earthquakes)
+16. [NOAA Weather Radio](#noaa-weather-radio)
+17. [Themes: seven generations of hardware](#themes-seven-generations-of-hardware)
+18. [Narrators](#narrators)
+19. [Music and the audio mixer](#music-and-the-audio-mixer)
+20. [Settings reference](#settings-reference)
+21. [Full keyboard reference](#full-keyboard-reference)
+22. [Accessibility design notes](#accessibility-design-notes)
+23. [Your data and privacy](#your-data-and-privacy)
+24. [Assets](#assets)
+25. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -343,6 +344,7 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | One short, soft middle tick | Forecast discussion | Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day |
 | One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
+| A soft ping, then a quieter repeat | Radar | The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning |
 | Two falling chimes | All clear | A warning was cancelled or has ended |
 
 The sounds play on their own channel, at their own volume, whether or not voice clips are on. Music, voice and Weather Radio dip while one plays. None of them is the EAS Attention Signal or Weather Radio's 1050 Hz alarm, so the app's alerts can't be mistaken for a real broadcast.
@@ -377,7 +379,13 @@ To hear one again, or the forecasters' whole discussion, use [Discussions mode](
 
 Settings → Discussions turns home's off, or a kind off for every place: severe storms and tornadoes, winter weather, heavy rain and flash flooding. All are on by default; favorites are off until you press `D`.
 
-Radar-derived storm announcements ("New storm detected", "Storm approaching", "Storm has intensified") are a separate, complementary layer. They can warn you about rain and storms *before* any official alert exists. Official NWS alerts always take priority.
+## Storms on radar
+
+The app reads the radar around home every couple of minutes and tells you, politely, about storms it finds: one heading for home and due within the hour, a new one of moderate rain or heavier (or any size within 80 miles), and one that has grown stronger. Each storm is told once, with what it is, where it is, how it's moving and when it should arrive: *"Storm approaching. Heavy rain, 23 miles west of you, moving east at 30 miles per hour, about 46 minutes away."* The time is an estimate, a straight line drawn from the last two looks at the radar. A storm that is new and already heading your way is one notice: *"New storm approaching."* Three or more in one check, as when a line of storms comes onto the radar, are one summary: how many, and the nearest one heading for home.
+
+When one of them is heading for home or within 30 miles, a soft ping and a quieter repeat plays, after any alert sound, and a desktop notification shows it too, so it reaches you with the window closed to the tray. Storms farther off are only spoken: on a busy day the radar finds new cells all over its 150 miles every couple of minutes, and a sound for each would soon be one you stopped hearing.
+
+This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → *Announce storms found on radar*; Weather Service alerts are told whatever that says. Local Radar and Map Navigation's Storms mode list every storm the scanner has found.
 
 ## Earthquakes
 
@@ -479,7 +487,7 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 
 **Accessibility**
 - *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `R`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings, `Ctrl+/` opens Help and `Ctrl+Space` pauses.
-- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture. Weather Service alerts are announced whatever this says.
+- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture; one heading for home or within 30 miles also gets a soft ping and a desktop notification. Weather Service alerts are announced whatever this says.
 - *Map grid step* — default cursor step for Grid Explorer (1, 3, 5, 10 or 25 miles). Also changeable live with `[` and `]`.
 
 **Theme**

@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "earthquake" | "aurora" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "earthquake" | "aurora" | "radar" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "earthquake", "aurora", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "earthquake", "aurora", "radar", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -46,6 +46,8 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "An earthquake has happened near one of your places. Told after it, so not a warning of shaking" },
   { level: "aurora", name: "Northern lights", sound: "One soft chime that rises slowly",
     meaning: "The northern lights may be visible from home now: the sky is dark and mostly clear" },
+  { level: "radar", name: "Radar", sound: "A soft ping, then a quieter repeat",
+    meaning: "The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning" },
   { level: "allClear", name: "All clear", sound: "Two falling chimes",
     meaning: "A warning was cancelled or has ended" }
 ];
@@ -113,6 +115,16 @@ export function cueNotes(level: CueLevel): Note[] {
     // and followed by eight beeps.
     case "aurora":
       return [{ at: 0, dur: 1.2, hz: 587, to: 784, gain: 0.45, partials: SOFT, shape: "bell" }];
+    // A ping and its echo, as radar is drawn: the echo half as strong, so
+    // one note to the ear, no more urgent than an advisory, yet not lost
+    // under music; the echo is what tells it from the advisory. C sharp,
+    // clear of the NWR tone a semitone below, and told from the
+    // advisory's higher chime by the echo.
+    case "radar":
+      return [
+        { at: 0, dur: 0.4, hz: 1109, gain: 0.45, partials: SOFT, shape: "bell" },
+        { at: 0.42, dur: 0.4, hz: 1109, gain: 0.22, partials: SOFT, shape: "bell" }
+      ];
     case "allClear":
       return [
         { at: 0, dur: 0.45, hz: 784, gain: 0.45, partials: SOFT, shape: "bell" },
