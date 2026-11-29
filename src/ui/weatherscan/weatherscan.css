@@ -798,6 +798,16 @@ body[data-theme="intellistar2"] .ws-ticker {
   background: #0a0a1a;
 }
 
+/* The map is drawn 4:3 and shown full width. Where a max-height caps it,
+   it keeps its shape and the sides stay dark; it used to be squashed to
+   the box instead, near 3:1 on a wide window, towns and keys stretched. */
+.ws-radar-map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
 /* Basemap credit (OpenStreetMap + CARTO) — a tile-licence condition, so it
  * must remain visible and unobscured on every surface drawing those tiles.
  * Bottom-LEFT: the canvas draws its PRECIP legend bottom-right. */
@@ -822,14 +832,12 @@ body[data-theme="intellistar2"] .ws-ticker {
  * around it. Allowing the canvas to grow to ~58% of viewport height makes
  * the radar feel like the primary content of the screen while still
  * leaving room for the storm-summary readout and table below. */
+/* The radar scene sizes the map by the height it may take: the frame is
+   that wide, centred, and the map fills it at its own 4:3. Full width and
+   capped, it was squashed (see .ws-radar-map canvas). */
 .ws-radar-map-scene {
-  max-height: 58vh;
-}
-
-.ws-radar-map-scene canvas {
-  max-height: 58vh;
-  width: 100%;
-  display: block;
+  width: min(100%, calc(58vh * 4 / 3));
+  margin-inline: auto;
 }
 
 .ws-radar-map-nav {
@@ -2757,6 +2765,15 @@ body[data-theme="ws4000-v2"] .ws-header > * { position: relative; z-index: 1; }
 /* The radar treatment: pink, taller, and carrying the ramp. */
 body[data-theme="ws4000-v2"] .ws-header[data-variant="radar"] {
   min-height: 24%;
+}
+
+/* The taller band leaves the radar less of the stage: 58vh ran past the
+   panel's bottom edge, cut the map off and put a scrollbar on the panel.
+   74vh is what the 24% band and the stage's 1vh margins leave; 172px is
+   the footer, the stage padding, the title and its gap. The storm table
+   is still there below, scrolled to as before. */
+body[data-theme="ws4000-v2"] .ws-radar-map-scene {
+  width: min(100%, calc(max(12rem, calc(74vh - 172px)) * 4 / 3));
 }
 
 body[data-theme="ws4000-v2"] .ws-header[data-variant="radar"]::before {

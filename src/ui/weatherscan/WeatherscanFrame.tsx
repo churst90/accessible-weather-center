@@ -232,7 +232,7 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
         footer
       ) : (
         <div className="ws-status-bar" aria-hidden="true">
-          <span>Tab scenes</span>
+          <span>PgDn PgUp scenes</span>
           <span>← → ↑ ↓ navigate</span>
           <span>M favorites</span>
           <span>N map nav</span>

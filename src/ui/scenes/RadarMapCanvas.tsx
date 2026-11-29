@@ -391,7 +391,9 @@ export function RadarMapCanvas({
         ref={canvasRef}
         width={800}
         height={600}
-        style={{ width: "100%", height: "auto", borderRadius: 6 }}
+        // Its size is the stylesheet's (.ws-radar-map canvas), which the
+        // radar scene overrides to keep the map's shape.
+        style={{ borderRadius: 6 }}
       />
       {/* Basemap credit — a licence condition of the CARTO tiles, not
           decoration. It must stay visible on every surface that draws them;
