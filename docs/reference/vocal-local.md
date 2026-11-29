@@ -24,7 +24,7 @@ There are three kinds of evidence, and they are not equally strong:
 | WeatherStar XL | **Allen Jackson, from March 2000.** It was the first Vocal Local unit, and "not all XL systems have had this feature". | Wikipedia; TWC Archive excerpt | Allan Jackson ✓ |
 | IntelliStar 1 | **Allen Jackson**, until retirement in 2014–15. He recorded an expanded set for the 2004 domestic launch. | Wikipedia; TWC Archive; the configs | Allan Jackson ✓ |
 | IntelliStar 2 / 2 Jr | **Jim Cantore**. The ALPHA had no narration. | Wikipedia | Jim Cantore ✓ |
-| Weatherscan | **Product titles only, and never the data.** In 1,128 configs, `activeVocal` is never set. `activeVocalCue` is set only on traffic and Spanish-radar products. Amy Bargeron's nine clips are Weatherscan product titles. | Configs | v1 / v2: Amy Bargeron, intros only ✓. Weatherscan Local (1999–2003): **Allan Jackson ✗ (unsourced)** |
+| Weatherscan | **Product titles only, and never the data.** In 1,128 configs, `activeVocal` is never set. `activeVocalCue` is set only on traffic and Spanish-radar products. Amy Bargeron's nine clips are Weatherscan product titles. | Configs | v1 / v2: Amy Bargeron, intros only ✓. Weatherscan Local (1999–2003): Allan Jackson, titles only ✓ (2026-11-28) |
 
 Our own docs had this wrong in two places, now corrected:
 - `docs/legacy-eras.md` said "Dan Chandler through 1995, then Allan Jackson" for the 4000, and "Jim Cantore" for the IntelliStar 1.
@@ -76,7 +76,7 @@ Items are ordered by how far the app was from the record; each says what is done
      - The five Local Update clips. That product started in April 1995, as his narration ended. Chandler recorded new lines for the WeatherSTAR 4000 Simulator in 2011–12, so these are probably those ([TWC Archive — Taiganet](https://www.twcarchive.com/wiki/Taiganet)).
      - One "five-day forecast" clip. The 4000's extended was three days from the start ([Wikipedia](https://en.wikipedia.org/wiki/WeatherStar)). The other 19 extended clips say "the extended forecast".
    - When his narration ended: most sources say spring 1995 (April 1 per Fandom, by May per the TWC Archive, around June per its Chandler page). One TWC Archive line says August 1992 was his final set, which fits with "set" meaning recording session, not airing.
-   - Weatherscan Local (1999–2003) has no source for Jackson. It should get either intros only or silence.
+   - Weatherscan Local (1999–2003): done 2026-11-28, titles only. Search excerpts of the TWC Archive say only two screens spoke at its launch, Current Conditions ("your current conditions") and the 36-hour forecast ("the forecast for your area"), that Weatherscan used only generic narrations, and that Jackson was its voice before Amy Bargeron. So those two screens get a title, held to "your" (every year is before the switch), and nothing else speaks. Alerts still read the warning, by choice rather than from a source.
 2. **Which screens speak.** Done for the IntelliStar 1, 2026-11-26. Each product in its device profile carries `narration` ("read", "title" or "none"), set from the configs:
    - Data read: Now, Local Forecast and alerts.
    - Title only: the Week Ahead, Local Doppler and Traffic Pulse.

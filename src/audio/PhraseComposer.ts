@@ -42,8 +42,11 @@ export type PhraseScript = PhraseSegment[];
  *  `era` narrows the intro pool to entries that match the active theme's
  *  extendedStyle — used so a 5-day WS4000 theme doesn't play a "Seven day
  *  outlook" intro. */
-function pickSceneIntroClip(narratorId: NarratorId, sceneId: string, era?: "5-day" | "7-day"): ClipResolution | null {
-  const intro = pickSceneIntro(narratorId, sceneId, era);
+/** A current-conditions clip that leads into the reading rather than titling it. */
+const LEAD_IN = /^currently\b/i;
+
+function pickSceneIntroClip(narratorId: NarratorId, sceneId: string, era?: "5-day" | "7-day", exclude?: RegExp): ClipResolution | null {
+  const intro = pickSceneIntro(narratorId, sceneId, era, exclude);
   if (!intro) return null;
   return { src: intro.file, text: intro.text, confidence: "confirmed" };
 }
@@ -88,7 +91,7 @@ export function composeCurrentConditions(obs: Observation, placeName: string, na
   // that is ALREADY a lead-in does not — pairing them produced "Currently in
   // your area... currently, the temperature is... 90 degrees", saying
   // "currently" twice before the reading ever starts.
-  const titleIsLeadIn = /^currently\b/i.test(sceneTitleClip?.text ?? "");
+  const titleIsLeadIn = LEAD_IN.test(sceneTitleClip?.text ?? "");
   const leadInClip = narrator === "allan-jackson" && useClips && !titleIsLeadIn
     ? getNamedClip("current_intro")
     : null;
@@ -937,7 +940,10 @@ export function composeWeekendForecast(periods: ForecastPeriod[], placeName: str
  * feels like, almanac, travel, temp trend, storm tracker, precip outlook).
  */
 export function composeSceneIntro(sceneId: string, narrator: NarratorId = "allan-jackson", era?: "5-day" | "7-day"): PhraseScript {
-  const clip = pickSceneIntroClip(narrator, sceneId, era);
+  // Said alone, a title has to be one: "Currently in your area" is a
+  // lead-in to a reading (see composeCurrentConditions), and with no
+  // reading after it, it trails off.
+  const clip = pickSceneIntroClip(narrator, sceneId, era, LEAD_IN);
   if (!clip) return []; // No intro for this narrator — NVDA reads the scene via aria-live
   return [{ clip, fallbackText: "" }];
 }

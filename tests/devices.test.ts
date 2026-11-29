@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DEVICES, getDevice, deviceSceneOrder, absentProducts, absentNote, resolveNarrator, canNarrate, isAuthenticVoice, narrationOf } from "../src/devices";
 import { THEMES, getSceneOrder } from "../src/core/settings/themes";
 import { pickBackground, listBackgrounds, getSceneBackground } from "../src/core/settings/backgroundCatalog";
-import { THEME_PRODUCT_ERA } from "../src/audio/manifests/sceneSegments";
+import { THEME_PRODUCT_ERA, setProductEra } from "../src/audio/manifests/sceneSegments";
 import { getNarrator, pickSceneIntro, NARRATORS } from "../src/audio/manifests/narratorSchema";
 import { composeSceneIntro } from "../src/audio/PhraseComposer";
 
@@ -380,6 +380,45 @@ test("the IntelliStar 1 voice reads, titles or skips each screen as its configs 
   for (const [product, spec] of Object.entries(getDevice("intellistar1").products)) {
     if (spec?.availability === "absent") continue;
     assert.ok(spec?.narration, `intellistar1 ${product} declares its narration`);
+  }
+});
+
+test("Weatherscan Local titles its current conditions and 36-hour forecast and reads nothing else", () => {
+  // At launch only those two screens spoke, as titles; Weatherscan used only
+  // generic narrations (docs/reference/vocal-local.md). Alerts still read.
+  const expected: Record<string, string> = {
+    current: "title", localforecast: "title", alerts: "read",
+    extended: "none", radar: "none", hourly: "none", travel: "none", almanac: "none", traffic: "none", upnext: "none",
+  };
+  for (const [product, mode] of Object.entries(expected)) {
+    assert.equal(narrationOf("weatherscan-local", product), mode, product);
+  }
+  for (const [product, spec] of Object.entries(getDevice("weatherscan-local").products)) {
+    if (spec?.availability === "absent") continue;
+    assert.ok(spec?.narration, `weatherscan-local ${product} declares its narration`);
+  }
+});
+
+test("Weatherscan Local's titles say \"your\", and are titles rather than lead-ins", () => {
+  setProductEra("weatherscan-local");
+  const real = Math.random;
+  try {
+    for (const scene of ["current", "localforecast"]) {
+      const heard = new Set<string>();
+      for (let r = 0; r < 1; r += 0.02) {
+        Math.random = () => r;
+        const s = composeSceneIntro(scene, "allan-jackson");
+        assert.equal(s.length, 1, scene);
+        heard.add(s[0].clip!.text);
+      }
+      for (const t of heard) {
+        assert.doesNotMatch(t, /\bour\b/i, `${scene}: 1999-2003 is before "our"`);
+        assert.doesNotMatch(t, /^currently\b/i, `${scene}: a lead-in said alone trails off`);
+      }
+    }
+  } finally {
+    Math.random = real;
+    setProductEra("");
   }
 });
 

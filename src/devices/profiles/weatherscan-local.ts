@@ -11,6 +11,16 @@ import type { Device } from "../types";
  * arrived with Era 2.
  *
  * Pre-Weatherscan Plus, so no activity packs in the rotation.
+ *
+ * The voice gave product titles and never read the data: at launch only
+ * Current Conditions ("your current conditions") and the 36-hour forecast
+ * ("the forecast for your area") spoke, and Weatherscan used only generic
+ * narrations (TWC Archive; docs/reference/vocal-local.md). Every year of it
+ * is before Jackson's November 2004 switch to "our".
+ *
+ * Alerts still read the warning. No source says this unit did, but it is
+ * the one screen where staying quiet for accuracy's sake would cost the
+ * listener something.
  */
 export const WEATHERSCAN_LOCAL: Device = {
   id: "weatherscan-local",
@@ -18,6 +28,7 @@ export const WEATHERSCAN_LOCAL: Device = {
   years: "1999-2003",
   era: "pre-2004",
   voice: "allan-jackson",
+  possessive: "your",
   musicTags: ["trammell-starks"],
   // 7-day, matching the XL hardware it ran on and the "7-Day Outlook"
   // branding. docs/weatherscan-eras.md line 71 lists a "5-day forecast" in
@@ -27,18 +38,18 @@ export const WEATHERSCAN_LOCAL: Device = {
   capabilities: { ldl: true, footer: false, icons: true, radar: true, narration: true, sponsorSlot: true },
   rundown: ["current", "localforecast", "radar", "extended", "hourly", "travel", "almanac"],
   products: {
-    current:       { availability: "core" },
-    localforecast: { availability: "core", name: "36 Hour Forecast", intro: ["thirtySixHour"] },
-    radar:         { availability: "core", name: "Local Doppler Radar" },
-    extended:      { availability: "core", name: "Extended Forecast" },
-    hourly:        { availability: "core", name: "Daily Planner", intro: ["dailyPlanner"] },
-    travel:        { availability: "core" },
-    almanac:       { availability: "core" },
-    alerts:        { availability: "core" },
-    traffic:       { availability: "optional" },
+    current:       { availability: "core", narration: "title" },
+    localforecast: { availability: "core", name: "36 Hour Forecast", intro: ["thirtySixHour"], narration: "title" },
+    radar:         { availability: "core", name: "Local Doppler Radar", narration: "none" },
+    extended:      { availability: "core", name: "Extended Forecast", narration: "none" },
+    hourly:        { availability: "core", name: "Daily Planner", intro: ["dailyPlanner"], narration: "none" },
+    travel:        { availability: "core", narration: "none" },
+    almanac:       { availability: "core", narration: "none" },
+    alerts:        { availability: "core", narration: "read" },
+    traffic:       { availability: "optional", narration: "none" },
     // The neighborhood pack's sixth plate is "upnext"; there is no capture
     // of the screen itself, so it stays off until someone switches it on.
-    upnext:        { availability: "optional" }
+    upnext:        { availability: "optional", narration: "none" }
   },
   visuals: {
     iconSet: "/assets/shared/icons/large",

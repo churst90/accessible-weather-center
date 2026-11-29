@@ -21,7 +21,7 @@
 
 export type NarratorId = "allan-jackson" | "jim-cantore" | "amy-bargeron" | "chandler" | "silent";
 
-import { eraIntroKeys, saysOurOnly, SAYS_YOUR } from "./sceneSegments";
+import { eraIntroKeys, saysOurOnly, saysYourOnly, SAYS_OUR, SAYS_YOUR } from "./sceneSegments";
 
 export interface NarratorDef {
   id: NarratorId;
@@ -468,7 +468,12 @@ function introsFor(narrator: NarratorDef, sceneId: string): NarratorClipDef[] | 
   return undefined;
 }
 
-export function pickSceneIntro(narratorId: NarratorId, sceneId: string, era?: "5-day" | "7-day"): NarratorClipDef | null {
+export function pickSceneIntro(
+  narratorId: NarratorId,
+  sceneId: string,
+  era?: "5-day" | "7-day",
+  exclude?: RegExp
+): NarratorClipDef | null {
   const narrator = getNarrator(narratorId);
   // Era-correct product naming first: a WeatherStar 3000 should introduce the
   // "36 Hour Forecast" and the "Daily Planner", not the names those products
@@ -485,7 +490,10 @@ export function pickSceneIntro(narratorId: NarratorId, sceneId: string, era?: "5
       .filter((c) => !era || !c.eras || c.eras.includes(era))
       // After November 2004 Jackson said "our"; a unit from then on must not
       // reach for his earlier "your" set (sceneSegments.ts).
-      .filter((c) => !saysOurOnly(narratorId) || !SAYS_YOUR.test(c.text));
+      .filter((c) => !saysOurOnly(narratorId) || !SAYS_YOUR.test(c.text))
+      // Before it, "your" only.
+      .filter((c) => !saysYourOnly(narratorId) || !SAYS_OUR.test(c.text))
+      .filter((c) => !exclude || !exclude.test(c.text));
     if (pool.length === 0) continue;
     return pool[Math.floor(Math.random() * pool.length)];
   }

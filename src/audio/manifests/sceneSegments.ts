@@ -99,10 +99,13 @@ export const ERA_INTRO_KEYS: Record<string, Record<ProductEra, readonly string[]
  */
 let activeProductEra: ProductEra = "post-2004";
 let activeSaysOur = false;
+let activeSaysYour = false;
 
 export function setProductEra(themeId: string): void {
   activeProductEra = THEME_PRODUCT_ERA[themeId] ?? "post-2004";
-  activeSaysOur = DEVICES.find((d) => d.id === themeId)?.possessive === "our";
+  const possessive = DEVICES.find((d) => d.id === themeId)?.possessive;
+  activeSaysOur = possessive === "our";
+  activeSaysYour = possessive === "your";
 }
 
 /**
@@ -116,6 +119,15 @@ export function saysOurOnly(narratorId: string): boolean {
 
 /** A clip that names the viewer's area as "your". */
 export const SAYS_YOUR = /\byour\b/i;
+
+/** The same before the switch: a unit wholly before November 2004 never
+ *  hears his later "our". */
+export function saysYourOnly(narratorId: string): boolean {
+  return activeSaysYour && narratorId === "allan-jackson";
+}
+
+/** A clip that names the viewer's area as "our". */
+export const SAYS_OUR = /\bour\b/i;
 
 export function getProductEra(): ProductEra {
   return activeProductEra;
