@@ -240,7 +240,7 @@ export function composeExtendedForecast(periods: ForecastPeriod[], placeName: st
     const p = periods[i];
     // "and" closes a list; a single period isn't one.
     const isLast = periods.length > 1 && i === periods.length - 1;
-    appendPeriodNarration(script, p, isLast, narrator, def, useClips);
+    appendPeriodNarration(script, p, isLast, narrator, def, useClips, true);
   }
 
   return script;
@@ -305,9 +305,12 @@ function appendPeriodNarration(
   isLast: boolean,
   narrator: NarratorId,
   def: { hasWind: boolean },
-  useClips: boolean
+  useClips: boolean,
+  /** A week's reading: the wind only when it matters. */
+  brief = false
 ): void {
   const hiLo = p.isDaytime ? "high" : "low";
+  const sayWind = !brief || notableWind(p);
 
   // The period's name, always. It was pushed only when a clip existed, so
   // the text-only narrators (and Silent, the screen-reader setting) never
@@ -340,8 +343,10 @@ function appendPeriodNarration(
     // return was dropping it, so a longform period never had a wind at all.
     script.push({ clip: longformClip, fallbackText: longformClip.text + "." });
     script.push(tempSegment);
-    appendForecastWind(script, p.windDirText, p.windSpeedText, narrator, def);
-    appendWindChanges(script, narrator, p.detailedForecast);
+    if (sayWind) {
+      appendForecastWind(script, p.windDirText, p.windSpeedText, narrator, def);
+      appendWindChanges(script, narrator, p.detailedForecast);
+    }
     // The numbers are the exception. Of the 2,083 longform recordings, not
     // one states a precipitation percentage and not one states an
     // accumulation amount — checked, not assumed — so the early return was
@@ -364,27 +369,66 @@ function appendPeriodNarration(
 
   const timeHint = periodTimeHint(p.name, p.isDaytime);
   const isWindy = /wind|breezy/i.test(p.windSpeedText);
+  const sky = chanceSky(p) ?? p.shortForecast;
 
   // Condition narration cascade (most natural → most robotic):
   //   2. CCEF — "with X" phrase attaching to temp
   //   3. CCSH — standalone condition sentence
   //   4. CC — "with X" current-conditions phrase
   //   5. TTS fallback
-  const ccefCode = guessCcefForecastCode(p.shortForecast, timeHint, isWindy);
+  const ccefCode = guessCcefForecastCode(sky, timeHint, isWindy);
   if (ccefCode != null && useClips) {
     const ccefClip = getLibrary(narrator).resolve(Sem.ccef(ccefCode));
     if (ccefClip && ccefClip.confidence !== "guess") {
-      script.push({ clip: ccefClip, fallbackText: describeCondition(p.shortForecast) });
+      script.push({ clip: ccefClip, fallbackText: describeCondition(sky) });
     } else {
-      appendCcshOrCcFallback(script, p.shortForecast, timeHint, isWindy, useClips, narrator);
+      appendCcshOrCcFallback(script, sky, timeHint, isWindy, useClips, narrator);
     }
   } else {
-    appendCcshOrCcFallback(script, p.shortForecast, timeHint, isWindy, useClips, narrator);
+    appendCcshOrCcFallback(script, sky, timeHint, isWindy, useClips, narrator);
   }
 
   // Wind, precipitation, qualifiers, and accumulation — only when no longform
   // covered them. This prevents the stacked-clip feel when longform matches.
-  appendForecastWindPrecip(script, p.windDirText, p.windSpeedText, p.precipProbabilityPct, narrator, def, p.detailedForecast, p.shortForecast);
+  appendForecastWindPrecip(script, p.windDirText, p.windSpeedText, p.precipProbabilityPct, narrator, def, p.detailedForecast, p.shortForecast, sayWind);
+}
+
+/**
+ * A wind worth a line in a week's reading: 15 mph at the top of the range,
+ * or gusts, wind or a breeze in the text. Every period of the 7-day read
+ * its wind, so a quiet week was "south winds, at less than 5 miles per
+ * hour" fourteen times over, two clips each, telling nobody anything.
+ */
+function notableWind(p: ForecastPeriod): boolean {
+  const top = Math.max(0, ...((p.windSpeedText ?? "").match(/\d+/g) ?? []).map(Number));
+  return top >= 15 || /\b(gust|windy|breezy)/i.test(p.detailedForecast ?? "");
+}
+
+const SKY_WORDS = /\b(?:mostly sunny|partly sunny|mostly cloudy|partly cloudy|mostly clear|partly clear|sunny|clear|cloudy)\b/i;
+const PRECIP_WORDS = /rain|shower|snow|drizzle|flurr/i;
+
+/**
+ * The sky, for a period whose rain or snow is only a chance, or null.
+ *
+ * "Chance Light Rain" read as "high 63, with a light rain", and "Partly
+ * Sunny then Slight Chance Light Rain" as that and then "slight chance of a
+ * rain shower": a day more likely dry than wet, told as a wet one. The
+ * percentage says the chance, so the condition clip says the sky, from the
+ * short forecast or failing that the detailed one ("A chance of rain.
+ * Partly sunny, with a high near 63.").
+ *
+ * Not when any part is more than a chance ("then Rain Likely"), not without
+ * a percentage to say it, and not for thunder or ice, where losing the word
+ * costs more than the wording.
+ */
+function chanceSky(p: ForecastPeriod): string | null {
+  const s = p.shortForecast ?? "";
+  if (!/\bchance\b/i.test(s) || /thunder|freez|sleet|\bic[ey]\b/i.test(s)) return null;
+  if ((spokenPop(p.precipProbabilityPct) ?? 0) < MIN_SPOKEN_POP) return null;
+  const parts = s.split(/\bthen\b/i);
+  if (parts.some((part) => PRECIP_WORDS.test(part) && !/\bchance\b/i.test(part))) return null;
+  const fromShort = parts.map((part) => (/\bchance\b/i.test(part) ? null : SKY_WORDS.exec(part))).find(Boolean);
+  return (fromShort ?? SKY_WORDS.exec(p.detailedForecast ?? ""))?.[0] ?? null;
 }
 
 /**
@@ -409,6 +453,17 @@ function appendCcshOrCcFallback(
       });
       return;
     }
+  }
+
+  // Day + sunny: the shortcast pool's 3200 is "fair" for Jackson and "mainly
+  // clear" for Cantore, a night word for a sunny afternoon. The CC pool's
+  // 3200 is "under sunny skies".
+  if (timeHint !== "night" && !isWindy && /\bsunny\b/i.test(shortForecast) && !/partly/i.test(shortForecast)) {
+    script.push({
+      clip: useClips ? getConditionClipForNarrator(3200, narrator) : null,
+      fallbackText: describeCondition(shortForecast)
+    });
+    return;
   }
 
   const ccshCode = guessCcshForecastCode(shortForecast, timeHint, isWindy);
@@ -814,19 +869,22 @@ function appendForecastWindPrecip(
   def: { hasWind: boolean },
   detailedForecast?: string,
   /** Short condition text, used to pick the rain / snow / precip clip set. */
-  conditionHint?: string
+  conditionHint?: string,
+  sayWind = true
 ): void {
-  appendForecastWind(script, windDirText, windSpeedText, narrator, def);
+  if (sayWind) appendForecastWind(script, windDirText, windSpeedText, narrator, def);
 
   // Precipitation probability — use P9 clips when available
-  appendPrecipProb(script, precipPct, narrator, `${conditionHint ?? ""} ${detailedForecast ?? ""}`);
+  const saidChance = appendPrecipProb(script, precipPct, narrator, `${conditionHint ?? ""} ${detailedForecast ?? ""}`);
 
-  appendWindChanges(script, narrator, detailedForecast);
+  if (sayWind) appendWindChanges(script, narrator, detailedForecast);
 
   // Qualifiers — match the detailed forecast for extra context.
   // Now returns multiple matches (humidity, fog, severe storms, etc.)
+  // "Slight chance of a rain shower" after "chance of rain 20 percent" says
+  // the same thing twice, so a spoken percentage stands in for it.
   if (detailedForecast) {
-    const qualClips = getQualifierClips(detailedForecast, narrator);
+    const qualClips = getQualifierClips(detailedForecast, narrator, saidChance ? SAYS_CHANCE : undefined);
     for (const qc of qualClips) {
       script.push({ clip: qc, fallbackText: qc.text + "." });
     }
@@ -1380,7 +1438,7 @@ export function guessCcefForecastCode(text: string | null, timeHint: TimeHint, _
   // ── Sky conditions ──
   if (/overcast|cloudy/.test(t) && !/partly|mostly/.test(t))  return 2600;
   if (/mostly cloudy/.test(t))                                return 2800;
-  if (/partly cloudy/.test(t))                                return 3000;
+  if (/partly (cloudy|sunny)/.test(t))                       return 3000;
   // Clear/sunny: NOT at night. The Ext_Fcast pool has no "clear skies" clip —
   // 3200 and 3400 both say "under sunny skies", so a night period forecast as
   // "Mostly Clear" narrated as sunny at 11pm. Returning null here hands the
@@ -1749,11 +1807,14 @@ export const QUALIFIER_PATTERNS: Array<{ pattern: RegExp; code: number; text: st
  * Returns clips for all matching qualifiers (up to 3), not just the first.
  * Patterns are ordered by priority — most severe/specific first.
  */
-function getQualifierClips(detailedForecast: string, narratorId: NarratorId): ClipResolution[] {
+/** The qualifiers that are a chance of rain, which a spoken percentage already gave. */
+const SAYS_CHANCE: ReadonlySet<number> = new Set([5015]);
+
+function getQualifierClips(detailedForecast: string, narratorId: NarratorId, skip?: ReadonlySet<number>): ClipResolution[] {
   if (!detailedForecast) return [];
   const lib = getLibrary(narratorId);
   const results: ClipResolution[] = [];
-  const usedCodes = new Set<number>();
+  const usedCodes = new Set<number>(skip);
 
   for (const q of QUALIFIER_PATTERNS) {
     if (results.length >= 3) break; // Cap at 3 qualifiers to avoid overly long narration
@@ -1888,22 +1949,38 @@ function precipKindFor(conditionText: string): PrecipKind {
 }
 
 /**
+ * Below this NWS gives no chance at all: its text forecasts start at
+ * "slight chance", 20 percent, and the API's 2s and 7s were spoken in the
+ * synthetic voice for want of a clip.
+ */
+const MIN_SPOKEN_POP = 20;
+
+/**
+ * A chance as NWS's own text gives it, to the nearest 10: the API's 98 is
+ * "Chance of precipitation is 100%", and its 19 is "20%". There are no clips
+ * between the tens, so a 98 was read in the synthetic voice.
+ */
+const spokenPop = (pct: number | null | undefined): number | null => (pct == null ? null : Math.round(pct / 10) * 10);
+
+/**
  * Emit the precipitation-probability segment, picking the set that matches
  * the forecast wording so the spoken clip and the fallback text agree.
- * No-ops at zero, which is how NWS reports "no chance".
+ * Says nothing below 20 percent, and returns whether it spoke.
  */
 function appendPrecipProb(
   script: PhraseScript,
   precipPct: number | null | undefined,
   narrator: NarratorId,
   conditionText: string
-): void {
-  if (precipPct == null || precipPct <= 0) return;
+): boolean {
+  const pct = spokenPop(precipPct);
+  if (pct == null || pct < MIN_SPOKEN_POP) return false;
   const kind = precipKindFor(conditionText);
   script.push({
-    clip: getPrecipProbClip(precipPct, narrator, kind),
-    fallbackText: `${precipPct} percent chance of ${precipKindNoun(kind)}.`
+    clip: getPrecipProbClip(pct, narrator, kind),
+    fallbackText: `${pct} percent chance of ${precipKindNoun(kind)}.`
   });
+  return true;
 }
 
 // ───────────────────────── High/Low temp clips (AJ) ─────────────────────────
