@@ -138,7 +138,10 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
       if (!main) return;
       e.preventDefault();
       const sign = e.key === "ArrowDown" ? 1 : -1;
-      if (main.scrollHeight > main.clientHeight) main.scrollBy({ top: sign * main.clientHeight * 0.8, behavior: "auto" });
+      // The IntelliStar 2 has one window, and it scrolls inside a stage that doesn't.
+      const box = main.querySelector<HTMLElement>(".lot8s-window-content");
+      const scroller = main.scrollHeight > main.clientHeight ? main : box && box.scrollHeight > box.clientHeight ? box : null;
+      if (scroller) scroller.scrollBy({ top: sign * scroller.clientHeight * 0.8, behavior: "auto" });
       else window.scrollBy({ top: sign * window.innerHeight * 0.8, behavior: "auto" });
     };
     window.addEventListener("keydown", onKey);

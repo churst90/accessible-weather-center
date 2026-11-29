@@ -16,7 +16,7 @@ In order. Each is described in full below or in its own section.
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
 2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
 3. **W1, a real screen reader.** NVDA (2026-11-26) and Orca on MATE (2026-11-29) both reported working by Cody. JAWS and VoiceOver still untried.
-4. **L2 follow-ups:** text spacing (1.4.12) and a px-to-rem pass, so the default font size is followed as well as zoom.
+4. **L2 follow-ups:** text spacing (1.4.12) done 2026-11-29: no text cut under the four overrides in any theme at 320, 1280 and 1920 wide, measured scene by scene with a Playwright probe. Still open: a px-to-rem pass, so the default font size is followed as well as zoom.
 5. **M6, radar after the snow fix,** then **M7, narration and audio.**
 
 ## Cody's list (2026-11-26)

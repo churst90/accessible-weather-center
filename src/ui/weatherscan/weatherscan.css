@@ -337,9 +337,10 @@ body[data-contrast="high"] .ws-frame {
    accessibility tree (see WeatherscanFrame), so its only job here is to be
    transparent to layout: the scene content used to be a direct flex child of
    .ws-stage and must keep behaving like one now that it sits a level deeper.
-   Deliberately NO `position` — the IntelliStar 2 windowed override sets
-   .ws-stage to position:static so Lot8sFrame positions against .ws-frame, and
-   a positioned wrapper here would silently move that containing block. */
+   Deliberately NO `position` — the IntelliStar 2 windowed override makes
+   .ws-stage the containing block Lot8sFrame positions against, below the
+   header and banner, and a positioned wrapper here would silently take that
+   role from it. */
 .ws-stage-app {
   flex: 1;
   display: flex;
@@ -2103,7 +2104,10 @@ body[data-theme="intellistar2"] .ws-bug {
 .ws-ldl {
   display: flex;
   align-items: stretch;
-  height: 40px;
+  /* min-, so a reduced-motion strip that wraps, or wider spacing, grows
+     the strip rather than losing its second line (WCAG 1.4.12). */
+  min-height: 40px;
+  flex: 0 0 auto;
   background-image: url("/assets/shared/logos/ldl/LDL.png");
   background-size: 100% 100%;
   background-repeat: no-repeat;
@@ -2167,12 +2171,16 @@ body[data-theme="intellistar2"] .ws-bug {
     animation: none;
     transform: none;
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
+/* Standing still, the line wraps. In a narrow window with wider spacing one
+   word can outgrow the track, so it may break inside the word too. */
 body[data-motion="reduce"] .ws-ldl-content {
   animation: none;
   transform: none;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Per-theme LDL overrides: tint the label + text only, keep the authentic
@@ -2425,6 +2433,11 @@ body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
   .ws-lbar-logo, .ws-lbar-radar { display: none; }
   .ws-lbar-facts { grid-template-columns: repeat(4, auto 1fr); }
 }
+/* Four pairs to a row leave a phone-width window about 30px a column, and
+   "Pressure" with wider spacing doesn't fit in it (WCAG 1.4.10, 1.4.12). */
+@media (max-width: 480px) {
+  .ws-lbar-facts { grid-template-columns: repeat(2, auto 1fr); }
+}
 
 /* ============================================================
    WeatherStar 4000 v2 — always-on footer bar
@@ -2564,10 +2577,13 @@ body[data-contrast="high"] :is(.lot8s-bar, .lot8s-rundown) {
 }
 
 /* locBkg: the text padded 15px either side on a 720-wide raster. */
+/* vw, not %: the bar sizes to its content, so a percentage of it resolves
+   against a width it doesn't have yet, and the text spilled out of its chip
+   (the clock ran into the city's name). The raster is the frame's width. */
 .lot8s-bar-loc {
   display: flex;
   align-items: center;
-  padding: 0 2.083%;
+  padding: 0 2.083vw;
   background: rgba(20, 20, 20, 0.5);
   font-size: max(4.4vh, 2rem);   /* AkkoPro-Light 32pt of a 480-tall raster */
   letter-spacing: 0.02em;
@@ -2577,8 +2593,10 @@ body[data-contrast="high"] :is(.lot8s-bar, .lot8s-rundown) {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* clkBkg.setSize(100, ...) on a 720 raster. */
-  width: 13.889%;
+  /* clkBkg.setSize(100, ...) on a 720 raster; min-, so a longer time or
+     wider spacing widens the chip instead of leaving it. */
+  min-width: 13.889vw;
+  padding: 0 1vw;
   background: rgba(20, 20, 20, 0.3);
   font-size: max(4.4vh, 2rem);
 }
@@ -2622,12 +2640,28 @@ body[data-contrast="high"] :is(.lot8s-bar, .lot8s-rundown) {
   padding: 0 1.613%;
 }
 
-/* The frame's own stage becomes the positioning context and stops painting
-   its own chrome — the window owns the content area now. */
+/* The stage is the positioning context and stops painting its own chrome:
+   the window owns the content area now. It was the whole frame, which put
+   the bar over the app's header and alert banner, and the IntelliStar logo
+   over the clock; the stage is the area below them. */
 body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-stage {
-  position: static;
+  position: relative;
   padding: 0;
   margin: 0;
+}
+
+/* The rundown in the window shows the scene's name; the heading stays for
+   screen readers, which take the scene's region name from it. */
+body[data-theme="intellistar2"] .ws-frame.ws-windowed .ws-scene-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 body[data-theme="intellistar2"] .ws-frame.ws-windowed { position: relative; }
@@ -2640,9 +2674,10 @@ body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-ldl {
   position: absolute;
   left: 0;
   right: 0;
-  top: 92.083%;
-  height: 3.333%;
-  min-height: 0;
+  /* Pinned by its foot (92.083% + 3.333% from the top) and min-height, so a
+     strip that wraps grows up into the photo, not off the screen. */
+  bottom: 4.584%;
+  min-height: 3.333%;
   background: rgb(25, 68, 113);
   font-family: "Helvetica Neue LT Std", "Helvetica Neue", Arial, sans-serif;
   font-stretch: condensed;

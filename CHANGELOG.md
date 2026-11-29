@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 
 - **Start when I log in,** in Settings → Startup, for the installed desktop app. Off by default. At login the app starts in the background, alerts only, with no window and no music, and never takes focus; open it from the tray (or the taskbar, on a desktop with no tray) when you want it. On Linux it's a file in `~/.config/autostart`, which turning it off removes.
 
+### Fixed
+
+- **Text stays whole with wider spacing** (WCAG 1.4.12): with line, letter and word spacing raised, as some readers set them, no scene's text is cut off in any of the ten themes, from a phone-width window to a wide one. The crawl at the bottom grows a line instead of losing one, the Local on the 8s bar keeps the city and the clock apart, and the narrow Weatherscan sidebar puts two readings to a row instead of four.
+- **The IntelliStar 2's window sits below the app's header and alert banner.** It had been placed against the whole screen, so the "Local on the 8s" bar covered the banner and the IntelliStar logo covered the clock. The scene's name is shown once, in the window's Coming up list; screen readers still hear it as the scene's heading.
+- **Shift+Down and Shift+Up scroll the IntelliStar 2's window** when its text runs past the bottom. They scrolled only the area around it, so text below the window's edge could not be brought into view by keyboard.
+
 ## [0.17.0] — 2026-11-28
 
 The earthquakes and night sky release: two overlays of their own, outside the weather machines. Earthquakes near your places, and tonight's sky with the northern lights at home.
