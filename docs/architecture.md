@@ -314,3 +314,19 @@ The TWC name and logo are trademarks. This project is non-distributed and does n
 - No test framework. There are 336 unit tests as of v0.13.0 — this line used to say "no unit tests yet" and was left behind by them — but they run on esbuild plus Node's built-in `node --test`, with no Vitest or Jest. See `scripts/run-tests.mjs` for why, including the `--test-force-exit` incident where the suite could silently shrink by ten tests and still exit 0.
 
 The point of these "nots" is that the scaffold is small enough that you can read the whole thing in an afternoon and understand exactly how scenes flow through the system. Premature abstraction would buy nothing right now.
+
+## Accessibility design notes
+
+How the accessibility is implemented. The user manual's *Built for screen readers* section says the same for users.
+
+**Two live-region channels, not one.** Announcements are split into polite and assertive queues, driven independently. An urgent alert doesn't wait behind a scene description. The queue breaks repeats (so an identical message twice in a row is still announced) and has a cancel that genuinely clears the regions.
+
+**A modality gate.** Every window-level key handler — the global shortcut router, both arrow-navigation hooks, Map Nav, Favorites — checks a shared modal gate and stands down while a dialog is open. `inert` blocks focus but not window keydown listeners, so without this a dialog would appear modal while background shortcuts still fired underneath it.
+
+**Focus management that matches NVDA's model.** Dialogs render into a portal attached to `document.body`, not inside the `role="application"` region, because NVDA's dialog context switch depends on that. Focus moves in on open and is restored on close; Tab wraps within the dialog; `#root` is marked inert.
+
+**Shifted punctuation is handled properly.** `?` is Shift+/ on a US keyboard. The shortcut router understands that shifted symbols shouldn't carry a `shift+` prefix — before that fix, the Help shortcut was literally unmatchable.
+
+**Failures are audible.** A scene that can't load its data says so and retries on the next cycle instead of showing a blank screen. A crashed scene is caught by an error boundary that announces a recovery hint via `role="alert"`. Cached data served after a network failure is announced as stale rather than presented as current. A Weather Radio stream that dies says so after five attempts and tells you what to do about it.
+
+**Reduced motion is respected**, from Settings or from the system, including swapping animated weather and alert icons for still frames.

@@ -248,10 +248,14 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 <input
                   type="checkbox"
                   checked={settings.useAjVoice}
+                  aria-describedby="awc-voice-clips-desc"
                   onChange={(e) => store.update({ useAjVoice: e.target.checked })}
                 />{" "}
-                Use voice clips for narration (falls back to TTS for missing pieces)
+                Use voice clips for narration
               </label>
+              <p id="awc-voice-clips-desc" style={HINT}>
+                Your screen reader says everything either way; clips only add a recorded voice.
+              </p>
               <label style={{ display: "block", marginBottom: 8 }}>
                 Voice narrator:{" "}
                 <select
@@ -292,7 +296,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                   value={settings.clipConfidence}
                   onChange={(e) => store.update({ clipConfidence: e.target.value as Settings["clipConfidence"] })}
                 >
-                  <option value="confirmed">Confirmed only (most TTS)</option>
+                  <option value="confirmed">Confirmed only (fewest clips)</option>
                   <option value="likely">Likely or better (recommended)</option>
                   <option value="guess">Any clip available (most clips)</option>
                 </select>

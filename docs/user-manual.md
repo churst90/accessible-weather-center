@@ -30,9 +30,9 @@ Current as of version 0.17.0.
 22. [Music and the audio mixer](#music-and-the-audio-mixer)
 23. [Settings reference](#settings-reference)
 24. [Full keyboard reference](#full-keyboard-reference)
-25. [Accessibility design notes](#accessibility-design-notes)
+25. [Built for screen readers](#built-for-screen-readers)
 26. [Your data and privacy](#your-data-and-privacy)
-27. [Assets](#assets)
+27. [The media library](#the-media-library)
 28. [Troubleshooting](#troubleshooting)
 
 ---
@@ -65,7 +65,7 @@ Worth describing plainly, both because sighted users will read this and because 
 
 With a screen reader, each value is read once, in words: "southwest at 12 miles per hour", not "SW 12 mph". A value that never arrived says why, such as "unavailable" or "not yet known", where the screen shows a dash. The scene heading says which place you are reading, such as "Hourly Forecast for Denver".
 
-**Severe weather takeover.** When a Severe or Extreme alert is active the whole look changes: the theme switches to an emergency palette (TWC's authentic `#ae1d0b` alert red), a crawl runs the alert text across the screen, and the scene loop jumps to Alerts. It's visually loud on purpose, and it's matched by an assertive spoken announcement and an attention tone, so it reads the same whether you're watching or listening.
+**Severe weather takeover.** When a Severe or Extreme alert is active the whole look changes: the theme switches to an emergency palette (the same alert red The Weather Channel used), a crawl runs the alert text across the screen, and the scene loop jumps to Alerts. It's visually loud on purpose, and it's matched by an assertive spoken announcement and an attention tone, so it reads the same whether you're watching or listening.
 
 **Motion.** The LDL crawl scrolls, icons animate, the radar loops, scenes cross-fade. Turn on *Reduce motion* in Settings → Display, or your system's own reduce-motion setting, and it all stands still: animated icons swap to still frames, the radar shows its latest picture, the crawl stops scrolling (the text is still there as a list), and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating. Either one is enough.
 
@@ -75,29 +75,33 @@ If you use a screen reader, none of this is required knowledge. It's the skin. T
 
 The application speaks through exactly two channels, and understanding the split makes everything else make sense.
 
-**1. Your screen reader.** Every announcement — scene content, navigation readouts, alerts, status messages — is pushed into ARIA live regions that NVDA, JAWS, Narrator, Orca, or VoiceOver read *in your voice, at your rate, with your punctuation and pronunciation settings*. This is the precise data channel.
+**1. Your screen reader.** Every announcement — scene content, what you hear as you move around, alerts, status messages — is handed to your screen reader, whether that's NVDA, JAWS, Narrator, Orca or VoiceOver, and read *in your voice, at your rate, with your punctuation and pronunciation settings*. This is where the facts come from.
 
-**2. Recorded narrator clips.** The authentic TWC narrator voices play as audio through the app's mixer. This is the atmosphere channel — it's what makes it feel like the real thing.
+**2. Recorded narrator clips.** The authentic TWC narrator voices play as audio through the app's mixer. This is the atmosphere — it's what makes it feel like the real thing. Anything a clip says, your screen reader says too, so you can turn the clips off and lose nothing.
 
-**There is deliberately no built-in text-to-speech.** The app will never speak with an OS or browser voice. This is a standing design rule, not an oversight or a missing feature.
+**The app has no speaking voice of its own, on purpose.** It never reads to you in a synthesized voice. This is a standing design rule, not an oversight or a missing feature.
 
-The reasoning: an app with its own TTS engine is an app fighting your screen reader. You get double-speech, two different voices, two speech rates, an interruption model that doesn't match the one you've configured, and a pile of settings to reconcile. Screen-reader users already have a speech system, tuned exactly how they want it. The correct behaviour for an application is to *feed* that system, not to duplicate it. Earlier versions had a Web Speech TTS path and an "announcer mode" setting; both were removed in 0.11.0, and the announcement queue was rebuilt around two independent live-region channels (polite and assertive) with proper repeat-breaking and a cancel that actually cancels.
+The reasoning: an app with its own speaking voice is an app fighting your screen reader. You get double-speech, two different voices, two speech rates, an interruption model that doesn't match the one you've configured, and a pile of settings to reconcile. Screen-reader users already have a speech system, tuned exactly how they want it. The correct behaviour for an application is to *feed* that system, not to duplicate it.
 
-The main stage uses `role="application"`, so NVDA and JAWS switch to focus mode automatically and single-letter shortcuts reach the app instead of triggering quick-nav. All shortcuts are global — you never have to find a control first.
+NVDA and JAWS switch to focus mode on their own in the app, so a letter key reaches the app instead of jumping to the next heading or link. Every shortcut works from anywhere: you never have to find a button first.
+
+Two kinds of announcement: **polite** ones wait for your screen reader to finish what it's saying, and **urgent** ones, such as a new warning, interrupt it. Most of the app is polite; only what you may need to act on right away interrupts.
 
 ## Getting started
 
 **On the web:** open `https://weather.codyhurst.com/app/`. Nothing to install. Your location and settings are saved in that browser.
 
-**On the desktop (Electron):** run the packaged build, or from a source checkout:
+**On the desktop:** download the app from the [downloads page](https://weather.codyhurst.com/downloads), or from the project's [Releases](https://github.com/churst90/accessible-weather-center/releases) on GitHub, and install it:
 
-```
-npm install
-npm run dev            # in one terminal
-npm run dev:electron   # in another
-```
+- **Windows:** run the file ending `-setup.exe`. It asks a few questions: whether to install it only for you, which needs no administrator password, or for everyone on the computer; and where. It adds Start menu and desktop shortcuts, and starts the app when it's done. The app isn't signed with a paid certificate, so Windows may say *"Windows protected your PC"*: choose **More info**, then **Run anyway**. The file ending `-portable.exe` runs without installing, from anywhere, but Windows may not show its notifications, so the installer is the better choice.
+- **Mac:** open the `.dmg` (`arm64` for Apple silicon, `x64` for Intel) and drag the app to Applications. It isn't signed either, so the first time, macOS may refuse to open it: open System Settings, then Privacy & Security, and choose **Open Anyway** near the bottom.
+- **Linux:** the `.deb` for Debian and Ubuntu, or the `.AppImage` for anything else: in a terminal, type `chmod +x`, a space and the file's name, press Enter, and then run it.
 
-**Press any key to start audio.** Browsers and Electron both require a user gesture before audio can play. Until you press something, the status line reads "Press any key to start audio". Your first keypress unlocks the mixer, plays the TWC startup mnemonic, and starts the music.
+The app works straight away, but it looks and sounds plain until you add the media library: the music, the narrators' voices, the fonts and the pictures. See [The media library](#the-media-library).
+
+To run it from the source code instead, see the README.
+
+**Press any key to start audio.** Browsers, and the desktop app, won't play sound until you've pressed something. Until you press something, the status line reads "Press any key to start audio". Your first keypress unlocks the mixer, plays the TWC startup mnemonic, and starts the music.
 
 Desktop and web are the same application. The differences are small: the desktop build can raise OS notifications for alerts and can minimise to the tray; the web build uses browser notifications. Weather Radio works in both, by different routes (see [NOAA Weather Radio](#noaa-weather-radio)).
 
@@ -130,7 +134,7 @@ The application continuously cycles through weather scenes. Each is displayed an
 - `Space` or `Ctrl+Space` — pause or resume automatic cycling. Paused, the current scene stays put until you press Page Down.
 - `R` — say the current scene again. Its time on screen starts over.
 
-**How long a scene stays up.** Each scene has its own length, and *Scene length* in Settings stretches or shortens all of them. Whatever the setting, a scene stays at least long enough for its text to be read at a steady screen reader pace (180 words a minute). Using a scene, with an arrow key, any other key or a click, starts its time over, so it doesn't change under you halfway down the hours. Narrator clips are waited for, then *Post-narration delay*.
+**How long a scene stays up.** Each scene has its own length, and *Scene length* in Settings → Scene Cycle stretches or shortens all of them. Whatever the setting, a scene stays at least long enough for its text to be read at a steady screen reader pace (180 words a minute). Using a scene, with an arrow key, any other key or a click, starts its time over, so it doesn't change under you halfway down the hours. Narrator clips are waited for, then *Post-narration delay*.
 
 **Scenes with nothing to show are passed over.** Alerts with no active alerts, Marine Forecast away from the coast, and Airport Delays or Traffic when their feed is down, drop out of the rotation until they have something. Page Down and Page Up still reach them.
 
@@ -143,7 +147,7 @@ Each scene announces its content as structured speech in a fixed, predictable or
 
 ## Every scene, one by one
 
-Eighteen scenes exist. Enable or disable any of them in Settings → Scenes.
+Eighteen scenes exist. Switch any of them on or off in Settings → Scene Cycle.
 
 **Current Conditions** — the anchor scene. Temperature, condition text, humidity, wind speed and direction, barometric pressure, visibility. Visually a hero layout: oversized temperature, large condition icon, supporting readouts in a grid.
 
@@ -171,7 +175,7 @@ Eighteen scenes exist. Enable or disable any of them in Settings → Scenes.
 
 **Temperature Trend** — the hourly temperature curve as a navigable bar chart with LED-style readouts. The summary says when the high and the low come.
 
-**Traffic** — a placeholder scene. There is no free public traffic API that works nationwide without a key, so this scene is honest about having no data rather than inventing it. Disabled by default.
+**Traffic** — a placeholder scene. There is no free public source of traffic for the whole country, so this scene is honest about having no data rather than inventing it. Disabled by default.
 
 **Airport Delays** — live delays and ground stops from the FAA's NAS Status feed. Also feeds the LDL crawl.
 
@@ -202,6 +206,7 @@ Arrow keys are free for this because scene switching lives on Page Down and Page
 Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scene loop.
 
 - `↑` `↓` — walk your saved places. Each announces its name, state, and current conditions.
+- `Home` / `End` — the first / last place
 - `Z` — jump to the ZIP entry field. Type a five-digit US ZIP and press Enter; the place is looked up, added and announced. If it can't be added, the reason is shown under the field as well as said. While the field has focus, ordinary keys type into it instead of firing shortcuts.
 - `Enter` — make the selected place your **home**, and return to the scenes.
 - `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
@@ -213,7 +218,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
 - `Delete` or `Backspace` — remove the selected place.
 
-Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. There is exactly one "home changed" path in the code, so nothing can be left pointing at your old location.
+Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. Nothing is left watching your old one.
 
 Your favourites also populate the Travel Cities scene.
 
@@ -221,7 +226,7 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Five modes: Storms, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and moves focus into the new mode. The modes are also tabs above the list: `Tab` reaches them, and `←` and `→` switch between them.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Five modes: Storms, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
 
 ### Storms mode
 
@@ -233,13 +238,14 @@ Walks every detected storm, nearest first.
 
 Each storm is named by type as well as intensity: rain, snow, or rain and snow when it straddles the freezing line. The lightest rain is called drizzle and the lightest snow flurries. A rainfall rate in millimetres per hour is given for rain only; a melted-snow rate is not what anyone means by how hard it is snowing.
 
-Storm identity is **stable across scans**. Each storm is tracked frame to frame and keeps its identity, which is what makes "new storm detected" mean an actually new storm rather than a re-numbered old one, and makes the movement vector reflect real motion rather than list-order churn. (Before this was fixed, storms reported "Stationary" about 80% of the time because identical radar frames were being re-compared.)
+The app follows each storm from one radar picture to the next, so a storm keeps its identity: a "new storm" really is new, not an old one counted again, and the movement it gives is how that storm has actually moved.
 
 ### Alerts mode
 
 Walks every active NWS alert for your area.
 
 - `↑` `↓` — previous / next alert, announcing event type and headline
+- `Home` / `End` — first / last alert
 - `Enter` — the full alert: severity, urgency, certainty, affected areas, and the complete instruction text
 
 ### Discussions mode
@@ -247,6 +253,7 @@ Walks every active NWS alert for your area.
 Walks every mesoscale discussion in effect over home, or over a favorite you've switched on with `D`, newest first. It's where to hear one again: the announcement is said politely, so a key press can cut it off.
 
 - `↑` `↓` — previous / next discussion, each read as it was announced: *"Mesoscale discussion 423 for Norman, OK: Severe potential, Tornado Watch likely, 95 percent chance of a watch. Until 5:15 PM CDT."*
+- `Home` / `End` — newest / oldest
 - `Enter` — the areas affected, then the forecasters' whole discussion, without the routing lines and signatures
 
 With none in effect, it says so, and how to turn them on. Entering Map Navigation counts them with the storms and alerts.
@@ -468,11 +475,11 @@ The application can stream live NOAA Weather Radio transmitters in the backgroun
 
 **Using the picker.** Type a call sign or a city or state: "KEC", "Denver", "TX". After a pause your screen reader hears how many stations match. Down and Up walk the matches without leaving the field, Enter chooses one, and Escape closes the list (a second Escape closes Settings). You can also type a call sign that isn't listed, such as KEC49 or KEC55_2. If what you typed isn't a station or a call sign, it isn't saved, and the field says why. If the live station check fails, the note read with the field says so and that the list is the one that came with the app.
 
-Note that weatherUSA relays user-contributed receiver feeds, not the full NWS transmitter catalogue. If your exact local station isn't listed, pick the nearest metro that is. The live list matters: as of August 2026 there were 116 active mounts, while the bundled fallback snapshot listed 34, four of which had gone dead.
+Note that weatherUSA relays user-contributed receiver feeds, not the full NWS transmitter catalogue. If your exact local station isn't listed, pick the nearest metro that is. The live list matters: in August 2026 it had 116 stations, while the list that comes with the app had 34, four of which had stopped.
 
 **If a stream fails**, the player retries with increasing delays; after five consecutive failures it announces the station as unavailable and suggests another. Re-selecting a station — even the same one — or changing any audio setting retries, as does toggling `0` off and on.
 
-**A technical note for the web version.** The Icecast relay sends no CORS headers, which means a browser cannot fetch its station list *or* play its audio through the Web Audio API. The web deployment therefore routes both through a small reverse proxy on the same origin. If Weather Radio works on the desktop but not in your browser, that proxy is what to check.
+**On the web version**, Weather Radio comes through the website itself, because browsers won't play the relay's streams directly. If it plays in the desktop app but not in your browser, the website's side of it is down; try again later, or use the desktop app.
 
 ## Themes: seven generations of hardware
 
@@ -496,15 +503,15 @@ They are not equally complete. Some are finished reconstructions; others are cor
 
 **Weatherscan V2 L-bar (2005–2022)** — the final redesign, and the one most people remember from the shutdown. Interstate Bold in the outer chrome, Frutiger retained inside the content panel, the same skylines and segment accents, and the 33-track remastered stereo jazz catalogue. This is the only machine that renders in a different *shape* rather than just a different palette: a permanent left column carries the logo, the current observations and a long-range radar loop, and the scene content occupies a window to its right.
 
-The column never speaks. It is not in the tab order and it holds no live regions, so it cannot interrupt a scene narration — the observations simply change underneath you every minute. To read it, use your screen reader's landmark navigation (`D` in NVDA and JAWS) and look for the region called "L bar", or browse into it with the arrow keys in browse mode. Everything in it is also available as a full scene: Current Conditions for the observations, Local Doppler Radar for a storm-by-storm walk of the radar.
+The column never speaks. `Tab` doesn't go to it and it never announces anything, so it can't interrupt a scene — the observations simply change underneath you every minute. To read it, use your screen reader's landmark navigation (`D` in NVDA and JAWS) and look for the region called "L bar", or browse into it with the arrow keys in browse mode. Everything in it is also available as a full scene: Current Conditions for the observations, Local Doppler Radar for a storm-by-storm walk of the radar.
 
-On narrow windows the column folds to a horizontal band above the scene, since a 224/496 split leaves too little room for both halves to be readable.
+In a narrow window the column folds into a band above the scene, since side by side there's too little room to read either.
 
 **IntelliStar 1 (2003–2013)** — black-to-navy gradient palette with muted gold accents, Interstate typography, and a pool of 254 city-gradient backgrounds that rotate between scenes. Allan Jackson's voice, on the screens the real unit narrated: he reads the current conditions, the local forecast and alerts, names the Week Ahead, radar and traffic, and says nothing on the others. Your screen reader still reads every screen. *Status: icons and typography correct; several pre-2007 page layouts are still generic.*
 
 **IntelliStar 2 / 2 Jr HD (2013–2022)** — the modern HD look. Bright blue palette, Interstate chrome with Helvetica Neue LDL body text (matching the June 2008 LDL redesign), and a combined background pool of 254 sharp HD generics plus 28 blurred IS2 Jr plates. Severe weather draws from a dedicated LOT8 severe background set. Jim Cantore's voice. The Local on the 8s windowed frame is built: the scene sits in a window above the LOT8s bar, which carries the wordmarks as text because the original logo art isn't in the repo.
 
-A **high-contrast** overlay (Settings → Theme) can be layered on any theme for low-vision use. It neutralises photographic backgrounds so text contrast is not fighting a picture.
+**High contrast** (Settings → Display) can be layered on any theme for low vision. It replaces the photographs behind the text with black, so the text isn't fighting a picture.
 
 ## Narrators
 
@@ -536,7 +543,7 @@ Music pools are era-matched to the theme: Trammell Starks' *Music for Local Fore
 
 ## Settings reference
 
-Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech. It's a proper modal: focus moves inside, Tab cycles within it, the app behind is marked inert, and Escape is captured so it closes the dialog rather than exiting whatever mode you were in. This was specifically tested with NVDA.
+Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech, and takes you back where you were. Settings is a dialog: `Tab` and `Shift+Tab` move through its controls without leaving it, and the app's shortcuts wait until it's closed, so typing in it never sets anything off behind it.
 
 **Accessibility**
 - *Single-key shortcuts* — on by default. Turn off if you use speech recognition or press keys by accident: `M`, `N`, `R`, `Space`, the digits, comma and `?` stop working. The arrows, Page Up and Page Down, Escape and every key with Ctrl keep working; `Ctrl+,` opens Settings, `Ctrl+/` opens Help and `Ctrl+Space` pauses.
@@ -551,9 +558,7 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 - *Use voice clips for narration* — turn the recorded narrators off entirely and rely on your screen reader
 - *Voice narrator* — override the theme's default
 - *Clip confidence threshold* — confirmed / likely / guess
-- *Post-narration delay* — how long a scene lingers after speech finishes, in seconds. Raise it if scenes advance faster than you can read them with a screen reader; the loop waits for narration to finish, then waits this long on top.
-- *Auto-cycle* — turn off to make the loop fully manual (Page Down and Page Up only)
-- *Scene length* — half as long to ten times as long as normal. Shorter settings never cut a scene off before its text can be read.
+- *Post-narration delay* — how long a scene lingers after a narrator clip finishes, in seconds
 
 **Alert sounds**
 - *Alert sound volume* — separate from music volume. At 0, alerts reach you through your screen reader and notifications only.
@@ -570,8 +575,14 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Startup** (installed desktop app)
 - *Start when I log in* — off by default. Starts in the background, in the tray or minimized: alerts only.
 
-**Scenes**
-- A checkbox per scene. Turn off anything you don't care about and it leaves the rotation.
+**Scene Cycle**
+- *Automatically advance scenes* — turn off to step through them yourself with Page Down and Page Up
+- *Scene length* — half as long to ten times as long as normal. Shorter settings never cut a scene off before its text can be read.
+- A checkbox per scene, in two groups: the core loop and the extras. Turn off anything you don't care about and it leaves the rotation.
+
+**Discussions**
+- *Tell discussions covering home* — on by default. Favorites use `D` in Favorites.
+- *Kinds to tell* — severe storms and tornadoes, winter weather, and heavy rain and flash flooding, for home and favorites alike. All on by default.
 
 **Storm and fire outlooks**
 - *Tell storm outlooks for home* — on by default. Favorites use `O` in Favorites.
@@ -628,65 +639,103 @@ Press `?` at any time for this list in-app.
 
 Number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
 
-## Accessibility design notes
+## Built for screen readers
 
-For anyone evaluating the app, or curious how the accessibility is actually implemented.
+For anyone wondering what the app does to stay out of a screen reader's way.
 
-**Two live-region channels, not one.** Announcements are split into polite and assertive queues, driven independently. An urgent alert doesn't wait behind a scene description. The queue breaks repeats (so an identical message twice in a row is still announced) and has a cancel that genuinely clears the regions.
+- **Urgent news doesn't wait.** A warning interrupts; a scene description waits its turn. A warning never waits behind a scene description.
+- **The same thing twice is said twice.** Press `R` twice and you hear the scene twice, where many apps fall silent the second time.
+- **Escape really stops it.** Escape silences what the app was saying, not just the sentence in progress.
+- **Dialogs are dialogs.** When Settings, Help or the welcome dialog opens, your screen reader goes into it, `Tab` stays inside it, and the app's shortcuts wait until it closes. Closing it puts you back where you were.
+- **Shortcuts that need Shift work.** `?` is Shift and the slash key on a US keyboard, and it opens Help.
+- **Failures are spoken.** A scene whose data can't be fetched says so and tries again, rather than showing nothing. Old data shown because the network is down is said to be old. A Weather Radio station that keeps failing says so, and what to try. If a scene crashes, the app says so and recovers at the next scene.
+- **Motion stops when you ask.** Reduce motion, in Settings or your system's own setting, stills every animation, including the animated weather icons.
 
-**A modality gate.** Every window-level key handler — the global shortcut router, both arrow-navigation hooks, Map Nav, Favorites — checks a shared modal gate and stands down while a dialog is open. `inert` blocks focus but not window keydown listeners, so without this a dialog would appear modal while background shortcuts still fired underneath it.
-
-**Focus management that matches NVDA's model.** Dialogs render into a portal attached to `document.body`, not inside the `role="application"` region, because NVDA's dialog context switch depends on that. Focus moves in on open and is restored on close; Tab wraps within the dialog; `#root` is marked inert.
-
-**Shifted punctuation is handled properly.** `?` is Shift+/ on a US keyboard. The shortcut router understands that shifted symbols shouldn't carry a `shift+` prefix — before that fix, the Help shortcut was literally unmatchable.
-
-**Failures are audible.** A scene that can't load its data says so and retries on the next cycle instead of showing a blank screen. A crashed scene is caught by an error boundary that announces a recovery hint via `role="alert"`. Cached data served after a network failure is announced as stale rather than presented as current. A Weather Radio stream that dies says so after five attempts and tells you what to do about it.
-
-**Reduced motion is respected**, from Settings or from the system, including swapping animated weather and alert icons for still frames.
+The details, for developers, are in `docs/architecture.md`.
 
 ## Your data and privacy
 
-There is no account, no server-side profile, and no analytics. The application is entirely client-side.
+There is no account, no sign-in, and no tracking. The app runs on your own computer.
 
-Your home location, favourites and settings live in local storage on your own machine or browser. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm outlooks, NOAA's tropical map service for hurricanes, the National Water Prediction Service for river and coastal floods, NOAA Tides and Currents for tide times, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
+Your home location, favorites and settings are saved on your own computer, or in your browser for the web version. Weather data is requested directly by your device from public sources: api.weather.gov for forecasts and alerts, api.zippopotam.us for ZIP lookup, RainViewer for radar, the FAA for airport delays, the Storm Prediction Center for storm and fire outlooks and mesoscale discussions, NOAA's tropical map service for hurricanes, the National Water Prediction Service for river and coastal floods, NOAA Tides and Currents for tide times, NOAA's Space Weather Prediction Center for the northern lights, the US Geological Survey for earthquakes, and the weatherUSA relay for Weather Radio. The National Weather Service asks API users to identify themselves, so requests carry an application name and a contact address.
 
-On the web version, the only thing the server does with your location is nothing — it never sees it. ZIP lookup and weather requests go from your browser to those public APIs directly.
+On the web version, the website never sees your location: your browser asks those public services directly. The map's streets come through the website, which asks for the map squares around where you're looking, not for where you are.
 
-## Assets
+## The media library
 
-The media library — fonts, weather icons, background art, narration clips and music — is roughly 1.3 GB and is not included in the repository (`assets/` is gitignored). **The application runs without it**, falling back to system fonts, no music, and screen-reader-only narration. Nothing breaks; it just looks and sounds plain.
+The music, the narrators' recorded voices, the era fonts, the weather icons and the background pictures together are about 1.3 GB, so they don't come with the app. **The app works without them**: it uses your system's fonts, plays no music, and your screen reader does all the talking. Nothing is missing from what you're told; it just looks and sounds plain.
 
-Expected layout under `assets/`:
+To add them, download the packs from the [downloads page](https://weather.codyhurst.com/downloads#dl-media-heading). Each pack is one part of the library, so you can take only what you want:
 
-- `fonts/` — WeatherStar and IntelliStar typefaces
-- `icons/` — condition icon sets by resolution and era
-- `backgrounds/`, `themes/` — per-era background art
-- `narration/` — narrator clip libraries, one directory per voice
-- `music/` — era music pools
-- `sounds/`, `sfx/` — the mnemonic, alert tones, crawl beeps
-- `logos/` — TWC, NOAA and IntelliStar marks
+| Pack | Size | What it adds |
+|---|---|---|
+| `assets-shared-music` | 504 MB | The music for every era |
+| `assets-shared-narration` | 358 MB | The narrators' voices |
+| `assets-devices-` followed by a machine's name | Up to 227 MB each | Each machine's own pictures and sounds: IntelliStar 2 is the largest. Take the ones for the themes you use |
+| `assets-shared-icons` | 104 MB | Weather icons |
+| `assets-shared-fonts` | 17 MB | Each era's typefaces |
+| All other packs | A few MB each | Backgrounds, logos, sounds and data the scenes use |
 
-Audio is served as MP3 and images as WebP — chosen because they are the two formats every browser on Windows, macOS and Linux decodes without depending on OS codecs. See `docs/asset-pipeline.md` for how the library is encoded, and the README's attribution section for sources and licences of the fan-maintained material.
+Then:
+
+1. Quit the app with `Ctrl+Q` (`Command+Q` on a Mac), or Quit in the tray menu. Closing its window only hides it.
+2. Unpack every pack you downloaded into one folder, the app's **assets** folder, below.
+3. Start the app again.
+
+The assets folder is:
+
+| Computer | The assets folder |
+|---|---|
+| Windows | `%APPDATA%\accessible-weather-center\assets` |
+| Mac | `~/Library/Application Support/accessible-weather-center/assets` |
+| Linux | `~/.config/accessible-weather-center/assets` |
+
+The packs are `.tar.gz` files. **On Windows 10 or 11**, the Command Prompt can unpack them with no other software. Open it (press the Windows key, type `cmd` and press Enter), and type these two lines, pressing Enter after each. You can copy each line from here and paste it into the Command Prompt with `Ctrl+V`. They assume the packs are in your Downloads folder:
+
+```
+mkdir "%APPDATA%\accessible-weather-center\assets"
+for %f in ("%USERPROFILE%\Downloads\assets-*.tar.gz") do tar -xzf "%~f" -C "%APPDATA%\accessible-weather-center\assets"
+```
+
+The second line takes a few minutes for the whole library and says nothing until it's done; when the prompt comes back, it is. If you'd rather not type commands, an unpacking program such as 7-Zip can do it instead: unpack each pack into the assets folder, which you can reach by typing `%APPDATA%\accessible-weather-center\assets` into File Explorer's address bar after making the folder.
+
+**On Linux**, in a terminal, type these two lines:
+
+```
+mkdir -p ~/.config/accessible-weather-center/assets
+for f in ~/Downloads/assets-*.tar.gz; do tar -xzf "$f" -C ~/.config/accessible-weather-center/assets; done
+```
+
+**On a Mac**, in Terminal, the folder's name has a space in it, so it's in quotes:
+
+```
+mkdir -p ~/"Library/Application Support/accessible-weather-center/assets"
+for f in ~/Downloads/assets-*.tar.gz; do tar -xzf "$f" -C ~/"Library/Application Support/accessible-weather-center/assets"; done
+```
+
+Each pack unpacks into a folder of its own inside the assets folder, so they don't overwrite each other, and you can add more later the same way. Beside the packs, a file called `SHA256SUMS` lists each one's checksum, to check a download arrived whole.
+
+Where the library comes from, and who made it, is in the README's attribution section. How it's encoded is in `docs/asset-pipeline.md`.
 
 ## Troubleshooting
 
 **No sound at all.** Audio needs one keypress after launch ("Press any key to start audio"). Then check that music and radio volumes weren't nudged to zero with `1` and `2`.
 
-**Two voices talking over each other.** The app has no built-in TTS, so this is your screen reader plus the recorded narrator clips — by design. If the clips get in the way, turn off "Use voice clips for narration" in Settings → Audio, or drop the voice level.
+**Two voices talking over each other.** That's your screen reader and a recorded narrator, by design: the app has no speaking voice of its own. If the narrator gets in the way, turn off *Use voice clips for narration* in Settings → Audio; your screen reader still says everything.
 
-**Scenes advance before I finish reading.** Raise *Scene length* in Settings → Audio, press `R` to hear the scene again and start its time over, or turn off *Auto-cycle* and drive the loop yourself with Page Down.
+**Scenes advance before I finish reading.** Raise *Scene length* in Settings → Scene Cycle, press `R` to hear the scene again and start its time over, press `Space` to pause, or turn off *Automatically advance scenes* and drive the loop yourself with Page Down.
 
-**Scenes say "unavailable".** The NWS API is unreachable. The app retries automatically and serves the last good data where it has any, announcing it as stale. A scene that errored shows a retry note and heals on the next cycle.
+**Scenes say "unavailable".** The National Weather Service can't be reached. The app tries again on its own, and shows the last forecast it had where it has one, saying how old it is. A scene that errored shows a retry note and heals on the next cycle.
 
-**Weather Radio won't play.** The transmitter's relay may be down — after five retries the app says so. Open Settings and pick another station; the list shows only stations currently live. In a browser, also confirm the site's `/nwr/` proxy is reachable. Corporate and school networks sometimes block Icecast streams outright.
+**Weather Radio won't play.** The transmitter's relay may be down — after five retries the app says so. Open Settings and pick another station; the list shows only stations currently live. Work and school networks sometimes block radio streams altogether.
 
 **A shortcut doesn't fire.** If focus is in a text field (ZIP entry, station picker), ordinary keys type instead of triggering shortcuts — press Escape first. NVDA users: the app forces focus mode automatically, but if you manually switched to browse mode, switch back with NVDA+Space.
 
-**The display looks wrong, or fonts look generic.** The `assets/` library isn't populated. The app degrades gracefully by design.
+**No music or narrator voices, and the fonts look plain.** The media library isn't installed, or isn't in the right folder. See [The media library](#the-media-library).
 
 **Something crashed.** A crashed scene announces a display problem with a recovery hint and repairs itself on the next scene change. If the whole app is wedged, restarting loses nothing — every setting and place is persisted.
 
-**The application vanished with no warning.** As of 0.13.0 it should tell you first: an unrecoverable error raises a notification reading "Accessible Weather Center has stopped" and names a log file. If you want to report it, that file has the details:
+**The application vanished with no warning.** It should tell you first: an unrecoverable error raises a notification reading "Accessible Weather Center has stopped" and names a log file. If you want to report it, that file has the details:
 
 | Platform | Log location |
 |---|---|
@@ -696,4 +745,4 @@ Audio is served as MP3 and images as WebP — chosen because they are the two fo
 
 If the app disappeared and that file does *not* exist, it was killed from outside — the operating system's out-of-memory handler, a task manager, or a power event — rather than crashing on its own.
 
-**There's no icon in the system tray.** Fixed in 0.13.0; the icon had never rendered in any packaged build before that. On Linux, some desktop environments also need an AppIndicator extension for tray icons to appear at all — GNOME in particular.
+**There's no icon in the system tray.** On Linux, some desktops, GNOME in particular, need an AppIndicator extension before any app's tray icon appears. Without a tray, closing the window minimizes it to the taskbar instead, and it still watches for alerts.
