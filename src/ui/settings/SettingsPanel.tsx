@@ -435,6 +435,29 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+          <legend>Storm outlooks</legend>
+          {/* As with Discussions, only the first sentence describes the
+              checkbox. */}
+          <p style={{ ...HINT, marginTop: 0 }}>
+            <span id="awc-outlooks-desc">
+              The Storm Prediction Center's severe storm risk for today and the next two days, rated 1 to 5.
+            </span>{" "}
+            You hear it when your place first has a risk, from Marginal, level 1, to High, level 5, and
+            again only when that day's risk is raised, lowered or gone, with a soft chord. Nothing is said
+            while there's no risk. Favorites have their own switch: press O in Favorites.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.outlooksHome}
+              aria-describedby="awc-outlooks-desc"
+              onChange={(e) => store.update({ outlooksHome: e.target.checked })}
+            />{" "}
+            Tell storm outlooks for home
+          </label>
+        </fieldset>
+
+        <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
           <legend>Earthquakes</legend>
           {/* As with Discussions, the first sentence describes the checkbox,
               and so does the last: what the app cannot do, which matters

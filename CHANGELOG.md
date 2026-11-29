@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.
 
 - **Map Navigation says how high the radar can see.** Far from a radar its lowest beam is a mile or two up, and low rain or snow passes beneath it. `Enter` on a clear spot now says *"Nothing on radar at this location"*, not *"No precipitation"*, and where the beam is 6,000 feet up or more, names the nearest radar site and how high the beam passes, so light rain or snow below it would not show. The radar sites come from the Weather Service, once a session.
 
+- **Storm outlooks.** The Storm Prediction Center's severe storm risk for home, from Marginal, level 1 of 5, to High, level 5, for today and the next two days: told when a day first has one, and again only when it's raised, lowered or gone, with the chance of each hazard within 25 miles. *"Severe storm outlook for Huntsville, AL. Today: Slight Risk, level 2 of 5. Chance within 25 miles: tornado 2 percent, damaging wind 15 percent."* Spoken politely, with a desktop notification, so it reaches you with the window closed to the tray, and a new sound, a soft open chord. Settings → Storm outlooks turns home's off; favorites are off until `O` in Favorites switches them on.
+
 ### Fixed
 
 - **Text stays whole with wider spacing** (WCAG 1.4.12): with line, letter and word spacing raised, as some readers set them, no scene's text is cut off in any of the ten themes, from a phone-width window to a wide one. The crawl at the bottom grows a line instead of losing one, the Local on the 8s bar keeps the city and the clock apart, and the narrow Weatherscan sidebar puts two readings to a row instead of four.

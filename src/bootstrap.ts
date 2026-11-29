@@ -7,6 +7,7 @@ import { AlertWatcher } from "./core/alerts/AlertWatcher";
 import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { DiscussionWatcher } from "./core/discussions/DiscussionWatcher";
 import { QuakeWatcher, UsgsQuakeSource } from "./core/quakes/QuakeWatcher";
+import { OutlookWatcher, WebOutlookSource } from "./core/spc/OutlookWatcher";
 import { SkyService, WebSkySource } from "./core/sky/SkyService";
 import { AfdStore } from "./core/afd/AfdStore";
 import { AfdWatcher } from "./core/afd/AfdWatcher";
@@ -109,6 +110,7 @@ export function buildServices() {
   const alertWatcher = new AlertWatcher(weather);
   const favoriteAlerts = new FavoriteAlertWatcher(weather);
   const discussions = new DiscussionWatcher(weather);
+  const outlooks = new OutlookWatcher(new WebOutlookSource());
   const quakes = new QuakeWatcher(new UsgsQuakeSource());
   const sky = new SkyService(new WebSkySource(), (p) => weather.getSkyCover(p));
   const afds = new AfdStore(weather);
@@ -151,6 +153,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, quakes, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, outlooks, quakes, sky, afds, afdUpdates
   };
 }

@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "earthquake" | "aurora" | "radar" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "earthquake" | "aurora" | "radar" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "earthquake", "aurora", "radar", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "earthquake", "aurora", "radar", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -42,6 +42,8 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "A mesoscale discussion covers one of your places: forecasters are watching it, and a watch may follow" },
   { level: "forecastDiscussion", name: "Forecast discussion", sound: "One short, soft middle tick",
     meaning: "Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day" },
+  { level: "outlook", name: "Storm outlook", sound: "One soft, open two-note chord",
+    meaning: "The Storm Prediction Center's severe risk for one of your places, today or in the next two days, is new or has changed. Planning, not a warning" },
   { level: "earthquake", name: "Earthquake", sound: "One soft chime that falls",
     meaning: "An earthquake has happened near one of your places. Told after it, so not a warning of shaking" },
   { level: "aurora", name: "Northern lights", sound: "One soft chime that rises slowly",
@@ -106,6 +108,15 @@ export function cueNotes(level: CueLevel): Note[] {
     // all ring, by stopping almost at once.
     case "forecastDiscussion":
       return [{ at: 0, dur: 0.25, hz: 784, gain: 0.4, partials: SOFT, shape: "bell" }];
+    // Days ahead, so no more urgent than a discussion: one strike. Two notes
+    // a fifth apart struck together, C and G, an open sound told from every
+    // other cue, which all sound one note at a time. Below the
+    // discussion's root, held as long.
+    case "outlook":
+      return [
+        { at: 0, dur: 0.9, hz: 523, gain: 0.4, partials: SOFT, shape: "bell" },
+        { at: 0, dur: 0.9, hz: 784, gain: 0.3, partials: SOFT, shape: "bell" }
+      ];
     // One note, like a discussion's, told from every other by its fall: the
     // only falling sweep.
     case "earthquake":

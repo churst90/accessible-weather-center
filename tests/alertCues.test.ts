@@ -84,6 +84,18 @@ test("radar's ping is one note and its quieter echo, so no more urgent than an a
   assert.notEqual(ping.hz, cueNotes("advisory")[0].hz, "told from the advisory by pitch, too");
 });
 
+test("a storm outlook's chord is struck once, so no more urgent than an advisory, and is the only chord", () => {
+  const notes = cueNotes("outlook");
+  assert.equal(new Set(notes.map((n) => n.at)).size, 1, "one strike");
+  assert.ok(notes.length >= 2, "a chord");
+  assert.ok(notes.every((n) => n.to === undefined && n.shape === "bell"));
+  for (const level of CUE_LEVELS) {
+    if (level === "outlook") continue;
+    const starts = cueNotes(level).map((n) => n.at);
+    assert.equal(new Set(starts).size, starts.length, `${level} also sounds two notes at once`);
+  }
+});
+
 test("a watch rises and an all-clear falls", () => {
   const [w1, w2] = cueNotes("watch");
   assert.ok(w2.hz > w1.hz);

@@ -52,6 +52,9 @@ export interface Settings {
   discussionsSevere: boolean;
   discussionsWinter: boolean;
   discussionsRain: boolean;
+  /** Tell the Storm Prediction Center's severe risk for home, and each
+   *  change to it. Favorites have their own switch (Place.watchOutlooks). */
+  outlooksHome: boolean;
   /** Tell earthquakes near home. Favorites have their own switch
    *  (Place.watchQuakes). */
   quakesHome: boolean;
@@ -134,6 +137,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   discussionsSevere: isBool,
   discussionsWinter: isBool,
   discussionsRain: isBool,
+  outlooksHome: isBool,
   quakesHome: isBool,
   quakesMinMagnitude: oneOf(QUAKE_MAGNITUDE_PRESETS),
   quakesRadiusMi: oneOf(QUAKE_RADIUS_PRESETS_MI),
@@ -201,6 +205,7 @@ export const DEFAULT_SETTINGS: Settings = {
   discussionsSevere: true,
   discussionsWinter: true,
   discussionsRain: true,
+  outlooksHome: true,
   quakesHome: true,
   quakesMinMagnitude: 3.5,
   quakesRadiusMi: 100,

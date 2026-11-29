@@ -21,6 +21,7 @@ interface Props {
    *  A getter, so it's read when D is pressed, not when the list rendered. */
   homeDiscussions: () => boolean;
   /** Whether earthquakes are told at home (a setting), for E on home. */
+  homeOutlooks: () => boolean;
   homeQuakes: () => boolean;
 }
 
@@ -32,13 +33,14 @@ interface Props {
  * new location. A turns warnings on or off for the focused favorite (off
  * until turned on; home always has them, see FavoriteAlertWatcher), and D
  * mesoscale discussions (off until turned on; home's are a setting, see
- * DiscussionWatcher), and E earthquakes (the same, see QuakeWatcher).
+ * DiscussionWatcher), O storm outlooks (the same, see OutlookWatcher), and
+ * E earthquakes (the same, see QuakeWatcher).
  *
  * The entry/exit announcement is handled by the toggle shortcut in App.tsx,
  * not here — that way the user hears the transition immediately on M press,
  * even if this component is still mounting.
  */
-export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeQuakes }: Props) {
+export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeOutlooks, homeQuakes }: Props) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [obs, setObs] = useState<Record<string, Observation | null>>({});
   const obsRef = useRef(obs);
@@ -208,6 +210,25 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
             : `Earthquakes off for ${p.name}, ${p.state}.`,
           "ui"
         );
+      } else if ((e.key === "o" || e.key === "O") && once) {
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        if (p.isHome) {
+          void announcer.announce(
+            `${p.name}, ${p.state} is home. Storm outlooks at home are ${homeOutlooks() ? "on" : "off"}. Change that in Settings, under Storm outlooks.`,
+            "ui"
+          );
+          return;
+        }
+        const on = !p.watchOutlooks;
+        store.setWatchOutlooks(p.id, on);
+        void announcer.announce(
+          on
+            ? `Storm outlooks on for ${p.name}, ${p.state}. You'll hear the Storm Prediction Center's severe risk there for the next three days, and each change to it. Nothing is said while there's no risk.`
+            : `Storm outlooks off for ${p.name}, ${p.state}.`,
+          "ui"
+        );
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
@@ -218,7 +239,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeQuakes]);
+  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeOutlooks, homeQuakes]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -341,14 +362,15 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
  *  ", warnings and mesoscale discussions on", ", warnings, mesoscale
  *  discussions and forecast discussions on". Each says its own kind, so the
  *  two discussions are told apart. Home shows only forecast discussions:
- *  its warnings are always on, and its mesoscale discussions and
- *  earthquakes are settings. */
+ *  its warnings are always on, and its mesoscale discussions, storm
+ *  outlooks and earthquakes are settings. */
 export function switchesText(place: Place): string {
   // Home always gets warnings, and its discussions are a setting.
   const on = [
     !place.isHome && place.watchAlerts && "warnings",
     !place.isHome && place.watchDiscussions && "mesoscale discussions",
     place.watchAfd && "forecast discussions",
+    !place.isHome && place.watchOutlooks && "storm outlooks",
     !place.isHome && place.watchQuakes && "earthquakes"
   ].filter((x): x is string => !!x);
   if (on.length === 0) return "";

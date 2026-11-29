@@ -7,6 +7,7 @@ import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/Ale
 import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
+import { outlookAnnouncement, outlookPrefs, outlookToast } from "./core/spc/OutlookWatcher";
 import { QUAKE_NOTICES_SPOKEN, quakeAnnouncement, quakePrefs, quakeSummary, quakeSummaryToast, quakeToast } from "./core/quakes/QuakeWatcher";
 import { auroraAnnouncement, auroraToast } from "./core/sky/SkyService";
 import { afdAnnouncement, afdToast } from "./core/afd/AfdWatcher";
@@ -817,11 +818,31 @@ export default function App() {
         })();
       }).catch(() => { /* retried with the next home update */ });
 
+      // Then the Storm Prediction Center's severe risk at home or a favorite
+      // switched on for it (OutlookWatcher.ts): new, or changed. Days
+      // ahead, so politely, one utterance a place, with a soft chord. Kept,
+      // as discussions are.
+      const outlooksDone = discussionsDone.then(async () => {
+        const round = await services.outlooks.poll(services.places.list(), outlookPrefs(services.settings.get()));
+        if (round.length === 0) return;
+        const now = new Date();
+        for (const n of round) {
+          void services.announcer.announce(outlookAnnouncement(n, now), "polite", { keep: true });
+          void sendDesktopNotification({ ...outlookToast(n, now), silent: true });
+        }
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "outlook").catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
+
       // Then earthquakes near home or a favorite switched on for them
       // (QuakeWatcher.ts). Told after the fact, so never as a warning:
       // politely, toasted, with their own soft falling chime. Kept, as
       // discussions are; Map Navigation's Earthquakes mode lists them.
-      const quakesDone = discussionsDone.then(async () => {
+      const quakesDone = outlooksDone.then(async () => {
         const round = await services.quakes.poll(services.places.list(), quakePrefs(services.settings.get()));
         if (round.length === 0) return;
         const now = Date.now();
@@ -996,7 +1017,7 @@ export default function App() {
               const intro =
                 list.length === 0
                   ? "Favorites. No places saved. Press Z to add a ZIP code. Press M to return to scenes."
-                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. E to turn earthquakes on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
+                  : `Favorites. ${list.length} place${list.length === 1 ? "" : "s"} saved. Up and down arrows to walk the list. Enter to set as home. A to turn warnings on or off for a place. D to turn mesoscale discussions on or off for a place. F to turn new forecast discussions on or off. O to turn storm outlooks on or off. E to turn earthquakes on or off. Z to add a ZIP. Delete to remove. M to return to scenes.`;
               void services.announcer.announce(intro, "ui");
             } else {
               void services.scheduler.resume();
@@ -1496,6 +1517,7 @@ export default function App() {
             store={services.places}
             active
             homeDiscussions={() => services.settings.get().discussionsHome}
+            homeOutlooks={() => services.settings.get().outlooksHome}
             homeQuakes={() => services.settings.get().quakesHome}
             onDrillIn={(place) => {
               services.places.setHome(place.id);
