@@ -406,6 +406,7 @@ function notableWind(p: ForecastPeriod): boolean {
 
 const SKY_WORDS = /\b(?:mostly sunny|partly sunny|mostly cloudy|partly cloudy|mostly clear|partly clear|sunny|clear|cloudy)\b/i;
 const PRECIP_WORDS = /rain|shower|snow|drizzle|flurr/i;
+const SKY_UNSAFE = /thunder|hail|freez|sleet|wintry|\bmix|\bic[ey]\b/i;
 
 /**
  * The sky, for a period whose rain or snow is only a chance, or null.
@@ -418,12 +419,13 @@ const PRECIP_WORDS = /rain|shower|snow|drizzle|flurr/i;
  * Partly sunny, with a high near 63.").
  *
  * Not when any part is more than a chance ("then Rain Likely"), not without
- * a percentage to say it, and not for thunder or ice, where losing the word
- * costs more than the wording.
+ * a percentage to say it, and not for thunder, hail or ice, in either text,
+ * where losing the word costs more than the wording: "Chance Snow" with
+ * "freezing rain may mix in" further down must not become "mostly cloudy".
  */
 function chanceSky(p: ForecastPeriod): string | null {
   const s = p.shortForecast ?? "";
-  if (!/\bchance\b/i.test(s) || /thunder|freez|sleet|\bic[ey]\b/i.test(s)) return null;
+  if (!/\bchance\b/i.test(s) || SKY_UNSAFE.test(`${s} ${p.detailedForecast ?? ""}`)) return null;
   if ((spokenPop(p.precipProbabilityPct) ?? 0) < MIN_SPOKEN_POP) return null;
   const parts = s.split(/\bthen\b/i);
   if (parts.some((part) => PRECIP_WORDS.test(part) && !/\bchance\b/i.test(part))) return null;
