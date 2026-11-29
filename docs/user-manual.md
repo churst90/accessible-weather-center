@@ -2,7 +2,7 @@
 
 This manual is written for screen-reader users first. Everything in the application can be done from the keyboard, and everything the application shows on screen is also spoken or exposed to your screen reader. Sighted users are welcome too — the visuals recreate The Weather Channel's classic 24/7 local-forecast systems — but no part of this manual assumes you can see the screen.
 
-Current as of version 0.17.0.
+Current as of version 0.18.0.
 
 ## Contents
 
@@ -97,7 +97,7 @@ Two kinds of announcement: **polite** ones wait for your screen reader to finish
 - **Mac:** open the `.dmg` (`arm64` for Apple silicon, `x64` for Intel) and drag the app to Applications. It isn't signed either, so the first time, macOS may refuse to open it: open System Settings, then Privacy & Security, and choose **Open Anyway** near the bottom.
 - **Linux:** the `.deb` for Debian and Ubuntu, or the `.AppImage` for anything else: in a terminal, type `chmod +x`, a space and the file's name, press Enter, and then run it.
 
-The app works straight away, but it looks and sounds plain until you add the media library: the music, the narrators' voices, the fonts and the pictures. See [The media library](#the-media-library).
+The app works straight away, but it looks and sounds plain until you add the media library: the music, the narrators' voices, the fonts and the pictures. In the desktop app, open Settings with `,` and use **Media library** to download and install them. See [The media library](#the-media-library).
 
 To run it from the source code instead, see the README.
 
@@ -575,6 +575,10 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Startup** (installed desktop app)
 - *Start when I log in* — off by default. Starts in the background, in the tray or minimized: alerts only.
 
+**Media library** (installed desktop app)
+- A checkbox per pack, with its size and whether it's installed. See [The media library](#the-media-library).
+- *Download and install*, *Stop download*, and *Restart now* once the packs are downloaded.
+
 **Scene Cycle**
 - *Automatically advance scenes* — turn off to step through them yourself with Page Down and Page Up
 - *Scene length* — half as long to ten times as long as normal. Shorter settings never cut a scene off before its text can be read.
@@ -665,7 +669,22 @@ On the web version, the website never sees your location: your browser asks thos
 
 The music, the narrators' recorded voices, the era fonts, the weather icons and the background pictures together are about 1.3 GB, so they don't come with the app. **The app works without them**: it uses your system's fonts, plays no music, and your screen reader does all the talking. Nothing is missing from what you're told; it just looks and sounds plain.
 
-To add them, download the packs from the [downloads page](https://weather.codyhurst.com/downloads#dl-media-heading). Each pack is one part of the library, so you can take only what you want:
+### From Settings, in the desktop app
+
+The easiest way: open Settings with `,` (comma) and go to **Media library**, after Startup. Each pack is a checkbox, saying its size and whether it's installed, for example *"Music, 504 MB, not installed"*. They come in two groups: the packs every theme uses, and each theme's own pictures and sounds. Ticked to begin with are what's missing for every theme, the theme you're using, and anything with an update.
+
+1. Tick the packs you want, or leave the choice as it is.
+2. Choose **Download and install**. The button says how much it will download.
+3. Your screen reader tells you as each pack starts and at each quarter of the way. You can close Settings and carry on; the download goes on. **Stop download** stops it, and the next **Download and install** carries on where it stopped.
+4. When it's done, choose **Restart now**, or quit and open the app again. The packs go in place as it starts.
+
+Each pack is checked against its published checksum before it's unpacked, so a damaged download is never installed. When a pack is updated on the website, Settings says *"update available"* beside it. If you've chosen a theme whose own pack isn't installed, the theme menu says so.
+
+This works in the installed app. The web version gets the library from the website as it goes and needs nothing installed.
+
+### By hand
+
+You can also download the packs yourself from the [downloads page](https://weather.codyhurst.com/downloads#dl-media-heading). Each pack is one part of the library, so you can take only what you want:
 
 | Pack | Size | What it adds |
 |---|---|---|
@@ -731,7 +750,9 @@ Where the library comes from, and who made it, is in the README's attribution se
 
 **A shortcut doesn't fire.** If focus is in a text field (ZIP entry, station picker), ordinary keys type instead of triggering shortcuts — press Escape first. NVDA users: the app forces focus mode automatically, but if you manually switched to browse mode, switch back with NVDA+Space.
 
-**No music or narrator voices, and the fonts look plain.** The media library isn't installed, or isn't in the right folder. See [The media library](#the-media-library).
+**No music or narrator voices, and the fonts look plain.** The media library isn't installed, or isn't in the right folder. In the desktop app, open Settings → Media library and download it; see [The media library](#the-media-library). If you downloaded packs there and didn't restart, restart now.
+
+**The media library won't download.** Settings says why in words: no internet connection, the website not answering, or not enough disk space. Choose **Download and install** again to carry on where it stopped. As a last resort, download the packs by hand from the downloads page.
 
 **Something crashed.** A crashed scene announces a display problem with a recovery hint and repairs itself on the next scene change. If the whole app is wedged, restarting loses nothing — every setting and place is persisted.
 

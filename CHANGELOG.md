@@ -4,7 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-11-29
+
+The storms, floods and fire release: the Storm Prediction Center's storm and fire outlooks, hurricanes, river and coastal floods, and a Marine Forecast with tides, all told for home and, when you ask, favorites. And the media library downloads from Settings.
+
 ### Added
+
+- **The media library downloads from Settings,** in the installed desktop app. Settings → Media library lists every pack, the music, the narrators' voices, the weather icons, the fonts and each theme's own pictures and sounds, with its size and whether it's installed or has an update: *"Music, 504 MB, not installed"*. Ticked to begin with are what's missing for every theme and the theme you're using. **Download and install** fetches them from weather.codyhurst.com, checks each against its published checksum, and unpacks it; the screen reader hears each pack start and each quarter of the way, Settings open or closed. **Stop download** stops, and the next try carries on where it stopped. **Restart now** puts the packs in place, since a running app can't swap files it's using. If the theme you've chosen has a pack that isn't installed, the theme menu says so. Unpacking by hand still works, as before.
 
 - **Fire weather outlooks.** The Storm Prediction Center's fire weather risk for home, today and tomorrow, Elevated, level 1 of 3, to Extremely Critical, level 3, and where dry thunderstorms may start fires: told when a day first has one, and again only when it changes. *"Fire weather outlook for Amarillo, TX. Tomorrow: Critical fire weather, level 2 of 3."* Spoken politely with the storm outlook's soft chord and a desktop notification. Settings → Storm and fire outlooks turns home's off; a favorite gets them with its storm outlooks, `O` in Favorites.
 

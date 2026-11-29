@@ -6,6 +6,10 @@ import { pathToFileURL } from "node:url";
 import * as os from "node:os";
 import { parseZoom, stepZoom, zoomKey } from "./zoom";
 import { AUTOSTART_FILE, BACKGROUND_ARG, autostartDir, autostartEntry, autostartExec } from "./autostart";
+import {
+  MEDIA_BASE, applyStaged, download, extractPack, markReady, packStates, parseManifest, sha256File, stagedPacks, stagingFor,
+  type MediaPack
+} from "./mediaLibrary";
 
 const isDev = process.env.NODE_ENV === "development";
 /** Started at login (autostart.ts): open to the tray, in the background.
@@ -68,7 +72,7 @@ protocol.registerSchemesAsPrivileged([
 /**
  * Where the media library lives, in priority order:
  *   1. AWC_ASSETS_DIR                      — explicit override
- *   2. <userData>/assets                   — where scripts/fetch-assets.mjs puts it
+ *   2. <userData>/assets                   — where Settings and scripts/fetch-assets.mjs put it
  *   3. <resources>/assets                  — if bundled into the installer
  *   4. <repo>/assets                       — running unpackaged from source
  *
@@ -637,13 +641,188 @@ ipcMain.handle("app:quit", () => {
   app.quit();
 });
 
+// The media library downloader (mediaLibrary.ts), for Settings. Only the
+// installed app has one: a development build reads the repository's assets/,
+// and AWC_ASSETS_DIR means someone manages the library by hand.
+const mediaPaths = () => {
+  const ud = app.getPath("userData");
+  return {
+    assets: path.join(ud, "assets"),
+    staging: path.join(ud, "media-staging"),
+    downloads: path.join(ud, "media-downloads"),
+    trash: path.join(ud, "media-old")
+  };
+};
+const mediaBase = () => (process.env.AWC_MEDIA_BASE || MEDIA_BASE).replace(/\/+$/, "");
+const mediaUnsupported = (): string | null =>
+  !app.isPackaged ? "Only the installed app can download its media library."
+  : process.env.AWC_ASSETS_DIR ? "The media library's folder is set by AWC_ASSETS_DIR, so it's managed by hand."
+  : null;
+
+interface MediaProgress {
+  category: string;
+  /** 1-based. */
+  index: number;
+  count: number;
+  phase: "download" | "check" | "unpack";
+  /** Over the whole job, downloading and unpacking each counted once. */
+  done: number;
+  total: number;
+}
+
+let mediaJob: AbortController | null = null;
+let mediaProgress: MediaProgress | null = null;
+let mediaManifest: MediaPack[] | null = null;
+let mediaSentAt = 0;
+
+function sendMediaProgress(p: MediaProgress, force: boolean): void {
+  mediaProgress = p;
+  const now = Date.now();
+  if (!force && now - mediaSentAt < 250) return;
+  mediaSentAt = now;
+  if (mainWindow && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("media:progress", p);
+}
+
+/** What went wrong, in words. fetch says only "fetch failed". */
+function mediaError(err: unknown): string {
+  if (err instanceof Error && err.name === "TimeoutError") return "weather.codyhurst.com didn't answer. Check your internet connection and try again.";
+  if (err instanceof TypeError) return "Couldn't reach weather.codyhurst.com. Check your internet connection and try again.";
+  const code = (err as { code?: string } | null)?.code;
+  if (code === "ENOSPC") return "The disk is full.";
+  if (code === "EACCES" || code === "EPERM") return "The app wasn't allowed to write to its media folder.";
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function fetchMediaManifest(): Promise<MediaPack[]> {
+  const res = await fetch(`${mediaBase()}/assets-manifest.json`, {
+    signal: AbortSignal.timeout(20_000),
+    headers: { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}`, "Cache-Control": "no-cache" }
+  });
+  if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+  mediaManifest = parseManifest(await res.json());
+  return mediaManifest;
+}
+
+ipcMain.handle("media:status", async () => {
+  const reason = mediaUnsupported();
+  if (reason) return { supported: false, reason };
+  const p = mediaPaths();
+  const staged = await stagedPacks(p.staging);
+  try {
+    const packs = await fetchMediaManifest();
+    const states = await packStates(packs, p.assets);
+    return {
+      supported: true,
+      packs: packs.map((k) => ({ category: k.category, bytes: k.bytes, rawBytes: k.rawBytes, state: states[k.category] })),
+      staged,
+      progress: mediaJob ? mediaProgress : null
+    };
+  } catch (err) {
+    return { supported: true, error: mediaError(err), staged, progress: mediaJob ? mediaProgress : null };
+  }
+});
+
+ipcMain.handle("media:install", async (_evt, wanted: unknown) => {
+  const reason = mediaUnsupported();
+  if (reason) return { ok: false, reason };
+  if (mediaJob) return { ok: false, reason: "A download is already running." };
+  const job = new AbortController();
+  mediaJob = job;
+  const p = mediaPaths();
+  try {
+    const manifest = mediaManifest ?? (await fetchMediaManifest());
+    const names = new Set(Array.isArray(wanted) ? wanted.filter((w): w is string => typeof w === "string") : []);
+    const packs = manifest.filter((k) => names.has(k.category));
+    if (packs.length === 0) return { ok: false, reason: "No packs were chosen." };
+
+    // Room for the biggest download plus everything unpacked: each
+    // download is deleted once it's unpacked.
+    const need = Math.max(...packs.map((k) => k.bytes)) + packs.reduce((s, k) => s + k.rawBytes, 0);
+    await fs.promises.mkdir(p.downloads, { recursive: true });
+    try {
+      const st = await fs.promises.statfs(p.downloads);
+      const free = st.bavail * st.bsize;
+      if (free < need + 200 * 1024 ** 2) {
+        return { ok: false, reason: `Not enough room on the disk: these need about ${Math.ceil(need / 1024 ** 2)} MB and ${Math.floor(free / 1024 ** 2)} MB is free.` };
+      }
+    } catch { /* not every system says */ }
+
+    const total = packs.reduce((s, k) => s + k.bytes * 2, 0);
+    let before = 0;
+    for (const [i, k] of packs.entries()) {
+      const at = (phase: MediaProgress["phase"], done: number, force = false) =>
+        sendMediaProgress({ category: k.category, index: i + 1, count: packs.length, phase, done: before + done, total }, force);
+      const archive = path.join(p.downloads, k.file);
+
+      at("download", 0, true);
+      // A finished download from a try that stopped while unpacking is kept.
+      let ok = fs.existsSync(archive) && (await sha256File(archive, job.signal)) === k.sha256;
+      if (!ok) {
+        await fs.promises.rm(archive, { force: true });
+        await download(`${mediaBase()}/${k.file}`, archive, k.bytes, job.signal, (n) => at("download", n));
+        at("check", k.bytes, true);
+        ok = (await sha256File(archive, job.signal)) === k.sha256;
+        if (!ok) {
+          await fs.promises.rm(archive, { force: true });
+          throw new Error(`The download of one pack, ${k.category}, was damaged on the way. Try again.`);
+        }
+      }
+
+      at("unpack", k.bytes, true);
+      const stage = stagingFor(p.staging, k.category);
+      await fs.promises.rm(stage, { recursive: true, force: true });
+      await extractPack(archive, stage, k.category, job.signal, (n) => at("unpack", k.bytes + n));
+      await markReady(p.staging, k);
+      await fs.promises.rm(archive, { force: true });
+      before += k.bytes * 2;
+    }
+    return { ok: true, staged: await stagedPacks(p.staging) };
+  } catch (err) {
+    if (job.signal.aborted) {
+      // A pack stopped partway through unpacking is thrown away; its
+      // download is kept, as is a partial download, to carry on from.
+      if (mediaProgress?.phase === "unpack") {
+        await fs.promises.rm(stagingFor(p.staging, mediaProgress.category), { recursive: true, force: true }).catch(() => {});
+      }
+      return { ok: false, stopped: true, reason: "Stopped." };
+    }
+    return { ok: false, reason: mediaError(err) };
+  } finally {
+    mediaJob = null;
+    mediaProgress = null;
+  }
+});
+
+ipcMain.handle("media:cancel", () => {
+  mediaJob?.abort();
+});
+
+/** Start again, which moves the unpacked packs into place. Opens to the
+ *  window, even if this run was started at login. */
+ipcMain.handle("media:restart", () => {
+  if (mediaJob) return;
+  app.relaunch({ args: process.argv.slice(1).filter((a) => a !== BACKGROUND_ARG) });
+  app.quit();
+});
+
 // Installed before `whenReady` so a failure during startup is still caught.
 installCrashHandlers();
 
 app.on("second-instance", () => revealWindow());
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!isPrimaryInstance) return;
+  // Packs downloaded last run go in before anything reads the library.
+  if (!mediaUnsupported()) {
+    const p = mediaPaths();
+    try {
+      const moved = await applyStaged(p.staging, p.assets, p.trash);
+      if (moved.length > 0) console.log(`[awc] Media library: installed ${moved.join(", ")}`);
+    } catch (err) {
+      console.warn("[awc] Media library: couldn't install the downloaded packs:", err);
+    }
+    void fs.promises.rm(p.trash, { recursive: true, force: true }).catch(() => {});
+  }
   // Kill the default native menu entirely — this app is keyboard-driven
   // and the menu just clutters the frame. DevTools can still be opened
   // with AWC_DEVTOOLS=1 at launch.

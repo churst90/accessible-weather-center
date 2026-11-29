@@ -1652,6 +1652,7 @@ export default function App() {
       <SettingsPanel
         store={services.settings}
         playAlertSound={(level) => playAlertCue(services, level)}
+        announce={(text) => services.announcer.announce(text, "polite", { keep: true })}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onEscape={silence}

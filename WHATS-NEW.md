@@ -2,6 +2,28 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.18.0 — 29 November 2026
+
+More of what the forecasters know, told to you before you'd think to ask: storms days ahead, fire weather, hurricanes, floods and the sea. And the music and voices now install from Settings.
+
+**The media library, from Settings.** In the desktop app, open Settings and go to Media library. Each part is listed with its size and whether you have it. Choose Download and install, and when it's done, Restart now. Your screen reader hears how it's going, and you can close Settings while it downloads. Stop it and it carries on later where it stopped.
+
+**Storm outlooks.** When the Storm Prediction Center expects severe storms near home, today or in the next two days, the app tells you the risk, from level 1 of 5 to 5, with the chance of a tornado, damaging wind or large hail. Again only when it changes.
+
+**Fire weather.** The same, for days when dry, windy weather lets fires spread, level 1 of 3 to 3.
+
+**Hurricanes.** When a hurricane or tropical storm is forecast to come within 500 miles of home, you hear where it is, how strong, and when and how near it should pass, and again as it comes closer or changes.
+
+**River and coastal floods.** When a river or tide gauge near home floods or is forecast to, you hear how high, the crest and when, and when it's over.
+
+**Marine Forecast.** Homes near the coast get a new scene: the forecast for the nearest waters, in words rather than abbreviations, and the next four tides.
+
+**Your favorites too.** In Favorites, O turns on storm and fire outlooks for a place, H hurricanes, and R floods.
+
+**Storms on radar** are now told like the rest, with a soft ping and a notification when one is heading for home. The radar also says what changed in the last ten minutes, and in Map Navigation, where the radar can't see low rain far from its site.
+
+**Start when I log in,** in Settings under Startup. Off until you turn it on. The app starts quietly in the tray, alerts only.
+
 ## 0.17.0 — 28 November 2026
 
 Two new things to hear about that aren't the weather: earthquakes near you, and the night sky.

@@ -11,6 +11,7 @@ import { StationCombobox } from "./StationCombobox";
 import { ModalDialog } from "../semantic/ModalDialog";
 import { CUE_GUIDE, type CueLevel } from "../../audio/alertCues";
 import { canNotify, notificationProblem, sendDesktopNotification } from "../../core/alerts/desktopNotify";
+import { MediaLibrarySection, themePackMissing, useMediaLibrary } from "./MediaLibrarySection";
 
 interface Props {
   store: SettingsStore;
@@ -21,6 +22,9 @@ interface Props {
   flavors: ReadonlyArray<{ id: string; title: string }>;
   /** Play one alert sound as an alert would, honouring the settings. */
   playAlertSound: (level: CueLevel) => Promise<void>;
+  /** Say something politely, Settings open or not: how a media library
+   *  download is going. */
+  announce?: (text: string) => void;
 }
 
 /**
@@ -35,8 +39,10 @@ const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as cons
 
 const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
 
-export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAlertSound }: Props) {
+export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAlertSound, announce }: Props) {
   const [settings, setSettings] = useState<Settings>(store.get());
+  // Here, not in the section: a download goes on with Settings closed.
+  const media = useMediaLibrary(open, settings.theme, announce ?? (() => {}));
   const [stations, setStations] = useState<NwrStation[]>(BUNDLED_STATIONS);
   const [stationFetchError, setStationFetchError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState("");
@@ -202,12 +208,18 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
             <select
               value={settings.theme}
               onChange={(e) => store.update({ theme: e.target.value as ThemeId })}
+              aria-describedby={themePackMissing(media, settings.theme) ? "awc-theme-pack-desc" : undefined}
             >
               {THEMES.map((t) => (
                 <option key={t.id} value={t.id}>{t.label}</option>
               ))}
             </select>
           </label>
+          {themePackMissing(media, settings.theme) && (
+            <p id="awc-theme-pack-desc" style={{ ...HINT, marginBottom: 0 }}>
+              This theme&apos;s own pictures and sounds aren&apos;t installed. Get them under Media library, further down.
+            </p>
+          )}
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
@@ -685,6 +697,8 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
             <p role="status" style={{ marginBottom: 0, fontSize: 12 }}>{loginNote}</p>
           </fieldset>
         )}
+
+        {media && <MediaLibrarySection m={media} theme={settings.theme} />}
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
           <legend>Scene Cycle</legend>
