@@ -5,6 +5,7 @@ import type { AnnouncementQueue } from "../../a11y/AnnouncementQueue";
 import type { PlacesStore } from "../../core/places/PlacesStore";
 import { isActivatable, isEditable } from "../../a11y/KeyboardRouter";
 import { isModalOpen } from "../../a11y/modality";
+import { withPosition } from "../../a11y/withPosition";
 import { resolveZipToPlace } from "../../core/places/zipLookup";
 import { FieldError } from "../semantic/FieldError";
 
@@ -124,18 +125,27 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
       // place after place.
       const bare = !e.ctrlKey && !e.altKey && !e.metaKey;
       const once = bare && !e.repeat;
-      if (e.key === "ArrowDown") {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
         e.preventDefault();
-        setFocusIdx((i) => Math.min(i + 1, places.length - 1));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setFocusIdx((i) => Math.max(i - 1, 0));
-      } else if (e.key === "Home") {
-        e.preventDefault();
-        setFocusIdx(0);
-      } else if (e.key === "End") {
-        e.preventDefault();
-        setFocusIdx(Math.max(0, places.length - 1));
+        const last = places.length - 1;
+        const next =
+          e.key === "ArrowDown" ? Math.min(focusIdx + 1, last)
+          : e.key === "ArrowUp" ? Math.max(focusIdx - 1, 0)
+          : e.key === "Home" ? 0
+          : last;
+        if (e.repeat && next === focusIdx) {
+          // A held arrow stopped at an end: said once, on the press.
+        } else if (places.length === 0) {
+          void announcer.announce("No places saved. Press Z to add a ZIP code.", "navigation");
+        } else if (next === focusIdx) {
+          // At an end, or with one place, nothing moves, so the screen
+          // reader has nothing new to read: say the place again, or the
+          // press sounds dropped.
+          const p = places[next];
+          void announcer.announce(withPosition(describePlace(p, obsRef.current[p.id] ?? null), next, places.length), "navigation");
+        } else {
+          setFocusIdx(next);
+        }
       } else if ((e.key === "z" || e.key === "Z") && bare) {
         e.preventDefault();
         zipInputRef.current?.focus();

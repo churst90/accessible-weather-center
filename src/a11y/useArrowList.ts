@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AnnouncementQueue } from "./AnnouncementQueue";
 import { isActivatable, isEditable } from "./KeyboardRouter";
 import { isModalOpen } from "./modality";
+import { repeatScene } from "./sceneRepeat";
 import { withPosition } from "./withPosition";
 
 /**
@@ -64,7 +65,14 @@ export function useArrowList<T>(
       // Shift+Up / Shift+Down scroll the stage (WeatherscanFrame).
       if (e.shiftKey) return;
       const len = itemsRef.current.length;
-      if (len === 0) return;
+      if (len === 0) {
+        // Nothing to step through: say the scene, not nothing.
+        if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+          e.preventDefault();
+          repeatScene();
+        }
+        return;
+      }
       let moved = true;
       if (e.key === "ArrowDown") {
         setIndex((i) => Math.min((i < 0 ? -1 : i) + 1, len - 1));

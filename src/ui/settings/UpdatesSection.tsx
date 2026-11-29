@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { UpdateService } from "../../core/update/UpdateService";
 import { availableText } from "../../core/update/UpdateService";
+import { UPDATE_CHECK_PRESETS_MIN } from "../../core/settings/SettingsStore";
 
 const BOX = { border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 } as const;
 const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
@@ -11,6 +12,8 @@ interface Props {
   version: string;
   checkForUpdates: boolean;
   onCheckForUpdates(on: boolean): void;
+  checkEveryMinutes: number;
+  onCheckEvery(minutes: number): void;
   /** Open What's new for this version. */
   onWhatsNew(): void;
 }
@@ -21,7 +24,7 @@ interface Props {
  * (UpdateService), so it's heard with Settings closed too, and the last of
  * it stays written here.
  */
-export function UpdatesSection({ updates, version, checkForUpdates, onCheckForUpdates, onWhatsNew }: Props) {
+export function UpdatesSection({ updates, version, checkForUpdates, onCheckForUpdates, checkEveryMinutes, onCheckEvery, onWhatsNew }: Props) {
   const s = useSyncExternalStore((fn) => updates.subscribe(fn), () => updates.get());
   const status = s.status;
   const busy = s.checking || s.downloading;
@@ -53,9 +56,19 @@ export function UpdatesSection({ updates, version, checkForUpdates, onCheckForUp
         Check for updates automatically
       </label>
       <p id="awc-updates-desc" style={HINT}>
-        When the app starts and every six hours, from weather.codyhurst.com. A new version is told with a
-        chime, and installs from here.
+        From weather.codyhurst.com, when the app starts and then as often as you choose below. A new
+        version is told once, with a chime, and installs from here.
       </p>
+      {/* Left enabled with the checks off, so it's never a control that
+          can't be reached or explained; it just has nothing to time. */}
+      <label style={{ display: "block", marginBottom: 10 }}>
+        How often to check:{" "}
+        <select value={String(checkEveryMinutes)} onChange={(e) => onCheckEvery(Number(e.target.value))}>
+          {UPDATE_CHECK_PRESETS_MIN.map((m) => (
+            <option key={m} value={String(m)}>{checkEveryLabel(m)}</option>
+          ))}
+        </select>
+      </label>
       {/* aria-disabled rather than disabled, so focus stays on a button
           while it works. */}
       <button type="button" aria-disabled={busy} onClick={() => { if (!busy) void updates.check(true); }}>
@@ -122,4 +135,9 @@ export function UpdatesSection({ updates, version, checkForUpdates, onCheckForUp
       {s.note && <p style={{ marginBottom: 0, fontSize: 12 }}>{s.note}</p>}
     </fieldset>
   );
+}
+
+function checkEveryLabel(minutes: number): string {
+  const named: Record<number, string> = { 10: "Every 10 minutes", 60: "Every hour", 360: "Every 6 hours", 1440: "Once a day" };
+  return named[minutes] ?? `Every ${minutes} minutes`;
 }

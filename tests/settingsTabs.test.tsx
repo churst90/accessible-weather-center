@@ -83,3 +83,25 @@ test("arrows, Home and End move and show; Control+Tab and Page Down work from in
     m.unmount();
   }
 });
+
+test("a tab is selected before focus reaches it, so NVDA says it once", () => {
+  resetModality();
+  const m = mount(<SettingsPanel store={new SettingsStore()} open onClose={() => {}} flavors={[]} />);
+  const atFocus: string[] = [];
+  const onFocus = (e: FocusEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.getAttribute("role") === "tab") atFocus.push(`${t.textContent}:${t.getAttribute("aria-selected")}`);
+  };
+  document.addEventListener("focusin", onFocus);
+  try {
+    key(selected(), "ArrowRight");
+    key(document.activeElement!, "Tab", { ctrlKey: true });
+    key(document.activeElement!, "ArrowLeft");
+    assert.deepEqual(atFocus, ["Sound:true", "What to tell me:true", "Sound:true"]);
+    assert.equal(tabs().filter((t) => t.getAttribute("aria-selected") === "true").length, 1);
+    assert.equal(document.activeElement, selected());
+  } finally {
+    document.removeEventListener("focusin", onFocus);
+    m.unmount();
+  }
+});

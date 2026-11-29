@@ -194,7 +194,7 @@ Scenes with tabular or list content support arrow navigation:
 - `↑` `↓` — move between rows or list items
 - `Home` / `End` — first / last item in the current row or list
 
-Every move announces the newly focused cell, and scrolls it into view if the scene is too big for the window. Narrative scenes (Local Forecast, Overnight) use Up/Down to walk forecast periods.
+Every move announces the newly focused cell, and scrolls it into view if the scene is too big for the window. At either end an arrow says the first or last item again, so a key never goes silent; on a scene with one item, it says that one each time, and on a scene with nothing to step through, it says the scene again, as `R` does. Favorites does the same with your places. Narrative scenes (Local Forecast, Overnight) use Up/Down to walk forecast periods.
 
 - `Shift+↓` / `Shift+↑` — scroll the scene by most of a screen, when it doesn't fit (zoomed in, or a small window)
 
@@ -766,7 +766,7 @@ Where the library comes from, and who made it, is in the README's attribution se
 
 ## Updates
 
-The desktop app checks weather.codyhurst.com for a new version about a minute after it starts, and every six hours while it runs. When there is one, you hear two soft chimes, the second higher, and your screen reader says *"Accessible Weather Center version 0.19.0 is available. You have 0.18.0. To update, open Settings with comma and go to the Updates and media tab."* A desktop notification says the same. You're told once each time the app runs, and the window never jumps to the front for it.
+The desktop app checks weather.codyhurst.com for a new version about a minute after it starts, and then every 10 minutes while it runs. *How often to check*, on the Updates and media tab, makes that every hour, every 6 hours or once a day instead. Each check fetches one small file. When there is one, you hear two soft chimes, the second higher, and your screen reader says *"Accessible Weather Center version 0.19.0 is available. You have 0.18.0. To update, open Settings with comma and go to the Updates and media tab."* A desktop notification says the same. You're told once each time the app runs, and the window never jumps to the front for it.
 
 To update, open Settings with `,` (comma) and go to the **Updates and media** tab:
 

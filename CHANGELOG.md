@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+More from the tester using NVDA.
+
+### Changed
+
+- **The app checks for updates every 10 minutes**, not every six hours. *How often to check*, in Settings → Updates and media, makes it every hour, every 6 hours or once a day. A new choice counts from the last check, so a shorter one can check straight away. A new version is still told once a run.
+
+### Fixed
+
+- **Going back to the scenes with Escape read out the stage's keys**: NVDA said *"Weather display Page Down Page Up Control+ArrowRight…"* each time the stage took focus, from its `aria-keyshortcuts`. It now says only *"Weather display"*. The keys are in `Shift+F1`.
+- **An arrow at the end of a list, or in a list of one, said nothing in Favorites**, so a key press sounded dropped. It says the first or last place again, with its position; with no places, that there are none and `Z` adds one. A scene with nothing to step through says the scene again, as `R` does. Scene lists already repeated at their ends.
+- **NVDA said each Settings tab twice when changing tab**: the tab took focus before it was marked selected, so NVDA said it once for the focus and again for the change. A tab is now marked selected first.
+
 ## [0.19.1] — 2026-11-29
 
 Keys that make sense wherever you are, from a tester using NVDA: the grid explorer no longer repeats itself, `Shift+F1` says the keys for where you are, and `Ctrl+1` to `Ctrl+4` go between the views.

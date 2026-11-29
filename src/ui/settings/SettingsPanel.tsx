@@ -13,7 +13,7 @@ import { CUE_GUIDE, type CueLevel } from "../../audio/alertCues";
 import { canNotify, notificationProblem, sendDesktopNotification } from "../../core/alerts/desktopNotify";
 import { MediaLibrarySection, themePackMissing, useMediaLibrary } from "./MediaLibrarySection";
 import { UpdatesSection } from "./UpdatesSection";
-import { SettingsTabs, panelId, tabId, type SettingsTab } from "./SettingsTabs";
+import { SettingsTabs, focusTab, panelId, tabId, type SettingsTab } from "./SettingsTabs";
 import type { UpdateService } from "../../core/update/UpdateService";
 
 interface Props {
@@ -95,7 +95,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
     const next = tabs[(i + step + tabs.length) % tabs.length].id;
     // The tab first, then the panel: hiding the panel that holds focus
     // first would drop it on the page in between.
-    document.getElementById(tabId(next))?.focus();
+    focusTab(next);
     setTab(next);
   }
 
@@ -932,6 +932,8 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 version={__APP_VERSION__}
                 checkForUpdates={settings.checkForUpdates}
                 onCheckForUpdates={(on) => store.update({ checkForUpdates: on })}
+                checkEveryMinutes={settings.updateCheckMinutes}
+                onCheckEvery={(min) => store.update({ updateCheckMinutes: min })}
                 onWhatsNew={() => onWhatsNew?.()}
               />
             )}

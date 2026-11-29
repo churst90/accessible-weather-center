@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, mount, React } from "./dom";
-import { UpdateService } from "../src/core/update/UpdateService";
+import { FIRST_CHECK_MS, UpdateService } from "../src/core/update/UpdateService";
 import type { UpdateBridge, UpdateInstallResult, UpdateProgress, UpdateStatus } from "../src/core/update/updateTypes";
 import { SettingsPanel } from "../src/ui/settings/SettingsPanel";
 import { SettingsStore } from "../src/core/settings/SettingsStore";
@@ -139,5 +139,40 @@ test("a copy that can't update itself offers the downloads page; a portable gets
     assert.ok(![...document.querySelectorAll("legend")].some((l) => l.textContent === "Updates"), "none in the browser");
   } finally {
     m.unmount();
+  }
+});
+
+test("checks soon after start, then every 10 minutes by default, or as often as Settings says", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  let checks = 0;
+  const f = fakeBridge(() => { checks++; return NEWER; });
+  const u = new UpdateService(f.bridge, { say: () => {}, found: () => {} });
+  const settings = new SettingsStore();
+  assert.equal(settings.get().updateCheckMinutes, 10);
+  // A check is async: let it finish before the next can start.
+  const tick = async (ms: number) => { t.mock.timers.tick(ms); for (let k = 0; k < 5; k++) await Promise.resolve(); };
+  const stop = u.start(() => settings.get().checkForUpdates, () => settings.get().updateCheckMinutes * 60_000);
+  try {
+    await tick(FIRST_CHECK_MS);
+    assert.equal(checks, 1, "soon after start");
+    await tick(10 * 60_000);
+    assert.equal(checks, 2, "10 minutes on");
+    settings.update({ updateCheckMinutes: 60 });
+    u.rescheduled();
+    await tick(10 * 60_000);
+    assert.equal(checks, 2, "hourly now, counted from the last check");
+    await tick(50 * 60_000);
+    assert.equal(checks, 3);
+    await tick(30 * 60_000);
+    settings.update({ updateCheckMinutes: 10 });
+    u.rescheduled();
+    await tick(0);
+    assert.equal(checks, 4, "back to 10 minutes, already past: checks now");
+    settings.update({ checkForUpdates: false });
+    await tick(2 * 60 * 60_000);
+    assert.equal(checks, 4, "off is off");
+  } finally {
+    stop();
+    t.mock.timers.reset();
   }
 });

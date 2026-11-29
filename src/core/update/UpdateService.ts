@@ -1,6 +1,6 @@
 /**
- * Updates, as the page runs them: a check soon after start and every six
- * hours while the setting is on, told once per version per run, and the
+ * Updates, as the page runs them: a check soon after start and then every
+ * 10 minutes, or as often as Settings says, while the setting is on, told once per version per run, and the
  * download Settings → Updates and media starts. Lives as long as the app, so a
  * download goes on with Settings closed.
  *
@@ -10,7 +10,6 @@
 import type { UpdateBridge, UpdateProgress, UpdateStatus } from "./updateTypes";
 
 export const FIRST_CHECK_MS = 45_000;
-export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 export interface UpdateState {
   /** The last check's answer. */
@@ -98,14 +97,35 @@ export class UpdateService {
     return status;
   }
 
-  /** Check soon after start, then every six hours, while `enabled()` says so. */
-  start(enabled: () => boolean): () => void {
+  /** Check soon after start, then every `everyMs()`, while `enabled()`
+   *  says so. `rescheduled()` moves the next check when the interval
+   *  changes. */
+  start(enabled: () => boolean, everyMs: () => number): () => void {
     if (!this.bridge) return () => {};
-    const run = () => { if (enabled()) void this.check(false); };
-    const first = setTimeout(run, FIRST_CHECK_MS);
-    const every = setInterval(run, CHECK_EVERY_MS);
-    return () => { clearTimeout(first); clearInterval(every); };
+    let timer: ReturnType<typeof setTimeout>;
+    let last: number | null = null;
+    const run = () => {
+      last = Date.now();
+      if (enabled()) void this.check(false);
+      timer = setTimeout(run, everyMs());
+    };
+    timer = setTimeout(run, FIRST_CHECK_MS);
+    this.reschedule = () => {
+      // Before the first check there is nothing to count from.
+      if (last === null) return;
+      clearTimeout(timer);
+      timer = setTimeout(run, Math.max(0, last + everyMs() - Date.now()));
+    };
+    return () => { clearTimeout(timer); this.reschedule = () => {}; };
   }
+
+  /** The interval changed: count it from the last check, so going from once
+   *  a day to every 10 minutes checks now if 10 minutes have passed, not
+   *  tomorrow. */
+  rescheduled(): void {
+    this.reschedule();
+  }
+  private reschedule: () => void = () => {};
 
   /** Download the newest version and install it (or save it beside a portable copy). */
   async install(): Promise<void> {

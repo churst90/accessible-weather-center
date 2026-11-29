@@ -54,6 +54,7 @@ import { AnnouncementRegion } from "./ui/semantic/AnnouncementRegion";
 import { ErrorBoundary } from "./ui/semantic/ErrorBoundary";
 import { HelpDialog } from "./ui/semantic/HelpDialog";
 import { keysHereSpeech, type MapNavMode } from "./a11y/keyHelp";
+import { setSceneRepeat } from "./a11y/sceneRepeat";
 import { VIEW_KEYS, letterApplies, viewAfterKey, type View, type ViewMode } from "./a11y/viewKeys";
 import { WhatsNewDialog } from "./ui/semantic/WhatsNewDialog";
 import { UpdateService, availableText } from "./core/update/UpdateService";
@@ -761,7 +762,19 @@ export default function App() {
       })();
     }
   }), [services]);
-  useEffect(() => updates.start(() => services.settings.get().checkForUpdates), [updates, services]);
+  useEffect(() => {
+    const stop = updates.start(
+      () => services.settings.get().checkForUpdates,
+      () => services.settings.get().updateCheckMinutes * 60_000
+    );
+    let minutes = services.settings.get().updateCheckMinutes;
+    const off = services.settings.subscribe((s) => {
+      if (s.updateCheckMinutes === minutes) return;
+      minutes = s.updateCheckMinutes;
+      updates.rescheduled();
+    });
+    return () => { off(); stop(); };
+  }, [updates, services]);
   useEffect(() => {
     return services.alertWatcher.subscribe((u: AlertUpdate) => {
       for (const a of u.alerts) homeSeenRef.current.add(a.id);
@@ -1093,6 +1106,23 @@ export default function App() {
   useEffect(() => {
     const r = services.router;
     const detach = r.attach(window);
+    /** What R says: the scene's text again, from the top. Arrows on a scene
+     *  with nothing to step through say it too (sceneRepeat). */
+    const sayScene = () => {
+      const scene = services.scheduler.getCurrent();
+      if (!scene) return;
+      // The text, not the clips: a narrator still talking would speak
+      // over the screen reader saying it again.
+      services.sequencer.stop();
+      services.scheduler.restartReading();
+      // What the screen says, as it said it on entry: a product this
+      // machine never had says that, not data that isn't on screen.
+      const themeId = services.settings.get().theme as ThemeId;
+      const text = productAvailability(themeId, scene.id as ProductId) === "absent"
+        ? `${scene.title} is not available on the ${getDevice(themeId).label}. ${absentNote(themeId, scene.id as ProductId) ?? ""}`.trim()
+        : scene.speech;
+      void services.announcer.announce(text, "navigation");
+    };
     /** Open a view, or close it to the scenes if it's the one open. From
      *  another view it goes straight there. */
     const openView = (view: View) => {
@@ -1174,22 +1204,9 @@ export default function App() {
         id: "repeat-scene", keys: "r", group: "Scenes",
         description: "Say the scene again",
         shouldHandle: () => viewModeRef.current === "scenes",
-        handler: () => {
-          const scene = services.scheduler.getCurrent();
-          if (!scene) return;
-          // The text, not the clips: a narrator still talking would speak
-          // over the screen reader saying it again.
-          services.sequencer.stop();
-          services.scheduler.restartReading();
-          // What the screen says, as it said it on entry: a product this
-          // machine never had says that, not data that isn't on screen.
-          const themeId = services.settings.get().theme as ThemeId;
-          const text = productAvailability(themeId, scene.id as ProductId) === "absent"
-            ? `${scene.title} is not available on the ${getDevice(themeId).label}. ${absentNote(themeId, scene.id as ProductId) ?? ""}`.trim()
-            : scene.speech;
-          void services.announcer.announce(text, "navigation");
-        }
+        handler: () => sayScene()
       }),
+      setSceneRepeat(() => { if (viewModeRef.current === "scenes") sayScene(); }),
       // Scene-jump shortcuts on 1-5 retired in v0.9.4. Page Down / Page Up
       // walk every scene in order. The digit keys are reserved for instant audio
       // controls: 1 / Shift+1 = music vol, 2 / Shift+2 = NWR vol, 3 = read

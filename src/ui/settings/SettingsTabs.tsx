@@ -1,5 +1,3 @@
-import { useRef } from "react";
-
 export interface SettingsTab {
   id: string;
   label: string;
@@ -8,6 +6,21 @@ export interface SettingsTab {
 /** The ids a tab and its panel share, so each names the other. */
 export const tabId = (id: string) => `awc-settings-tab-${id}`;
 export const panelId = (id: string) => `awc-settings-panel-${id}`;
+
+/**
+ * Move focus to a tab, marked selected first. Focused before React marks it,
+ * NVDA said the tab as not selected, then again a moment later as selected:
+ * every tab change was heard twice. React's own render then writes the
+ * same values.
+ */
+export function focusTab(id: string): void {
+  const el = document.getElementById(tabId(id));
+  if (!el) return;
+  el.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]').forEach((t) => {
+    t.setAttribute("aria-selected", String(t === el));
+  });
+  el.focus();
+}
 
 interface Props {
   tabs: readonly SettingsTab[];
@@ -25,12 +38,10 @@ interface Props {
  * a screen reader starts with which section it's in and how many there are.
  */
 export function SettingsTabs({ tabs, selected, onSelect }: Props) {
-  const list = useRef<HTMLDivElement>(null);
-
   function go(index: number) {
     const t = tabs[(index + tabs.length) % tabs.length];
+    focusTab(t.id);
     onSelect(t.id);
-    list.current?.querySelector<HTMLElement>(`#${tabId(t.id)}`)?.focus();
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -48,7 +59,6 @@ export function SettingsTabs({ tabs, selected, onSelect }: Props) {
 
   return (
     <div
-      ref={list}
       role="tablist"
       aria-label="Settings sections"
       onKeyDown={onKeyDown}

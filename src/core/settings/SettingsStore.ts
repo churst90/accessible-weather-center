@@ -74,8 +74,10 @@ export interface Settings {
   /** Tell when the northern lights may be visible from home now. */
   skyAuroraHome: boolean;
   /** The desktop app checks weather.codyhurst.com for a newer version at
-   *  start and every few hours, and says when there is one. */
+   *  start and every `updateCheckMinutes`, and says when there is one. */
   checkForUpdates: boolean;
+  /** How often those checks run, in minutes. */
+  updateCheckMinutes: number;
   /** The version that last ran here, so the first start of a newer one shows
    *  What's new. Null until a version that knows to set it has run. */
   lastVersion: string | null;
@@ -114,6 +116,8 @@ export interface Settings {
   mapGridStepMi: number;
 }
 
+/** Every 10 minutes, hour, 6 hours, day. A check fetches one small file. */
+export const UPDATE_CHECK_PRESETS_MIN = [10, 60, 360, 1440] as const;
 /** The Scene length choices, as multipliers of each scene's own hold. */
 export const SCENE_LENGTH_PRESETS = [0.5, 0.75, 1, 1.5, 2, 3, 5, 10] as const;
 
@@ -161,6 +165,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   quakesRadiusMi: oneOf(QUAKE_RADIUS_PRESETS_MI),
   skyAuroraHome: isBool,
   checkForUpdates: isBool,
+  updateCheckMinutes: oneOf(UPDATE_CHECK_PRESETS_MIN),
   lastVersion: (v) => v === null || (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v)),
   theme: (v) => THEMES.some((t) => t.id === v),
   narrator: (v) => v === null || NARRATORS.some((n) => n.id === v),
@@ -236,6 +241,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quakesRadiusMi: 100,
   skyAuroraHome: true,
   checkForUpdates: true,
+  updateCheckMinutes: 10,
   lastVersion: null,
   theme: "ws4000-v2" as const,
   narrator: null,

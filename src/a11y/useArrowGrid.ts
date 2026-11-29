@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AnnouncementQueue } from "./AnnouncementQueue";
 import { isEditable } from "./KeyboardRouter";
 import { isModalOpen } from "./modality";
+import { repeatScene } from "./sceneRepeat";
 import { withPosition } from "./withPosition";
 
 /**
@@ -55,7 +56,14 @@ export function useArrowGrid<T>(
       if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
       const len = itemsRef.current.length;
       const cols = Math.max(1, columnsRef.current);
-      if (len === 0) return;
+      if (len === 0) {
+        // Nothing to step through: say the scene, not nothing.
+        if (["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+          e.preventDefault();
+          repeatScene();
+        }
+        return;
+      }
       const rows = Math.ceil(len / cols);
       let moved = true;
 

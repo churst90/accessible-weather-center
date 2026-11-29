@@ -224,11 +224,13 @@ test("the scene keys change scene only while the stage holds focus", () => {
   view.unmount();
 });
 
-test("the stage names its scene keys, and the keys that scroll it", () => {
+test("the stage says only its name on focus: NVDA read its keys out each time", () => {
   const view = frame();
   try {
-    assert.equal(stageOf(view.container).getAttribute("aria-keyshortcuts"),
-      "PageDown PageUp Control+ArrowRight Control+ArrowLeft Shift+ArrowDown Shift+ArrowUp");
+    const stage = stageOf(view.container);
+    assert.equal(stage.getAttribute("aria-keyshortcuts"), null);
+    assert.equal(stage.getAttribute("aria-label"), "Weather display");
+    assert.equal(stage.getAttribute("aria-describedby"), null);
   } finally {
     // A frame left mounted keeps its clock ticking, and the run never ends.
     view.unmount();

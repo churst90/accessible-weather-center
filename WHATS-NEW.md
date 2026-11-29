@@ -2,6 +2,18 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## Next version
+
+More from a tester using NVDA.
+
+**Updates sooner.** The app checks for a new version every 10 minutes now. To check less often, choose every hour, every 6 hours or once a day in Settings, on the Updates and media tab.
+
+**Quieter going back.** Escape back to the scenes says only "Weather display", not a list of keys.
+
+**The arrows always answer.** At the end of a list, or in a list with one thing in it, an arrow says the last thing again, so you know the key worked. Favorites with no places says so.
+
+**Settings tabs said once.** NVDA said each tab twice as you moved between them. Now it says each once.
+
 ## 0.19.1 — 29 November 2026
 
 Keys that make more sense wherever you are, from a tester using NVDA.

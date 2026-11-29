@@ -195,14 +195,13 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
             the <h2> and by the scene's region, which the <h2> names, and
             this used to be a third copy with twenty words of instructions
             bolted on, re-read on every focus. The instructions live in the
-            startup announcement, the status bar and the Help dialog.
-            aria-keyshortcuts names the scene keys for a screen reader that
-            reports it, at no cost to one that does not. */}
+            startup announcement, Shift+F1 and the Help dialog. No
+            aria-keyshortcuts: NVDA reads it out on every focus, so coming
+            back from a view said "PageDown PageUp Control+ArrowRight…". */}
         <div
           className="ws-stage-app"
           role="application"
           aria-label="Weather display"
-          aria-keyshortcuts="PageDown PageUp Control+ArrowRight Control+ArrowLeft Shift+ArrowDown Shift+ArrowUp"
           tabIndex={0}
           ref={stageRef}
         >
