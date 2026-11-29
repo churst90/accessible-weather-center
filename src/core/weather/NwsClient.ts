@@ -1,3 +1,4 @@
+import type { RadarSite } from "../radar/beam";
 import type {
   ForecastPeriod,
   HourlyForecastPoint,
@@ -312,6 +313,19 @@ export class NwsClient {
     return (list["@graph"] ?? []).flatMap((p) =>
       p.id ? [{ id: p.id, issued: p.issuanceTime ? new Date(p.issuanceTime) : null }] : []
     );
+  }
+
+  /** The WSR-88D sites, whose lowest tilts make up the radar picture. */
+  async getRadarSites(): Promise<RadarSite[]> {
+    const json = await this.get<{ features?: Array<{ geometry?: { coordinates?: number[] }; properties?: { id?: string; name?: string } }> }>(
+      `${this.base}/radar/stations?stationType=WSR-88D`
+    );
+    return (json.features ?? []).flatMap((f) => {
+      const [lon, lat] = f.geometry?.coordinates ?? [];
+      const id = f.properties?.id;
+      if (!id || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+      return [{ id, name: f.properties?.name || id, coord: { lat, lon } }];
+    });
   }
 
   async getProductText(id: string): Promise<string> {

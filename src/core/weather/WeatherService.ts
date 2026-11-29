@@ -10,6 +10,7 @@ import type {
   WeatherAlert
 } from "../types";
 import { NwsClient } from "./NwsClient";
+import type { RadarSite } from "../radar/beam";
 
 /**
  * Facade over the weather data clients with simple in-memory caching.
@@ -195,6 +196,18 @@ export class WeatherService {
    *  schedule and fetches only the texts it hasn't read. */
   listProducts(type: string, location: string): Promise<Array<{ id: string; issued: Date | null }>> {
     return this.nws.listProducts(type, location);
+  }
+
+  private radarSites: Promise<RadarSite[]> | null = null;
+
+  /** The radar sites, fetched once a session: they don't move. A failure is
+   *  forgotten so the next call tries again. */
+  getRadarSites(): Promise<RadarSite[]> {
+    this.radarSites ??= this.nws.getRadarSites().catch((err: unknown) => {
+      this.radarSites = null;
+      throw err;
+    });
+    return this.radarSites;
   }
 
   getProductText(id: string): Promise<string> {

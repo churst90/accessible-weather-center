@@ -3,6 +3,7 @@ import type { Place, WeatherAlert, LatLon, LocationInfo, PrecipBand, StormPrecip
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { StormScanner, RadarProbeResult } from "../../core/radar/StormScanner";
 import type { RainViewerClient } from "../../core/weather/RainViewerClient";
+import { radarCoverage, type RadarSite } from "../../core/radar/beam";
 import type { WeatherService } from "../../core/weather/WeatherService";
 import type { AnnouncementQueue } from "../../a11y/AnnouncementQueue";
 import { GRID_STEP_PRESETS_MI, type SettingsStore } from "../../core/settings/SettingsStore";
@@ -187,6 +188,14 @@ export function MapNavView({
   useEffect(() => {
     setStormIdx((i) => (storms.length === 0 ? 0 : Math.min(i, storms.length - 1)));
   }, [storms.length]);
+
+  // The radar sites, for how high the radar can see over the cursor. Once a
+  // session; without them the readout leaves that line out.
+  const radarSitesRef = useRef<RadarSite[]>([]);
+  useEffect(() => {
+    if (!active) return;
+    weather.getRadarSites().then((s) => { radarSitesRef.current = s; }, () => {});
+  }, [active, weather]);
 
   // Fetch alerts for the alert nav mode.
   useEffect(() => {
@@ -565,7 +574,7 @@ export function MapNavView({
         e.preventDefault();
         const { probe, alertsHere } = probeAtCursor(cursor);
         announcer.announce(
-          buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere),
+          buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current),
           "ui"
         );
         return;
@@ -1093,7 +1102,8 @@ function buildFullGridAnnouncement(
   place: Place,
   location: LocationInfo | null,
   probe: RadarProbeResult,
-  alertsHere: WeatherAlert[]
+  alertsHere: WeatherAlert[],
+  radarSites: readonly RadarSite[] = []
 ): string {
   const parts: string[] = [];
 
@@ -1112,8 +1122,12 @@ function buildFullGridAnnouncement(
         : `${intensityLabel(probe.cell)}.`
     );
   } else {
-    parts.push("No precipitation at this location.");
+    // What the radar shows, not what is falling: far from a radar the beam
+    // passes over low rain and snow, and the next line says how high.
+    parts.push("Nothing on radar at this location.");
   }
+  const coverage = radarCoverage(radarSites, cursor, probe.cell != null);
+  if (coverage) parts.push(coverage);
 
   // Nearest storm.
   if (probe.nearestStorm && probe.stormDistanceMi != null) {

@@ -146,7 +146,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [ ] **Pre-2007 devices get a light/heavy key;** from May 2007 the mix and snow swatches appear only when frozen precipitation is detected. The map's key now switches on snow in the loop for every unit painted in Weatherscan's ramp; what remains is keeping the pre-2007 units on Light/Heavy always.
 - [x] **Surface `isNew` and `intensifiedBands` from `StormTracker`,** plus a frame-to-frame delta sentence. Notices half done 2026-11-29: the scanner's new, approaching and intensified events are one notice per storm a scan, spoken, toasted and chimed (`stormNotices.ts`, the "radar" cue). The delta sentence done the same day: the tracker counts new, stronger, weaker and gone against the frame before (`RadarChange`), and the radar scene says it after the storm count.
 - [x] **Announce the preset name on scene entry** ("Local Doppler Radar"). Done 2026-11-29: the scene takes its title from the device profile's product name, so the heading and the entry speech match. Up Next still lists the generic scene titles, as it already does for the Extended Forecast.
-- [ ] **Beam-height honesty in probe results:** the radar site, range and beam height. A distant "no echo" isn't "no precipitation".
+- [x] **Beam-height honesty in probe results:** the radar site, range and beam height. A distant "no echo" isn't "no precipitation". Done 2026-11-29: `core/radar/beam.ts` (0.5 degree tilt, 4/3-earth), sites from `api.weather.gov/radar/stations`, on Map Navigation's `Enter` readout. The arrow-key brief readout still says "Clear."; it is meant to be short.
 
 ### M7. Narration and audio
 - [ ] **Paginate the Local Forecast,** one period per page across three to four pages.

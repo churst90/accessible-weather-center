@@ -262,6 +262,8 @@ A virtual cursor you move across the map. Every keypress answers "what is the we
 - `Home` — jump the cursor back to your location
 - `Enter` — repeat the full description for the current position
 
+The radar's lowest beam leaves the ground at half a degree, and the earth curves away beneath it: about 3,500 feet up 50 miles from the radar, about 9,500 feet at 100. Rain or snow from low clouds can fall entirely below it. So the full description says *"Nothing on radar at this location"*, not that it's dry, and where the beam is 6,000 feet up or more it adds: *"The nearest radar is the Springfield site, 90 miles away. Its lowest beam passes roughly 8,000 feet up here, so light rain or snow below it would not show."* The height is above the radar itself, so in hills and mountains the beam over a point can be lower or higher. The short readout on each arrow press still says *Clear*.
+
 Steps are true miles in both directions — the app compensates for the fact that a degree of longitude shrinks as you move north, so a "10 mile" step east really is ten miles whether you're in Texas or Minnesota.
 
 ## The forecast discussion

@@ -39,6 +39,7 @@ function mapNav(list: () => DiscussionNotice[]) {
   } as unknown as StormScanner;
   const weather = {
     getActiveAlerts: async () => [],
+    getRadarSites: async () => [],
     reverseGeocode: () => new Promise(() => {})
   } as unknown as WeatherService;
   const rv = { getManifest: async () => ({ host: "", radar: { past: [], nowcast: [] } }) } as unknown as RainViewerClient;

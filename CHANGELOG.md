@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 - **The radar says what changed.** On arrival, after the count of storms, one sentence says what changed since the radar picture before it: *"In the last 10 minutes of radar: 2 new, 1 stronger, and 1 gone."* The map shows one moment; this is the part you would otherwise get by watching it loop.
 - **The radar goes by its own name.** On the machines that called it *Local Doppler Radar* (or *Local Doppler*, on the IntelliStar), the heading says so and so does the scene as it opens, instead of a generic *Local radar*.
 
+- **Map Navigation says how high the radar can see.** Far from a radar its lowest beam is a mile or two up, and low rain or snow passes beneath it. `Enter` on a clear spot now says *"Nothing on radar at this location"*, not *"No precipitation"*, and where the beam is 6,000 feet up or more, names the nearest radar site and how high the beam passes, so light rain or snow below it would not show. The radar sites come from the Weather Service, once a session.
+
 ### Fixed
 
 - **Text stays whole with wider spacing** (WCAG 1.4.12): with line, letter and word spacing raised, as some readers set them, no scene's text is cut off in any of the ten themes, from a phone-width window to a wide one. The crawl at the bottom grows a line instead of losing one, the Local on the 8s bar keeps the city and the clock apart, and the narrow Weatherscan sidebar puts two readings to a row instead of four.
