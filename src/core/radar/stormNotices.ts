@@ -83,7 +83,7 @@ function lead(notices: readonly StormNotice[]): string {
   return notices[0].approaching ? "Nearest approaching" : "Nearest of them";
 }
 
-const LISTED = "Local Radar and Map Navigation list them all.";
+const LISTED = "The radar scene and Map Navigation list them all.";
 
 /** "4 storms on radar: 1 approaching, 3 others new or stronger. Nearest approaching: …" */
 export function stormSummary(notices: readonly StormNotice[], home: LatLon): string {

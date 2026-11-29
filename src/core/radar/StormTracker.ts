@@ -35,9 +35,22 @@ export interface TrackedStorm extends StormCell {
   etaMinutes: number | null;
 }
 
+/** What changed since the previous frame, counted by storm. */
+export interface RadarChange {
+  /** Minutes between the two radar pictures. */
+  minutes: number;
+  added: number;
+  stronger: number;
+  weaker: number;
+  /** Storms in the previous frame with no match in this one: faded, or out of range. */
+  gone: number;
+}
+
 export interface TrackResult {
   capturedAt: Date;
   storms: TrackedStorm[];
+  /** Null on the first frame, with nothing to compare against. */
+  change: RadarChange | null;
 }
 
 export class StormTracker {
@@ -67,6 +80,7 @@ export class StormTracker {
     // Each previous storm may match at most one current storm; without this
     // two current cells splitting off one old cell would share an id.
     const claimed = new Set<string>();
+    let weaker = 0;
 
     const tracked: TrackedStorm[] = current.storms.map((s) => {
       const match = prev ? findMatch(s, prev.storms, claimed) : null;
@@ -84,6 +98,7 @@ export class StormTracker {
           movementMph = 0;
         }
         intensifiedBands = bandIndex(s.band) - bandIndex(match.band);
+        if (intensifiedBands < 0) weaker++;
       }
 
       const distanceFromHomeMi = haversineMiles(home, s.centroid);
@@ -103,8 +118,17 @@ export class StormTracker {
       };
     });
 
+    const change: RadarChange | null = prev
+      ? {
+          minutes: Math.round(dtMin),
+          added: tracked.filter((s) => s.isNew).length,
+          stronger: tracked.filter((s) => s.intensifiedBands > 0).length,
+          weaker,
+          gone: prev.storms.length - claimed.size
+        }
+      : null;
     this.previous = { storms: tracked, capturedAt: current.capturedAt };
-    return { capturedAt: current.capturedAt, storms: tracked };
+    return { capturedAt: current.capturedAt, storms: tracked, change };
   }
 }
 

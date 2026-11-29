@@ -259,3 +259,16 @@ test("a storm about to arrive says one minute, not zero", () => {
   const s = approaching(270, 0.2, 90, 10);
   assert.equal(s.etaMinutes, 1);
 });
+
+test("the change since the frame before is counted by storm: new, stronger, weaker and gone", () => {
+  const tracker = new StormTracker();
+  const a = { lat: 36.5, lon: -82.5 }, b = { lat: 36.0, lon: -83.3 }, c = { lat: 35.7, lon: -82.0 }, d = { lat: 36.9, lon: -83.6 };
+  const first = tracker.track({ storms: [cell({ centroid: a }), cell({ centroid: b }), cell({ centroid: c })], capturedAt: new Date(0) }, HOME);
+  assert.equal(first.change, null, "nothing to compare the first frame with");
+
+  const second = tracker.track({
+    storms: [cell({ centroid: a, band: "heavy" }), cell({ centroid: b, band: "light" }), cell({ centroid: d })],
+    capturedAt: new Date(10 * 60_000)
+  }, HOME);
+  assert.deepEqual(second.change, { minutes: 10, added: 1, stronger: 1, weaker: 1, gone: 1 });
+});

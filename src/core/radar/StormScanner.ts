@@ -2,7 +2,7 @@ import type { LatLon, Place, RadarCell, RadarFrame } from "../types";
 import type { RainViewerClient } from "../weather/RainViewerClient";
 import { sampleFrame, type SampleOptions } from "./RainViewerSampler";
 import { clusterStorms } from "./StormClusterer";
-import { StormTracker, type TrackedStorm, type TrackResult } from "./StormTracker";
+import { StormTracker, type RadarChange, type TrackedStorm, type TrackResult } from "./StormTracker";
 import { precipLabel } from "./IntensityLegend";
 import { haversineMiles } from "./TileMath";
 
@@ -50,6 +50,8 @@ export interface StormEvent {
 export interface StormScannerSnapshot {
   capturedAt: Date | null;
   storms: TrackedStorm[];
+  /** What changed since the radar picture before; null until there are two. */
+  change: RadarChange | null;
   /** The most recent raw radar frame — used for point-level precipitation queries. */
   lastFrame: RadarFrame | null;
   /** ISO timestamp of the most recent failed fetch, if any. */
@@ -91,6 +93,7 @@ export class StormScanner {
   private snapshot: StormScannerSnapshot = {
     capturedAt: null,
     storms: [],
+    change: null,
     lastFrame: null,
     lastError: null
   };
@@ -177,7 +180,7 @@ export class StormScanner {
     this.tracker.reset();
     this.lastAnnouncedIds.clear();
     this.lastFrameTime = null;
-    this.snapshot = { capturedAt: null, storms: [], lastFrame: null, lastError: null };
+    this.snapshot = { capturedAt: null, storms: [], change: null, lastFrame: null, lastError: null };
     void this.refresh();
   }
 
@@ -240,6 +243,7 @@ export class StormScanner {
       this.snapshot = {
         capturedAt: tracked.capturedAt,
         storms: tracked.storms,
+        change: tracked.change,
         lastFrame: radarFrame,
         lastError: null
       };

@@ -64,7 +64,7 @@ test("past two, a round is one summary led by the nearest approaching storm", ()
   assert.ok(round.length > STORM_NOTICES_SPOKEN);
   assert.equal(
     stormSummary(round, home),
-    "4 storms on radar: 1 approaching, 3 others new or stronger. Nearest approaching: Heavy rain, 35 miles west of you, moving east at 30 miles per hour, about 40 minutes away. Local Radar and Map Navigation list them all."
+    "4 storms on radar: 1 approaching, 3 others new or stronger. Nearest approaching: Heavy rain, 35 miles west of you, moving east at 30 miles per hour, about 40 minutes away. The radar scene and Map Navigation list them all."
   );
   const t = stormSummaryToast(round, home);
   assert.equal(t.title, "4 storms on radar: 1 approaching, 3 others new or stronger");
