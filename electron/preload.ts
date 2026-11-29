@@ -27,6 +27,13 @@ const bridge = {
   fetchActiveNwrStations(): Promise<NwrFetchResult> {
     return ipcRenderer.invoke("nwr:fetchActiveStations");
   },
+  /** Called with true when the window is closed to the tray, and false
+   *  when it's back. Returns the unsubscribe. */
+  onBackground(fn: (on: boolean) => void): () => void {
+    const listener = (_e: Electron.IpcRendererEvent, on: boolean) => fn(on === true);
+    ipcRenderer.on("window:background", listener);
+    return () => { ipcRenderer.removeListener("window:background", listener); };
+  },
   /** Quit outright, for a dialog that offers it as a button. */
   quit(): Promise<void> {
     return ipcRenderer.invoke("app:quit");

@@ -26,6 +26,10 @@ interface Counters {
   sourceNodes: number;
 }
 let counts: Counters;
+/** Every silenceMusic() call the fake mixer got, in order. */
+let silenced: boolean[] = [];
+/** Every play() on any fake element. */
+let plays = 0;
 
 /**
  * Every MusicPlayer a test starts, so it can be torn down again.
@@ -59,15 +63,22 @@ class FakeAudio {
   preload = "";
   loop = false;
   paused = true;
+  ended = false;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
   constructor() {
     counts.audioElements++;
   }
   async play(): Promise<void> {
+    plays++;
     this.paused = false;
+    this.ended = false;
     // Fire `ended` on a later turn, the way a real element would.
-    setTimeout(() => this.onended?.(), 0);
+    setTimeout(() => {
+      this.ended = true;
+      this.paused = true;
+      this.onended?.();
+    }, 0);
   }
   pause(): void { this.paused = true; }
   load(): void { /* no-op */ }
@@ -89,12 +100,14 @@ function makeMixer(): AudioMixer {
     musicBus: () => node,
     radioBus: () => node,
     duck: () => {},
-    unduck: () => {}
+    unduck: () => {},
+    silenceMusic: (on: boolean) => { silenced.push(on); }
   } as unknown as AudioMixer;
 }
 
 beforeEach(() => {
   counts = { audioElements: 0, sourceNodes: 0 };
+  silenced = [];
   (globalThis as { Audio?: unknown }).Audio = FakeAudio;
 });
 
@@ -159,4 +172,43 @@ test("dispose() releases the shared node so a new one can be built", async () =>
   seq.dispose();
   await seq.play(script(2));
   assert.equal(counts.sourceNodes, 2, "after dispose the next play rebuilds exactly once");
+});
+
+const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test("closed to the tray, the music fades and stops, plays nothing more, and comes back on reopening", async () => {
+  const music = makeMusic();
+  await music.start();
+  music.suspend(0.01);
+  assert.deepEqual(silenced, [true]);
+  await tick(40);
+  assert.equal(music.current(), null, "stopped once the fade is done");
+  await music.skip();
+  assert.equal(music.current(), null, "nothing starts while in the background");
+  music.resume();
+  assert.deepEqual(silenced, [true, false]);
+  await tick(0);
+  assert.notEqual(music.current(), null, "a track again on reopening");
+  assert.equal(counts.sourceNodes, 1);
+});
+
+test("reopened before the fade ends, the music carries on rather than stopping", async () => {
+  const music = makeMusic();
+  await music.start();
+  music.suspend(0.05);
+  music.resume();
+  await tick(80);
+  assert.notEqual(music.current(), null);
+  assert.deepEqual(silenced, [true, false]);
+});
+
+test("a track that ends during the fade doesn't leave the music silent on reopening", async () => {
+  const music = makeMusic();
+  await music.start();
+  music.suspend(5); // a long fade: the track ends inside it
+  await tick(10);
+  const before = plays;
+  music.resume();
+  await tick(0);
+  assert.ok(plays > before, "the next track plays");
 });

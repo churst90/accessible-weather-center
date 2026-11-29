@@ -314,6 +314,9 @@ function createWindow(): void {
       event.preventDefault();
       if (hasNoTray) mainWindow?.minimize();
       else mainWindow?.hide();
+      // Closing puts the app in the background: alerts only. A plain
+      // minimize doesn't, so music can still play from the taskbar.
+      setBackground(true);
       showTrayHintOnce();
     }
   });
@@ -321,6 +324,14 @@ function createWindow(): void {
   for (const e of ["show", "hide", "minimize", "restore"] as const) {
     mainWindow.on(e as "show", () => updateTray());
   }
+  // Hidden from the tray menu is closed too; shown or restored is back.
+  // A page reloaded while hidden starts out thinking it's on screen.
+  mainWindow.webContents.on("did-finish-load", () => {
+    if (background) setBackground(true);
+  });
+  mainWindow.on("hide", () => setBackground(true));
+  mainWindow.on("show", () => setBackground(false));
+  mainWindow.on("restore", () => setBackground(false));
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -372,6 +383,19 @@ function showTrayHintOnce(): void {
       ? `It is minimized, so alerts keep coming. To quit, press ${quitKey} while the app window is open.`
       : `It is in the system tray. To quit, choose Quit from the tray icon menu, or press ${quitKey} while the app window is open.`
   });
+}
+
+let background = false;
+
+/**
+ * Tell the page whether it's in the background. Closed to the tray, it
+ * keeps watching for alerts but stops the music, the narration and the
+ * weather radio; it plays only the alert sounds.
+ */
+function setBackground(on: boolean): void {
+  background = on;
+  if (!mainWindow || mainWindow.webContents.isDestroyed()) return;
+  mainWindow.webContents.send("window:background", on);
 }
 
 /** Bring the window back: shown, restored if minimized, focused. Only ever

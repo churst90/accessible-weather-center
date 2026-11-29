@@ -13,6 +13,8 @@
 export class AudioMixer {
   private ctx: AudioContext | null = null;
   private musicGain: GainNode | null = null;
+  /** In the background: the music bus is held at nothing. */
+  private musicSilenced = false;
   private voiceGain: GainNode | null = null;
   private radioGain: GainNode | null = null;
   private alertGain: GainNode | null = null;
@@ -99,6 +101,16 @@ export class AudioMixer {
     if (this.alertHolds === 0) this.applyAll(0.2);
   }
 
+  /**
+   * Fade the music to nothing, or back to its level. For the background
+   * (the window closed to the tray); separate from the user's level, which
+   * it leaves alone.
+   */
+  silenceMusic(on: boolean, seconds: number): void {
+    this.musicSilenced = on;
+    this.rampMusicTo(this.musicTarget(), seconds);
+  }
+
   setMusicLevel(v: number): void {
     this.musicLevel = clamp01(v);
     // While narration is ducking, the new user level takes effect only in
@@ -122,6 +134,7 @@ export class AudioMixer {
   }
 
   private musicTarget(): number {
+    if (this.musicSilenced) return 0;
     return this.ducked || this.alertHolds > 0 ? this.duckTarget() : this.musicLevel;
   }
 

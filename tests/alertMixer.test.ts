@@ -75,6 +75,22 @@ test("a volume change during an alert sound waits for its end", () => {
   assert.equal(music.target, 0.9);
 });
 
+test("in the background the music stays silent through volume, narration and alerts, and comes back at the user's level", () => {
+  const { m, music, voice } = mixer();
+  m.setMusicLevel(0.6);
+  m.silenceMusic(true, 1.5);
+  assert.equal(music.target, 0);
+  m.setMusicLevel(0.8);
+  m.duck();
+  m.unduck();
+  m.holdForAlert();
+  m.releaseAlert();
+  assert.equal(music.target, 0, "nothing brings it back but leaving the background");
+  assert.equal(voice.target, 1, "alert sounds still play");
+  m.silenceMusic(false, 0.5);
+  assert.equal(music.target, 0.8);
+});
+
 test("the machine's own beeps: what each voice recorded, and nothing it did not", () => {
   assert.match(machineBeepSrc("allan-jackson", "actNow")!, /severe_weather_tone\.mp3$/);
   assert.match(machineBeepSrc("allan-jackson", "prepare")!, /severe_weather_tone\.mp3$/);

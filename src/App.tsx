@@ -63,11 +63,24 @@ import "./ui/weatherscan/weatherscan.css";
 
 type ViewMode = "scenes" | "places" | "mapnav" | "reader" | "sky";
 
+/** How long after the window is back before music, radio and narration
+ *  resume: room for the screen reader to say where focus is. */
+const RESUME_AFTER_MS = 1500;
+
 export default function App() {
   const services = useMemo(() => buildServices(), []);
   const [event, setEvent] = useState<SchedulerEvent>({ status: "stopped", index: 0, scene: null, interrupted: false, sceneToken: 0 });
   const [viewMode, setViewMode] = useState<ViewMode>("scenes");
   const [audioStarted, setAudioStarted] = useState(false);
+  // Music waits for both: the mnemonic first, then the weather for the
+  // place it's about. Starting with the mnemonic put the two on top of
+  // each other, with nothing on screen yet.
+  const [mnemonicPlayed, setMnemonicPlayed] = useState(false);
+  const [dataReady, setDataReady] = useState(false);
+  // Closed to the tray (Electron): alerts only. The ref is for effects that
+  // read it without re-running.
+  const [inBackground, setInBackground] = useState(false);
+  const backgroundRef = useRef(false);
   const [alertCount, setAlertCount] = useState(0);
   const [alertsList, setAlertsList] = useState<import("./core/types").WeatherAlert[]>([]);
   const alertsListRef = useRef<import("./core/types").WeatherAlert[]>([]);
@@ -394,7 +407,12 @@ export default function App() {
       // Same fetch the scenes just re-prepared against, so the chrome shows
       // the reading the scene shows rather than one poll behind it.
       if (obs.status === "fulfilled") setChromeObs(obs.value ?? null);
-      await services.scheduler.refreshCurrent();
+      try {
+        await services.scheduler.refreshCurrent();
+      } finally {
+        // Settled, not necessarily fetched: offline, the music still starts.
+        if (!stopped) setDataReady(true);
+      }
 
       // The city ticker, on the same tick but not the same cadence: this call
       // costs six HTTP requests, so WeatherService holds it for ten minutes
@@ -554,7 +572,9 @@ export default function App() {
 
       // If voice is on, play clips in parallel (clips only, no TTS).
       // Narrator is either the user's explicit pick or the theme's default.
-      if (!settings.useAjVoice) return null;
+      // Closed to the tray, the scenes go on silently: alerts make their
+      // own sound, and nothing else should be heard from a closed window.
+      if (!settings.useAjVoice || backgroundRef.current) return null;
       let script = null;
       // The machine decides whether it speaks, then the user decides who with.
       // Resolving it here rather than reading settings.narrator directly is
@@ -1161,6 +1181,49 @@ export default function App() {
     };
   }, [services]);
 
+  // The music: after the mnemonic, once the weather for home has come in.
+  // On a first run that's after the place is chosen, since nothing is
+  // fetched before. MusicPlayer.start() is a no-op if it's already going.
+  useEffect(() => {
+    if (!mnemonicPlayed || !dataReady) return;
+    void services.music.start();
+  }, [services, mnemonicPlayed, dataReady]);
+
+  // Closed to the tray (Electron tells us; see electron/main.ts): the app
+  // keeps watching, and the alert sounds and notifications still come, but
+  // the music fades out and the narration stops. The radio stops in its own
+  // effect. Back on screen, they come back, but not at once: the screen
+  // reader is saying the window's name and the focused control just then.
+  useEffect(() => {
+    let back: ReturnType<typeof setTimeout> | null = null;
+    const off = window.awc?.onBackground?.((on) => {
+      if (back) clearTimeout(back);
+      back = null;
+      if (on) {
+        backgroundRef.current = true;
+        setInBackground(true);
+        return;
+      }
+      back = setTimeout(() => {
+        back = null;
+        backgroundRef.current = false;
+        setInBackground(false);
+      }, RESUME_AFTER_MS);
+    });
+    return () => {
+      if (back) clearTimeout(back);
+      off?.();
+    };
+  }, []);
+  useEffect(() => {
+    if (inBackground) {
+      services.sequencer.stop();
+      services.music.suspend();
+    } else {
+      services.music.resume();
+    }
+  }, [services, inBackground]);
+
   // Audio unlock: Try to start immediately (Electron allows autoplay).
   // If the AudioContext is suspended (browser), fall back to first gesture.
   useEffect(() => {
@@ -1185,14 +1248,10 @@ export default function App() {
       void (async () => {
         try {
           if (ctx.state === "suspended") await ctx.resume();
-          // Music must start AFTER the context is actually running. Starting
-          // it before the resume settles worked on Electron (autoplay is
-          // allowed, so the context was already running) and silently failed
-          // in browsers: the media element's play() lands on a suspended
-          // graph and produces nothing. The symptom was music that only
-          // began after toggling Ctrl+M twice, because by then a gesture had
-          // been processed and the context was live.
-          void services.music.start();
+          // Music must start AFTER the context is actually running, or in
+          // browsers its play() lands on a suspended graph and produces
+          // nothing. It now waits for the mnemonic as well (setMnemonicPlayed
+          // below), and for the weather (the music effect).
 
           const play = services.clips.play("mnemonic").catch((err) => {
             console.warn("[mnemonic] clip playback failed:", err);
@@ -1203,6 +1262,7 @@ export default function App() {
           console.warn("[mnemonic] startup sequence failed:", err);
         } finally {
           setMnemonicDone(true);
+          setMnemonicPlayed(true);
         }
       })();
     };
@@ -1257,6 +1317,9 @@ export default function App() {
     // could tune the radio to an arbitrary transmitter before the user has
     // told us where they are.
     if (needsSetup) return;
+    // Closed to the tray: the radio is off until the window is back. The
+    // cleanup below has already disconnected it.
+    if (inBackground) return;
     const off = services.settings.subscribe((s) => {
       services.mixer.setMusicLevel(s.musicVolume);
       services.mixer.setRadioLevel(s.nwrVolume);
@@ -1283,7 +1346,7 @@ export default function App() {
       off();
       services.nwr.disconnect();
     };
-  }, [services, audioStarted, needsSetup]);
+  }, [services, audioStarted, needsSetup, inBackground]);
 
   // NWR stream status announcements — tell the user when a stream starts,
   // fails, or is retrying. The player emits status changes; we translate
@@ -1308,7 +1371,9 @@ export default function App() {
           "polite"
         );
         lastAnnouncedStatus = status;
-      } else if (status === "idle") {
+      } else if (status === "idle" && !backgroundRef.current) {
+        // Stopped for the background, it isn't news when it streams again
+        // on reopening, so "streaming" isn't said twice.
         lastAnnouncedStatus = null;
       }
       // "connecting" and "reconnecting" are intentionally silent.

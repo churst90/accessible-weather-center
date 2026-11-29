@@ -21,6 +21,10 @@ export class MusicPlayer {
   private currentTrack: MusicTrack | null = null;
   private enabled = true;
   private started = false;
+  /** In the background (closed to the tray): quiet until resumed, whatever
+   *  the setting says. The setting is the user's; this is the window's. */
+  private suspended = false;
+  private suspendTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly fullCatalog: MusicTrack[] = musicCatalog();
   private catalog: MusicTrack[] = [...this.fullCatalog];
   private queue: MusicTrack[] = [];
@@ -76,6 +80,35 @@ export class MusicPlayer {
       // If music was running before being muted, kick off a fresh track.
       void this.advance();
     }
+  }
+
+  /**
+   * Fade out and stop, for the background. Nothing plays until resume(),
+   * even if music is switched on meanwhile.
+   */
+  suspend(fadeSeconds = 1.5): void {
+    if (this.suspended) return;
+    this.suspended = true;
+    this.mixer.silenceMusic(true, fadeSeconds);
+    this.suspendTimer = setTimeout(() => {
+      this.suspendTimer = null;
+      if (this.suspended) this.stop();
+    }, fadeSeconds * 1000);
+  }
+
+  /** Back from the background: a fresh track, if music was playing. */
+  resume(): void {
+    if (!this.suspended) return;
+    this.suspended = false;
+    if (this.suspendTimer) {
+      clearTimeout(this.suspendTimer);
+      this.suspendTimer = null;
+    }
+    this.mixer.silenceMusic(false, 2);
+    // Back within the fade, the track is still going and just comes up.
+    // A track that ended during the fade didn't advance (suspended), so it
+    // still counts as current: move on from it too.
+    if (this.enabled && this.started && (!this.currentTrack || this.element?.ended)) void this.advance();
   }
 
   isEnabled(): boolean {
@@ -161,6 +194,7 @@ export class MusicPlayer {
   // ──────────── internals ────────────
 
   private async advance(): Promise<void> {
+    if (this.suspended) return;
     if (this.queue.length === 0) this.reshuffle();
     const track = this.queue.shift();
     if (!track) return;

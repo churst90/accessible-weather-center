@@ -35,6 +35,9 @@ interface AwcBridge {
   setTrayStatus(s: { tooltip: string; status: string }): Promise<void>;
   fetchActiveNwrStations(): Promise<NwrFetchResult>;
   quit(): Promise<void>;
+  /** True when the window is closed to the tray, false when it's back.
+   *  Returns the unsubscribe. Absent in a build older than the page. */
+  onBackground?(fn: (on: boolean) => void): () => void;
 }
 
 interface Window {
