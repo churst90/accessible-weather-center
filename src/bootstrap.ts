@@ -8,6 +8,7 @@ import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { DiscussionWatcher } from "./core/discussions/DiscussionWatcher";
 import { QuakeWatcher, UsgsQuakeSource } from "./core/quakes/QuakeWatcher";
 import { OutlookWatcher, WebOutlookSource } from "./core/spc/OutlookWatcher";
+import { FireWatcher } from "./core/spc/FireWatcher";
 import { TropicalWatcher, WebTropicalSource } from "./core/tropical/TropicalWatcher";
 import { RiverWatcher, WebRiverSource } from "./core/rivers/RiverWatcher";
 import { SkyService, WebSkySource } from "./core/sky/SkyService";
@@ -116,6 +117,7 @@ export function buildServices() {
   const favoriteAlerts = new FavoriteAlertWatcher(weather);
   const discussions = new DiscussionWatcher(weather);
   const outlooks = new OutlookWatcher(new WebOutlookSource());
+  const fire = new FireWatcher(new WebOutlookSource("https://www.spc.noaa.gov/products/fire_wx"));
   const tropical = new TropicalWatcher(new WebTropicalSource());
   const rivers = new RiverWatcher(new WebRiverSource());
   const quakes = new QuakeWatcher(new UsgsQuakeSource());
@@ -161,6 +163,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, outlooks, tropical, rivers, quakes, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, sky, afds, afdUpdates
   };
 }

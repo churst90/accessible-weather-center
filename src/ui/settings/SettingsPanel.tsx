@@ -435,7 +435,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         </fieldset>
 
         <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
-          <legend>Storm outlooks</legend>
+          <legend>Storm and fire outlooks</legend>
           {/* As with Discussions, only the first sentence describes the
               checkbox. */}
           <p style={{ ...HINT, marginTop: 0 }}>
@@ -444,7 +444,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
             </span>{" "}
             You hear it when your place first has a risk, from Marginal, level 1, to High, level 5, and
             again only when that day's risk is raised, lowered or gone, with a soft chord. Nothing is said
-            while there's no risk. Favorites have their own switch: press O in Favorites.
+            while there's no risk.
           </p>
           <label style={{ display: "block" }}>
             <input
@@ -454,6 +454,24 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               onChange={(e) => store.update({ outlooksHome: e.target.checked })}
             />{" "}
             Tell storm outlooks for home
+          </label>
+          <p style={HINT}>
+            <span id="awc-fire-desc">
+              The Storm Prediction Center's fire weather risk for today and tomorrow, rated 1 to 3, and dry
+              thunderstorms, whose lightning can start fires with little rain.
+            </span>{" "}
+            Told the same way, with the same chord. Elevated is level 1, Critical is 2, Extremely Critical
+            is 3. Red Flag Warnings still come as alerts. For a favorite, press O in Favorites to turn on
+            storm and fire outlooks together.
+          </p>
+          <label style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={settings.fireHome}
+              aria-describedby="awc-fire-desc"
+              onChange={(e) => store.update({ fireHome: e.target.checked })}
+            />{" "}
+            Tell fire weather outlooks for home
           </label>
         </fieldset>
 

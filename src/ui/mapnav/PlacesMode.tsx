@@ -219,7 +219,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
         if (!p) return;
         if (p.isHome) {
           void announcer.announce(
-            `${p.name}, ${p.state} is home. Storm outlooks at home are ${homeOutlooks() ? "on" : "off"}. Change that in Settings, under Storm outlooks.`,
+            `${p.name}, ${p.state} is home. Storm outlooks at home are ${homeOutlooks() ? "on" : "off"}. Change that, and fire weather outlooks, in Settings, under Storm and fire outlooks.`,
             "ui"
           );
           return;
@@ -228,7 +228,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
         store.setWatchOutlooks(p.id, on);
         void announcer.announce(
           on
-            ? `Storm outlooks on for ${p.name}, ${p.state}. You'll hear the Storm Prediction Center's severe risk there for the next three days, and each change to it. Nothing is said while there's no risk.`
+            ? `Storm outlooks on for ${p.name}, ${p.state}. You'll hear the Storm Prediction Center's severe risk there for the next three days, its fire weather risk for the next two, and each change. Nothing is said while there's no risk.`
             : `Storm outlooks off for ${p.name}, ${p.state}.`,
           "ui"
         );

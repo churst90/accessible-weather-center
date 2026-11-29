@@ -8,6 +8,7 @@ import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
 import { outlookAnnouncement, outlookPrefs, outlookToast } from "./core/spc/OutlookWatcher";
+import { fireAnnouncement, firePrefs, fireToast } from "./core/spc/FireWatcher";
 import { tropicalAnnouncement, tropicalPrefs, tropicalToast } from "./core/tropical/TropicalWatcher";
 import { riverPrefs } from "./core/rivers/RiverWatcher";
 import { RIVER_NOTICES_SPOKEN, riverAnnouncement, riverSummary, riverSummaryToast, riverToast } from "./core/rivers/gauge";
@@ -841,12 +842,32 @@ export default function App() {
         })();
       }).catch(() => { /* retried with the next home update */ });
 
+      // Then the fire weather risk, today and tomorrow, at home or a
+      // favorite with storm outlooks on (FireWatcher.ts). The same kind of
+      // planning news from the same center, so the same soft chord; Red
+      // Flag Warnings come as alerts.
+      const fireDone = outlooksDone.then(async () => {
+        const round = await services.fire.poll(services.places.list(), firePrefs(services.settings.get()));
+        if (round.length === 0) return;
+        const now = new Date();
+        for (const n of round) {
+          void services.announcer.announce(fireAnnouncement(n, now), "polite", { keep: true });
+          void sendDesktopNotification({ ...fireToast(n, now), silent: true });
+        }
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, "outlook").catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
+
       // Then hurricanes and tropical storms near home or a favorite switched
       // on for them (TropicalWatcher.ts): forecast within 500 miles, nearer,
       // or changed. Days off, and their watches and warnings come as
       // alerts, so politely, one utterance a storm and place, with a soft
       // swirl. Kept, as outlooks are.
-      const tropicalDone = outlooksDone.then(async () => {
+      const tropicalDone = fireDone.then(async () => {
         const round = await services.tropical.poll(services.places.list(), tropicalPrefs(services.settings.get()));
         if (round.length === 0) return;
         const now = new Date();

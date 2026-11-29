@@ -93,11 +93,15 @@ function valueOf(props: Record<string, unknown>, kind: "category" | "probability
 }
 
 /**
- * One layer from its GeoJSON. Null when it can't be dated: a day with
+ * One layer from its GeoJSON, each area valued by `kind`, or by the given
+ * reading of a feature's properties (fire.ts). Null when it can't be dated: a day with
  * nothing outlooked anywhere has no features to carry the dates, and the
  * watcher keeps what it had rather than read that as every risk dropped.
  */
-export function parseOutlookLayer(json: unknown, kind: "category" | "probability"): OutlookLayer | null {
+export function parseOutlookLayer(
+  json: unknown,
+  kind: "category" | "probability" | ((props: Record<string, unknown>) => number | null)
+): OutlookLayer | null {
   if (!isRecord(json) || !Array.isArray(json.features)) return null;
   let dates: { issued: Date; valid: Date; expires: Date } | null = null;
   const areas: OutlookArea[] = [];
@@ -108,7 +112,7 @@ export function parseOutlookLayer(json: unknown, kind: "category" | "probability
     const valid = date(props.VALID_ISO);
     const expires = date(props.EXPIRE_ISO);
     if (!dates && issued && valid && expires) dates = { issued, valid, expires };
-    const value = valueOf(props, kind);
+    const value = typeof kind === "function" ? kind(props) : valueOf(props, kind);
     const polygons = polygonsOf(f.geometry);
     if (value !== null && polygons.length > 0) areas.push({ value, polygons });
   }

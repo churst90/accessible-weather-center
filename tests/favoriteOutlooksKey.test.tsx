@@ -52,7 +52,7 @@ test("O turns storm outlooks on for a favorite, then off, and leaves the other s
     pressKey("o");
     assert.deepEqual(toggled, [["dyer", true]]);
     assert.deepEqual(other, []);
-    assert.match(said.join(" | "), /Storm outlooks on for Dyersburg, TN\. You'll hear the Storm Prediction Center's severe risk there for the next three days, and each change to it\. Nothing is said while there's no risk\./);
+    assert.match(said.join(" | "), /Storm outlooks on for Dyersburg, TN\. You'll hear the Storm Prediction Center's severe risk there for the next three days, its fire weather risk for the next two, and each change\. Nothing is said while there's no risk\./);
 
     rerender([HOME, { ...DYERSBURG, watchOutlooks: true }]);
     assert.match(m.container.querySelector("#place-dyer")!.textContent ?? "", /Dyersburg, TN, storm outlooks on/);
@@ -73,7 +73,7 @@ test("O on home says how the setting is, as it is when pressed", async () => {
     said.length = 0;
     pressKey("o");
     assert.deepEqual(toggled, []);
-    assert.match(said.join(" | "), /Memphis, TN is home\. Storm outlooks at home are on\. Change that in Settings, under Storm outlooks\./);
+    assert.match(said.join(" | "), /Memphis, TN is home\. Storm outlooks at home are on\. Change that, and fire weather outlooks, in Settings, under Storm and fire outlooks\./);
     setHome(false);
     said.length = 0;
     pressKey("o");

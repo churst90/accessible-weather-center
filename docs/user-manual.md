@@ -20,7 +20,7 @@ Current as of version 0.17.0.
 12. [Tonight's sky](#tonights-sky)
 13. [Alerts and severe weather](#alerts-and-severe-weather)
 14. [Storms on radar](#storms-on-radar)
-15. [Storm outlooks](#storm-outlooks)
+15. [Storm and fire outlooks](#storm-and-fire-outlooks)
 16. [Hurricanes](#hurricanes)
 17. [River and coastal floods](#river-and-coastal-floods)
 18. [Earthquakes](#earthquakes)
@@ -207,7 +207,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. Entering pauses the scen
 - `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
 - `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "mesoscale discussions on", or "warnings and mesoscale discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
 - `F` — turn new forecast discussions on or off for the selected place. Unlike `A` and `D`, it works on home too, and home is off until you press it. The list reads "forecast discussions on". See [New discussions](#new-discussions).
-- `O` — turn storm outlooks on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `O` on home says how it's set. The list reads "storm outlooks on". See [Storm outlooks](#storm-outlooks).
+- `O` — turn storm outlooks on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `O` on home says how it's set. The list reads "storm outlooks on". Fire weather outlooks come with it. See [Storm and fire outlooks](#storm-and-fire-outlooks).
 - `H` — turn hurricanes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `H` on home says how it's set. The list reads "hurricanes on". See [Hurricanes](#hurricanes).
 - `R` — turn river floods on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `R` on home says how it's set. The list reads "river floods on". See [River and coastal floods](#river-and-coastal-floods).
 - `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
@@ -354,7 +354,7 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | One short, soft middle tick | Forecast discussion | Your forecast office has written a new forecast discussion for a place you switched on. Routine: a few times a day |
 | Four quick soft notes that rise, then curl back down | Hurricane | A hurricane or tropical storm is forecast to come within 500 miles of one of your places, or nearer, or has strengthened or weakened. Its watches and warnings come as alerts |
 | Three soft notes stepping up, like rising water | River flood | A river or tide gauge near one of your places is flooding or forecast to, is worse, or is over. Its flood warnings come as alerts |
-| One soft, open two-note chord | Storm outlook | The Storm Prediction Center's severe risk for one of your places, today or in the next two days, is new or has changed. Planning, not a warning |
+| One soft, open two-note chord | Storm or fire outlook | The Storm Prediction Center's severe storm risk or fire weather risk for one of your places, today or in the next few days, is new or has changed. Planning, not a warning |
 | One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
 | A soft ping, then a quieter repeat | Radar | The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning |
@@ -400,7 +400,7 @@ When one of them is heading for home or within 30 miles, a soft ping and a quiet
 
 This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Storms mode list every storm the scanner has found.
 
-## Storm outlooks
+## Storm and fire outlooks
 
 The Storm Prediction Center, in Norman, Oklahoma, rates the risk of severe storms (tornadoes, damaging wind or large hail) for today and the next two days, on five levels: Marginal (1), Slight (2), Enhanced (3), Moderate (4) and High (5). The app tells you when home, or a favorite you switch on with `O` in Favorites, first has a risk on one of those days, politely, with a soft open chord and a desktop notification, so it reaches you with the window closed to the tray:
 
@@ -408,7 +408,15 @@ The Storm Prediction Center, in Norman, Oklahoma, rates the risk of severe storm
 
 The percentages are the forecasters' chance of that hazard within 25 miles of the place. After that you hear about that day again only when its risk changes: *"Today: raised to Enhanced Risk, level 3 of 5, from Slight Risk"*, or lowered, or *"no severe risk now; it was Marginal Risk."* Today's outlook is updated five times a day, and most updates keep the same risk; those aren't news, so they aren't told. Nor is a change in the chances alone: the risk level is drawn from them, so a change that matters moves it. After midnight, the day before's outlook runs until early morning beside the new day's, and is called *Tonight*. A risk told for Tuesday on Sunday isn't told again on Monday, unless it has changed. General thunderstorms alone aren't a severe risk and aren't told. Risks already out when the app starts are told then.
 
-An outlook is for planning your day, not a warning, and it is never worded or sounded as one. A watch or warning, when one comes, is what counts. Settings → Storm outlooks turns home's off.
+An outlook is for planning your day, not a warning, and it is never worded or sounded as one. A watch or warning, when one comes, is what counts. Settings → Storm and fire outlooks turns home's off.
+
+### Fire weather
+
+The same forecasters rate the risk of fires spreading, from wind and dry air, for today and tomorrow, on three levels: Elevated (1), Critical (2) and Extremely Critical (3). They also mark where dry thunderstorms are likely, isolated or scattered: storms whose lightning can start fires while bringing little rain. The app tells these the same way, with the same soft chord:
+
+*"Fire weather outlook for Amarillo, TX. Tomorrow: Critical fire weather, level 2 of 3."*
+
+And again only when a day's risk changes: *"Today: Fire weather raised from Critical to Extremely Critical, level 3 of 3"*, or *"No fire weather risk now. It was Elevated."* A Red Flag Warning, when one is issued, comes as an alert like any other warning. Home's fire outlooks have their own checkbox in Settings → Storm and fire outlooks; a favorite gets them along with its storm outlooks when you press `O`.
 
 ## Hurricanes
 
@@ -565,8 +573,9 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 **Scenes**
 - A checkbox per scene. Turn off anything you don't care about and it leaves the rotation.
 
-**Storm outlooks**
+**Storm and fire outlooks**
 - *Tell storm outlooks for home* — on by default. Favorites use `O` in Favorites.
+- *Tell fire weather outlooks for home* — on by default. Favorites get them with `O` too.
 
 **Hurricanes**
 - *Tell hurricanes for home* — on by default. Favorites use `H` in Favorites.
