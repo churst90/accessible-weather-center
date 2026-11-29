@@ -3,9 +3,16 @@ import type { NotificationConstructorOptions } from "electron";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
+import * as os from "node:os";
 import { parseZoom, stepZoom, zoomKey } from "./zoom";
+import { AUTOSTART_FILE, BACKGROUND_ARG, autostartDir, autostartEntry, autostartExec } from "./autostart";
 
 const isDev = process.env.NODE_ENV === "development";
+/** Started at login (autostart.ts): open to the tray, in the background.
+ *  A Mac can't pass arguments to a login item, so it asks instead. */
+const startedAtLogin =
+  process.argv.includes(BACKGROUND_ARG) ||
+  (process.platform === "darwin" && app.getLoginItemSettings().wasOpenedAtLogin === true);
 
 const PRODUCT_NAME = "Accessible Weather Center";
 /** Must match electron-builder.yml's appId: Windows matches toasts to the
@@ -286,8 +293,21 @@ function createWindow(): void {
   mainWindow.webContents.on("did-finish-load", () => mainWindow?.webContents.setZoomFactor(zoom));
 
   mainWindow.once("ready-to-show", () => {
+    // Started at login: straight to the background, as a close would put
+    // it, never on screen and never focused. Without a tray it waits
+    // minimized on the taskbar, as a close leaves it there too.
+    if (startedAtLogin && !shownOnce) {
+      quietStart = true;
+      if (hasNoTray) {
+        mainWindow?.showInactive();
+        mainWindow?.minimize();
+      }
+      setBackground(true);
+      return;
+    }
     mainWindow?.show();
   });
+  mainWindow.once("show", () => { shownOnce = true; });
 
   // The app menu is null, so there is no built-in Quit accelerator, nor the
   // zoom keys (zoom.ts). Taken
@@ -330,8 +350,9 @@ function createWindow(): void {
     if (background) setBackground(true);
   });
   mainWindow.on("hide", () => setBackground(true));
-  mainWindow.on("show", () => setBackground(false));
-  mainWindow.on("restore", () => setBackground(false));
+  // Shown quietly to be minimized at login is not the user bringing it back.
+  mainWindow.on("show", () => { if (!quietStart) setBackground(false); });
+  mainWindow.on("restore", () => { quietStart = false; setBackground(false); });
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -386,6 +407,11 @@ function showTrayHintOnce(): void {
 }
 
 let background = false;
+/** Set once the window has been on screen, so a window made again later
+ *  (the tray's Show, after a crash) never starts hidden. */
+let shownOnce = false;
+/** Started at login and not yet brought back by the user. */
+let quietStart = false;
 
 /**
  * Tell the page whether it's in the background. Closed to the tray, it
@@ -401,6 +427,7 @@ function setBackground(on: boolean): void {
 /** Bring the window back: shown, restored if minimized, focused. Only ever
  *  called for something the user did; an alert never calls it. */
 function revealWindow(): void {
+  quietStart = false;
   if (!mainWindow) {
     createWindow();
     return;
@@ -572,6 +599,38 @@ ipcMain.handle("tray:status", (_evt, payload: { tooltip?: unknown; status?: unkn
   // Windows cuts a tray tooltip at 127 characters.
   trayStatus = { tooltip: str(payload?.tooltip, 127), status: str(payload?.status, 200) };
   updateTray();
+});
+
+// Start at login (autostart.ts). Off by default: nothing is written until
+// the user switches it on in Settings.
+ipcMain.handle("login:get", (): { supported: boolean; on: boolean } => {
+  if (!app.isPackaged) return { supported: false, on: false };
+  if (process.platform === "linux") {
+    return { supported: true, on: fs.existsSync(path.join(autostartDir(process.env, os.homedir()), AUTOSTART_FILE)) };
+  }
+  return { supported: true, on: app.getLoginItemSettings({ args: [BACKGROUND_ARG] }).openAtLogin };
+});
+
+ipcMain.handle("login:set", (_evt, on: unknown): { ok: true } | { ok: false; reason: string } => {
+  // A development build would start the bare Electron binary at login.
+  if (!app.isPackaged) return { ok: false, reason: "Only the installed app can start at login." };
+  try {
+    if (process.platform === "linux") {
+      const dir = autostartDir(process.env, os.homedir());
+      const file = path.join(dir, AUTOSTART_FILE);
+      if (on === true) {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(file, autostartEntry(autostartExec(process.env, process.execPath)));
+      } else {
+        fs.rmSync(file, { force: true });
+      }
+    } else {
+      app.setLoginItemSettings({ openAtLogin: on === true, args: [BACKGROUND_ARG] });
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+  }
 });
 
 ipcMain.handle("app:quit", () => {

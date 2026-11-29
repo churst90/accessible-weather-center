@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GRID_STEP_PRESETS_MI, QUAKE_MAGNITUDE_PRESETS, QUAKE_RADIUS_PRESETS_MI, SCENE_LENGTH_PRESETS, type SettingsStore, type Settings } from "../../core/settings/SettingsStore";
 // Narrator questions now go to the device profile rather than the theme —
 // the theme is a rendering of the machine, and the machine is what had (or
@@ -42,8 +42,43 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
   const [testResult, setTestResult] = useState("");
   const [testing, setTesting] = useState(false);
   const [cueNote, setCueNote] = useState("");
+  // Start at login is the system's, not a stored setting: the login item
+  // or autostart file is the only record, read fresh each time the panel opens.
+  const [login, setLogin] = useState<{ supported: boolean; on: boolean } | null>(null);
+  const [loginNote, setLoginNote] = useState("");
+  const loginBusy = useRef(false);
 
   useEffect(() => store.subscribe(setSettings), [store]);
+
+  useEffect(() => {
+    if (!open) return;
+    setLoginNote("");
+    let live = true;
+    void window.awc?.getStartAtLogin?.().then((l) => { if (live) setLogin(l); }).catch(() => {});
+    return () => { live = false; };
+  }, [open]);
+
+  // The box takes the new state at once, so the screen reader hears it, and
+  // goes back with a note if the system refuses. A second press while the
+  // first is on its way is ignored rather than sent twice.
+  async function changeStartAtLogin(on: boolean) {
+    if (loginBusy.current) return;
+    loginBusy.current = true;
+    setLoginNote("");
+    setLogin((l) => (l ? { ...l, on } : l));
+    let reason: string | null = null;
+    try {
+      const r = await window.awc?.setStartAtLogin?.(on);
+      if (r && !r.ok) reason = r.reason;
+    } catch (e) {
+      reason = e instanceof Error ? e.message : String(e);
+    }
+    loginBusy.current = false;
+    if (reason !== null) {
+      setLogin((l) => (l ? { ...l, on: !on } : l));
+      setLoginNote(`Couldn't turn ${on ? "on" : "off"} start at login. ${reason}`);
+    }
+  }
 
   // On modal open: pull the live weatherUSA mount list so the call-sign
   // autocomplete reflects actually-streaming stations, not the (shorter)
@@ -534,6 +569,26 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               Send test notification
             </button>
             <p role="status" style={{ marginBottom: 0, fontSize: 12 }}>{testResult}</p>
+          </fieldset>
+        )}
+
+        {login?.supported && (
+          <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+            <legend>Startup</legend>
+            <label style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={login.on}
+                aria-describedby="awc-login-desc"
+                onChange={(e) => void changeStartAtLogin(e.target.checked)}
+              />{" "}
+              Start when I log in
+            </label>
+            <p id="awc-login-desc" style={HINT}>
+              Starts in the background with no window and no music, only alerts. Open it from the tray
+              or the taskbar when you want it.
+            </p>
+            <p role="status" style={{ marginBottom: 0, fontSize: 12 }}>{loginNote}</p>
           </fieldset>
         )}
 

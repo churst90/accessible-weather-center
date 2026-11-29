@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Start when I log in,** in Settings → Startup, for the installed desktop app. Off by default. At login the app starts in the background, alerts only, with no window and no music, and never takes focus; open it from the tray (or the taskbar, on a desktop with no tray) when you want it. On Linux it's a file in `~/.config/autostart`, which turning it off removes.
+
 ## [0.17.0] — 2026-11-28
 
 The earthquakes and night sky release: two overlays of their own, outside the weather machines. Earthquakes near your places, and tonight's sky with the northern lights at home.

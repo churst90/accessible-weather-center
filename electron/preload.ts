@@ -34,6 +34,14 @@ const bridge = {
     ipcRenderer.on("window:background", listener);
     return () => { ipcRenderer.removeListener("window:background", listener); };
   },
+  /** Whether this install can start at login, and whether it does. */
+  getStartAtLogin(): Promise<{ supported: boolean; on: boolean }> {
+    return ipcRenderer.invoke("login:get");
+  },
+  /** Start at login, into the tray, or stop. */
+  setStartAtLogin(on: boolean): Promise<{ ok: true } | { ok: false; reason: string }> {
+    return ipcRenderer.invoke("login:set", on === true);
+  },
   /** Quit outright, for a dialog that offers it as a button. */
   quit(): Promise<void> {
     return ipcRenderer.invoke("app:quit");

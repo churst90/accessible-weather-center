@@ -15,14 +15,14 @@ In order. Each is described in full below or in its own section.
 0b. **Earthquakes and tonight's sky.** Done 2026-11-28, released in 0.17.0: USGS earthquake notices and Map Navigation's Earthquakes mode (`E` in Favorites), and the `S` reader with the aurora notice. Still open: a mutation run over `src/core/quakes` and `src/core/sky`; real-USGS-text probes of `near` wording for places outside the US (the "km SSW of" titles); the aurora notice at favorites, if anyone asks for it.
 1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
 2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
-3. **W1, a real screen reader.** The largest open risk: every speech claim still rests on reasoning.
+3. **W1, a real screen reader.** NVDA (2026-11-26) and Orca on MATE (2026-11-29) both reported working by Cody. JAWS and VoiceOver still untried.
 4. **L2 follow-ups:** text spacing (1.4.12) and a px-to-rem pass, so the default font size is followed as well as zoom.
 5. **M6, radar after the snow fix,** then **M7, narration and audio.**
 
 ## Cody's list (2026-11-26)
 
 - [x] **Radar says "rain" during snow.** Fixed and released in 0.14.0. The radar now reads rain, snow, and rain-and-snow.
-- [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27; still to try on a real Windows install and the MATE desktop.
+- [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27. Cody confirmed notifications and alerts on MATE 2026-11-29, and the earthquake and sky notices; Windows still to try.
 - [x] **All visual correctness fixes.** → S2 and M2. Done 2026-11-27, except the WeatherStar 4000 v2's light radar basemap outside high contrast (S2, kept for period accuracy).
 - [x] **The whole keyboard batch.** → M1. Done 2026-11-27.
 - [x] **Mutation testing.** Every planned target done 2026-11-26; scores and follow-ups in M10.
@@ -86,7 +86,7 @@ All done 2026-11-27 (204e24f).
 - [x] **Tray restore used `isVisible()`.** One `revealWindow()` (restore, show, focus) serves the tray, a toast click and a second launch.
 - [x] **`minimizeToTray` deleted** from the bridge and main.
 - [x] **`minWidth`/`minHeight` are capped to the work area.** Whether the scenes reflow that small is L2.
-- [ ] **Auto-launch on login** (`setLoginItemSettings`), as a setting.
+- [x] **Auto-launch on login**, as a setting. Done 2026-11-29, off by default: Settings → Startup. `setLoginItemSettings` on Windows and macOS, an XDG autostart file on Linux (`electron/autostart.ts`). Started at login it goes straight to background mode and never shows or focuses the window. Still to try on Windows, and on MATE whether marco flashes the window on a no-tray desktop.
 
 ### S5. Housekeeping
 - [x] **Unused Allan Jackson intro keys `dailyPlanner` and `thirtySixHour`.** Already wired: `ERA_INTRO_KEYS` in `sceneSegments.ts` picks them on his pre-2004 units (WeatherStar XL, Weatherscan Local), and `npm run clips:explain` shows them playing. Checked 2026-11-28.

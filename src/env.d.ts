@@ -38,6 +38,9 @@ interface AwcBridge {
   /** True when the window is closed to the tray, false when it's back.
    *  Returns the unsubscribe. Absent in a build older than the page. */
   onBackground?(fn: (on: boolean) => void): () => void;
+  /** Start at login, into the tray. Absent in a build older than the page. */
+  getStartAtLogin?(): Promise<{ supported: boolean; on: boolean }>;
+  setStartAtLogin?(on: boolean): Promise<{ ok: true } | { ok: false; reason: string }>;
 }
 
 interface Window {

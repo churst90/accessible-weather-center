@@ -99,6 +99,8 @@ Desktop and web are the same application. The differences are small: the desktop
 
 In the desktop app, closing the window hides it to the system tray, where it keeps watching for alerts. The first time it hides each session, a notification says where it went. `Ctrl+Q` (`Command+Q` on a Mac) quits. To check that your system shows the app's notifications, use **Send test notification** in Settings; if the system refuses one, the tray menu says so and the app tells you the next time its window is open.
 
+To have it running whenever you're logged in, turn on **Start when I log in** in Settings → Startup. It's off until you do. At login it starts in the background with no window and no music, only alerts: straight to the tray, or, on a desktop with no tray such as plain GNOME, minimized to the taskbar. Open it from there when you want it; it never takes focus at login. On Linux it adds a file to `~/.config/autostart`, which MATE, GNOME, KDE, Xfce and Cinnamon all read; turning it off removes the file. Only the installed app can do this, not a development build.
+
 ## First-run setup
 
 The very first time you run the application — or the first time in a new browser — it asks for your location before anything else happens.
@@ -500,6 +502,12 @@ Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech
 
 **NOAA Weather Radio**
 - *Enable*, *station* (autocomplete over the live list), *volume*
+
+**Notifications** (desktop app)
+- *Send test notification* — check that your system shows them
+
+**Startup** (installed desktop app)
+- *Start when I log in* — off by default. Starts in the background, in the tray or minimized: alerts only.
 
 **Scenes**
 - A checkbox per scene. Turn off anything you don't care about and it leaves the rotation.
