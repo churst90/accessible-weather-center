@@ -8,7 +8,7 @@
  */
 
 /** Map Navigation's modes, in Page Down order. */
-export type MapNavMode = "storms" | "rain" | "alerts" | "discussions" | "quakes" | "grid";
+export type MapNavMode = "storms" | "rain" | "alerts" | "discussions" | "quakes" | "reports" | "grid";
 
 /** Where the keyboard is: the scenes, a view, or one of Map Navigation's modes. */
 export type KeyPlace = "scenes" | "places" | "reader" | "sky" | `mapnav-${MapNavMode}`;
@@ -41,7 +41,7 @@ export interface KeyList {
 }
 
 const MAPNAV_COMMON: KeyRow[] = [
-  { keys: "Page Down or Page Up", does: "go to the next or previous mode: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Grid Explorer" },
+  { keys: "Page Down or Page Up", does: "go to the next or previous mode: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Storm reports, Grid Explorer" },
   { keys: "Tab", does: "move between the mode tabs and the list" },
   { keys: "N or Escape", does: "go back to the scenes" },
   ...VIEW_ROWS
@@ -84,7 +84,7 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "Space", does: "pause or resume the scenes" },
       { keys: "R", does: "say the scene again" },
       { keys: "3", does: "hear the alerts in effect" },
-      { keys: "N", does: "open Map Navigation: storms, alerts, discussions, earthquakes, and the grid explorer" },
+      { keys: "N", does: "open Map Navigation: storms, alerts, discussions, earthquakes, storm reports, and the grid explorer" },
       { keys: "M", does: "open Favorites, your saved places" },
       { keys: "S", does: "open tonight's sky" },
       { keys: "T", does: "open the forecasters' discussion" },
@@ -136,6 +136,10 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
   "mapnav-quakes": {
     title: "Keys in Map Navigation, Earthquakes mode",
     rows: mapNavListRows("earthquake", "the earthquake in full")
+  },
+  "mapnav-reports": {
+    title: "Keys in Map Navigation, Storm reports mode",
+    rows: mapNavListRows("storm report", "the report in full, with what it says")
   },
   "mapnav-grid": {
     title: "Keys in Map Navigation, Grid Explorer",

@@ -332,6 +332,46 @@ export function reportAnnouncement(a: ReportAt, now: number): string {
   return remark ? `${lead} The report says: ${remark}` : lead;
 }
 
+/** A report's identity across fetches, for keeping the selection on it. */
+export function reportId(r: StormReport): string {
+  return `${r.kind}-${r.at.getTime()}-${r.coord.lat.toFixed(3)}-${r.coord.lon.toFixed(3)}`;
+}
+
+/** The town and state as the eye wants them: "near Trio, AL"; "" as nearWords. */
+export function nearShort(a: ReportAt): string {
+  return nearWords(a) ? `near ${[a.report.town, a.report.state].filter(Boolean).join(", ")}` : "";
+}
+
+/** "in Bibb County"; a parish in Louisiana; "" when the office gave none. */
+function countyWords(r: StormReport): string {
+  const name = townOf(r.county);
+  if (!name) return "";
+  const st = r.state.trim().toUpperCase();
+  if (st === "LA") return `in ${name} Parish`;
+  if (st === "AK") return `in ${name}`;
+  return `in ${name} County`;
+}
+
+/** Map Navigation's line for a report: "Tornado, 8 miles west of you, near
+ *  Trio, Alabama, 3 minutes ago, by the Weather Service." */
+export function reportBrief(a: ReportAt, now: number): string {
+  const r = a.report;
+  return `${clauses(eventWords(r), whereWords(a), nearWords(a), whenText(r.at, now, a.place.timeZone), sourceWords(r))}.`;
+}
+
+/** Enter in Map Navigation: the announcement with the county and the clock
+ *  time as well. */
+export function reportDetail(a: ReportAt, now: number): string {
+  const r = a.report;
+  const when = whenText(r.at, now, a.place.timeZone);
+  const clock = when.endsWith(" ago") || when === "just now"
+    ? `${when} at ${formatLocalTime(r.at, a.place.timeZone)}`
+    : when;
+  const lead = `${eventLead(r)} reported ${clauses(whereWords(a), nearWords(a), countyWords(r), clock, sourceWords(r))}.`;
+  const remark = remarkWords(r);
+  return remark ? `${lead} The report says: ${remark}` : lead;
+}
+
 export interface ReportToast {
   title: string;
   body: string;
@@ -364,16 +404,19 @@ export function reportRound(round: readonly ReportAt[]): { spoken: ReportAt[]; m
   return { spoken: [...tornadoes, ...others.slice(0, OTHERS_SPOKEN)], more: others.slice(OTHERS_SPOKEN) };
 }
 
-/** "And 4 more storm reports near your places." */
+/** "And 4 more storm reports near your places. Map Navigation's Storm
+ *  reports mode lists them." */
 export function moreReportsText(more: readonly ReportAt[]): string {
-  return `And ${plural(more.length, "more storm report", "more storm reports")} near your places.`;
+  return `And ${plural(more.length, "more storm report", "more storm reports")} near your places. ` +
+    "Map Navigation's Storm reports mode lists them.";
 }
 
 /** The rest of a round in one notification, a line each. */
 export function moreReportsToast(more: readonly ReportAt[]): ReportToast {
   return {
     title: `${plural(more.length, "more storm report", "more storm reports")} near your places`,
-    body: more.map((a) => `${eventWords(a.report, false)}, ${whereWords(a)}.`).join("\n"),
+    body: more.map((a) => `${eventWords(a.report, false)}, ${whereWords(a)}.`).join("\n") +
+      "\nMap Navigation's Storm reports mode lists them.",
     urgency: "normal"
   };
 }

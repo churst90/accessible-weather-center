@@ -1859,6 +1859,7 @@ export default function App() {
             radarPlaces={() => narrationPlaces(services.places.list())}
             discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
             quakes={() => services.quakes.recent(services.places.list(), quakePrefs(services.settings.get()))}
+            reports={() => services.stormReports.list(narrationPlaces(services.places.list()))}
             active
             onModeChange={(m) => { mapNavModeRef.current = m; }}
           />

@@ -227,7 +227,7 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. In the desktop app `Ctrl+1` does too, from anywhere. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Six modes: Storms, Rain and snow, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Seven modes: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Storm reports and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
 
 ### Storms mode
 
@@ -289,6 +289,16 @@ Walks the earthquakes of magnitude 2 and up in the past week near home, and near
 - `Enter` — the detail as well: the strongest shaking people reported, the USGS's impact estimate for a large one, whether the tsunami centers looked at it, and whether a seismologist has reviewed it yet
 
 With none, it says so, and that `E` in Favorites adds a place. When the Geological Survey can't be reached, it says that instead, and names any place it couldn't check: it never says there were none where it couldn't look.
+
+### Storm reports mode
+
+Walks the storm reports of the past 12 hours near home and your favorites, newest first: the same reports that are announced (see [Storm reports](#storm-reports)), each once, with those of more than an hour ago as well. It's where to hear one again. They come from the Iowa Environmental Mesonet when you switch to the mode, so the first time it says *"Loading storm reports from the Iowa Environmental Mesonet."*
+
+- `↑` `↓` — previous / next report: *"Tornado, 8 miles west of you, near Trio, Alabama, 3 minutes ago, by the Weather Service."*
+- `Home` / `End` — newest / oldest
+- `Enter` — the report in full: the county, the time on the clock, and what the report says
+
+Coming back to the mode fetches the list again and starts at the newest. With none, it says so, and how near it looked. When the Mesonet can't be reached, it says that instead, never that there were none; a list already shown stays, with how long ago it was loaded. The list is here whether *Announce storm reports near your places* is on or not.
 
 ### Grid Explorer mode
 
@@ -458,9 +468,9 @@ The event comes first, then where it is from you, the nearest town, when and who
 
 - **Each report is told once**, though offices send the same report again in later bulletins. A funnel cloud later reported as a tornado is told again, as a tornado.
 - **Only reports from the last hour** are told: one of an hour ago is history. Reports from the hour before the app started are told when it starts.
-- **In a busy hour**, every tornado report is told, and up to three others, nearest first; the rest are counted: *"And 4 more storm reports near your places."*
+- **In a busy hour**, every tornado report is told, and up to three others, nearest first; the rest are counted: *"And 4 more storm reports near your places. Map Navigation's Storm reports mode lists them."*
 
-A tornado report knocks twice, twice over, with an urgent desktop notification; the others knock twice, with an ordinary one, carrying everything that was said, so a report you missed can be read again in your system's notification history. One sound plays for each check, after any alert sound. A report has already happened, so it is told politely, never as an alert, and it never brings the window forward. Turn these off in Settings → What to tell me → *Announce storm reports near your places*; warnings are told whatever that says.
+A tornado report knocks twice, twice over, with an urgent desktop notification; the others knock twice, with an ordinary one, carrying everything that was said, so a report you missed can be read again in your system's notification history, or heard again in Map Navigation's [Storm reports mode](#storm-reports-mode). One sound plays for each check, after any alert sound. A report has already happened, so it is told politely, never as an alert, and it never brings the window forward. Turn these off in Settings → What to tell me → *Announce storm reports near your places*; warnings are told whatever that says.
 
 ## Storm and fire outlooks
 
@@ -717,7 +727,7 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `N` or `Ctrl+1` | Map Navigation — `Page Down` / `Page Up` switch Storms / Alerts / Discussions / Earthquakes / Grid |
+| `N` or `Ctrl+1` | Map Navigation — `Page Down` / `Page Up` switch Storms / Rain and snow / Alerts / Discussions / Earthquakes / Storm reports / Grid |
 | `M` or `Ctrl+2` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `R` river floods on / off, `E` earthquakes on / off, `Delete` remove |
 | `S` or `Ctrl+3` | Tonight's sky — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next place |
 | `T` or `Ctrl+4` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |

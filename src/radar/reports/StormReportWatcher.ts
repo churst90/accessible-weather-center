@@ -25,6 +25,8 @@ export interface StormReportSource {
 }
 
 export const FETCH_EVERY_MS = 60_000;
+/** How far back Map Navigation's list goes. */
+export const LIST_HOURS = 12;
 const TELL_WITHIN_MS = 60 * 60_000;
 /** A clock a few minutes fast at an office shouldn't hide its report. */
 const FUTURE_SLACK_MS = 5 * 60_000;
@@ -62,6 +64,29 @@ export class StormReportWatcher {
     } finally {
       this.polling = false;
     }
+  }
+
+  /**
+   * Map Navigation's list: the reports of the last LIST_HOURS near a place,
+   * within the reach and sizes that are told, each once, newest first.
+   * Fetched afresh, apart from the feed `poll` keeps; a failed fetch throws.
+   */
+  async list(places: readonly NarrationPlace[]): Promise<ReportAt[]> {
+    const reports = parseStormReports(await this.source.recent(LIST_HOURS));
+    const now = this.now();
+    const kept: StormReport[] = [];
+    const out: ReportAt[] = [];
+    for (const r of [...reports].sort((a, b) => b.at.getTime() - a.at.getTime())) {
+      const age = now - r.at.getTime();
+      if (age > LIST_HOURS * 60 * 60_000 || age < -FUTURE_SLACK_MS) continue;
+      if (!worthTelling(r)) continue;
+      const a = reportAt(r, places);
+      if (!a || a.miles > reach(r.kind)) continue;
+      if (kept.some((k) => sameReport(k, r))) continue;
+      kept.push(r);
+      out.push(a);
+    }
+    return out;
   }
 
   private fresh(places: readonly NarrationPlace[]): ReportAt[] {

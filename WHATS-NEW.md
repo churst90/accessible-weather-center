@@ -12,6 +12,8 @@ More from a tester using NVDA.
 
 **Storm reports.** When someone reports a tornado, hail, damaging wind or flash flooding to the Weather Service near one of your places, the app tells you what, where, when and who saw it, with a knock and a notification. A tornado report knocks twice as much. It's what already happened, not a warning.
 
+**Storm reports in Map Navigation.** A new mode, just before Grid Explorer, lists the storm reports near your places from the past 12 hours, newest first, so you can hear one again. Enter reads the whole report.
+
 **Two radar switches.** Settings has one for rain and snow the app finds on the radar map, and one for what the radars detect, so you can hear either without the other.
 
 **Storms in Map Navigation.** The first mode, Storms, now lists those storms, most urgent first. Arrows walk them, and R, H, S, T, P and V tell you a storm's rotation, hail, structure, trend, past scans and which radar sees it; O sorts them nearest first. The rain and snow list that used to be Storms is now the second mode, Rain and snow.

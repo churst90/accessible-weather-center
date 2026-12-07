@@ -73,7 +73,7 @@ test("the fifth mode, before the grid, lists the quakes newest first, each read 
   try {
     assert.deepEqual(
       [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent),
-      ["Storms", "Rain and snow", "Alerts", "Discussions", "Earthquakes", "Grid Explorer"]
+      ["Storms", "Rain and snow", "Alerts", "Discussions", "Earthquakes", "Storm reports", "Grid Explorer"]
     );
     await toQuakes();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;

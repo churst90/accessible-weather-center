@@ -24,6 +24,10 @@ import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
 import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
+import { reportBrief, reportDetail, reportId, type ReportAt } from "../../radar/reports/stormReports";
+import {
+  REPORTS_LOADING_TEXT, StormReportsPanel, reportsCountText, reportsEmptyText, reportsTroubleText
+} from "./StormReportsMode";
 
 /**
  * Map Navigation view — a dedicated mode for spatially exploring weather
@@ -39,7 +43,9 @@ import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./Ra
  *              only way to hear one again after its announcement
  *   5. Earthquakes — the past week's quakes near home and the favorites
  *              switched on for them, newest first
- *   6. Grid    — pan a virtual cursor around the map with arrow keys
+ *   6. Storm reports — what people reported to the Weather Service near
+ *              the places in the last 12 hours, newest first
+ *   7. Grid    — pan a virtual cursor around the map with arrow keys
  *              — announces: location (city/county), precipitation,
  *                nearby storms, active alerts, and position from home
  *
@@ -49,13 +55,14 @@ import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./Ra
  */
 
 type NavMode = MapNavMode;
-const NAV_MODES: NavMode[] = ["storms", "rain", "alerts", "discussions", "quakes", "grid"];
+const NAV_MODES: NavMode[] = ["storms", "rain", "alerts", "discussions", "quakes", "reports", "grid"];
 const MODE_LABELS: Record<NavMode, string> = {
   storms: "Storms",
   rain: "Rain and snow",
   alerts: "Alerts",
   discussions: "Discussions",
   quakes: "Earthquakes",
+  reports: "Storm reports",
   grid: "Grid Explorer"
 };
 
@@ -101,6 +108,9 @@ interface Props {
    *  newest first (QuakeWatcher.recent). Asked for on each switch to the
    *  mode; fetched, so it may take a moment. */
   quakes?: () => Promise<QuakeList>;
+  /** The storm reports near the places over the last 12 hours, newest
+   *  first (StormReportWatcher.list). Fetched on each switch to the mode. */
+  reports?: () => Promise<ReportAt[]>;
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
@@ -108,6 +118,7 @@ interface Props {
 
 const NO_DISCUSSIONS = (): DiscussionNotice[] => [];
 const NO_QUAKES = async (): Promise<QuakeList> => ({ quakes: [], missed: [] });
+const NO_REPORTS = async (): Promise<ReportAt[]> => [];
 
 export function MapNavView({
   place,
@@ -120,6 +131,7 @@ export function MapNavView({
   radarPlaces,
   discussions = NO_DISCUSSIONS,
   quakes = NO_QUAKES,
+  reports = NO_REPORTS,
   active,
   onModeChange
 }: Props) {
@@ -150,6 +162,14 @@ export function MapNavView({
   /** Why the list is short or old: the USGS couldn't be reached. Never
    *  said as "no earthquakes". */
   const [quakeTrouble, setQuakeTrouble] = useState<string | null>(null);
+  const [reportIdx, setReportIdx] = useState(0);
+  /** Null while the first list is being fetched. */
+  const [reportList, setReportList] = useState<ReportAt[] | null>(null);
+  const reportListRef = useRef(reportList);
+  reportListRef.current = reportList;
+  const reportsLoadedAtRef = useRef<number | null>(null);
+  /** Why the list is empty or old: IEM couldn't be reached. */
+  const [reportTrouble, setReportTrouble] = useState<string | null>(null);
   const [gridCursor, setGridCursor] = useState<LatLon>({ ...place.coord });
   // Miles moved per arrow press in grid mode. Snap the persisted value to
   // the nearest preset in case an old/edited settings blob has an odd one.
@@ -195,6 +215,8 @@ export function MapNavView({
   discussionIdxRef.current = discussionIdx;
   const quakeIdxRef = useRef(0);
   quakeIdxRef.current = quakeIdx;
+  const reportIdxRef = useRef(0);
+  reportIdxRef.current = reportIdx;
 
   // Live storm list: subscribe to the scanner instead of reading a one-shot
   // snapshot at render — otherwise the list, canvas markers, and announced
@@ -260,12 +282,36 @@ export function MapNavView({
     return () => { cancelled = true; };
   }, [active, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The storm reports, fetched on each switch to them, as the earthquakes
+  // are: the list shown stays up while the next comes. Coming back starts at
+  // the newest; a report arrowed to while the list was fetched stays
+  // selected, found by what it is, so a new one at the top doesn't move it.
+  useEffect(() => {
+    if (!active || mode !== "reports") return;
+    let cancelled = false;
+    void reports().then((list) => {
+      if (cancelled) return;
+      const cur = reportIdxRef.current > 0 ? reportListRef.current?.[reportIdxRef.current] : undefined;
+      const at = cur ? list.findIndex((a) => reportId(a.report) === reportId(cur.report)) : -1;
+      reportsLoadedAtRef.current = Date.now();
+      setReportList(list);
+      setReportIdx(Math.max(at, 0));
+      setReportTrouble(null);
+    }).catch(() => {
+      if (cancelled) return;
+      setReportTrouble(reportsTroubleText(reportListRef.current?.length ?? 0, reportsLoadedAtRef.current, Date.now()));
+      setReportList((l) => l ?? []);
+    });
+    return () => { cancelled = true; };
+  }, [active, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Reset indices when mode changes.
   useEffect(() => {
     setStormIdx(0);
     setAlertIdx(0);
     setDiscussionIdx(0);
     setQuakeIdx(0);
+    setReportIdx(0);
     gridCursorRef.current = { ...place.coord };
     lastSpokenPlaceRef.current = null;
     setGridCursor({ ...place.coord });
@@ -288,10 +334,12 @@ export function MapNavView({
       setHighlightCoord(polygonCentroid(discussionList[discussionIdx].discussion.polygon.map((p) => [p.lon, p.lat])));
     } else if (mode === "quakes" && quakeList?.[quakeIdx]) {
       setHighlightCoord(quakeList[quakeIdx].quake.coord);
+    } else if (mode === "reports" && reportList?.[reportIdx]) {
+      setHighlightCoord(reportList[reportIdx].report.coord);
     } else {
       setHighlightCoord(null);
     }
-  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, gridCursor, storms, alerts, discussionList, quakeList, radarStorms.selectedCoord]);
+  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, reportIdx, gridCursor, storms, alerts, discussionList, quakeList, reportList, radarStorms.selectedCoord]);
 
   /**
    * Probe the radar and check alert polygons at the current cursor.
@@ -375,7 +423,10 @@ export function MapNavView({
     setFocusReq((r) => ({ to: focusTo, n: r.n + 1 }));
     // Just the step: the grid's own description says the keys on focus.
     const gridHint = next === "grid" ? ` Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.` : "";
-    const loading = next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}` : "";
+    const loading =
+      next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}`
+      : next === "reports" && reportListRef.current === null ? ` ${REPORTS_LOADING_TEXT}`
+      : "";
     if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}${loading}`, "ui");
     else if (gridHint || loading) void announcer.announce(`${gridHint}${loading}`.trim(), "ui");
   };
@@ -413,6 +464,18 @@ export function MapNavView({
       void announcer.announce(quakeEmptyText(quakeRadiusMi(settings), quakeTrouble), "ui");
     }
   }, [quakesArrived]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The first storm reports arrive as the first earthquakes do; the same.
+  const reportsArrived = reportList !== null;
+  useEffect(() => {
+    if (!reportsArrived || modeRef.current !== "reports") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const items = reportListRef.current ?? [];
+    const list = panel.querySelector<HTMLElement>('[role="listbox"]');
+    if (list && document.activeElement === panel) list.focus();
+    void announcer.announce(items.length > 0 ? reportsCountText(items.length) : reportsEmptyText(reportTrouble), "ui");
+  }, [reportsArrived]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard handler.
   useEffect(() => {
@@ -472,6 +535,15 @@ export function MapNavView({
             e, quakeList ?? [], quakeIdxRef, setQuakeIdx,
             (a) => quakeBrief(a, now), (a) => quakeDetail(a, now),
             quakeList === null ? QUAKES_LOADING_TEXT : quakeEmptyText(quakeRadiusMi(settings), quakeTrouble)
+          );
+          break;
+        }
+        case "reports": {
+          const now = Date.now();
+          walkList(
+            e, reportList ?? [], reportIdxRef, setReportIdx,
+            (a) => reportBrief(a, now), (a) => reportDetail(a, now),
+            reportList === null ? REPORTS_LOADING_TEXT : reportsEmptyText(reportTrouble)
           );
           break;
         }
@@ -634,7 +706,7 @@ export function MapNavView({
     // deliberately absent from this list — re-attaching the listener on
     // every cursor move was churn, and the closure it captured was stale
     // for exactly as long as it took React to commit.
-  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
+  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
 
   // Announce mode on activation. This is the ONLY entry announcement — App's
   // view keys (N, Ctrl+1) deliberately stay silent so the two don't stack.
@@ -672,7 +744,8 @@ export function MapNavView({
     (mode === "rain" && storms.length === 0) ||
     (mode === "alerts" && alerts.length === 0) ||
     (mode === "discussions" && discussionList.length === 0) ||
-    (mode === "quakes" && (quakeList ?? []).length === 0);
+    (mode === "quakes" && (quakeList ?? []).length === 0) ||
+    (mode === "reports" && (reportList ?? []).length === 0);
 
   return (
     <section aria-label={`Map navigation for ${place.name}`}>
@@ -733,6 +806,9 @@ export function MapNavView({
           )}
           {mode === "quakes" && (
             <QuakeNavPanel items={quakeList} focusIdx={quakeIdx} radiusMi={quakeRadiusMi(settings)} trouble={quakeTrouble} />
+          )}
+          {mode === "reports" && (
+            <StormReportsPanel items={reportList} focusIdx={reportIdx} trouble={reportTrouble} emptyId={MAPNAV_EMPTY_ID} />
           )}
           {mode === "grid" && (
             <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />

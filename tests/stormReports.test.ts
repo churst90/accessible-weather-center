@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   moreReportsText, moreReportsToast, parseStormReports, remarkWords, reportAnnouncement, reportAt, reportCue,
-  reportRound, reportToast, townOf, worthTelling, type StormReport
+  reach, reportBrief, reportDetail, reportRound, reportToast, townOf, worthTelling, type StormReport
 } from "../src/radar/reports/stormReports";
-import { StormReportWatcher } from "../src/radar/reports/StormReportWatcher";
+import { LIST_HOURS, StormReportWatcher } from "../src/radar/reports/StormReportWatcher";
 import type { NarrationPlace } from "../src/radar/level3/narrate";
 
 /**
@@ -140,9 +140,10 @@ test("a round says tornadoes first, then the three nearest, and counts the rest;
   const { spoken, more } = reportRound(round);
   assert.deepEqual(spoken.map((a) => a.report.kind), ["tornado", "hail", "damage", "flashFlood"]);
   assert.deepEqual(more.map((a) => a.report.kind), ["gust"]);
-  assert.equal(moreReportsText(more), "And 1 more storm report near your places.");
-  assert.equal(moreReportsText([...more, ...more]), "And 2 more storm reports near your places.");
-  assert.equal(moreReportsToast(more).body, "Thunderstorm wind gust of 60 miles an hour, 13 miles west of you.");
+  assert.equal(moreReportsText(more), "And 1 more storm report near your places. Map Navigation's Storm reports mode lists them.");
+  assert.equal(moreReportsText([...more, ...more]), "And 2 more storm reports near your places. Map Navigation's Storm reports mode lists them.");
+  assert.equal(moreReportsToast(more).body,
+    "Thunderstorm wind gust of 60 miles an hour, 13 miles west of you.\nMap Navigation's Storm reports mode lists them.");
   assert.equal(reportCue(round), "tornadoReport");
   assert.equal(reportCue(round.filter((a) => a.report.kind !== "tornado")), "stormReport");
   assert.equal(reportCue([]), null);
@@ -201,4 +202,39 @@ test("far from every place, nothing is told; with no places, nothing at all", as
   const far: NarrationPlace = { name: "Denver, CO", coord: { lat: 39.74, lon: -104.99 }, isHome: true };
   assert.deepEqual(await watcher(today, now).w.poll([far]), []);
   assert.deepEqual(await watcher(today, now).w.poll([]), []);
+});
+
+test("Map Navigation's line is the event, where, when and who; Enter adds the county, the clock and the remark", () => {
+  const trio = parseStormReports(today).find((r) => r.town === "Trio")!;
+  const a = reportAt(trio, [HOME])!;
+  const soon = trio.at.getTime() + 3 * 60_000;
+  assert.equal(reportBrief(a, soon), "Tornado, 8 miles west of you, near Trio, Alabama, 3 minutes ago, by the Weather Service.");
+  assert.equal(
+    reportDetail(a, soon),
+    "Tornado reported 8 miles west of you, near Trio, Alabama, in Bibb County, 3 minutes ago at 3:30 PM, by the Weather Service. " +
+      "The report says: Tornado debris signature observed at County Road 29 and Highway 82."
+  );
+  const later = trio.at.getTime() + 3 * 60 * 60_000;
+  assert.match(reportBrief(a, later), /, today at 3:30 PM, by the Weather Service\.$/);
+  assert.match(reportDetail(a, later), /in Bibb County, today at 3:30 PM, by/);
+  const parish = reportAt(report({ kind: "hail", magnitude: 1, county: "CADDO", state: "LA", town: "Shreveport" }), [HOME])!;
+  assert.match(reportDetail(parish, soon), /, in Caddo Parish, /);
+});
+
+test("the list is the last 12 hours near the places, each report once, newest first, fetched each time", async () => {
+  const now = { t: Date.parse("2026-12-06T21:40:00Z") };
+  const asked: number[] = [];
+  const w = new StormReportWatcher({ recent: async (h) => { asked.push(h); return today; } }, () => now.t);
+  const list = await w.list([HOME]);
+  assert.deepEqual(asked, [LIST_HOURS]);
+  assert.ok(list.length > 0);
+  assert.equal(list.filter((a) => a.report.town === "Trio").length, 1, "the feed has Trio twice");
+  for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].report.at >= list[i].report.at, "newest first");
+  assert.ok(list.every((a) => a.miles <= reach(a.report.kind)));
+  assert.ok(list.every((a) => worthTelling(a.report)));
+  await w.list([HOME]);
+  assert.equal(asked.length, 2, "fetched afresh each time, apart from the announcements' feed");
+  assert.ok((await w.poll([HOME])).length > 0, "listing doesn't count as telling");
+  assert.deepEqual(await w.list([]), []);
+  await assert.rejects(new StormReportWatcher({ recent: async () => { throw new Error("down"); } }).list([HOME]));
 });
