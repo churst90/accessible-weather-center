@@ -1,4 +1,5 @@
 import type { RadarSite } from "../radar/beam";
+import { parseEventMotion } from "../alerts/warningMotion";
 import type {
   ForecastPeriod,
   HourlyForecastPoint,
@@ -382,6 +383,7 @@ export class NwsClient {
         references: (p.references ?? []).map((r) => r.identifier),
         messageType: p.messageType ?? undefined,
         threatTags: threatTags(p.parameters),
+        motion: parseEventMotion(p.parameters?.eventMotionDescription?.[0]),
         polygon,
         affectedZones: p.affectedZones ?? [],
         affectedAreaDescription: p.areaDesc ?? ""

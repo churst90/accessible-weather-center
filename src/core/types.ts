@@ -3,6 +3,8 @@
  * Every other layer (UI, audio, a11y) speaks this vocabulary.
  */
 
+import type { StormMotion } from "./alerts/warningMotion";
+
 export interface LatLon {
   lat: number;
   lon: number;
@@ -177,6 +179,9 @@ export interface WeatherAlert {
    *  tornadoDetection, tornadoDamageThreat, thunderstormDamageThreat,
    *  flashFloodDamageThreat. A Tornado Emergency arrives this way. */
   threatTags?: Record<string, string>;
+  /** Where the warned storm was and where it is heading, from the warning's
+   *  TIME...MOT...LOC line. Absent when NWS sends no motion description. */
+  motion?: StormMotion | null;
   /** GeoJSON polygon (lon/lat). NWS sometimes omits this — use affectedZones as a fallback. */
   polygon: number[][] | null;
   affectedZones: string[];

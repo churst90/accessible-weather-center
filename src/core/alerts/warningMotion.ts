@@ -1,0 +1,278 @@
+import type { LatLon } from "../types";
+import { bearingDeg, compassLong, haversineMiles } from "../radar/TileMath";
+import { compass16 } from "../tropical/storm";
+import { formatLocalTime } from "../time";
+
+/**
+ * Where a warned storm is, and when it gets where you are.
+ *
+ * Tornado, severe thunderstorm and some special weather warnings carry a
+ * "TIME...MOT...LOC" line. NWS hands it to the app as the alert parameter
+ * `eventMotionDescription`: the time of the fix, the direction the storm is
+ * coming FROM (the meteorological convention, like wind), its speed in
+ * knots, and one or more points along the storm or squall line.
+ *
+ * From that this module works out where the storm has got to since the fix,
+ * whether its track passes near the place, and a short spoken sentence. The
+ * sentence keeps the NWS position and time as the "was" clause; only the
+ * arrival or passing time is extrapolated.
+ *
+ * Everything here is pure, and a malformed parameter is a null, never a
+ * throw: the warning itself is what matters, and it can still be spoken
+ * without a motion line.
+ */
+
+export interface StormMotion {
+  /** When the storm was at `points`. */
+  at: Date;
+  /** "storm", "storms", "line", ... as NWS wrote it, lower case. */
+  kind: string;
+  /** Degrees the storm is moving TOWARD, 0 = north, clockwise. (NWS sends FROM; convert.) */
+  headingDeg: number;
+  speedKt: number;
+  speedMph: number;
+  /** One point for a cell, several along a line. */
+  points: LatLon[];
+}
+
+export interface StormFix {
+  /** Where the storm is estimated to be at `now`, moved along its heading from `at`. */
+  points: LatLon[];
+  /** Nearest point of the storm (or line) to the place, at `now`. */
+  distanceMi: number;
+  /** Bearing from the PLACE to that nearest point, degrees. */
+  bearingDeg: number;
+  /** Minutes since the NWS position; the estimate gets worse as this grows. */
+  ageMinutes: number;
+  /** Closest the storm's track passes to the place, in miles (for a line: the closest any
+   *  point's track passes). */
+  closestApproachMi: number;
+  /** Minutes from `now` until that closest approach; null if it is already past or the storm
+   *  is stationary. */
+  minutesToClosest: number | null;
+  /** True when the closest approach is ahead AND within `HITS_MI` — the storm is heading at
+   *  the place, not past it. */
+  headingForPlace: boolean;
+}
+
+/** Within this many miles of the nearest approach, the storm is said to reach the place. */
+export const HITS_MI = 5;
+
+const EARTH_RADIUS_MI = 3958.7613;
+const MILES_PER_DEG = (EARTH_RADIUS_MI * Math.PI) / 180;
+const KNOTS_TO_MPH = 1.150779;
+const CURRENT_FIX_MINUTES = 30;
+
+const DEG = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*deg$/i;
+const KT = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*kt$/i;
+const POINT = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)),([+-]?(?:\d+(?:\.\d*)?|\.\d+))$/;
+
+/** Parse one `eventMotionDescription` string; null on anything malformed. */
+export function parseEventMotion(raw: string | null | undefined): StormMotion | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const fields = raw.split("...").map((field) => field.trim());
+  if (fields.length < 5) return null;
+
+  const at = new Date(fields[0]);
+  if (Number.isNaN(at.getTime())) return null;
+
+  const kind = fields[1].toLowerCase();
+  if (!kind) return null;
+
+  const dir = DEG.exec(fields[2]);
+  const speed = KT.exec(fields[3]);
+  if (!dir || !speed) return null;
+  const fromDeg = Number(dir[1]);
+  const speedKt = Number(speed[1]);
+  if (!Number.isFinite(fromDeg) || !Number.isFinite(speedKt) || speedKt < 0) return null;
+
+  const tokens = fields.slice(4).join(" ").split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return null;
+  const points: LatLon[] = [];
+  for (const token of tokens) {
+    const match = POINT.exec(token);
+    if (!match) return null;
+    const lat = Number(match[1]);
+    const lon = Number(match[2]);
+    if (
+      !Number.isFinite(lat) || !Number.isFinite(lon) ||
+      lat < -90 || lat > 90 || lon < -180 || lon > 180
+    ) return null;
+    points.push({ lat, lon });
+  }
+
+  const headingDeg = (((fromDeg + 180) % 360) + 360) % 360;
+  return {
+    at,
+    kind,
+    headingDeg,
+    speedKt,
+    speedMph: Math.round(speedKt * KNOTS_TO_MPH),
+    points
+  };
+}
+
+/** Move a point along a bearing by a distance, on the same sphere as haversineMiles. */
+function destinationPoint(from: LatLon, bearing: number, miles: number): LatLon {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const toDeg = (r: number) => (r * 180) / Math.PI;
+  const angular = miles / EARTH_RADIUS_MI;
+  const brng = toRad(bearing);
+  const lat1 = toRad(from.lat);
+  const lon1 = toRad(from.lon);
+  const sinLat2 =
+    Math.sin(lat1) * Math.cos(angular) + Math.cos(lat1) * Math.sin(angular) * Math.cos(brng);
+  const lat2 = Math.asin(Math.max(-1, Math.min(1, sinLat2)));
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(brng) * Math.sin(angular) * Math.cos(lat1),
+      Math.cos(angular) - Math.sin(lat1) * sinLat2
+    );
+  const lonDeg = (((toDeg(lon2) + 540) % 360) - 180);
+  return { lat: toDeg(lat2), lon: lonDeg };
+}
+
+interface Track {
+  /** The point at `now`. */
+  current: LatLon;
+  distanceMi: number;
+  currentBearingDeg: number;
+  /** Closest approach along the point's straight track from now on, in miles. */
+  approachMi: number;
+  /** Minutes from now to that approach; negative when it is already past. */
+  approachMinutes: number;
+  approachBearingDeg: number;
+}
+
+/**
+ * Each point's track, measured from where it is at `now`. The local flat x/y
+ * plane in miles around the place is plenty at storm-warning ranges: over a
+ * few tens of miles the curvature error is smaller than the NWS fix itself.
+ */
+function buildTracks(m: StormMotion, place: LatLon, now: Date): Track[] {
+  const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
+  const movedMi = m.speedKt * KNOTS_TO_MPH * (ageMinutes / 60);
+  const speedMph = m.speedKt * KNOTS_TO_MPH;
+  const heading = (m.headingDeg * Math.PI) / 180;
+  const ux = Math.sin(heading);
+  const uy = Math.cos(heading);
+  const cosLat = Math.cos((place.lat * Math.PI) / 180);
+
+  return m.points.map((point) => {
+    const current = destinationPoint(point, m.headingDeg, movedMi);
+    const distanceMi = haversineMiles(place, current);
+    const currentBearingDeg = bearingDeg(place, current);
+    if (speedMph <= 0) {
+      return {
+        current,
+        distanceMi,
+        currentBearingDeg,
+        approachMi: distanceMi,
+        approachMinutes: 0,
+        approachBearingDeg: currentBearingDeg
+      };
+    }
+
+    let dLon = current.lon - place.lon;
+    if (dLon > 180) dLon -= 360;
+    else if (dLon < -180) dLon += 360;
+    const x = dLon * cosLat * MILES_PER_DEG;
+    const y = (current.lat - place.lat) * MILES_PER_DEG;
+    const along = x * ux + y * uy;
+    const approachMinutes = (-along / speedMph) * 60;
+    const approachMi = Math.abs(x * uy - y * ux);
+    const approach = destinationPoint(current, m.headingDeg, (approachMinutes / 60) * speedMph);
+
+    return {
+      current,
+      distanceMi,
+      currentBearingDeg,
+      approachMi,
+      approachMinutes,
+      approachBearingDeg: bearingDeg(place, approach)
+    };
+  });
+}
+
+function nearest(tracks: Track[], field: "distanceMi" | "approachMi"): Track {
+  let best = tracks[0];
+  for (const track of tracks) if (track[field] < best[field]) best = track;
+  return best;
+}
+
+/** Where the storm is now, its nearest point, and how close its track comes. */
+export function stormFix(m: StormMotion, place: LatLon, now: Date): StormFix {
+  const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
+  const tracks = buildTracks(m, place, now);
+  const here = nearest(tracks, "distanceMi");
+  const approach = nearest(tracks, "approachMi");
+  const ahead = m.speedKt > 0 && approach.approachMinutes > 0;
+  return {
+    points: tracks.map((track) => track.current),
+    distanceMi: here.distanceMi,
+    bearingDeg: here.currentBearingDeg,
+    ageMinutes,
+    closestApproachMi: approach.approachMi,
+    minutesToClosest: ahead ? approach.approachMinutes : null,
+    headingForPlace: ahead && approach.approachMi <= HITS_MI
+  };
+}
+
+/** One sentence, for speech. */
+export function motionSentence(
+  m: StormMotion,
+  place: { coord: LatLon; timeZone?: string | null },
+  now: Date
+): string {
+  const coord = place.coord;
+  const timeZone = place.timeZone;
+  const subject = m.points.length > 1 ? "The line of storms" : "The storm";
+
+  let nearestPoint = m.points[0];
+  let nearestMi = haversineMiles(coord, nearestPoint);
+  for (const point of m.points) {
+    const miles = haversineMiles(coord, point);
+    if (miles < nearestMi) {
+      nearestMi = miles;
+      nearestPoint = point;
+    }
+  }
+
+  const where =
+    nearestMi < 1
+      ? "over you"
+      : `${Math.round(nearestMi)} miles ${compassLong(bearingDeg(coord, nearestPoint))} of you`;
+  const atTime = formatLocalTime(m.at, timeZone);
+  const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
+
+  let sentence: string;
+  if (m.speedKt < 5) {
+    sentence = `${subject} was ${where} at ${atTime}, nearly stationary.`;
+  } else {
+    const moving = `moving ${compass16(m.headingDeg)} at ${Math.round(m.speedMph)} miles an hour`;
+    const fix = stormFix(m, coord, now);
+    if (fix.minutesToClosest === null) {
+      sentence = `${subject} was ${where} at ${atTime}, ${moving}, away from you.`;
+    } else {
+      const when = formatLocalTime(
+        new Date(now.getTime() + fix.minutesToClosest * 60_000),
+        timeZone
+      );
+      if (fix.headingForPlace) {
+        sentence = `${subject} was ${where} at ${atTime}, ${moving}. At that pace it reaches you about ${when}.`;
+      } else {
+        const approach = nearest(buildTracks(m, coord, now), "approachMi");
+        sentence =
+          `${subject} was ${where} at ${atTime}, ${moving}. At that pace it passes about ` +
+          `${Math.round(fix.closestApproachMi)} miles to your ` +
+          `${compassLong(approach.approachBearingDeg)} around ${when}.`;
+      }
+    }
+  }
+
+  if (ageMinutes > CURRENT_FIX_MINUTES) {
+    sentence += ` That position is ${Math.round(ageMinutes)} minutes old.`;
+  }
+  return sentence;
+}

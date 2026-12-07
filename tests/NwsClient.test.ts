@@ -392,9 +392,38 @@ test("alerts are read for the point, outer ring only", async (t) => {
     expires: new Date("2026-11-26T19:45:00Z"), ends: new Date("2026-11-26T19:45:00Z"), polygon: RING,
     affectedZones: ALERT.affectedZones, affectedAreaDescription: "Davidson, TN",
     references: ["urn:oid:2.49.0.1.840.0.0"], messageType: "Update",
-    threatTags: { tornadoDetection: "OBSERVED", tornadoDamageThreat: "CONSIDERABLE" }
+    threatTags: { tornadoDetection: "OBSERVED", tornadoDamageThreat: "CONSIDERABLE" },
+    motion: null
   }]);
   assert.equal(calls.length, 1);
+});
+
+test("a warning's motion line is parsed; one without it gets null", async (t) => {
+  const withMotion = {
+    ...ALERT,
+    parameters: {
+      ...ALERT.parameters,
+      eventMotionDescription: ["2024-05-07T00:12:00-00:00...storm...257DEG...31KT...36.6,-96.98"]
+    }
+  };
+  routes(t, {
+    [`${API}/alerts/active?point=36.1665,-86.7844`]: {
+      features: [
+        { geometry: null, properties: withMotion },
+        { geometry: null, properties: ALERT }
+      ]
+    }
+  });
+  const [moved, still] = await new NwsClient(UA).getActiveAlerts(NASHVILLE);
+  assert.deepEqual(moved.motion, {
+    at: new Date("2024-05-07T00:12:00Z"),
+    kind: "storm",
+    headingDeg: 77,
+    speedKt: 31,
+    speedMph: 36,
+    points: [{ lat: 36.6, lon: -96.98 }]
+  });
+  assert.equal(still.motion, null);
 });
 
 test("an alert's missing fields get safe defaults", async (t) => {
@@ -411,8 +440,8 @@ test("an alert's missing fields get safe defaults", async (t) => {
   const [a] = await new NwsClient(UA).getActiveAlerts(NASHVILLE);
   assert.deepEqual(
     [a.headline, a.description, a.instruction, a.severity, a.certainty, a.urgency, a.affectedZones, a.affectedAreaDescription, a.polygon,
-      a.ends, a.references, a.messageType, a.threatTags],
-    ["Tornado Warning", "", null, "Unknown", "Unknown", "Unknown", [], "", null, null, [], undefined, {}]
+      a.ends, a.references, a.messageType, a.threatTags, a.motion],
+    ["Tornado Warning", "", null, "Unknown", "Unknown", "Unknown", [], "", null, null, [], undefined, {}, null]
   );
 });
 
