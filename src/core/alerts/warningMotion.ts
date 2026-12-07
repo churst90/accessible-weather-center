@@ -1,5 +1,5 @@
 import type { LatLon } from "../types";
-import { bearingDeg, compassLong, haversineMiles } from "../radar/TileMath";
+import { bearingDeg, compassLong, destinationPoint, haversineMiles } from "../radar/TileMath";
 import { compass16 } from "../tropical/storm";
 import { formatLocalTime } from "../time";
 
@@ -110,27 +110,6 @@ export function parseEventMotion(raw: string | null | undefined): StormMotion | 
     speedMph: Math.round(speedKt * KNOTS_TO_MPH),
     points
   };
-}
-
-/** Move a point along a bearing by a distance, on the same sphere as haversineMiles. */
-function destinationPoint(from: LatLon, bearing: number, miles: number): LatLon {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const toDeg = (r: number) => (r * 180) / Math.PI;
-  const angular = miles / EARTH_RADIUS_MI;
-  const brng = toRad(bearing);
-  const lat1 = toRad(from.lat);
-  const lon1 = toRad(from.lon);
-  const sinLat2 =
-    Math.sin(lat1) * Math.cos(angular) + Math.cos(lat1) * Math.sin(angular) * Math.cos(brng);
-  const lat2 = Math.asin(Math.max(-1, Math.min(1, sinLat2)));
-  const lon2 =
-    lon1 +
-    Math.atan2(
-      Math.sin(brng) * Math.sin(angular) * Math.cos(lat1),
-      Math.cos(angular) - Math.sin(lat1) * sinLat2
-    );
-  const lonDeg = (((toDeg(lon2) + 540) % 360) - 180);
-  return { lat: toDeg(lat2), lon: lonDeg };
 }
 
 interface Track {

@@ -88,6 +88,28 @@ export function bearingDeg(a: LatLon, b: LatLon): number {
   return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
+/** Move a point along a bearing by a distance, on the same sphere as haversineMiles. */
+export function destinationPoint(from: LatLon, bearing: number, miles: number): LatLon {
+  const R = 3958.7613;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const toDeg = (r: number) => (r * 180) / Math.PI;
+  const angular = miles / R;
+  const brng = toRad(bearing);
+  const lat1 = toRad(from.lat);
+  const lon1 = toRad(from.lon);
+  const sinLat2 =
+    Math.sin(lat1) * Math.cos(angular) + Math.cos(lat1) * Math.sin(angular) * Math.cos(brng);
+  const lat2 = Math.asin(Math.max(-1, Math.min(1, sinLat2)));
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(brng) * Math.sin(angular) * Math.cos(lat1),
+      Math.cos(angular) - Math.sin(lat1) * sinLat2
+    );
+  const lonDeg = (((toDeg(lon2) + 540) % 360) - 180);
+  return { lat: toDeg(lat2), lon: lonDeg };
+}
+
 /** Short compass: N / NE / E / SE / S / SW / W / NW. */
 export function compassShort(deg: number): string {
   return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
