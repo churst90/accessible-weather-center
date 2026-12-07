@@ -52,13 +52,13 @@ test("storm tracking and hail have their tables over several pages", () => {
 });
 
 test("a quiet scan reads, with nothing in it", () => {
-  const nmd = readLevel3(fixture("LSX_NMD_quiet"));
+  const nmd = readLevel3(fixture("LSX_NMD_2026_12_07_00_41_45"));
   assert.ok(nmd);
   assert.equal(nmd.code, 141);
   assert.deepEqual(nmd.tabular, []);
   assert.equal(nmd.scanTime.toISOString(), "2026-12-07T00:41:45.000Z");
 
-  const ntv = readLevel3(fixture("LSX_NTV_quiet"));
+  const ntv = readLevel3(fixture("LSX_NTV_2026_12_07_00_41_45"));
   assert.ok(ntv);
   assert.equal(ntv.graphic[0][0].trim(), "NO TVS/ETVS");
 });
