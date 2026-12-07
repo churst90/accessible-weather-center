@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readLevel3 } from "../src/radar/level3/product";
 import { LEVEL3_PRODUCTS, type Level3FeedOptions, type Level3Scan } from "../src/radar/level3/feed";
-import { RadarNarrationService, SPOKEN_ROUTINE, type RadarNews } from "../src/radar/level3/service";
+import { RadarNarrationService, SPOKEN_ROUTINE, narrationPlaces, speechOrder, type RadarNews } from "../src/radar/level3/service";
+import type { Place } from "../src/core/types";
 import type { NarrationPlace, RadarWording } from "../src/radar/level3/narrate";
 import type { Tier } from "../src/radar/level3/narrator";
 
@@ -74,7 +75,11 @@ test("scans landing together are told as one batch: summaries in one line, the t
   assert.ok(n.spoken.every((a) => a.tier <= 2), "a first scan says only urgent news");
   assert.equal(n.more, null);
   assert.equal(n.cue, "radarRotation");
-  assert.deepEqual(n.notices[0], { title: "Possible tornado, 5 mi NNE of you", body: n.spoken[0].body, urgency: "critical" });
+  assert.deepEqual(n.notices[0], { title: "Possible tornado, 5 miles north-northeast of you", body: n.spoken[0].body, urgency: "critical" });
+  const said = speechOrder(n);
+  assert.match(said[0], /^Possible tornado, /, "the tornado signature before the summary");
+  assert.equal(said[1], n.summary);
+  assert.equal(said.length, n.spoken.length + 1);
   assert.ok(n.notices.slice(1).every((x) => x.urgency === "normal"));
 });
 
@@ -95,6 +100,7 @@ test("routine news is capped and counted; urgent news never is", () => {
   assert.ok(tiers.includes(2), "urgent news is in");
   assert.equal(tiers.filter((t) => t > 2).length, SPOKEN_ROUTINE);
   assert.equal(n.more, "8 more storms with news in this scan.");
+  assert.equal(speechOrder(n).at(-1), n.more, "the count last, once");
   assert.equal(n.cue, "radar");
   for (const a of n.spoken.filter((x) => x.tier > 2 && !x.near)) {
     assert.ok(!n.notices.some((x) => x.title === a.title), `far routine news about ${a.storm.id} is only said`);
@@ -141,4 +147,14 @@ test("nothing is told after stopping, and a radar watched again is summed up aga
   h.land("KPAH", scan("03_23_49"));
   h.flush();
   assert.match(h.news[1].summary!, /^Paducah radar/);
+});
+
+test("the places told from are home, then favorites; others aren't", () => {
+  const place = (id: string, extra: Partial<Place>): Place => ({ id, name: id, state: "KY", coord: { lat: 37, lon: -88 }, ...extra });
+  const list = [place("Paducah", { isFavorite: true }), place("Mayfield", { isHome: true, timeZone: "America/Chicago" }), place("Looked up", {})];
+  assert.deepEqual(narrationPlaces(list).map((p) => [p.name, p.isHome, p.timeZone]), [
+    ["Mayfield", true, "America/Chicago"],
+    ["Paducah", false, undefined]
+  ]);
+  assert.deepEqual(narrationPlaces([]), []);
 });

@@ -102,3 +102,21 @@ for (const [name, patch, valid] of cases) {
     assert.equal(Object.keys(ok).length, valid ? 1 : 0);
   });
 }
+
+test("the radar's wording and how much it tells: unknown values and old files without them get the defaults", () => {
+  withStorage({ musicVolume: 0.4 }, () => {
+    const s = new SettingsStore().get();
+    assert.equal(s.radarWording, "both");
+    assert.equal(s.radarMaxTier, 3);
+  });
+  withStorage({ radarWording: "jargon", radarMaxTier: 5 }, () => {
+    const s = quietly(() => new SettingsStore().get());
+    assert.equal(s.radarWording, DEFAULT_SETTINGS.radarWording);
+    assert.equal(s.radarMaxTier, DEFAULT_SETTINGS.radarMaxTier);
+  });
+  withStorage({ radarWording: "plain", radarMaxTier: 1 }, () => {
+    const s = new SettingsStore().get();
+    assert.equal(s.radarWording, "plain");
+    assert.equal(s.radarMaxTier, 1);
+  });
+});

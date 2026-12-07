@@ -19,6 +19,7 @@ import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLeve
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
+import { narrationPlaces, speechOrder } from "./radar/level3/service";
 import { getTheme, applyTheme, getSceneOrder, setSceneBackdrop, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
 import type { NarratorId } from "./audio/manifests/narratorSchema";
@@ -563,6 +564,70 @@ export default function App() {
           await playAlertCue(services, "radar").catch(() => {});
         })();
       });
+    });
+  }, [services]);
+
+  // The radars' own detections in the storms near home and favorites:
+  // rotation, tornado signatures, large hail (src/radar/level3). Watched
+  // while "Announce storms found on radar" is on, re-pointed as places
+  // change. Keeps running in the tray, like the alert watcher.
+  useEffect(() => {
+    if (needsSetup) return;
+    let on = services.settings.get().radarNowcasts;
+    let round = 0;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    const sync = () => {
+      const mine = ++round;
+      if (retry) clearTimeout(retry);
+      retry = null;
+      if (!on) {
+        services.radarNarration.stop();
+        return;
+      }
+      services.weather.getRadarSites().then(
+        (sites) => {
+          if (mine === round) services.radarNarration.watch(sites, narrationPlaces(services.places.list()));
+        },
+        () => {
+          // Offline at startup: try again rather than stay silent until places change.
+          if (mine === round) retry = setTimeout(sync, 60_000);
+        }
+      );
+    };
+    sync();
+    const offPlaces = services.places.subscribe(sync);
+    const offSettings = services.settings.subscribe((s) => {
+      if (s.radarNowcasts === on) return;
+      on = s.radarNowcasts;
+      sync();
+    });
+    return () => {
+      round++;
+      if (retry) clearTimeout(retry);
+      offPlaces();
+      offSettings();
+      services.radarNarration.stop();
+    };
+  }, [services, needsSetup]);
+
+  // What the radars found, a batch at a time (service.ts): polite, never
+  // assertive, which is the Weather Service's warnings' alone. A tornado
+  // signature first, then what newly watched radars see, then the rest.
+  // The same facts go to notifications, and one sound follows any alert
+  // sound already playing. Nothing here raises or focuses the window.
+  useEffect(() => {
+    return services.radarNarration.subscribe((news) => {
+      if (!services.settings.get().radarNowcasts) return;
+      for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
+      for (const n of news.notices) void sendDesktopNotification({ ...n, silent: true });
+      const cue = news.cue;
+      if (!cue) return;
+      const before = cueChainRef.current;
+      cueChainRef.current = (async () => {
+        await before.catch(() => {});
+        await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+        await playAlertCue(services, cue).catch(() => {});
+      })();
     });
   }, [services]);
 

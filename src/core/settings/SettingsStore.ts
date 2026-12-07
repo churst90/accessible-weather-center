@@ -102,6 +102,12 @@ export interface Settings {
   /** Speak the storms radar finds (new, approaching, intensified). NWS
    *  alerts are announced whatever this says. */
   radarNowcasts: boolean;
+  /** How the radar's own detections are told: plain words, radar terms
+   *  (TVS, mesocyclone, delta-V), or both, radar terms in brackets. */
+  radarWording: "plain" | "radar" | "both";
+  /** How much of the radar's news is told: 1 tornado signatures only, 2 with
+   *  strong rotation and large hail, 3 with routine changes, 4 everything. */
+  radarMaxTier: 1 | 2 | 3 | 4;
   /** Music bus volume, 0..1. */
   musicVolume: number;
   /** NOAA Weather Radio stream master enable. */
@@ -172,6 +178,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   postNarrationDelay: inRange(0, 10),
   sceneLength: oneOf(SCENE_LENGTH_PRESETS),
   radarNowcasts: isBool,
+  radarWording: oneOf(["plain", "radar", "both"]),
+  radarMaxTier: oneOf([1, 2, 3, 4]),
   musicVolume: inRange(0, 1),
   nwrEnabled: isBool,
   // Call signs are letters then digits, KEC49 or WXK27, and a second mount
@@ -248,6 +256,8 @@ export const DEFAULT_SETTINGS: Settings = {
   postNarrationDelay: 3,
   sceneLength: 1,
   radarNowcasts: true,
+  radarWording: "both" as const,
+  radarMaxTier: 3 as const,
   musicVolume: 0.6,
   nwrEnabled: false,
   nwrCallSign: null,

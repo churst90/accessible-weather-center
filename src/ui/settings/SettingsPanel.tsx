@@ -46,6 +46,21 @@ const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as cons
 
 const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
 
+/** The radar's own detections in plain words, radar terms, or both. */
+const RADAR_WORDINGS: ReadonlyArray<[Settings["radarWording"], string]> = [
+  ["plain", "Plain words"],
+  ["radar", "Radar terms (TVS, mesocyclone, delta-V)"],
+  ["both", "Both: plain words, then radar terms in brackets"]
+];
+
+/** How much of the radar's news is told; each includes those above it. */
+const RADAR_TIERS: ReadonlyArray<[Settings["radarMaxTier"], string]> = [
+  [1, "Tornado signatures only"],
+  [2, "Strong rotation and large hail too"],
+  [3, "Routine changes too"],
+  [4, "Everything, including every new storm"]
+];
+
 /** Settings' sections, by what they're for. The last only in the desktop app. */
 const TABS: readonly SettingsTab[] = [
   { id: "general", label: "General" },
@@ -565,10 +580,64 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               Announce storms found on radar
             </label>
             <p id="awc-nowcast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
-              New, approaching and strengthening storms, judged from the radar picture. Not Weather
-              Service warnings, which are always announced. A storm heading for home or within 30 miles
-              also gets a soft ping and a desktop notification.
+              New, approaching and strengthening storms, and what the radars near your places detect in
+              them: rotation, tornado signatures and large hail. Not Weather Service warnings, which are
+              always announced. A tornado signature, strong rotation or large hail, or a storm heading for
+              home or within 30 miles, also gets a soft ping and a desktop notification.
             </p>
+
+            {/* After the switch they depend on, and disabled, not hidden, while it's
+                off: still read in browse mode, with the help saying why. The
+                help is on the first radio too: NVDA often drops a group's
+                description when Tab lands in it; not on every radio, which
+                would repeat it at each arrow press. */}
+            <fieldset
+              disabled={!settings.radarNowcasts}
+              aria-describedby="awc-radar-wording-help"
+              style={{ border: "none", padding: 0, margin: "12px 0 0" }}
+            >
+              <legend>Radar words</legend>
+              {RADAR_WORDINGS.map(([value, label], i) => (
+                <label key={value} style={{ display: "block" }}>
+                  <input
+                    type="radio"
+                    name="awc-radar-wording"
+                    value={value}
+                    checked={settings.radarWording === value}
+                    onChange={() => store.update({ radarWording: value })}
+                    aria-describedby={i === 0 ? "awc-radar-wording-help" : undefined}
+                  />{" "}
+                  {label}
+                </label>
+              ))}
+              <p id="awc-radar-wording-help" style={HINT}>
+                Both is the longest to listen to. Available when &quot;Announce storms found on radar&quot; is on.
+              </p>
+            </fieldset>
+
+            <fieldset
+              disabled={!settings.radarNowcasts}
+              aria-describedby="awc-radar-tier-help"
+              style={{ border: "none", padding: 0, margin: "4px 0 0" }}
+            >
+              <legend>How much to tell</legend>
+              {RADAR_TIERS.map(([value, label], i) => (
+                <label key={value} style={{ display: "block" }}>
+                  <input
+                    type="radio"
+                    name="awc-radar-tier"
+                    value={value}
+                    checked={settings.radarMaxTier === value}
+                    onChange={() => store.update({ radarMaxTier: value })}
+                    aria-describedby={i === 0 ? "awc-radar-tier-help" : undefined}
+                  />{" "}
+                  {label}
+                </label>
+              ))}
+              <p id="awc-radar-tier-help" style={{ ...HINT, marginBottom: 0 }}>
+                Each choice includes the ones above it. Available when &quot;Announce storms found on radar&quot; is on.
+              </p>
+            </fieldset>
           </fieldset>
 
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>

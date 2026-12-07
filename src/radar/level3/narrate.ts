@@ -224,15 +224,13 @@ export function whereText(snapshot: StormSnapshot, places: readonly NarrationPla
   return `It is ${where}, ${moving}, passing about ${miles(Math.round(fix.closestApproachMi))} ${side} of ${of} around ${when}.`;
 }
 
-/** "north-northeast" → "NNE". */
-const abbreviated = (direction: string) => direction.replace(/north|south|east|west|-/g, (w) => (w === "-" ? "" : w[0].toUpperCase()));
-
-/** "5 mi NNE of you", for a title. */
+/** "5 miles north-northeast of you", for a title: spelled out, since a
+ *  notification is read aloud and "NNE" and "mi" aren't words. */
 function shortWhere(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date): string {
   const p = placing(snapshot, places, now);
   if (!p) return "";
   if (p.fix.distanceMi < 1) return `over ${p.of}`;
-  return `${Math.round(p.fix.distanceMi)} mi ${abbreviated(compass16(p.fix.bearingDeg))} of ${p.of}`;
+  return `${miles(Math.round(p.fix.distanceMi))} ${compass16(p.fix.bearingDeg)} of ${p.of}`;
 }
 
 /** Within NEAR_MI of any place, or passing within it in the next NEAR_MINUTES. */

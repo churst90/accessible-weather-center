@@ -39,7 +39,7 @@ test("the Mayfield storm in plain words: the tornado signature first, rotation s
   const a = say(storm("W0"), "plain");
   assert.ok(a);
   assert.equal(a.tier, 1);
-  assert.equal(a.title, "Possible tornado, 5 mi NNE of you");
+  assert.equal(a.title, "Possible tornado, 5 miles north-northeast of you");
   assert.equal(
     a.text,
     "Possible tornado, very tight rotation; " +
@@ -65,7 +65,7 @@ test("the Mayfield storm in radar terms, and in both", () => {
   );
   const both = say(storm("W0"), "both");
   assert.match(both!.text, /^Possible tornado, very tight rotation \(TVS, delta-V 166 knots\); /);
-  assert.equal(both!.title, "Possible tornado, 5 mi NNE of you", "titles stay plain and short");
+  assert.equal(both!.title, "Possible tornado, 5 miles north-northeast of you", "titles stay plain and short");
   assert.equal(radar!.title, both!.title);
 });
 
@@ -73,7 +73,7 @@ test("a far storm is placed from the nearest place, says when it passes, and how
   const a = say(storm("H5"), "plain");
   assert.equal(a?.tier, 2);
   assert.match(a!.text, /^Strong rotation has formed, reaching down below 14,000 feet; hail up to 1 inch, quarter size; a new storm\. Storm H5, Paducah radar, 9:23 PM scan\. /);
-  assert.equal(a!.title, "Strong rotation has formed, 114 mi SW of you");
+  assert.equal(a!.title, "Strong rotation has formed, 114 miles southwest of you");
   assert.equal(a!.near, false, "passing 16 miles from home, but two hours off");
   assert.match(a!.text, / It is 114 miles southwest of you, moving east-northeast at 55 miles an hour, passing about 16 miles south-southeast of you around 11:27 PM\. /);
   assert.match(a!.text, /The radar's lowest beam is about 13,000 feet up here, so it can't see lower than that\.$/);

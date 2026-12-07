@@ -21,6 +21,7 @@
  * up to it; nothing here touches the window.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
+import type { Place } from "../../core/types";
 import type { RadarSite } from "../../core/radar/beam";
 import type { Level3FeedOptions } from "./feed";
 import type { Level3Name } from "./fetch";
@@ -53,7 +54,8 @@ export interface RadarNews {
 }
 
 export interface RadarNarrationOptions {
-  onNews(news: RadarNews): void;
+  /** Each batch, as `subscribe` gives it. */
+  onNews?(news: RadarNews): void;
   /** Read at each scan, so a changed setting applies from the next one. */
   settings(): { wording: RadarWording; maxTier: Tier };
   onError?(site: string, product: Level3Name, error: string): void;
@@ -79,6 +81,7 @@ export class RadarNarrationService {
   private readonly names = new Map<string, string>();
   private pending: Landed[] = [];
   private timer: unknown = null;
+  private readonly listeners = new Set<(news: RadarNews) => void>();
 
   constructor(opts: RadarNarrationOptions) {
     this.opts = opts;
@@ -97,6 +100,12 @@ export class RadarNarrationService {
     this.watcher.watch(sites, places.map((p) => p.coord));
     const now = new Set(this.watcher.watching.map((c) => c.site.id.toUpperCase()));
     for (const id of before) if (!now.has(id)) this.narrator.forget(id);
+  }
+
+  /** Hear each batch. Returns the way to stop. */
+  subscribe(fn: (news: RadarNews) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
   }
 
   /** Stop watching and drop anything not yet told. Watching again starts afresh. */
@@ -132,8 +141,27 @@ export class RadarNarrationService {
   private flush(): void {
     this.timer = null;
     const batch = this.pending.splice(0);
-    if (batch.length > 0) this.opts.onNews(tell(batch));
+    if (batch.length === 0) return;
+    const news = tell(batch);
+    this.opts.onNews?.(news);
+    for (const fn of this.listeners) fn(news);
   }
+}
+
+/** What to say for a batch, in order: tornado signatures, then what newly
+ *  watched radars see, then the rest, then how many more. */
+export function speechOrder(news: RadarNews): string[] {
+  const first = news.spoken.filter((a) => a.tier === 1).map((a) => a.text);
+  const rest = news.spoken.filter((a) => a.tier > 1).map((a) => a.text);
+  return [...first, ...(news.summary ? [news.summary] : []), ...rest, ...(news.more ? [news.more] : [])];
+}
+
+/** Home first, then favorites, as the narration names them. */
+export function narrationPlaces(list: readonly Place[]): NarrationPlace[] {
+  const home = list.find((p) => p.isHome) ?? list[0];
+  if (!home) return [];
+  const favorites = list.filter((p) => p !== home && p.isFavorite);
+  return [home, ...favorites].map((p) => ({ name: p.name, coord: p.coord, timeZone: p.timeZone, isHome: p === home }));
 }
 
 function nearestMi(a: StormAnnouncement, places: readonly NarrationPlace[]): number {

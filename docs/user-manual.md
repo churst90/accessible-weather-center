@@ -368,6 +368,7 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | One soft chime that falls | Earthquake | An earthquake has happened near one of your places. Told after it, so not a warning of shaking |
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
 | A soft ping, then a quieter repeat | Radar | The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning |
+| Three quick pings, then a quieter repeat | Radar tornado signature | A radar's own detections show very tight rotation in a storm, a sign of a possible tornado. The radar's reading, not a warning: a tornado warning comes as an alert |
 | Two falling chimes | All clear | A warning was cancelled or has ended |
 
 The sounds play on their own channel, at their own volume, whether or not voice clips are on. Music, voice and Weather Radio dip while one plays. None of them is the EAS Attention Signal or Weather Radio's 1050 Hz alarm, so the app's alerts can't be mistaken for a real broadcast.
@@ -409,6 +410,21 @@ The app reads the radar around home every couple of minutes and tells you, polit
 When one of them is heading for home or within 30 miles, a soft ping and a quieter repeat plays, after any alert sound, and a desktop notification shows it too, so it reaches you with the window closed to the tray. Storms farther off are only spoken: on a busy day the radar finds new cells all over its 150 miles every couple of minutes, and a sound for each would soon be one you stopped hearing.
 
 This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → What to tell me → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Storms mode list every storm the scanner has found.
+
+### What the radars detect
+
+The app also follows the Weather Service's own radars near home and your favorites, up to three for each place and eight in all, and tells you what they detect inside the storms: rotation (a mesocyclone), very tight rotation that can mean a tornado (a tornado vortex signature, or TVS), and large hail. These come from the radars' own detection products, updated with every scan, about every five minutes, or faster in severe weather.
+
+What was found comes first, then which radar's scan it is from, then where the storm is: *"Possible tornado, very tight rotation; very strong rotation has formed, reaching down below 2,000 feet; hail up to 2 inches, hen egg size. Storm W0, Paducah radar, 9:23 PM scan. It is 5 miles north-northeast of you, moving east-northeast at 58 miles an hour, away from you."* When the storm is far from the radar, the radar's lowest beam passes high over it, and the app says how high: rotation below that height can't be seen.
+
+- **A radar's first scan** is summed up in one line: how many storms, how many rotating, any with very tight rotation, and how many with hail an inch or larger. Only the urgent ones are then told one by one.
+- **A storm seen by two radars** is told once, from the one that sees it best.
+- **Routine news** about a storm, such as a storm growing fast, isn't repeated for 15 minutes. A tornado signature, strong rotation or large hail is told every time it is seen.
+- **In a busy scan**, every urgent storm is told, and routine news for up to three; the rest are counted: *"8 more storms with news in this scan."*
+
+A tornado signature gets its own sound, three quick pings and a quieter repeat, and an urgent desktop notification. Strong rotation and large hail get the radar's usual ping and a notification; routine news gets them only for a storm within 30 miles of one of your places, or passing that close within the hour. Notifications are short and in plain words: *"Possible tornado, 5 miles north-northeast of you."*
+
+Like the storms above, this is the radar's reading, not a warning. A tornado signature often comes before a tornado warning, and sometimes no tornado follows. It is told politely, never as an alert, and it never brings the window forward.
 
 ## Storm and fire outlooks
 
@@ -587,7 +603,11 @@ Settings has five tabs: General, Sound, What to tell me, Scenes, and Updates and
 ### What to tell me
 
 **Storms on radar**
-- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture; one heading for home or within 30 miles also gets a soft ping and a desktop notification. Weather Service alerts are announced whatever this says.
+- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture, and what the radars detect in them: rotation, tornado signatures and large hail. A tornado signature, strong rotation or large hail, or a storm heading for home or within 30 miles, also gets a sound and a desktop notification. Weather Service alerts are announced whatever this says.
+- *Radar words* — *Plain words*; *Radar terms (TVS, mesocyclone, delta-V)*; or *Both: plain words, then radar terms in brackets*, the default and the longest to listen to. Notification titles are always in plain words.
+- *How much to tell* — *Tornado signatures only*; *Strong rotation and large hail too*; *Routine changes too*, the default; or *Everything, including every new storm*. Each includes the ones above it.
+
+Both are available while *Announce storms found on radar* is on.
 
 **Discussions**
 - *Tell discussions covering home* — on by default. Favorites use `D` in Favorites.

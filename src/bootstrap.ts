@@ -3,6 +3,7 @@ import { RainViewerClient } from "./core/weather/RainViewerClient";
 import { FaaClient } from "./core/weather/FaaClient";
 import { WeatherService } from "./core/weather/WeatherService";
 import { StormScanner } from "./core/radar/StormScanner";
+import { RadarNarrationService } from "./radar/level3/service";
 import { AlertWatcher } from "./core/alerts/AlertWatcher";
 import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { DiscussionWatcher } from "./core/discussions/DiscussionWatcher";
@@ -113,6 +114,14 @@ export function buildServices() {
   const weather = new WeatherService(nws);
   const places = new PlacesStore(defaultPlaces());
   const stormScanner = new StormScanner(rainviewer);
+  // The radars' own detections in the storms: rotation, tornado signatures,
+  // hail. Alongside the storm scanner, which follows rain on the map.
+  const radarNarration = new RadarNarrationService({
+    settings: () => {
+      const s = settings.get();
+      return { wording: s.radarWording, maxTier: s.radarMaxTier };
+    }
+  });
   const alertWatcher = new AlertWatcher(weather);
   const favoriteAlerts = new FavoriteAlertWatcher(weather);
   const discussions = new DiscussionWatcher(weather);
@@ -163,6 +172,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, sky, afds, afdUpdates
   };
 }
