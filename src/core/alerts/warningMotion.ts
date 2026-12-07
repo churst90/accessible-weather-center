@@ -1,4 +1,4 @@
-import type { LatLon } from "../types";
+import type { LatLon, Place, WeatherAlert } from "../types";
 import { bearingDeg, compassLong, destinationPoint, haversineMiles } from "../radar/TileMath";
 import { compass16 } from "../tropical/storm";
 import { formatLocalTime } from "../time";
@@ -236,14 +236,18 @@ export function stormFix(m: StormMotion, place: LatLon, now: Date): StormFix {
 /** "1 mile", "9 miles". */
 const miles = (n: number): string => (n === 1 ? "1 mile" : `${n} miles`);
 
-/** One sentence, for speech. */
+/** One sentence, for speech. Said to "you" at home; a favorite, which the
+ *  user isn't at, is named instead: "of Paducah", "reaches Paducah". */
 export function motionSentence(
   m: StormMotion,
-  place: { coord: LatLon; timeZone?: string | null },
+  place: { coord: LatLon; timeZone?: string | null; name?: string | null },
   now: Date
 ): string {
   const coord = place.coord;
   const timeZone = place.timeZone;
+  const who = place.name?.trim() || "you";
+  const whose = who === "you" ? "your" : `the`;
+  const ofWho = who === "you" ? "" : ` of ${who}`;
   const subject = m.points.length > 1 ? "The line of storms" : "The storm";
 
   let nearestPoint = m.points[0];
@@ -258,38 +262,115 @@ export function motionSentence(
 
   const where =
     nearestMi < 1
-      ? "over you"
-      : `${miles(Math.round(nearestMi))} ${compassLong(bearingDeg(coord, nearestPoint))} of you`;
+      ? `over ${who}`
+      : `${miles(Math.round(nearestMi))} ${compassLong(bearingDeg(coord, nearestPoint))} of ${who}`;
   const atTime = formatLocalTime(m.at, timeZone);
   const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
 
+  const stale = ageMinutes > CURRENT_FIX_MINUTES;
   let sentence: string;
   if (m.speedKt < 5) {
     sentence = `${subject} was ${where} at ${atTime}, nearly stationary.`;
+  } else if (stale) {
+    // Carried forward that far, a time of arrival would be a guess told as
+    // a fact: the position, its motion and its age, and no more.
+    sentence = `${subject} was ${where} at ${atTime}, moving ${compass16(m.headingDeg)} at ${Math.round(m.speedMph)} miles an hour.`;
   } else {
     const moving = `moving ${compass16(m.headingDeg)} at ${Math.round(m.speedMph)} miles an hour`;
     const fix = stormFix(m, coord, now);
     if (fix.minutesToClosest === null) {
-      sentence = `${subject} was ${where} at ${atTime}, ${moving}, away from you.`;
+      sentence = `${subject} was ${where} at ${atTime}, ${moving}, away from ${who}.`;
     } else {
       const when = formatLocalTime(
         new Date(now.getTime() + fix.minutesToClosest * 60_000),
         timeZone
       );
       if (fix.headingForPlace) {
-        sentence = `${subject} was ${where} at ${atTime}, ${moving}. At that pace it reaches you about ${when}.`;
+        sentence = `${subject} was ${where} at ${atTime}, ${moving}. At that pace it reaches ${who} about ${when}.`;
       } else {
         const approach = nearest(buildTracks(m, coord, now).tracks, "approachMi");
         sentence =
           `${subject} was ${where} at ${atTime}, ${moving}. At that pace it passes about ` +
-          `${miles(Math.round(fix.closestApproachMi))} to your ` +
-          `${compassLong(approach.approachBearingDeg)} around ${when}.`;
+          `${miles(Math.round(fix.closestApproachMi))} to ${whose} ` +
+          `${compassLong(approach.approachBearingDeg)}${ofWho} around ${when}.`;
       }
     }
   }
 
-  if (ageMinutes > CURRENT_FIX_MINUTES) {
+  if (stale) {
     sentence += ` That position is ${Math.round(ageMinutes)} minutes old.`;
   }
   return sentence;
+}
+
+/** How close counts as the storm coming for a place, for a toast. */
+export const APPROACH_MI = 10;
+
+/**
+ * True when the storm, on its current position and motion, reaches the place
+ * or passes within `APPROACH_MI` of it, still ahead. Not for a stationary
+ * storm, one moving away, or a position too old to carry forward.
+ */
+export function stormApproaches(m: StormMotion, coord: LatLon, now: Date): boolean {
+  if (m.speedKt < 5) return false;
+  if ((now.getTime() - m.at.getTime()) / 60_000 > CURRENT_FIX_MINUTES) return false;
+  const fix = stormFix(m, coord, now);
+  return fix.minutesToClosest !== null && (fix.headingForPlace || fix.closestApproachMi <= APPROACH_MI);
+}
+
+/** A place a warning's motion is told at; a name for anywhere but home. */
+export interface MotionPlace {
+  coord: LatLon;
+  timeZone?: string | null;
+  name?: string | null;
+}
+
+/** Home is "you"; anywhere else is told by name. */
+export function motionPlace(p: Pick<Place, "coord" | "name" | "state" | "isHome"> & { timeZone?: string | null }): MotionPlace {
+  return {
+    coord: p.coord,
+    timeZone: p.timeZone,
+    name: p.isHome ? null : [p.name, p.state].filter(Boolean).join(", ")
+  };
+}
+
+/**
+ * The motion sentence for a warning, or null: NWS sent no motion, or the
+ * message is a cancellation, when where the storm was no longer matters.
+ */
+export function alertMotionText(
+  a: Pick<WeatherAlert, "motion" | "messageType">,
+  place: MotionPlace | null | undefined,
+  now: Date
+): string | null {
+  if (!a.motion || !place || a.messageType === "Cancel") return null;
+  return motionSentence(a.motion, place, now);
+}
+
+/** One position, whichever message carries it, so it is told once. */
+export function motionKey(m: StormMotion): string {
+  const p = m.points[0];
+  return `${m.at.getTime()}|${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+}
+
+/** Of several places one warning covers, the one the storm is nearest. */
+export function nearestPlace<P extends { coord: LatLon }>(m: StormMotion, places: readonly P[]): P | undefined {
+  let best: P | undefined;
+  let bestMi = Infinity;
+  for (const place of places) {
+    for (const point of m.points) {
+      const mi = haversineMiles(place.coord, point);
+      if (mi < bestMi) { bestMi = mi; best = place; }
+    }
+  }
+  return best;
+}
+
+/** NWS's headline, or anything before the motion sentence, closed with a
+ *  period so a screen reader pauses before "The storm was". */
+export function withMotion(text: string, motion: string | null | undefined): string {
+  if (!motion) return text;
+  const t = text.trim();
+  if (!t) return motion;
+  return `${/[.!?]$/.test(t) ? t : `${t}.`} ${motion}`;
 }

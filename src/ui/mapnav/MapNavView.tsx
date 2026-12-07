@@ -21,6 +21,7 @@ import { discussionBrief, discussionDetail, discussionName, type DiscussionNotic
 import { fromText, kindAndMag, quakeBrief, quakeDetail, whenText, type QuakeAt } from "../../core/quakes/quake";
 import { LIST_DAYS, LIST_MIN_MAG, LIST_MIN_RADIUS_MI, type QuakeList } from "../../core/quakes/QuakeWatcher";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
+import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
 
@@ -544,7 +545,7 @@ export function MapNavView({
     const handleAlertKeys = (e: KeyboardEvent) => {
       walkList(
         e, alerts, alertIdxRef, setAlertIdx,
-        describeAlertNav, (a) => describeAlertDetail(a, place.timeZone),
+        describeAlertNav, (a) => describeAlertDetail(a, place.timeZone, alertMotionText(a, motionPlace(place), new Date())),
         "No active weather alerts for this area."
       );
     };
@@ -1270,10 +1271,10 @@ function describeAlertNav(alert: WeatherAlert): string {
   return `${LEVEL_WORD[alertLevel(alert)]}: ${alert.event}. ${alert.headline.replace(/\.$/, "")}. Areas: ${alert.affectedAreaDescription}.`;
 }
 
-function describeAlertDetail(alert: WeatherAlert, timeZone?: string): string {
+function describeAlertDetail(alert: WeatherAlert, timeZone?: string, motion?: string | null): string {
   const parts: string[] = [];
   parts.push(`${alert.event}.`);
-  parts.push(alert.headline);
+  parts.push(withMotion(alert.headline, motion));
   parts.push(`Severity: ${alert.severity}. Urgency: ${alert.urgency}. Certainty: ${alert.certainty}.`);
   parts.push(`Areas affected: ${alert.affectedAreaDescription}.`);
   parts.push(`Effective: ${formatLocalDateTime(alert.effective, timeZone)}.`);

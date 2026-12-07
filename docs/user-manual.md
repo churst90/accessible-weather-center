@@ -268,7 +268,7 @@ Walks every active NWS alert for your area.
 
 - `↑` `↓` — previous / next alert, announcing event type and headline
 - `Home` / `End` — first / last alert
-- `Enter` — the full alert: severity, urgency, certainty, affected areas, and the complete instruction text
+- `Enter` — the full alert: where the warned storm is, when the warning says, then severity, urgency, certainty, affected areas, and the complete instruction text
 
 ### Discussions mode
 
@@ -368,6 +368,7 @@ The application polls NWS alerts for your home location every minute.
 - **Any new alert** is announced assertively, interrupting other speech, with just its name: "Tornado Warning." The headline follows politely, so it does not cut the name off. A quarter second later the app plays an alert sound (below). On desktop it also shows a notification, so you get it while the window is in the tray. Nothing ever takes focus or raises the window.
 - **Warnings** (and particularly dangerous watches) also take over the scene loop once the sound has finished: the app goes to the Alerts scene, the theme switches to the emergency takeover, and a crawl runs the alert text. For a Tornado, Severe Thunderstorm, Flash Flood or other short-notice warning, the narrator then says it, such as "A tornado warning has been issued for our area." The takeover ends when the warnings do.
 - **Updates** say what changed: upgraded, extended, replaced or cancelled. An update that changes nothing is one polite line, with no sound.
+- **Where the warned storm is.** Tornado and severe thunderstorm warnings, and some others, carry the storm's position and motion, and every update brings a new one. The app says it after the headline: *"The storm was 12 miles west-southwest of you at 9:23 PM, moving east-northeast at 45 miles an hour. At that pace it reaches you about 9:40 PM."* A storm that misses passes some miles to one side, around a time; one moving off is *"away from you"*. That's the warning's own fix carried forward at the speed NWS gave, so a storm that turns or slows won't keep to it. A position more than 30 minutes old says how old, and gives no time. An update that changes nothing else says the new position once, after *"continues until"*. When the storm is heading for home it also shows a quiet desktop notification, *"Tornado Warning, storm update"*, at most one every five minutes, so it reaches you in the tray. A favorite's warning names the place the storm is nearest: *"12 miles west of Paducah, KY"*. The alert's notification has the same line, after what to do.
 - **When an alert runs out**, the app says "Tornado Warning has ended." For a warning it also plays the All clear sound and shows a notification.
 
 ### Alert sounds

@@ -8,7 +8,9 @@ import { severityRank, type FreshChange } from "./AlertWatcher";
  * A tray user hears the app's tone and gets this toast, and nothing else: a
  * hidden window has no accessibility tree, so the screen-reader announcement
  * never reaches them. So the toast carries what to know at a glance, in the
- * order it matters: what, until when, what to do, where.
+ * order it matters: what, until when, what to do, where the storm is, where.
+ * What to do goes before the storm's position because a long toast is cut
+ * from the end.
  *
  * The NWS headline is left out. It repeats the event and the times in NWS's
  * own shouting format, and when NWS omits it NwsClient falls back to the
@@ -94,14 +96,16 @@ function title(a: WeatherAlert, change: ToastChange): string {
  * lines together and do not speak the break.
  *
  * `placeName` is the home place the alert was fetched for. It says more to
- * the user than NWS's county list, which is the fallback.
+ * the user than NWS's county list, which is the fallback. `motion` is the
+ * warning's motion sentence (warningMotion.ts), when it has one.
  */
 export function alertToast(
   a: WeatherAlert,
   change: ToastChange,
   timeZone: string | null | undefined,
   placeName?: string | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  motion: string | null = null
 ): AlertToast {
   // Over either way: when it ran until no longer matters, nor what to do.
   const cancelled = change.kind === "cancelled" || change.kind === "ended";
@@ -110,6 +114,7 @@ export function alertToast(
     lines.push(`${untilText(a, timeZone, now)}.`);
     const instruction = a.instruction?.trim() ? firstSentence(a.instruction) : "";
     if (instruction && instruction.length <= INSTRUCTION_MAX) lines.push(instruction);
+    if (motion) lines.push(motion);
   }
   if (placeName?.trim()) lines.push(`For ${placeName.trim()}.`);
   else if (a.affectedAreaDescription.trim()) lines.push(areaLine(a.affectedAreaDescription));
@@ -118,6 +123,17 @@ export function alertToast(
     body: lines.join("\n"),
     urgency: !cancelled && isWarning(a) ? "critical" : "normal"
   };
+}
+
+/**
+ * A warning reissued with nothing changed but where the storm is, toasted
+ * only when the storm is coming for the place, so a tray user still hears
+ * of it. Normal urgency: it is news about a warning already in hand.
+ */
+export function motionUpdateToast(a: WeatherAlert, motion: string, placeName?: string | null): AlertToast {
+  const lines = [motion];
+  if (placeName?.trim()) lines.push(`For ${placeName.trim()}.`);
+  return { title: `${a.event}, storm update`, body: lines.join("\n"), urgency: "normal" };
 }
 
 /** Spoken, politely, for an update that changed nothing the user acts on. */

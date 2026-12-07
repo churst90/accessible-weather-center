@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  APPROACH_MI,
   HITS_MI,
   motionSentence,
   parseEventMotion,
+  stormApproaches,
+  withMotion,
   stormFix
 } from "../src/core/alerts/warningMotion";
 import type { LatLon } from "../src/core/types";
@@ -166,6 +169,23 @@ test("a storm passing 9 miles to the south says so, at the passing time", () => 
   );
 });
 
+test("for a favorite, the place is named, never \"you\"", () => {
+  const place: LatLon = { lat: 36, lon: -97 };
+  const westLon = place.lon - 20 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
+  const hit = parse(`2024-05-07T00:00:00-00:00...storm...270DEG...30KT...36,${westLon}`);
+  const now = new Date("2024-05-07T00:00:00Z");
+  const at = { coord: place, timeZone: "America/Chicago", name: "Perry, OK" };
+  assert.equal(norm(motionSentence(hit, at, now)),
+    "The storm was 20 miles west of Perry, OK at 7:00 PM, moving east at 35 miles an hour. At that pace it reaches Perry, OK about 7:34 PM.");
+  const southLat = place.lat - 9 / MILES_PER_DEG;
+  const miss = parse(`2024-05-07T00:00:00-00:00...storm...270DEG...30KT...${southLat},${westLon}`);
+  assert.match(norm(motionSentence(miss, at, now)), /passes about 9 miles to the south of Perry, OK around 7:34 PM\.$/);
+  const eastLon = place.lon + 10 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
+  const gone = parse(`2024-05-07T00:00:00-00:00...storm...270DEG...30KT...36,${eastLon}`);
+  assert.match(norm(motionSentence(gone, at, now)), /away from Perry, OK\.$/);
+  assert.doesNotMatch(motionSentence(miss, at, now), /\byou(r)?\b/);
+});
+
 test("a storm whose closest approach is behind is moving away", () => {
   const place: LatLon = { lat: 36, lon: -97 };
   const startLon = place.lon + 10 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
@@ -238,6 +258,8 @@ test("a position 31 minutes old says so; 29 does not", () => {
     motionSentence(m, { coord: place, timeZone: "America/Chicago" }, new Date("2024-05-07T00:31:00Z"))
   );
   assert.ok(old.endsWith("That position is 31 minutes old."), old);
+  assert.equal(old, "The storm was 20 miles west of you at 7:00 PM, moving east at 35 miles an hour. That position is 31 minutes old.",
+    "too old to carry forward: no time of arrival");
 
   const fresh = norm(
     motionSentence(m, { coord: place, timeZone: "America/Chicago" }, new Date("2024-05-07T00:29:00Z"))
@@ -293,4 +315,27 @@ test("one mile is a mile, not miles", () => {
     motionSentence(m, { coord: place, timeZone: "America/Chicago" }, new Date("2024-05-07T00:00:00Z"))
   );
   assert.equal(sentence, "The storm was 1 mile north of you at 7:00 PM, nearly stationary.");
+});
+
+test("approaching: reaching the place or passing within ten miles, still ahead, on a current position", () => {
+  const place: LatLon = { lat: 36, lon: -97 };
+  const westLon = place.lon - 20 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
+  const at = (lat: number, kt = 30) => parse(`2024-05-07T00:00:00-00:00...storm...270DEG...${kt}KT...${lat},${westLon}`);
+  const t0 = new Date("2024-05-07T00:00:00Z");
+  assert.equal(stormApproaches(at(36), place, t0), true, "a direct hit");
+  assert.equal(stormApproaches(at(place.lat - 9 / MILES_PER_DEG), place, t0), true, "9 miles off");
+  assert.equal(stormApproaches(at(place.lat - (APPROACH_MI + 3) / MILES_PER_DEG), place, t0), false, "13 miles off");
+  assert.equal(stormApproaches(at(36, 0), place, t0), false, "stationary");
+  assert.equal(stormApproaches(at(36), place, new Date("2024-05-07T00:31:00Z")), false, "too old to carry forward");
+  assert.equal(stormApproaches(at(36), place, new Date("2024-05-07T00:29:00Z")), true, "still current");
+  const east = place.lon + 10 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
+  assert.equal(stormApproaches(parse(`2024-05-07T00:00:00-00:00...storm...270DEG...30KT...36,${east}`), place, t0), false, "moving away");
+});
+
+test("the text before the motion is closed with a period, never doubled", () => {
+  const m = "The storm was over you at 7:00 PM, nearly stationary.";
+  assert.equal(withMotion("Tornado Warning issued May 20 by NWS Norman OK", m), `Tornado Warning issued May 20 by NWS Norman OK. ${m}`);
+  assert.equal(withMotion("Tornado Warning continues until 3:15 PM.", m), `Tornado Warning continues until 3:15 PM. ${m}`);
+  assert.equal(withMotion("TAKE COVER NOW!", null), "TAKE COVER NOW!");
+  assert.equal(withMotion("  ", m), m);
 });

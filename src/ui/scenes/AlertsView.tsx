@@ -6,6 +6,7 @@ import { SceneSection } from "./sceneSemantics";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "../useReducedMotion";
 import { alertIconSrc } from "../weatherscan/alertIcons";
+import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
 
 /** The unit's icon for the alert, or nothing. Decorative: the event name
  *  beside it is the text. A file that fails to load is dropped, not shown
@@ -39,7 +40,8 @@ export function AlertsView({ data }: { data: AlertsData }) {
     (a) => {
       const expiresAt = formatLocalTime(a.expires, tz);
       const instr = a.instruction ? ` Instructions: ${a.instruction}.` : "";
-      return `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${a.headline}.${instr}`;
+      const motion = alertMotionText(a, motionPlace(data.place), new Date());
+      return `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${withMotion(`${a.headline.replace(/\.$/, "")}.`, motion)}${instr}`;
     },
     announcer
   );

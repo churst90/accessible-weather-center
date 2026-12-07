@@ -4,7 +4,9 @@ import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import type { StormEvent } from "./core/radar/StormScanner";
 import { STORM_NOTICES_SPOKEN, stormAnnouncement, stormNotices, stormRoundNotifies, stormSummary, stormSummaryToast, stormToast } from "./core/radar/stormNotices";
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
-import { alertToast, continuedText, traySummary } from "./core/alerts/alertToast";
+import { alertToast, continuedText, motionUpdateToast, traySummary } from "./core/alerts/alertToast";
+import { alertMotionText, nearestPlace, withMotion } from "./core/alerts/warningMotion";
+import { MotionTeller } from "./core/alerts/MotionTeller";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
 import { outlookAnnouncement, outlookPrefs, outlookToast } from "./core/spc/OutlookWatcher";
@@ -816,6 +818,8 @@ export default function App() {
   // sound waits for home's instead of cutting it off.
   const homeSeenRef = useRef(new Set<string>());
   const cueChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  // Each warned storm's position, told once (MotionTeller.ts).
+  const motionRef = useRef(new MotionTeller());
 
   // Updates (UpdateService.ts): checked soon after start and every six
   // hours while the setting is on. A newer version is told once a run, like
@@ -881,6 +885,11 @@ export default function App() {
       // headlines follow on the polite channel, where the screen reader
       // queues rather than cuts.
       const named = (a: import("./core/types").WeatherAlert) => (a.messageType === "Cancel" ? `${a.event}, cancelled` : a.event);
+      const home = services.places.home();
+      const now = new Date();
+      const homeAt = home ? { coord: home.coord, timeZone: home.timeZone } : null;
+      // Where the storm is, from the warning's own TIME...MOT...LOC.
+      const homeMotion = new Map(u.fresh.map((a) => [a.id, motionRef.current.tell(a, homeAt, now)] as const));
       if (u.fresh.length > 0) {
         const bySeverity = [...u.fresh].sort(
           (a, b) => severityRank(b.severity) - severityRank(a.severity)
@@ -892,17 +901,24 @@ export default function App() {
           "alert"
         );
         for (const a of bySeverity) {
-          void services.announcer.announce(`${named(a)}. ${a.headline}`, "polite");
+          const motion = homeMotion.get(a.id);
+          void services.announcer.announce(withMotion(`${named(a)}. ${a.headline}`, motion), "polite");
         }
       }
 
-      const home = services.places.home();
+      const where = home ? [home.name, home.state].filter(Boolean).join(", ") : null;
       // An update that changed nothing the user acts on: same event, no
-      // rise in the threat, no later end. Said once, politely, with no sound
-      // and no toast, so a warning reissued every half hour does not sound
-      // like a new one each time.
+      // rise in the threat, no later end. Said once, politely, with no sound,
+      // so a warning reissued every half hour does not sound like a new one
+      // each time. A new storm position is said with it; and when the storm
+      // is coming for home, a quiet toast for the tray, at most one for
+      // each kind of warning every five minutes.
       for (const a of u.continued) {
-        void services.announcer.announce(continuedText(a, home?.timeZone), "polite");
+        const motion = motionRef.current.tell(a, homeAt, now);
+        void services.announcer.announce(withMotion(continuedText(a, home?.timeZone), motion), "polite");
+        if (motion && home && motionRef.current.toastUpdate(a, home.coord, now)) {
+          void sendDesktopNotification({ ...motionUpdateToast(a, motion, where), silent: true });
+        }
       }
       // Run out, rather than cancelled. Only a warning's end is worth a
       // sound and a toast; an advisory lapsing is said and nothing more.
@@ -914,9 +930,8 @@ export default function App() {
       // The OS notification, for a user with the window hidden in the tray,
       // where the announcer cannot reach. Most severe first, and silent: the
       // app's own sound below is the sound. Nothing is raised or focused.
-      const where = home ? [home.name, home.state].filter(Boolean).join(", ") : null;
       for (const a of [...u.fresh].sort((x, y) => severityRank(y.severity) - severityRank(x.severity))) {
-        const t = alertToast(a, u.changes.get(a.id) ?? { kind: "new" }, home?.timeZone, where);
+        const t = alertToast(a, u.changes.get(a.id) ?? { kind: "new" }, home?.timeZone, where, now, homeMotion.get(a.id) ?? null);
         void sendDesktopNotification({ ...t, silent: true });
       }
       for (const a of endedWarnings) {
@@ -966,8 +981,15 @@ export default function App() {
         for (const f of round) {
           const text = favoriteAlertText(f);
           const fresh = f.change.kind !== "ended" && f.change.kind !== "cancelled";
-          void services.announcer.announce(fresh ? `${text}. ${f.alert.headline}` : `${text}.`, "polite", { keep: true });
-          const t = alertToast(f.alert, f.change, f.places[0].timeZone, placesText(f.places));
+          // Told at the place the storm is nearest, by name: the user isn't
+          // there, and the warning may cover more than one favorite.
+          const at = f.alert.motion ? nearestPlace(f.alert.motion, f.places) : undefined;
+          const motion = fresh && at
+            ? alertMotionText(f.alert, { coord: at.coord, timeZone: at.timeZone, name: [at.name, at.state].filter(Boolean).join(", ") }, new Date())
+            : null;
+          void services.announcer.announce(
+            fresh ? withMotion(`${text}. ${f.alert.headline}`, motion) : `${text}.`, "polite", { keep: true });
+          const t = alertToast(f.alert, f.change, f.places[0].timeZone, placesText(f.places), new Date(), motion);
           void sendDesktopNotification({ ...t, silent: true });
         }
         const favCue = favoriteCue(round);

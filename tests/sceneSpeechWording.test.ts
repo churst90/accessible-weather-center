@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AlertsScene } from "../src/core/scenes/scenes/AlertsScene";
 import type { WeatherAlert } from "../src/core/types";
+import { parseEventMotion } from "../src/core/alerts/warningMotion";
 
 const place = { name: "Moore", state: "OK", coord: { lat: 35.34, lon: -97.49 }, timeZone: "America/Chicago" };
 
@@ -32,6 +33,18 @@ test("each alert leads with what to do, and NWS's ratings come last", async () =
   assert.match(s, /Advisory: Wind Advisory, until 3:15 PM\./);
   assert.match(s, /NWS Norman OK\. NWS rates it severity Extreme, urgency Immediate, certainty Observed\./);
   assert.doesNotMatch(s, /\.\./, "the headline's own period is not doubled");
+});
+
+test("where the storm is follows the headline, told at the place by name; a cancellation has none", async () => {
+  // Moore, 20 May 2013: NWS Norman's 2:40 PM statement, its fix two minutes old.
+  const at = new Date(Date.now() - 2 * 60_000).toISOString().replace(/\.\d+Z$/, "-00:00");
+  const motion = parseEventMotion(`${at}...tornado...255DEG...17KT...35.31,-97.6`);
+  assert.ok(motion);
+  const s = await speech([alert("Tornado Warning", { motion })]);
+  assert.match(s, /NWS Norman OK\. The storm was 7 miles west of Moore, OK at \d+:\d\d [AP]M, moving east-northeast at 20 miles an hour\. At that pace it (reaches|passes about \d+ miles? to the \w+ of) Moore, OK.* NWS rates it /);
+  assert.doesNotMatch(s, /\byou\b/);
+  const cancelled = await speech([alert("Tornado Warning", { motion, messageType: "Cancel" })]);
+  assert.doesNotMatch(cancelled, /The storm was/);
 });
 
 // ─── Extended Forecast: say what the columns show (TODO M3) ───

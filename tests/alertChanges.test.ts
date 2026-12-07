@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AlertWatcher, classifyUpdate, isSevereAlert, type AlertUpdate } from "../src/core/alerts/AlertWatcher";
-import { alertToast, continuedText, traySummary, untilText } from "../src/core/alerts/alertToast";
+import { alertToast, continuedText, motionUpdateToast, traySummary, untilText } from "../src/core/alerts/alertToast";
 import type { WeatherService } from "../src/core/weather/WeatherService";
 import type { Place, WeatherAlert } from "../src/core/types";
 
@@ -177,6 +177,15 @@ test("the toast: what, until when, what to do, where; every line punctuated", ()
   assert.equal(t.urgency, "critical");
   assert.deepEqual(t.body.split("\n"), ["Until 3:45 PM CDT.", "TAKE COVER NOW!", "For Moore, OK."]);
   assert.doesNotMatch(t.body, /…|\.\.\./);
+});
+
+test("the storm's position goes after what to do, which a cut toast keeps; never on a cancellation", () => {
+  const where = "The storm was 7 miles west of you at 2:38 PM, moving east-northeast at 20 miles an hour.";
+  const t = alertToast(alert({ id: "a" }), { kind: "new" }, CHICAGO, "Moore, OK", NOW, where);
+  assert.deepEqual(t.body.split("\n"), ["Until 3:45 PM CDT.", "TAKE COVER NOW!", where, "For Moore, OK."]);
+  assert.equal(alertToast(alert({ id: "a" }), { kind: "cancelled" }, CHICAGO, "Moore, OK", NOW, where).body, "For Moore, OK.");
+  const u = motionUpdateToast(alert({ id: "a" }), where, "Moore, OK");
+  assert.deepEqual(u, { title: "Tornado Warning, storm update", body: `${where}\nFor Moore, OK.`, urgency: "normal" });
 });
 
 test("titles say what changed", () => {

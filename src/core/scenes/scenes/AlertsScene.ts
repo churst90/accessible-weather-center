@@ -2,6 +2,7 @@ import type { Place, WeatherAlert } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { formatLocalTime } from "../../time";
 import { alertLevel, LEVEL_WORD } from "../../alerts/alertLevel";
+import { alertMotionText, motionPlace } from "../../alerts/warningMotion";
 
 export interface AlertsData {
   place: Place;
@@ -36,7 +37,7 @@ export class AlertsScene implements Scene<AlertsData> {
   }
 }
 
-function speak(data: AlertsData): string {
+function speak(data: AlertsData, now: Date = new Date()): string {
   if (data.alerts.length === 0) return `No active alerts for ${data.place.name}.`;
   const parts: string[] = [`${data.alerts.length} active alert${data.alerts.length === 1 ? "" : "s"} for ${data.place.name}.`];
   for (const a of data.alerts) {
@@ -46,8 +47,11 @@ function speak(data: AlertsData): string {
     // What to do first, then what it is and when it ends. NWS's own ratings
     // go last: they are often Unknown, and they are not what the level
     // means (alertLevel.ts).
+    // Where the storm is goes with the headline, before the ratings.
+    const motion = alertMotionText(a, motionPlace(data.place), now);
     parts.push(
       `${LEVEL_WORD[alertLevel(a)]}: ${a.event}, until ${expiresAt}. ${a.headline.replace(/\.$/, "")}. ` +
+        (motion ? `${motion} ` : "") +
         `NWS rates it severity ${a.severity}, urgency ${a.urgency}, certainty ${a.certainty}.`
     );
   }
