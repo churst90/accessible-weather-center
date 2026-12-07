@@ -196,7 +196,7 @@ function motionOf(snapshot: StormSnapshot): StormMotion {
 const miles = (n: number) => (n === 1 ? "1 mile" : `${n} miles`);
 
 /** The place nearest the storm, and how the storm stands to it. */
-function placing(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date) {
+export function placing(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date) {
   const at = snapshot.cell.position.coord;
   let place = places[0];
   if (!place) return null;

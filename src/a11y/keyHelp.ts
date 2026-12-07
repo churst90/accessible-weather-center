@@ -8,7 +8,7 @@
  */
 
 /** Map Navigation's modes, in Page Down order. */
-export type MapNavMode = "storms" | "alerts" | "discussions" | "quakes" | "grid";
+export type MapNavMode = "storms" | "rain" | "alerts" | "discussions" | "quakes" | "grid";
 
 /** Where the keyboard is: the scenes, a view, or one of Map Navigation's modes. */
 export type KeyPlace = "scenes" | "places" | "reader" | "sky" | `mapnav-${MapNavMode}`;
@@ -36,10 +36,12 @@ export interface KeyList {
   /** Said first by Shift+F1, and the Help dialog's heading. */
   title: string;
   rows: KeyRow[];
+  /** Said after the keys: what to know about the place that isn't a key. */
+  note?: string;
 }
 
 const MAPNAV_COMMON: KeyRow[] = [
-  { keys: "Page Down or Page Up", does: "go to the next or previous mode: Storms, Alerts, Discussions, Earthquakes, Grid Explorer" },
+  { keys: "Page Down or Page Up", does: "go to the next or previous mode: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Grid Explorer" },
   { keys: "Tab", does: "move between the mode tabs and the list" },
   { keys: "N or Escape", does: "go back to the scenes" },
   ...VIEW_ROWS
@@ -51,6 +53,17 @@ export const mapNavListRows = (what: string, enter: string): KeyRow[] => [
   { keys: "Home or End", does: `go to the first or last ${what}` },
   { keys: "Enter", does: enter },
   ...MAPNAV_COMMON
+];
+
+/** The letters the radar's storm list answers; S means structure here. */
+export const RADAR_STORM_ROWS: KeyRow[] = [
+  { keys: "R", does: "rotation: how strong, how tight, and how near the ground" },
+  { keys: "H", does: "hail: how big, and how likely" },
+  { keys: "S", does: "structure: how tall the storm is, its core, and how much rain and hail it holds" },
+  { keys: "T", does: "trend: what changed over the last 20 minutes" },
+  { keys: "P", does: "past scans, three at a time; press again for earlier ones" },
+  { keys: "V", does: "view: which radar sees it, how old the scan is, and how high the radar sees there" },
+  { keys: "O", does: "order: most urgent first, or nearest first" }
 ];
 
 /** The keys a scene handles itself; the Help dialog's "Inside a scene". */
@@ -100,7 +113,17 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
   },
   "mapnav-storms": {
     title: "Keys in Map Navigation, Storms mode",
-    rows: mapNavListRows("storm", "the storm in full")
+    rows: [
+      ...mapNavListRows("storm", "everything the radar sees in the storm").slice(0, 3),
+      ...RADAR_STORM_ROWS,
+      ...MAPNAV_COMMON
+    ],
+    note: "Opening Map Navigation starts watching the radars, so the storms may take a minute to come in. " +
+      "Storms announced while the app was closed or the announcements were off aren't caught up on."
+  },
+  "mapnav-rain": {
+    title: "Keys in Map Navigation, Rain and snow mode",
+    rows: mapNavListRows("area of rain or snow", "the area in full")
   },
   "mapnav-alerts": {
     title: "Keys in Map Navigation, Alerts mode",
@@ -159,5 +182,5 @@ export function rowsFor(rows: KeyRow[], desktop: boolean): KeyRow[] {
 export function keysHereSpeech(where: KeyPlace, desktop: boolean): string {
   const list = KEY_LISTS[where];
   const rows = rowsFor(list.rows, desktop).map((r) => `${r.keys}: ${r.does}.`).join(" ");
-  return `${list.title}. ${rows} F1 lists every key.`;
+  return `${list.title}. ${rows}${list.note ? ` ${list.note}` : ""} F1 lists every key.`;
 }

@@ -66,13 +66,21 @@ function keyOn(target: EventTarget, key: string, init: Partial<KeyboardEventInit
 const tab = (name: string) =>
   [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name) as HTMLElement;
 
-test("entering Map Navigation focuses the storm list, which names its selection", async () => {
+test("entering Map Navigation focuses the radar's storm list; Rain and snow lists the rain, naming its selection", async () => {
   const { m, said } = mapNav();
   try {
     await settle();
+    const storms = document.querySelector('[role="listbox"]') ?? document.getElementById("mapnav-panel");
+    assertFocused(storms as HTMLElement, "focus on entry");
+    assert.equal(tab("Storms").getAttribute("aria-selected"), "true");
+    assert.match(said[0], /Page Down or Page Up to switch modes/);
+    assert.doesNotMatch(said.join(" "), /Tab to switch/);
+
+    keyOn(document.activeElement!, "PageDown");
+    await settle();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
-    assertFocused(list, "focus on entry");
-    assert.equal(list.getAttribute("aria-label"), "Storms");
+    assertFocused(list, "focus follows the mode");
+    assert.equal(list.getAttribute("aria-label"), "Rain and snow");
     const active = document.getElementById(list.getAttribute("aria-activedescendant")!);
     assert.equal(active?.getAttribute("aria-selected"), "true");
     assert.doesNotMatch(active!.getAttribute("aria-label")!, /\d+ of \d+/, "the screen reader gives the position");
@@ -81,8 +89,6 @@ test("entering Map Navigation focuses the storm list, which names its selection"
     const shown = [...active!.children];
     assert.ok(shown.length > 0);
     assert.ok(shown.every((c) => c.getAttribute("aria-hidden") === "true"), "the letters aren't read as a bare \"VL\"");
-    assert.match(said[0], /Page Down or Page Up to switch modes/);
-    assert.doesNotMatch(said.join(" "), /Tab to switch/);
   } finally {
     m.unmount();
   }
@@ -99,6 +105,9 @@ test("Page Down and Page Up change mode and move focus into it; Tab is left alon
     const pd = keyOn(document.activeElement!, "PageDown");
     assert.equal(pd.defaultPrevented, true);
     await settle();
+    assert.equal(tab("Rain and snow").getAttribute("aria-selected"), "true");
+    keyOn(document.activeElement!, "PageDown");
+    await settle();
     assert.equal(tab("Alerts").getAttribute("aria-selected"), "true");
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
     assert.equal(list.getAttribute("aria-label"), "Alerts");
@@ -110,6 +119,9 @@ test("Page Down and Page Up change mode and move focus into it; Tab is left alon
     assert.ok(said.some((t) => /Alerts mode/.test(t)));
 
     keyOn(document.activeElement!, "ArrowLeft", { ctrlKey: true });
+    await settle();
+    assert.equal(tab("Rain and snow").getAttribute("aria-selected"), "true");
+    keyOn(document.activeElement!, "PageUp");
     await settle();
     assert.equal(tab("Storms").getAttribute("aria-selected"), "true");
 
@@ -133,10 +145,10 @@ test("on the tabs, arrows switch and focus stays on the tab; they do not walk th
     assert.equal(tab("Alerts").getAttribute("tabindex"), "-1", "one tab stop for the set");
     keyOn(storms, "ArrowRight");
     await settle();
-    assertFocused(tab("Alerts"));
-    assert.equal(tab("Alerts").getAttribute("aria-selected"), "true");
-    assert.equal(document.getElementById("mapnav-panel")!.getAttribute("aria-labelledby"), tab("Alerts").id);
-    keyOn(tab("Alerts"), "End");
+    assertFocused(tab("Rain and snow"));
+    assert.equal(tab("Rain and snow").getAttribute("aria-selected"), "true");
+    assert.equal(document.getElementById("mapnav-panel")!.getAttribute("aria-labelledby"), tab("Rain and snow").id);
+    keyOn(tab("Rain and snow"), "End");
     await settle();
     assertFocused(tab("Grid Explorer"));
   } finally {
@@ -147,6 +159,8 @@ test("on the tabs, arrows switch and focus stays on the tab; they do not walk th
 test("walking a focused list leaves the reading to the screen reader, except at the ends", async () => {
   const { m, said } = mapNav();
   try {
+    await settle();
+    keyOn(document.activeElement!, "PageDown");
     await settle();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
     said.length = 0;

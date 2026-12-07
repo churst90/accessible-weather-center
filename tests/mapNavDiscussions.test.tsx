@@ -61,14 +61,15 @@ async function toDiscussions(): Promise<void> {
   await settle();
   key("PageDown");
   key("PageDown");
+  key("PageDown");
   await settle();
   assert.equal(tab("Discussions").getAttribute("aria-selected"), "true");
 }
 
-test("the third mode lists the discussions, each named by what the announcement said", async () => {
+test("the fourth mode lists the discussions, each named by what the announcement said", async () => {
   const { m, said } = mapNav(() => [N423]);
   try {
-    assert.match(said[0], /0 storms, 0 alerts, 1 discussion\. /, "counted on entry");
+    assert.match(said[0], /Getting the storms from the radars\. 0 alerts, 1 discussion\. /, "counted on entry");
     await toDiscussions();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
     assert.equal(list.getAttribute("aria-label"), "Discussions");
@@ -107,7 +108,7 @@ test("Enter reads the forecaster's discussion in full, to its last paragraph", a
 test("with none, the panel and the keys both say so, and how to get them", async () => {
   const { m, said } = mapNav(() => []);
   try {
-    assert.match(said[0], /0 storms, 0 alerts\. Currently/, "no discussion count when there are none");
+    assert.match(said[0], /Getting the storms from the radars\. 0 alerts\. Currently/, "no discussion count when there are none");
     await toDiscussions();
     const panel = document.getElementById("mapnav-panel")!;
     assert.match(panel.textContent!, /No mesoscale discussions cover your places/);

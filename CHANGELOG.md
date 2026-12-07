@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 More from the tester using NVDA.
 
+### Added
+
+- **What the radars detect.** The app follows the Weather Service's own radars near home and the favorites and tells you what their detection products find in each storm: rotation and how strong and low it is, a tornado vortex signature, and large hail. Plain words, radar terms or both, as Settings says; a radar's first scan is summed up in one line; a storm two radars see is told once. A tornado signature has its own sound and an urgent notification, so it reaches you in the tray. Still the radar's reading, not a warning, and never brings the window forward.
+- **Map Navigation's Storms mode lists those storms**, most urgent first or, with `O`, nearest first. Arrows walk them; `R`, `H`, `S`, `T`, `P` and `V` say a storm's rotation, hail, structure, trend, past scans and which radar sees it, and `Enter` says it all. The order holds while you're in the list: new scans update storms where they are, and one no longer tracked stays, marked, until the list is sorted again. Opening Map Navigation starts watching the radars when the announcements are off. The list of rain and snow on the map that was Storms mode is now *Rain and snow*, the second mode.
+
 ### Changed
 
 - **The app checks for updates every 10 minutes**, not every six hours. *How often to check*, in Settings → Updates and media, makes it every hour, every 6 hours or once a day. A new choice counts from the last check, so a shorter one can check straight away. A new version is still told once a run.

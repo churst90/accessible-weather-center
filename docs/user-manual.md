@@ -227,14 +227,35 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. In the desktop app `Ctrl+1` does too, from anywhere. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Five modes: Storms, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Six modes: Storms, Rain and snow, Alerts, Discussions, Earthquakes and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
 
 ### Storms mode
 
-Walks every detected storm, nearest first.
+Walks the storms the Weather Service's radars see near home and your favorites (see [What the radars detect](#what-the-radars-detect)), most urgent first: a tornado signature, then strong rotation or hail an inch and three-quarters or larger, then any rotation or hail, then the rest, each group nearest first. A storm seen by two radars is listed once.
 
-- `↑` `↓` — previous / next storm. Each announces roughly like: *"Storm 2. Heavy rain, 23 miles to the northwest, moving east at 25 miles per hour, 40 minutes away."*
-- `Home` / `End` — nearest / farthest storm
+- `↑` `↓` — previous / next storm. Each is said briefly: *"Storm W0: possible tornado, hail 2 inches, 5 miles north-northeast, moving east-northeast 59 miles an hour."* Distances are from home unless a favorite is nearer, which is then named.
+- `Home` / `End` — first / last storm
+- `Enter` — everything below, in one go
+- `R` — rotation: how strong, how tight, and how near the ground
+- `H` — hail: how big, and how likely
+- `S` — structure: how tall the storm is, its core, and how much rain and hail it holds. (Elsewhere in the app `S` is tonight's sky; here it means structure.)
+- `T` — trend: what changed over the last 20 minutes, such as tops falling or rotation strengthening
+- `P` — past scans, newest first, three at a time; press again for earlier ones
+- `V` — view: which radar sees it, how old the scan is, and how high the radar's lowest beam is there
+- `O` — order: switch between most urgent first and nearest first. The choice is kept until the app closes.
+
+The words follow Settings → What to tell me → the radar wording: plain words, radar terms, or both.
+
+The order holds while you're in the list, so a storm doesn't move under your arrow keys. New scans update each storm where it is; new storms go at the end; and a storm the radar no longer tracks stays, marked *"no longer tracked"*, until the list is sorted again, when you come back to the mode or press `O`. If the storm you're on stops being tracked, that is said once. The exception is a new tornado signature in most-urgent order: it goes to the top, and your selection stays on the storm you were on.
+
+Opening Map Navigation starts watching the radars if *Announce storms found on radar* is off, so the storms may take a minute to come in; the panel says so while they do, or if the radars can't be reached. When the newest scan is more than 15 minutes old, that's said on entering, in the panel, and on `V`. Nothing seen while the app was closed, or while the announcements were off, is announced afterwards.
+
+### Rain and snow mode
+
+Walks every area of rain or snow on the map, nearest first. This was Storms mode before the radars' own storms were added.
+
+- `↑` `↓` — previous / next area. Each announces roughly like: *"Storm 2. Heavy rain, 23 miles to the northwest, moving east at 25 miles per hour, 40 minutes away."*
+- `Home` / `End` — nearest / farthest
 - `Enter` — full detail: peak intensity, storm radius, movement vector, estimated arrival
 
 Each storm is named by type as well as intensity: rain, snow, or rain and snow when it straddles the freezing line. The lightest rain is called drizzle and the lightest snow flurries. A rainfall rate in millimetres per hour is given for rain only; a melted-snow rate is not what anyone means by how hard it is snowing.
@@ -409,7 +430,7 @@ The app reads the radar around home every couple of minutes and tells you, polit
 
 When one of them is heading for home or within 30 miles, a soft ping and a quieter repeat plays, after any alert sound, and a desktop notification shows it too, so it reaches you with the window closed to the tray. Storms farther off are only spoken: on a busy day the radar finds new cells all over its 150 miles every couple of minutes, and a sound for each would soon be one you stopped hearing.
 
-This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → What to tell me → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Storms mode list every storm the scanner has found.
+This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → What to tell me → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Rain and snow mode list every storm the scanner has found.
 
 ### What the radars detect
 

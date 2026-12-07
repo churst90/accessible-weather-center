@@ -158,3 +158,41 @@ test("the places told from are home, then favorites; others aren't", () => {
   ]);
   assert.deepEqual(narrationPlaces([]), []);
 });
+
+test("the storms Map Navigation lists: waiting, then each radar's newest scan; unreachable until a scan lands", () => {
+  const h = harness();
+  let told = 0;
+  h.service.subscribeStorms(() => told++);
+  assert.equal(h.service.storms().state, "off", "not watching");
+  h.service.watch(SITES, [MAYFIELD]);
+  const waiting = h.service.storms();
+  assert.equal(waiting.state, "waiting");
+  assert.deepEqual(waiting.radars.slice(0, 2), ["Paducah", "Fort Campbell"]);
+  h.feeds.get("KPAH")!.onError?.("NST", "timed out");
+  assert.equal(h.service.storms().state, "unreachable");
+  const before = told;
+  h.land("KPAH", scan("03_23_49"));
+  assert.ok(told > before, "told when storms land");
+  const now = h.service.storms();
+  assert.equal(now.state, "ready");
+  assert.equal(now.storms.length, 34);
+  assert.equal(now.newest?.toISOString(), scan("03_23_49").scanTime.toISOString());
+  h.land("KPAH", scan("03_29_39"));
+  const later = h.service.storms();
+  const newest = scan("03_29_39").scanTime.getTime();
+  assert.ok(later.storms.every((s) => s.history[s.history.length - 1].scanTime.getTime() === newest), "only storms in the newest scan");
+  h.service.stop();
+  assert.equal(h.service.storms().state, "off");
+});
+
+test("restarting the narration sums each radar up again at its next scan", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  h.land("KPAH", scan("03_23_49"));
+  h.flush();
+  h.service.restartNarration();
+  h.land("KPAH", scan("03_29_39"));
+  h.flush();
+  assert.equal(h.news.length, 2);
+  assert.match(h.news[1].summary!, /^Paducah radar, 9:29 PM scan: /);
+});

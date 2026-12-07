@@ -569,8 +569,17 @@ export default function App() {
 
   // The radars' own detections in the storms near home and favorites:
   // rotation, tornado signatures, large hail (src/radar/level3). Watched
-  // while "Announce storms found on radar" is on, re-pointed as places
-  // change. Keeps running in the tray, like the alert watcher.
+  // while "Announce storms found on radar" is on, or while Map Navigation
+  // is open to list them; re-pointed as places change. Keeps running in the
+  // tray, like the alert watcher.
+  const mapNavOpen = viewMode === "mapnav";
+  const mapNavOpenRef = useRef(mapNavOpen);
+  const radarSyncRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (mapNavOpenRef.current === mapNavOpen) return;
+    mapNavOpenRef.current = mapNavOpen;
+    radarSyncRef.current?.();
+  }, [mapNavOpen]);
   useEffect(() => {
     if (needsSetup) return;
     let on = services.settings.get().radarNowcasts;
@@ -580,7 +589,7 @@ export default function App() {
       const mine = ++round;
       if (retry) clearTimeout(retry);
       retry = null;
-      if (!on) {
+      if (!on && !mapNavOpenRef.current) {
         services.radarNarration.stop();
         return;
       }
@@ -595,13 +604,19 @@ export default function App() {
       );
     };
     sync();
+    radarSyncRef.current = sync;
     const offPlaces = services.places.subscribe(sync);
     const offSettings = services.settings.subscribe((s) => {
       if (s.radarNowcasts === on) return;
       on = s.radarNowcasts;
+      // Turned on while watching for Map Navigation: what's on the radar
+      // now is summed up at the next scans, as if just started. Nothing
+      // heard while it was off is caught up on.
+      if (on) services.radarNarration.restartNarration();
       sync();
     });
     return () => {
+      radarSyncRef.current = null;
       round++;
       if (retry) clearTimeout(retry);
       offPlaces();
@@ -1789,6 +1804,8 @@ export default function App() {
             weather={services.weather}
             announcer={services.announcer}
             settings={services.settings}
+            radar={services.radarNarration}
+            radarPlaces={() => narrationPlaces(services.places.list())}
             discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
             quakes={() => services.quakes.recent(services.places.list(), quakePrefs(services.settings.get()))}
             active

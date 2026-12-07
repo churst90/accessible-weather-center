@@ -6,6 +6,10 @@ The short, plain version of each release. The full detail is in [CHANGELOG.md](C
 
 More from a tester using NVDA.
 
+**What the radars see.** The app now listens to the Weather Service's radars near your places and tells you what they find inside storms: rotation, very tight rotation that can mean a tornado, and large hail. It's the radar's reading, not a warning.
+
+**Storms in Map Navigation.** The first mode, Storms, now lists those storms, most urgent first. Arrows walk them, and R, H, S, T, P and V tell you a storm's rotation, hail, structure, trend, past scans and which radar sees it; O sorts them nearest first. The rain and snow list that used to be Storms is now the second mode, Rain and snow.
+
 **Updates sooner.** The app checks for a new version every 10 minutes now. To check less often, choose every hour, every 6 hours or once a day in Settings, on the Updates and media tab.
 
 **Quieter going back.** Escape back to the scenes says only "Weather display", not a list of keys.

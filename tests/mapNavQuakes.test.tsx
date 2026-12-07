@@ -63,16 +63,17 @@ async function toQuakes(): Promise<void> {
   key("PageDown");
   key("PageDown");
   key("PageDown");
+  key("PageDown");
   await settle();
   assert.equal(tab("Earthquakes").getAttribute("aria-selected"), "true");
 }
 
-test("the fourth mode, before the grid, lists the quakes newest first, each read as its brief", async () => {
+test("the fifth mode, before the grid, lists the quakes newest first, each read as its brief", async () => {
   const { m } = mapNav(async () => LIST);
   try {
     assert.deepEqual(
       [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent),
-      ["Storms", "Alerts", "Discussions", "Earthquakes", "Grid Explorer"]
+      ["Storms", "Rain and snow", "Alerts", "Discussions", "Earthquakes", "Grid Explorer"]
     );
     await toQuakes();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
@@ -191,6 +192,7 @@ test("switching to it says it's loading, and a list arriving with focus on the t
   const { m, said } = mapNav(() => new Promise((r) => { answer = r; }));
   try {
     await settle();
+    key("PageDown");
     key("PageDown");
     key("PageDown");
     said.length = 0;

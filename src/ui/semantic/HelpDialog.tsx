@@ -1,7 +1,7 @@
 import type { KeyboardRouter, Shortcut } from "../../a11y/KeyboardRouter";
 import { ModalDialog } from "./ModalDialog";
 import { CUE_GUIDE } from "../../audio/alertCues";
-import { KEY_LISTS, SCENE_ROWS, VIEW_ROWS, mapNavListRows, type KeyRow } from "../../a11y/keyHelp";
+import { KEY_LISTS, RADAR_STORM_ROWS, SCENE_ROWS, VIEW_ROWS, mapNavListRows, type KeyRow } from "../../a11y/keyHelp";
 
 /** A row of keys and what it does, capitalized for the table. */
 const row = (r: KeyRow): string[] => [r.keys, r.does[0].toUpperCase() + r.does.slice(1)];
@@ -59,7 +59,8 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
       ))}
       <KeyTable title="Inside a scene" rows={SCENE_ROWS.map(row)} />
       <KeyTable title="Inside Favorites (M)" rows={own(KEY_LISTS.places.rows)} />
-      <KeyTable title="Inside Map Navigation (N): Storms, Alerts, Discussions, Earthquakes" rows={own(mapNavListRows("storm, alert, discussion or earthquake", "hear that one in full"))} />
+      <KeyTable title="Inside Map Navigation (N): Storms, Rain and snow, Alerts, Discussions, Earthquakes" rows={own(mapNavListRows("item", "hear that one in full"))} />
+      <KeyTable title="Inside Map Navigation: Storms" rows={own(RADAR_STORM_ROWS)} />
       <KeyTable title="Inside Map Navigation: Grid Explorer" rows={own(KEY_LISTS["mapnav-grid"].rows)} />
       <KeyTable title="Inside the forecasters' discussion (T)" rows={own(KEY_LISTS.reader.rows)} />
       <KeyTable title="Inside tonight's sky (S)" rows={own(KEY_LISTS.sky.rows)} />

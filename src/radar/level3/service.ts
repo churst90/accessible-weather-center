@@ -19,6 +19,9 @@
  *
  * What the app does with the batch (speech, notifications, the sound) is
  * up to it; nothing here touches the window.
+ *
+ * It also keeps the storms in each radar's newest scan for Map Navigation
+ * to list (`storms`), and says when they change (`subscribeStorms`).
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import type { Place } from "../../core/types";
@@ -27,7 +30,7 @@ import type { Level3FeedOptions } from "./feed";
 import type { Level3Name } from "./fetch";
 import type { NarrationPlace, RadarWording, StormAnnouncement } from "./narrate";
 import { RadarNarrator, type Tier } from "./narrator";
-import type { StormUpdate } from "./storms";
+import type { StormUpdate, TrackedStorm } from "./storms";
 import { RadarWatch, type FeedLike } from "./watch";
 
 /** Scans landing within this of the first are told together. */
@@ -65,6 +68,18 @@ export interface RadarNarrationOptions {
   clearTimer?: (handle: unknown) => void;
 }
 
+/** What Map Navigation lists, and why it may be empty. */
+export interface RadarStormsNow {
+  /** "off": not watching; "waiting": no scan in yet; "unreachable": no scan in, and fetching failed. */
+  state: "off" | "waiting" | "unreachable" | "ready";
+  /** The storms in each radar's newest scan. */
+  storms: TrackedStorm[];
+  /** The radars watched, as spoken: "Paducah". */
+  radars: string[];
+  /** The newest scan from any radar, or null before the first. */
+  newest: Date | null;
+}
+
 interface Landed {
   radarName: string;
   /** Null after the radar's first scan. */
@@ -82,12 +97,22 @@ export class RadarNarrationService {
   private pending: Landed[] = [];
   private timer: unknown = null;
   private readonly listeners = new Set<(news: RadarNews) => void>();
+  private readonly stormListeners = new Set<() => void>();
+  /** Each watched radar's newest scan. */
+  private readonly lastScan = new Map<string, number>();
+  private failed = false;
 
   constructor(opts: RadarNarrationOptions) {
     this.opts = opts;
     this.watcher = new RadarWatch({
-      onStorms: (site, update) => this.landed(site, update),
-      onError: (site, product, error) => this.opts.onError?.(site, product, error),
+      onStorms: (site, update, scan) => this.landed(site, update, scan.scanTime),
+      onError: (site, product, error) => {
+        if (this.lastScan.size === 0 && !this.failed) {
+          this.failed = true;
+          this.changed();
+        }
+        this.opts.onError?.(site, product, error);
+      },
       makeFeed: opts.makeFeed
     });
   }
@@ -99,7 +124,49 @@ export class RadarNarrationService {
     const before = this.watcher.watching.map((c) => c.site.id.toUpperCase());
     this.watcher.watch(sites, places.map((p) => p.coord));
     const now = new Set(this.watcher.watching.map((c) => c.site.id.toUpperCase()));
-    for (const id of before) if (!now.has(id)) this.narrator.forget(id);
+    for (const id of before) {
+      if (now.has(id)) continue;
+      this.narrator.forget(id);
+      this.lastScan.delete(id);
+    }
+    this.changed();
+  }
+
+  /** The storms in each watched radar's newest scan, and why there may be none. */
+  storms(): RadarStormsNow {
+    const radars = this.watcher.watching.map((c) => this.names.get(c.site.id.toUpperCase()) ?? c.site.id);
+    const newest = this.lastScan.size ? new Date(Math.max(...this.lastScan.values())) : null;
+    if (radars.length === 0) return { state: "off", storms: [], radars, newest: null };
+    if (!newest) return { state: this.failed ? "unreachable" : "waiting", storms: [], radars, newest };
+    const storms = this.watcher.storms().filter((s) => {
+      const t = this.lastScan.get(s.site);
+      return t !== undefined && s.history[s.history.length - 1].scanTime.getTime() === t;
+    });
+    return { state: "ready", storms, radars, newest };
+  }
+
+  /** How a radar is spoken: "KPAH" → "Paducah". */
+  radarName(site: string): string {
+    return this.names.get(site.toUpperCase()) ?? site;
+  }
+
+  /** Hear when `storms()` may have changed. Returns the way to stop. */
+  subscribeStorms(fn: () => void): () => void {
+    this.stormListeners.add(fn);
+    return () => this.stormListeners.delete(fn);
+  }
+
+  /** Start the narration afresh, as if each radar were new: its next scan is
+   *  summed up. For announcements turned on while watching for the list. */
+  restartNarration(): void {
+    if (this.timer !== null) (this.opts.clearTimer ?? clearTimeout)(this.timer as ReturnType<typeof setTimeout>);
+    this.timer = null;
+    this.pending = [];
+    this.narrator = new RadarNarrator();
+  }
+
+  private changed(): void {
+    for (const fn of this.stormListeners) fn();
   }
 
   /** Hear each batch. Returns the way to stop. */
@@ -111,13 +178,16 @@ export class RadarNarrationService {
   /** Stop watching and drop anything not yet told. Watching again starts afresh. */
   stop(): void {
     this.watcher.stop();
-    if (this.timer !== null) (this.opts.clearTimer ?? clearTimeout)(this.timer as ReturnType<typeof setTimeout>);
-    this.timer = null;
-    this.pending = [];
-    this.narrator = new RadarNarrator();
+    this.restartNarration();
+    this.lastScan.clear();
+    this.failed = false;
+    this.changed();
   }
 
-  private landed(site: string, update: StormUpdate): void {
+  private landed(site: string, update: StormUpdate, scanTime: Date): void {
+    this.lastScan.set(site, scanTime.getTime());
+    this.failed = false;
+    this.changed();
     const { wording, maxTier } = this.opts.settings();
     const radarName = this.names.get(site) ?? site;
     const n = this.narrator.scan(site, update, {

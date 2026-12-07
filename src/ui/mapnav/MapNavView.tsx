@@ -21,19 +21,24 @@ import { discussionBrief, discussionDetail, discussionName, type DiscussionNotic
 import { fromText, kindAndMag, quakeBrief, quakeDetail, whenText, type QuakeAt } from "../../core/quakes/quake";
 import { LIST_DAYS, LIST_MIN_MAG, LIST_MIN_RADIUS_MI, type QuakeList } from "../../core/quakes/QuakeWatcher";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
+import type { NarrationPlace } from "../../radar/level3/narrate";
+import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
 
 /**
  * Map Navigation view — a dedicated mode for spatially exploring weather
  * features on the radar map. Activated by pressing N.
  *
- * Sub-modes (switch with Tab):
- *   1. Storms  — walk detected storms by distance/bearing from home
- *   2. Alerts  — walk active NWS alerts with area descriptions
- *   3. Discussions — the mesoscale discussions covering your places, the
+ * Sub-modes (switch with Page Down and Page Up):
+ *   1. Storms  — the storms the radars see, with their rotation, hail and
+ *              the rest, most urgent first (RadarStormsMode)
+ *   2. Rain and snow — walk the areas of rain and snow on the map by
+ *              distance/bearing from home
+ *   3. Alerts  — walk active NWS alerts with area descriptions
+ *   4. Discussions — the mesoscale discussions covering your places, the
  *              only way to hear one again after its announcement
- *   4. Earthquakes — the past week's quakes near home and the favorites
+ *   5. Earthquakes — the past week's quakes near home and the favorites
  *              switched on for them, newest first
- *   5. Grid    — pan a virtual cursor around the map with arrow keys
+ *   6. Grid    — pan a virtual cursor around the map with arrow keys
  *              — announces: location (city/county), precipitation,
  *                nearby storms, active alerts, and position from home
  *
@@ -43,9 +48,10 @@ import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
  */
 
 type NavMode = MapNavMode;
-const NAV_MODES: NavMode[] = ["storms", "alerts", "discussions", "quakes", "grid"];
+const NAV_MODES: NavMode[] = ["storms", "rain", "alerts", "discussions", "quakes", "grid"];
 const MODE_LABELS: Record<NavMode, string> = {
   storms: "Storms",
+  rain: "Rain and snow",
   alerts: "Alerts",
   discussions: "Discussions",
   quakes: "Earthquakes",
@@ -81,6 +87,11 @@ interface Props {
   weather: WeatherService;
   announcer: AnnouncementQueue;
   settings: SettingsStore;
+  /** The radars' storms (RadarNarrationService), which App watches while
+   *  Map Navigation is open. Without it, Storms mode waits. */
+  radar?: RadarStormSource;
+  /** Home, then favorites, as the radar narration places storms from. */
+  radarPlaces?: () => NarrationPlace[];
   /** The mesoscale discussions in effect over the user's places, newest
    *  first (DiscussionWatcher.inEffect). Asked for on entry and on each
    *  switch to the mode. */
@@ -104,6 +115,8 @@ export function MapNavView({
   weather,
   announcer,
   settings,
+  radar,
+  radarPlaces,
   discussions = NO_DISCUSSIONS,
   quakes = NO_QUAKES,
   active,
@@ -118,6 +131,11 @@ export function MapNavView({
    *  already says it is selected. */
   const [focusReq, setFocusReq] = useState<{ to: "panel" | "tab"; n: number }>({ to: "panel", n: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
+  const radarStorms = useRadarStormList({
+    source: radar, places: radarPlaces, settings, announcer, inMode: active && mode === "storms", panelRef
+  });
+  const radarStormsRef = useRef(radarStorms);
+  radarStormsRef.current = radarStorms;
   const [stormIdx, setStormIdx] = useState(0);
   const [alertIdx, setAlertIdx] = useState(0);
   const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
@@ -255,7 +273,9 @@ export function MapNavView({
   // Update highlight when selection changes.
   useEffect(() => {
     if (!active) return;
-    if (mode === "storms" && storms[stormIdx]) {
+    if (mode === "storms") {
+      setHighlightCoord(radarStorms.selectedCoord);
+    } else if (mode === "rain" && storms[stormIdx]) {
       setHighlightCoord(storms[stormIdx].centroid);
     } else if (mode === "grid") {
       setHighlightCoord(gridCursor);
@@ -270,7 +290,7 @@ export function MapNavView({
     } else {
       setHighlightCoord(null);
     }
-  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, gridCursor, storms, alerts, discussionList, quakeList]);
+  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, gridCursor, storms, alerts, discussionList, quakeList, radarStorms.selectedCoord]);
 
   /**
    * Probe the radar and check alert polygons at the current cursor.
@@ -430,6 +450,9 @@ export function MapNavView({
 
       switch (modeRef.current) {
         case "storms":
+          radarStormsRef.current.handleKey(e);
+          break;
+        case "rain":
           handleStormKeys(e);
           break;
         case "alerts":
@@ -514,7 +537,7 @@ export function MapNavView({
       walkList(
         e, storms, stormIdxRef, setStormIdx,
         describeStormNav, describeStormDetail,
-        "No storms detected within radar range. All clear."
+        NO_RAIN_TEXT
       );
     };
 
@@ -616,11 +639,12 @@ export function MapNavView({
   // view keys (N, Ctrl+1) deliberately stay silent so the two don't stack.
   useEffect(() => {
     if (!active) return;
-    const stormCount = storms.length;
     const alertCount = alerts.length;
     const dCount = discussionList.length;
+    // The storms are counted from the radars, and said to be waiting or old
+    // when they are, never as if they were now.
     announcer.announce(
-      `Map navigation for ${place.name}. ${stormCount} storm${stormCount === 1 ? "" : "s"}, ` +
+      `Map navigation for ${place.name}. ${radarStormsRef.current.countText()} ` +
       `${alertCount} alert${alertCount === 1 ? "" : "s"}` +
       (dCount > 0 ? `, ${dCount} discussion${dCount === 1 ? "" : "s"}. ` : ". ") +
       `Currently in ${MODE_LABELS[mode]} mode. Page Down or Page Up to switch modes. ` +
@@ -643,7 +667,8 @@ export function MapNavView({
   }, [mode, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const panelEmpty =
-    (mode === "storms" && storms.length === 0) ||
+    (mode === "storms" && radarStorms.list.length === 0) ||
+    (mode === "rain" && storms.length === 0) ||
     (mode === "alerts" && alerts.length === 0) ||
     (mode === "discussions" && discussionList.length === 0) ||
     (mode === "quakes" && (quakeList ?? []).length === 0);
@@ -694,6 +719,9 @@ export function MapNavView({
           className="ws-map-nav-tabpanel"
         >
           {mode === "storms" && (
+            <RadarStormsPanel storms={radarStorms} emptyId={MAPNAV_EMPTY_ID} />
+          )}
+          {mode === "rain" && (
             <StormNavPanel storms={storms} focusIdx={stormIdx} />
           )}
           {mode === "alerts" && (
@@ -719,11 +747,13 @@ export function MapNavView({
 /** The empty panel's words, which describe the panel. */
 const MAPNAV_EMPTY_ID = "mapnav-empty";
 
+const NO_RAIN_TEXT = "No rain or snow within radar range.";
+
 function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx: number }) {
   if (storms.length === 0) {
     return (
       <p id={MAPNAV_EMPTY_ID} className="ws-map-nav-empty">
-        No storms detected within radar range. All clear.
+        {NO_RAIN_TEXT}
       </p>
     );
   }
@@ -739,14 +769,14 @@ function StormNavPanel({ storms, focusIdx }: { storms: TrackedStorm[]; focusIdx:
         live, so a count there would be said over an arrow press as a storm
         came or went. NVDA's own "2 of 5" on each storm says it instead. */}
     <p style={{ color: "var(--ws-text-dim)", margin: "0 0 8px" }}>
-      {storms.length} storm{storms.length === 1 ? "" : "s"} detected.{" "}
-      <span id="mapnav-storms-hint">Up and down arrows walk the storms; Enter for details.</span>
+      {storms.length} area{storms.length === 1 ? "" : "s"} of rain or snow.{" "}
+      <span id="mapnav-rain-hint">Up and down arrows walk the areas; Enter for details.</span>
     </p>
     <div
       className="ws-map-nav-list"
       role="listbox"
-      aria-label="Storms"
-      aria-describedby="mapnav-storms-hint"
+      aria-label="Rain and snow"
+      aria-describedby="mapnav-rain-hint"
       tabIndex={0}
       aria-activedescendant={optionId("storm", active.id)}
     >
