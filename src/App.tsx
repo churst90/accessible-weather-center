@@ -23,6 +23,7 @@ import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
 import { narrationPlaces, speechOrder } from "./radar/level3/service";
 import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast } from "./radar/reports/stormReports";
+import { radarLinkNow } from "./radar/reports/radarLink";
 import { getTheme, applyTheme, getSceneOrder, setSceneBackdrop, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
 import type { NarratorId } from "./audio/manifests/narratorSchema";
@@ -1144,12 +1145,19 @@ export default function App() {
       // report's if there is one. Polled with the switch off too, so what
       // came in meanwhile counts as told and isn't caught up on later.
       const reportsDone = quakesDone.then(async () => {
-        const round = await services.stormReports.poll(narrationPlaces(services.places.list()));
+        const places = narrationPlaces(services.places.list());
+        const round = await services.stormReports.poll(places);
         if (round.length === 0 || !services.settings.get().stormReports) return;
         const now = Date.now();
         const { spoken, more } = reportRound(round);
+        // The radar storm near each report, while the radars are watched.
+        const radarNow = services.radarNarration.storms();
+        const radarCtx = {
+          wording: services.settings.get().radarWording, places, now: new Date(now),
+          radarName: (site: string) => services.radarNarration.radarName(site)
+        };
         for (const a of spoken) {
-          void services.announcer.announce(reportAnnouncement(a, now), "polite", { keep: true });
+          void services.announcer.announce(reportAnnouncement(a, now, radarLinkNow(a.report, radarNow, radarCtx)), "polite", { keep: true });
           void sendDesktopNotification({ ...reportToast(a), silent: true });
         }
         if (more.length) {
@@ -1857,6 +1865,7 @@ export default function App() {
             settings={services.settings}
             radar={services.radarNarration}
             radarPlaces={() => narrationPlaces(services.places.list())}
+            recentReports={() => services.stormReports.recentReports()}
             discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
             quakes={() => services.quakes.recent(services.places.list(), quakePrefs(services.settings.get()))}
             reports={() => services.stormReports.list(narrationPlaces(services.places.list()))}

@@ -5,6 +5,7 @@ import type { SettingsStore } from "../../core/settings/SettingsStore";
 import { formatLocalTime } from "../../core/time";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import type { RadarStormsNow } from "../../radar/level3/service";
+import type { StormReport } from "../../radar/reports/stormReports";
 import {
   PAST_PAGE, hailText, keepOrder, listStorms, oldScanText, pastText, resort, rotationText, sameStorm,
   stormBrief, stormCountText, stormDetail, stormName, stormTag, structureText, trendText, viewText,
@@ -37,6 +38,7 @@ const NOT_WATCHING: RadarStormSource = {
 };
 
 const NO_PLACES = (): NarrationPlace[] => [];
+const NO_REPORTS = (): StormReport[] => [];
 
 /** Kept for the session: the order someone chose is the one they get back. */
 let sessionOrder: StormOrder = "urgent";
@@ -45,7 +47,7 @@ const ORDER_WORDS: Record<StormOrder, string> = { urgent: "Most urgent first", n
 
 /** The hint the list's description says; the count stays out of it, as it changes under focus. */
 export const RADAR_STORMS_HINT =
-  "R rotation, H hail, S structure, T trend, P past, V view, O order. Enter for everything.";
+  "R rotation, H hail, S structure, T trend, P past, V view, O order. Enter for everything, storm reports too.";
 
 const latestCoord = (item: ListedStorm): LatLon =>
   item.view.storm.history[item.view.storm.history.length - 1].cell.position.coord;
@@ -70,6 +72,7 @@ export interface RadarStormList {
 export function useRadarStormList({
   source = NOT_WATCHING,
   places = NO_PLACES,
+  reports = NO_REPORTS,
   settings,
   announcer,
   inMode,
@@ -77,6 +80,8 @@ export function useRadarStormList({
 }: {
   source?: RadarStormSource;
   places?: () => NarrationPlace[];
+  /** Storm reports to tie to the storms (StormReportWatcher.recentReports). */
+  reports?: () => readonly StormReport[];
   settings: SettingsStore;
   announcer: AnnouncementQueue;
   /** Map Navigation is open, in this mode. */
@@ -115,7 +120,7 @@ export function useRadarStormList({
     if (!inMode) return;
     const first = source.storms();
     setStatus(first);
-    const entered = listStorms(first.storms, places(), orderRef.current);
+    const entered = listStorms(first.storms, places(), orderRef.current, { reports: reports() });
     put(entered, 0);
     pastRef.current = null;
     // Focus goes to the panel before the list is drawn; into the list once
@@ -128,7 +133,7 @@ export function useRadarStormList({
       if (now.state !== "ready") return;
       const held = listRef.current;
       const selected = held[idxRef.current];
-      let next = keepOrder(held, listStorms(now.storms, places(), orderRef.current));
+      let next = keepOrder(held, listStorms(now.storms, places(), orderRef.current, { reports: reports() }));
       const newTornado = next.some((n) => !n.gone && n.urgency === 1 && !held.some((h) => h.urgency === 1 && sameStorm(h, n)));
       if (newTornado && orderRef.current === "urgent") next = resort(next, "urgent", true);
       const at = selected ? next.findIndex((n) => sameStorm(n, selected)) : -1;

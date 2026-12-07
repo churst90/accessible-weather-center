@@ -89,6 +89,16 @@ export class StormReportWatcher {
     return out;
   }
 
+  /** The reports of the feed `poll` keeps (the last two hours), wherever
+   *  they are, worth telling, each once: for tying to the radar's storms. */
+  recentReports(): StormReport[] {
+    const kept: StormReport[] = [];
+    for (const r of [...this.latest].sort((a, b) => b.at.getTime() - a.at.getTime())) {
+      if (worthTelling(r) && !kept.some((k) => sameReport(k, r))) kept.push(r);
+    }
+    return kept;
+  }
+
   private fresh(places: readonly NarrationPlace[]): ReportAt[] {
     const now = this.now();
     this.told = this.told.filter((r) => now - r.at.getTime() < FORGET_MS);

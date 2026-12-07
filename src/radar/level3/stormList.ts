@@ -12,9 +12,14 @@
  * tracked stay, marked gone, until the list is sorted again. A position that
  * changed under an arrow press would sound like a bug.
  *
+ * Storm reports near a storm's track at their time are kept with it
+ * (`stormLink`): a tornado reported in the last half hour makes it most
+ * urgent and is said in its brief, and Enter says them all.
+ *
  * The words follow the narration's wording setting: plain, radar terms, or
  * plain with the radar terms after them in brackets. This is the radar's
- * own data only; warnings are told elsewhere.
+ * own data and what people on the ground reported; warnings are told
+ * elsewhere.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import { roundBeamFt } from "../../core/radar/beam";
@@ -22,6 +27,8 @@ import { compass16 } from "../../core/tropical/storm";
 import { formatLocalTime } from "../../core/time";
 import { hailName, placing, rankWords, type NarrationPlace, type RadarWording } from "./narrate";
 import { TIER_TWO_HAIL_IN, TIER_TWO_RANK } from "./stormEvents";
+import { reportsByStorm } from "../reports/stormLink";
+import { eventWords, sourceWords, type StormReport } from "../reports/stormReports";
 import type { RadarStormsNow } from "./service";
 import type { StormSnapshot, TrackedStorm } from "./storms";
 import { stormViews, type StormView } from "./views";
@@ -39,6 +46,8 @@ export interface ListedStorm {
   mi: number;
   /** No longer tracked: kept in a held list until it's sorted again. */
   gone: boolean;
+  /** Storm reports near its track at their time, newest first. */
+  reports: StormReport[];
 }
 
 export interface StormListContext {
@@ -57,6 +66,11 @@ const BEAM_CAVEAT_FT = 4000;
 const TREND_MINUTES = 20;
 /** P says this many scans a press. */
 export const PAST_PAGE = 3;
+/** A tornado reported this recently makes its storm most urgent, and funnels and the like are said in the brief. */
+export const RECENT_REPORT_MS = 30 * 60_000;
+/** Enter says this many of a storm's reports, then counts the rest. */
+const REPORTS_SAID = 3;
+const TORNADIC = new Set(["tornado", "funnel", "waterspout"]);
 
 const latest = (storm: TrackedStorm): StormSnapshot => storm.history[storm.history.length - 1];
 const hasTvs = (s: StormSnapshot) => s.vortices.some((v) => v.type === "TVS") || s.mesocyclones.some((m) => m.tvs);
@@ -76,17 +90,35 @@ function sortList(list: ListedStorm[], order: StormOrder): ListedStorm[] {
   return list.sort((a, b) => (order === "urgent" ? a.urgency - b.urgency : 0) || a.mi - b.mi);
 }
 
-/** The storms, one per real storm, in this order. */
-export function listStorms(storms: readonly TrackedStorm[], places: readonly NarrationPlace[], order: StormOrder): ListedStorm[] {
-  const list = stormViews(storms).map((view): ListedStorm => {
+/** The newest tornado within RECENT_REPORT_MS of `now`, else the newest of its kin, so the brief
+ *  names what sorted the storm; null for none. */
+function recentTornadic(reports: readonly StormReport[], now: Date): StormReport | null {
+  const recent = reports.filter((r) => TORNADIC.has(r.kind) && now.getTime() - r.at.getTime() <= RECENT_REPORT_MS);
+  return recent.find((r) => r.kind === "tornado") ?? recent[0] ?? null;
+}
+
+/** The storms, one per real storm, in this order, each with the reports near its track. */
+export function listStorms(
+  storms: readonly TrackedStorm[],
+  places: readonly NarrationPlace[],
+  order: StormOrder,
+  opts: { reports?: readonly StormReport[]; now?: Date } = {}
+): ListedStorm[] {
+  const views = stormViews(storms);
+  const linked = reportsByStorm(opts.reports ?? [], views);
+  const now = opts.now ?? new Date();
+  const list = views.map((view): ListedStorm => {
     const s = latest(view.storm);
     const at = s.cell.position.coord;
+    const reports = linked.get(view.storm.key) ?? [];
+    const tornado = reports.some((r) => r.kind === "tornado" && now.getTime() - r.at.getTime() <= RECENT_REPORT_MS);
     return {
       keys: [view.storm.key, ...view.alsoSeen.map((o) => o.storm.key)],
       view,
-      urgency: urgencyOf(s),
+      urgency: tornado ? 1 : urgencyOf(s),
       mi: Math.min(Infinity, ...places.map((p) => haversineMiles(p.coord, at))),
-      gone: false
+      gone: false,
+      reports
     };
   });
   return sortList(list, order);
@@ -181,7 +213,29 @@ export function stormBrief(item: ListedStorm, ctx: StormListContext): string {
   if (item.gone) {
     return `${name}, no longer tracked. Last seen ${formatLocalTime(s.scanTime, ctx.places[0]?.timeZone)}, ${shortPlace(s, ctx)}.`;
   }
-  return `${name}: ${[findings(s, ctx), shortPlace(s, ctx), shortMotion(s)].filter(Boolean).join(", ")}.`;
+  // The report last: the radar's own readout keeps its place in every brief.
+  const reported = recentTornadic(item.reports, ctx.now);
+  const told = reported ? `${lower(eventWords(reported, false))} reported ${ageText(reported.at, ctx.now)}` : "";
+  return `${name}: ${[findings(s, ctx), shortPlace(s, ctx), shortMotion(s), told].filter(Boolean).join(", ")}.`;
+}
+
+const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/** Enter's word on the storm reports near its track: "Storm reports near its
+ *  track: tornado at 3:30 PM near Trio, by a trained spotter; …"; "" for none. */
+export function reportsText(item: ListedStorm, ctx: StormListContext): string {
+  if (item.reports.length === 0) return "";
+  const tz = ctx.places[0]?.timeZone;
+  const one = (r: StormReport) => {
+    const event = lower(eventWords(r));
+    const town = r.town ? ` near ${r.town}` : "";
+    const by = sourceWords(r);
+    return `${event}${event.includes(",") ? "," : ""} at ${formatLocalTime(r.at, tz)}${town}${by ? `, ${by}` : ""}`;
+  };
+  const said = item.reports.slice(0, REPORTS_SAID).map(one).join("; ");
+  const left = item.reports.length - REPORTS_SAID;
+  const more = left > 0 ? `; and ${left} more` : "";
+  return `Storm ${item.reports.length === 1 ? "report" : "reports"} near its track: ${said}${more}.`;
 }
 
 function beamCaveat(item: ListedStorm): string | null {
@@ -359,8 +413,9 @@ export function stormDetail(item: ListedStorm, ctx: StormListContext): string {
     hailText(item, ctx),
     structureText(item, ctx),
     trendText(item, ctx),
+    reportsText(item, ctx),
     viewText(item, ctx)
-  ].join(" ");
+  ].filter(Boolean).join(" ");
 }
 
 /** The newest scan among the storms, for saying how old the list is. */

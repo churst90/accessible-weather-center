@@ -114,7 +114,7 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
   "mapnav-storms": {
     title: "Keys in Map Navigation, Storms mode",
     rows: [
-      ...mapNavListRows("storm", "everything the radar sees in the storm").slice(0, 3),
+      ...mapNavListRows("storm", "everything the radar sees in the storm, and the storm reports near its track").slice(0, 3),
       ...RADAR_STORM_ROWS,
       ...MAPNAV_COMMON
     ],

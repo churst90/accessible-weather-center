@@ -235,7 +235,7 @@ Walks the storms the Weather Service's radars see near home and your favorites (
 
 - `↑` `↓` — previous / next storm. Each is said briefly: *"Storm W0: possible tornado, hail 2 inches, 5 miles north-northeast, moving east-northeast 59 miles an hour."* Distances are from home unless a favorite is nearer, which is then named.
 - `Home` / `End` — first / last storm
-- `Enter` — everything below, in one go
+- `Enter` — everything below, in one go, and the storm reports near its track, the newest three and how many more: *"Storm reports near its track: tornado at 9:26 PM near Mayfield, by an emergency manager."*
 - `R` — rotation: how strong, how tight, and how near the ground
 - `H` — hail: how big, and how likely
 - `S` — structure: how tall the storm is, its core, and how much rain and hail it holds. (Elsewhere in the app `S` is tonight's sky; here it means structure.)
@@ -246,7 +246,9 @@ Walks the storms the Weather Service's radars see near home and your favorites (
 
 The words follow Settings → What to tell me → the radar wording: plain words, radar terms, or both.
 
-The order holds while you're in the list, so a storm doesn't move under your arrow keys. New scans update each storm where it is; new storms go at the end; and a storm the radar no longer tracks stays, marked *"no longer tracked"*, until the list is sorted again, when you come back to the mode or press `O`. If the storm you're on stops being tracked, that is said once. The exception is a new tornado signature in most-urgent order: it goes to the top, and your selection stays on the storm you were on.
+The order holds while you're in the list, so a storm doesn't move under your arrow keys. New scans update each storm where it is; new storms go at the end; and a storm the radar no longer tracks stays, marked *"no longer tracked"*, until the list is sorted again, when you come back to the mode or press `O`. If the storm you're on stops being tracked, that is said once. The exception is a new tornado signature or a newly reported tornado in most-urgent order: it goes to the top, and your selection stays on the storm you were on.
+
+A storm report from the last two hours is tied to a storm when the radar had the storm within 8 miles of it at the report's time, from a scan within 10 minutes of it; flash flooding isn't tied, since the water runs on after the storm. A tornado reported in the last half hour puts its storm with the tornado signatures, and a tornado, funnel cloud or waterspout reported in the last half hour ends the storm's brief: *"…, moving east 35 miles an hour, tornado reported 6 minutes ago."* These are reports from anywhere the radars see, not only near your places.
 
 Opening Map Navigation starts watching the radars if *Announce what the radars detect in storms* is off, so the storms may take a minute to come in; the panel says so while they do, or if the radars can't be reached. When the newest scan is more than 15 minutes old, that's said on entering, in the panel, and on `V`. Nothing seen while the app was closed, or while the announcements were off, is announced afterwards.
 
@@ -296,7 +298,7 @@ Walks the storm reports of the past 12 hours near home and your favorites, newes
 
 - `↑` `↓` — previous / next report: *"Tornado, 8 miles west of you, near Trio, Alabama, 3 minutes ago, by the Weather Service."*
 - `Home` / `End` — newest / oldest
-- `Enter` — the report in full: the county, the time on the clock, and what the report says
+- `Enter` — the report in full: the county, the time on the clock, the radar's storm near it (as in the announcement), and what the report says
 
 Coming back to the mode fetches the list again and starts at the newest. With none, it says so, and how near it looked. When the Mesonet can't be reached, it says that instead, never that there were none; a list already shown stays, with how long ago it was loaded. The list is here whether *Announce storm reports near your places* is on or not.
 
@@ -464,7 +466,11 @@ These have their own switch, Settings → What to tell me → *Announce what the
 
 When spotters, emergency managers, police, the public and others tell the Weather Service what a storm did, the office sends it out as a local storm report. The app reads every office's reports, from the Iowa Environmental Mesonet, about once a minute, and tells you the ones near home and your favorites: a tornado, funnel cloud or waterspout within 50 miles, and hail a penny or larger, a thunderstorm wind gust of 50 miles an hour or more, thunderstorm wind damage, or flash flooding within 30 miles. Snow, rain and river floods are in the reports too, and aren't told.
 
-The event comes first, then where it is from you, the nearest town, when and who reported it, then the office's own words: *"Tornado reported 8 miles west of you, near Trio, Alabama, 3 minutes ago, by the Weather Service. The report says: Tornado debris signature observed at County Road 29 and Highway 82."* A report near a favorite is told from it, by name. The office's shorthand is said in words, a remark in capitals is said in ordinary case, and a remark too long to listen to is cut at a sentence.
+The event comes first, then where it is from you, the nearest town, when and who reported it, then the office's own words: *"Tornado reported 8 miles west of you, near Trio, Alabama, 3 minutes ago, by the Weather Service. The report says: Tornado debris signature observed at County Road 29 and Highway 82."* A report near a favorite is told from it, by name.
+
+While the radars are watched, a report the radar had a storm near is followed by that storm, how near it was, and where it is now, in the radar narration's words, before what the report says: *"Storm W0 on Birmingham radar was about 3 miles from there at the time. It is 5 miles west of you, moving east at 35 miles an hour, reaching you about 4:10 PM."* It says how near, not that this storm made what was reported: the radar's storm centre is the middle of its rain. Nothing is said when no storm was within 8 miles, or the radar's newest scan is over 15 minutes old.
+
+The office's shorthand is said in words, a remark in capitals is said in ordinary case, and a remark too long to listen to is cut at a sentence.
 
 - **Each report is told once**, though offices send the same report again in later bulletins. A funnel cloud later reported as a tornado is told again, as a tornado.
 - **Only reports from the last hour** are told: one of an hour ago is history. Reports from the hour before the app started are told when it starts.

@@ -320,16 +320,21 @@ function sentenceCase(s: string, town: string): string {
 /** ", " between the clauses that have something to say. */
 const clauses = (...parts: string[]) => parts.filter(Boolean).join(", ");
 
+/** The lead, the radar's word on it (radarLink) if any, then the remark:
+ *  the facts together, what the office wrote last. */
+function told(lead: string, r: StormReport, radar: string): string {
+  const remark = remarkWords(r);
+  return [lead, radar, remark ? `The report says: ${remark}` : ""].filter(Boolean).join(" ");
+}
+
 /**
  * "Tornado reported 8 miles west of you, near Trio, Alabama, 3 minutes
  * ago, by a trained spotter. The report says: Tornado debris signature
- * observed at County Road 29 and Highway 82."
+ * observed at County Road 29 and Highway 82." `radar` is radarLinkText's.
  */
-export function reportAnnouncement(a: ReportAt, now: number): string {
+export function reportAnnouncement(a: ReportAt, now: number, radar = ""): string {
   const r = a.report;
-  const lead = `${eventLead(r)} reported ${clauses(whereWords(a), nearWords(a), whenText(r.at, now, a.place.timeZone), sourceWords(r))}.`;
-  const remark = remarkWords(r);
-  return remark ? `${lead} The report says: ${remark}` : lead;
+  return told(`${eventLead(r)} reported ${clauses(whereWords(a), nearWords(a), whenText(r.at, now, a.place.timeZone), sourceWords(r))}.`, r, radar);
 }
 
 /** A report's identity across fetches, for keeping the selection on it. */
@@ -361,15 +366,13 @@ export function reportBrief(a: ReportAt, now: number): string {
 
 /** Enter in Map Navigation: the announcement with the county and the clock
  *  time as well. */
-export function reportDetail(a: ReportAt, now: number): string {
+export function reportDetail(a: ReportAt, now: number, radar = ""): string {
   const r = a.report;
   const when = whenText(r.at, now, a.place.timeZone);
   const clock = when.endsWith(" ago") || when === "just now"
     ? `${when} at ${formatLocalTime(r.at, a.place.timeZone)}`
     : when;
-  const lead = `${eventLead(r)} reported ${clauses(whereWords(a), nearWords(a), countyWords(r), clock, sourceWords(r))}.`;
-  const remark = remarkWords(r);
-  return remark ? `${lead} The report says: ${remark}` : lead;
+  return told(`${eventLead(r)} reported ${clauses(whereWords(a), nearWords(a), countyWords(r), clock, sourceWords(r))}.`, r, radar);
 }
 
 export interface ReportToast {

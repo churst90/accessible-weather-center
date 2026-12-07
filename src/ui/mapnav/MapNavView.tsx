@@ -24,7 +24,8 @@ import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
 import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
-import { reportBrief, reportDetail, reportId, type ReportAt } from "../../radar/reports/stormReports";
+import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } from "../../radar/reports/stormReports";
+import { radarLinkNow } from "../../radar/reports/radarLink";
 import {
   REPORTS_LOADING_TEXT, StormReportsPanel, reportsCountText, reportsEmptyText, reportsTroubleText
 } from "./StormReportsMode";
@@ -100,6 +101,8 @@ interface Props {
   radar?: RadarStormSource;
   /** Home, then favorites, as the radar narration places storms from. */
   radarPlaces?: () => NarrationPlace[];
+  /** Storm reports to tie to the radar's storms (StormReportWatcher.recentReports). */
+  recentReports?: () => readonly StormReport[];
   /** The mesoscale discussions in effect over the user's places, newest
    *  first (DiscussionWatcher.inEffect). Asked for on entry and on each
    *  switch to the mode. */
@@ -129,6 +132,7 @@ export function MapNavView({
   settings,
   radar,
   radarPlaces,
+  recentReports,
   discussions = NO_DISCUSSIONS,
   quakes = NO_QUAKES,
   reports = NO_REPORTS,
@@ -145,7 +149,7 @@ export function MapNavView({
   const [focusReq, setFocusReq] = useState<{ to: "panel" | "tab"; n: number }>({ to: "panel", n: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
   const radarStorms = useRadarStormList({
-    source: radar, places: radarPlaces, settings, announcer, inMode: active && mode === "storms", panelRef
+    source: radar, places: radarPlaces, reports: recentReports, settings, announcer, inMode: active && mode === "storms", panelRef
   });
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;
@@ -542,7 +546,10 @@ export function MapNavView({
           const now = Date.now();
           walkList(
             e, reportList ?? [], reportIdxRef, setReportIdx,
-            (a) => reportBrief(a, now), (a) => reportDetail(a, now),
+            (a) => reportBrief(a, now),
+            (a) => reportDetail(a, now, radar ? radarLinkNow(a.report, radar.storms(), {
+              wording: settings.get().radarWording, places: radarPlaces?.() ?? [], now: new Date(now), radarName: (s) => radar.radarName(s)
+            }) : ""),
             reportList === null ? REPORTS_LOADING_TEXT : reportsEmptyText(reportTrouble)
           );
           break;
@@ -706,7 +713,7 @@ export function MapNavView({
     // deliberately absent from this list — re-attaching the listener on
     // every cursor move was churn, and the closure it captured was stale
     // for exactly as long as it took React to commit.
-  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, probeAtCursor, scheduleGeocode]);
+  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, radar, radarPlaces, probeAtCursor, scheduleGeocode]);
 
   // Announce mode on activation. This is the ONLY entry announcement — App's
   // view keys (N, Ctrl+1) deliberately stay silent so the two don't stack.

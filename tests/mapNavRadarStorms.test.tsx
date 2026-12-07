@@ -16,6 +16,7 @@ import type { StormScanner } from "../src/core/radar/StormScanner";
 import type { RainViewerClient } from "../src/core/weather/RainViewerClient";
 import type { WeatherService } from "../src/core/weather/WeatherService";
 import type { Place } from "../src/core/types";
+import { reportAt, type ReportAt, type StormReport } from "../src/radar/reports/stormReports";
 
 /**
  * Map Navigation's Storms mode: the radars' own storms, fed the Paducah scans
@@ -59,7 +60,7 @@ function source() {
   return { src, land, set };
 }
 
-function mapNav(radar: RadarStormSource) {
+function mapNav(radar: RadarStormSource, extra: { recentReports?: () => StormReport[]; reports?: () => Promise<ReportAt[]> } = {}) {
   const said: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); }, cancel() {} } as unknown as AnnouncementQueue;
   const scanner = {
@@ -77,7 +78,7 @@ function mapNav(radar: RadarStormSource) {
   settings.update({ radarWording: "plain" });
   const m = mount(
     <MapNavView place={PLACE} stormScanner={scanner} rainviewer={rv} weather={weather}
-      announcer={announcer} settings={settings} radar={radar} radarPlaces={() => [MAYFIELD]} active />
+      announcer={announcer} settings={settings} radar={radar} radarPlaces={() => [MAYFIELD]} {...extra} active />
   );
   return { m, said, settings };
 }
@@ -228,6 +229,36 @@ test("old scans are said to be old, on entry, in the panel and on V", async () =
     said.length = 0;
     key("v", listbox());
     assert.match(said[0], /22 minutes ago\..*Newest radar scan is 22 minutes old\.$/);
+  } finally {
+    m.unmount();
+  }
+});
+
+test("a tornado reported under a storm sorts it with the tornado signatures, ends its brief, and is in Enter; the report names the storm", async () => {
+  const s = source();
+  s.land(scan("03_23_49", 8));
+  const active = s.land(scan("03_29_39", 2));
+  const p0 = active.find((x) => x.id === "P0")!.history[1];
+  const tornado: StormReport = {
+    kind: "tornado", at: new Date(Date.now() - 2 * 60_000), coord: p0.cell.position.coord, magnitude: null, qualifier: null,
+    source: "TRAINED SPOTTER", town: "Princeton", state: "KY", county: "Caldwell", remark: "Brief touchdown in a field."
+  };
+  const { m, said } = mapNav(s.src, { recentReports: () => [tornado], reports: async () => [reportAt(tornado, [MAYFIELD])!] });
+  try {
+    await settle();
+    assert.match(selected().getAttribute("aria-label")!, /^Storm W0: /, "the nearer of the two first");
+    key("ArrowDown", listbox());
+    assert.match(selected().getAttribute("aria-label")!, /^Storm P0: moderate rotation, .* miles an hour, tornado reported 2 minutes ago\.$/);
+    said.length = 0;
+    key("Enter", listbox());
+    assert.match(said.join(" "), /Storm report near its track: tornado at \d+:\d+ [AP]M near Princeton, by a trained spotter\. Seen from Paducah radar/);
+
+    key("PageUp", listbox());
+    key("PageUp");
+    await settle();
+    said.length = 0;
+    key("Enter");
+    assert.match(said.join(" "), /^Tornado reported .*, by a trained spotter\. Storm P0 on Paducah radar was under a mile from there at the time\. It is .*\. The report says: Brief touchdown in a field\.$/);
   } finally {
     m.unmount();
   }
