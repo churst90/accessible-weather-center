@@ -108,6 +108,11 @@ test("while the scans come in, the panel says so; the first ones move focus into
     s.set({ state: "ready", storms: [], radars: [], newest: new Date() });
     await settle();
     assert.match(panel.textContent!, /No storms on the radars\./, "no radar named, no gap");
+    s.set({ state: "ready", storms: [], radars: ["Paducah"], newest: new Date(), quiet: [{ site: "KHPX", text: "No new scan from the Fort Campbell radar in 40 minutes." }] });
+    await settle();
+    said.length = 0;
+    key("v");
+    assert.match(said.join(" "), /No new scan from the Fort Campbell radar in 40 minutes\./, "V on no storms says the quiet radar");
 
     s.set({ state: "unreachable", storms: [], radars: ["Paducah"], newest: null });
     await settle();
@@ -149,10 +154,12 @@ test("the letters ask about the selected storm; P goes back three scans at a tim
     assert.doesNotMatch(ask("v"), /minutes old/, "fresh scans aren't called old");
     assert.match(ask("p"), /First seen /, "two scans: one page");
     const quiet = { site: "KPAH", text: "No new scan from the Paducah radar in 30 minutes." };
-    s.set({ ...s.src.storms(), quiet: [quiet, { site: "KHPX", text: "No new scan from the Fort Campbell radar in 40 minutes." }] });
-    assert.match(ask("v"), / No new scan from the Paducah radar in 30 minutes\.$/, "its own radar's silence, not another's");
-    assert.match(ask("Enter"), / No new scan from the Paducah radar in 30 minutes\.$/);
-    assert.doesNotMatch(ask("v"), /Fort Campbell/);
+    const other = { site: "KHPX", text: "No new scan from the Fort Campbell radar in 40 minutes." };
+    s.set({ ...s.src.storms(), quiet: [other] });
+    assert.match(ask("v"), /up there\. No new scan from the Fort Campbell radar in 40 minutes\.$/, "another radar's silence too");
+    s.set({ ...s.src.storms(), quiet: [other, quiet] });
+    assert.match(ask("v"), / No new scan from the Paducah radar in 30 minutes\. No new scan from the Fort Campbell radar in 40 minutes\.$/, "its own radar's first");
+    assert.match(ask("Enter"), / No new scan from the Paducah radar in 30 minutes\. No new scan from the Fort Campbell radar in 40 minutes\.$/);
     s.set({ ...s.src.storms(), quiet: [] });
     assert.match(ask("Enter"), /^Storm W0: possible tornado.*Seen from Paducah radar/);
     const shifted = new KeyboardEvent("keydown", { key: "R", shiftKey: true, bubbles: true, cancelable: true });

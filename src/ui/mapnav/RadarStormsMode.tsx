@@ -202,10 +202,12 @@ export function useRadarStormList({
       say(`${stormBrief(items[next], ctx)} ${next + 1} of ${items.length}.`);
       return;
     }
-    // A storm last seen by a radar that has gone quiet says so, on V and Enter.
+    // A radar gone quiet is said on V and Enter: the storm's own first, then
+    // any other, as the storms it would have seen are now another radar's.
     const quiet = () => {
       const sites = new Set(item.keys.map((k) => k.split(" ")[0]));
-      return (source.storms().quiet ?? []).filter((q) => sites.has(q.site)).map((q) => ` ${q.text}`).join("");
+      const all = source.storms().quiet ?? [];
+      return [...all.filter((q) => sites.has(q.site)), ...all.filter((q) => !sites.has(q.site))].map((q) => ` ${q.text}`).join("");
     };
     if (e.key === "Enter") return say(stormDetail(item, ctx) + quiet());
     if (letter === "o") {
