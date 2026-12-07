@@ -1,5 +1,6 @@
 import type { RadarSite } from "../radar/beam";
 import { parseEventMotion } from "../alerts/warningMotion";
+import { watchNumberOf } from "../spc/watchProbs";
 import type {
   ForecastPeriod,
   HourlyForecastPoint,
@@ -307,10 +308,12 @@ export class NwsClient {
     return parseMonthToDatePrecip(product.productText);
   }
 
-  /** The newest products of one type at one location, newest first: ids
-   *  and issue times only. The text is a second request, `getProductText`. */
-  async listProducts(type: string, location: string): Promise<Array<{ id: string; issued: Date | null }>> {
-    const list = await this.get<NwsProductListResponse>(`${this.base}/products/types/${type}/locations/${location}`);
+  /** The newest products of one type, at one location or from anywhere,
+   *  newest first: ids and issue times only. The text is a second request,
+   *  `getProductText`. */
+  async listProducts(type: string, location?: string): Promise<Array<{ id: string; issued: Date | null }>> {
+    const list = await this.get<NwsProductListResponse>(
+      `${this.base}/products/types/${type}${location ? `/locations/${location}` : ""}`);
     return (list["@graph"] ?? []).flatMap((p) =>
       p.id ? [{ id: p.id, issued: p.issuanceTime ? new Date(p.issuanceTime) : null }] : []
     );
@@ -384,6 +387,7 @@ export class NwsClient {
         messageType: p.messageType ?? undefined,
         threatTags: threatTags(p.parameters),
         motion: parseEventMotion(p.parameters?.eventMotionDescription?.[0]),
+        watchNumber: watchNumberOf(p.parameters),
         polygon,
         affectedZones: p.affectedZones ?? [],
         affectedAreaDescription: p.areaDesc ?? ""

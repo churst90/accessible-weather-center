@@ -393,7 +393,8 @@ test("alerts are read for the point, outer ring only", async (t) => {
     affectedZones: ALERT.affectedZones, affectedAreaDescription: "Davidson, TN",
     references: ["urn:oid:2.49.0.1.840.0.0"], messageType: "Update",
     threatTags: { tornadoDetection: "OBSERVED", tornadoDamageThreat: "CONSIDERABLE" },
-    motion: null
+    motion: null,
+    watchNumber: null
   }]);
   assert.equal(calls.length, 1);
 });
@@ -484,4 +485,16 @@ test("facility names lose their facility words, and the separator left behind", 
   assert.equal(cityName("Smyrna Air Park"), "Smyrna");
   assert.equal(cityName("Jackson - Municipal Airport"), "Jackson");
   assert.equal(cityName("Dallas/Fort Worth International Airport"), "Dallas/Fort Worth");
+});
+
+test("a watch alert carries its number; the watch tables are listed from anywhere, not by office", async (t) => {
+  routes(t, {
+    [`${API}/alerts/active?point=36.1665,-86.7844`]: {
+      features: [{ geometry: null, properties: { ...ALERT, event: "Tornado Watch", parameters: { VTEC: ["/O.NEW.KOHX.TO.A.0724.261207T0309Z-261207T1000Z/"] } } }]
+    },
+    [`${API}/products/types/WWP`]: { "@graph": [{ id: "abc", issuanceTime: "2026-12-07T03:03:00+00:00" }] }
+  });
+  const client = new NwsClient(UA);
+  assert.equal((await client.getActiveAlerts(NASHVILLE))[0].watchNumber, 724);
+  assert.deepEqual(await client.listProducts("WWP"), [{ id: "abc", issued: new Date("2026-12-07T03:03:00Z") }]);
 });

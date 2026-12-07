@@ -182,6 +182,9 @@ export interface WeatherAlert {
   /** Where the warned storm was and where it is heading, from the warning's
    *  TIME...MOT...LOC line. Absent when NWS sends no motion description. */
   motion?: StormMotion | null;
+  /** The watch number of a Tornado or Severe Thunderstorm Watch, from its
+   *  VTEC, which the Storm Prediction Center's probabilities go by. */
+  watchNumber?: number | null;
   /** GeoJSON polygon (lon/lat). NWS sometimes omits this — use affectedZones as a fallback. */
   polygon: number[][] | null;
   affectedZones: string[];

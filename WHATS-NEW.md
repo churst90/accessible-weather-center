@@ -14,6 +14,8 @@ More from a tester using NVDA.
 
 **Which storm it was.** A storm report now says which storm the radar had near it, how near, and where that storm is now. In Map Navigation's Storms mode, a storm with a tornado reported in the last half hour goes to the top, and Enter lists the storm reports near its track.
 
+**A watch's chances.** When a tornado or severe thunderstorm watch starts at one of your places, the app follows it with the Storm Prediction Center's chances: for a tornado watch, the chance of two or more tornadoes and of a strong one. The watch's number comes with them, and Map Navigation says it too, so you can tell two watches apart. In Map Navigation's Alerts mode, Enter on the watch reads all of them, with the hail, wind and storm motion expected.
+
 **Storm reports in Map Navigation.** A new mode, just before Grid Explorer, lists the storm reports near your places from the past 12 hours, newest first, so you can hear one again. Enter reads the whole report.
 
 **Two radar switches.** Settings has one for rain and snow the app finds on the radar map, and one for what the radars detect, so you can hear either without the other.

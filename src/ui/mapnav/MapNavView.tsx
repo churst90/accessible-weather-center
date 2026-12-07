@@ -22,6 +22,7 @@ import { fromText, kindAndMag, quakeBrief, quakeDetail, whenText, type QuakeAt }
 import { LIST_DAYS, LIST_MIN_MAG, LIST_MIN_RADIUS_MI, type QuakeList } from "../../core/quakes/QuakeWatcher";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
 import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
+import { watchProbsDetail, type WatchProbs } from "../../core/spc/watchProbs";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
 import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } from "../../radar/reports/stormReports";
@@ -103,6 +104,8 @@ interface Props {
   radarPlaces?: () => NarrationPlace[];
   /** Storm reports to tie to the radar's storms (StormReportWatcher.recentReports). */
   recentReports?: () => readonly StormReport[];
+  /** The Storm Prediction Center's chances for a watch, when read (WatchProbsWatcher.get). */
+  watchProbs?: (watchNumber: number | null | undefined) => WatchProbs | null;
   /** The mesoscale discussions in effect over the user's places, newest
    *  first (DiscussionWatcher.inEffect). Asked for on entry and on each
    *  switch to the mode. */
@@ -133,6 +136,7 @@ export function MapNavView({
   radar,
   radarPlaces,
   recentReports,
+  watchProbs,
   discussions = NO_DISCUSSIONS,
   quakes = NO_QUAKES,
   reports = NO_REPORTS,
@@ -624,7 +628,7 @@ export function MapNavView({
     const handleAlertKeys = (e: KeyboardEvent) => {
       walkList(
         e, alerts, alertIdxRef, setAlertIdx,
-        describeAlertNav, (a) => describeAlertDetail(a, place.timeZone, alertMotionText(a, motionPlace(place), new Date())),
+        describeAlertNav, (a) => describeAlertDetail(a, place.timeZone, alertMotionText(a, motionPlace(place), new Date()), watchProbs?.(a.watchNumber)),
         "No active weather alerts for this area."
       );
     };
@@ -713,7 +717,7 @@ export function MapNavView({
     // deliberately absent from this list — re-attaching the listener on
     // every cursor move was churn, and the closure it captured was stale
     // for exactly as long as it took React to commit.
-  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, radar, radarPlaces, probeAtCursor, scheduleGeocode]);
+  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, radar, radarPlaces, watchProbs, probeAtCursor, scheduleGeocode]);
 
   // Announce mode on activation. This is the ONLY entry announcement — App's
   // view keys (N, Ctrl+1) deliberately stay silent so the two don't stack.
@@ -1354,10 +1358,15 @@ function describeAlertNav(alert: WeatherAlert): string {
   return `${LEVEL_WORD[alertLevel(alert)]}: ${alert.event}. ${alert.headline.replace(/\.$/, "")}. Areas: ${alert.affectedAreaDescription}.`;
 }
 
-function describeAlertDetail(alert: WeatherAlert, timeZone?: string, motion?: string | null): string {
+function describeAlertDetail(alert: WeatherAlert, timeZone?: string, motion?: string | null, probs?: WatchProbs | null): string {
   const parts: string[] = [];
-  parts.push(`${alert.event}.`);
-  parts.push(withMotion(alert.headline, motion));
+  // A watch's number, which its chances were told by; the headline lacks it.
+  parts.push(`${alert.event}${alert.watchNumber != null ? ` ${alert.watchNumber}` : ""}.`);
+  // NWS headlines have no full stop, so the next sentence would run on.
+  const head = withMotion(alert.headline, motion).trim();
+  parts.push(/[.!?]$/.test(head) ? head : `${head}.`);
+  // After the headline: whether storms could turn severe, then how likely.
+  if (probs) parts.push(watchProbsDetail(probs));
   parts.push(`Severity: ${alert.severity}. Urgency: ${alert.urgency}. Certainty: ${alert.certainty}.`);
   parts.push(`Areas affected: ${alert.affectedAreaDescription}.`);
   parts.push(`Effective: ${formatLocalDateTime(alert.effective, timeZone)}.`);

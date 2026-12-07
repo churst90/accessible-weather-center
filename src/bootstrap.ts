@@ -9,6 +9,7 @@ import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { DiscussionWatcher } from "./core/discussions/DiscussionWatcher";
 import { QuakeWatcher, UsgsQuakeSource } from "./core/quakes/QuakeWatcher";
 import { IemStormReportSource, StormReportWatcher } from "./radar/reports/StormReportWatcher";
+import { WatchProbsWatcher } from "./core/spc/WatchProbsWatcher";
 import { OutlookWatcher, WebOutlookSource } from "./core/spc/OutlookWatcher";
 import { FireWatcher } from "./core/spc/FireWatcher";
 import { TropicalWatcher, WebTropicalSource } from "./core/tropical/TropicalWatcher";
@@ -132,6 +133,7 @@ export function buildServices() {
   const rivers = new RiverWatcher(new WebRiverSource());
   const quakes = new QuakeWatcher(new UsgsQuakeSource());
   const stormReports = new StormReportWatcher(new IemStormReportSource());
+  const watchProbs = new WatchProbsWatcher(weather);
   const sky = new SkyService(new WebSkySource(), (p) => weather.getSkyCover(p));
   const afds = new AfdStore(weather);
   const afdUpdates = new AfdWatcher(afds, weather);
@@ -174,6 +176,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

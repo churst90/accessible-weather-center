@@ -194,7 +194,7 @@ export class WeatherService {
   /** The newest products of one type at one location (ids and issue
    *  times), for the discussion watcher. Not cached: it polls on its own
    *  schedule and fetches only the texts it hasn't read. */
-  listProducts(type: string, location: string): Promise<Array<{ id: string; issued: Date | null }>> {
+  listProducts(type: string, location?: string): Promise<Array<{ id: string; issued: Date | null }>> {
     return this.nws.listProducts(type, location);
   }
 

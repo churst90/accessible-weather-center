@@ -6,6 +6,7 @@ import { STORM_NOTICES_SPOKEN, stormAnnouncement, stormNotices, stormRoundNotifi
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
 import { alertToast, continuedText, motionUpdateToast, traySummary } from "./core/alerts/alertToast";
 import { alertMotionText, nearestPlace, withMotion } from "./core/alerts/warningMotion";
+import { watchProbsBrief, watchProbsToast } from "./core/spc/watchProbs";
 import { MotionTeller } from "./core/alerts/MotionTeller";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
@@ -972,11 +973,19 @@ export default function App() {
         })();
       }
 
+      // A new watch's chances are told once its table is found, below.
+      // One that ends first is let go, so it's never told once gone.
+      services.watchProbs.unwant([...u.ended, ...u.fresh.filter((a) => a.messageType === "Cancel")].map((a) => a.watchNumber));
+      services.watchProbs.want(u.fresh.filter((a) => a.messageType !== "Cancel").map((a) => ({ number: a.watchNumber, over: "home" })));
+
       // Then the favorites switched on for warnings, polled now, after home,
       // so what home just reported is left out (FavoriteAlertWatcher.ts).
       // Said, toasted and sounded like home's, but never a takeover: the
       // scenes and the ticker stay about home.
       const favoritesDone = services.favoriteAlerts.poll(homeSeenRef.current).then((round) => {
+        const gone = (f: (typeof round)[number]) => f.change.kind === "ended" || f.change.kind === "cancelled";
+        services.watchProbs.unwant(round.filter(gone).map((f) => f.alert.watchNumber));
+        services.watchProbs.want(round.filter((f) => !gone(f)).map((f) => ({ number: f.alert.watchNumber, over: placesText(f.places) })));
         if (round.length === 0) return;
         const said = favoriteAnnouncement(round);
         if (said) void services.announcer.announce(said, "alert");
@@ -1011,7 +1020,18 @@ export default function App() {
       // one utterance each, with a soft chime after any warning's sound.
       // Kept: said once, so it waits out a dialog rather than being lost,
       // and Map Navigation's Discussions mode reads it again.
-      const discussionsDone = favoritesDone.then(async () => {
+      // Then the Storm Prediction Center's chances for a new watch over home
+      // or a favorite (WatchProbsWatcher.ts), once each, after the watch
+      // itself: politely, with a quiet toast for the tray and no sound of
+      // their own, since the watch had one.
+      const watchProbsDone = favoritesDone.catch(() => {}).then(async () => {
+        for (const { probs, over } of await services.watchProbs.poll()) {
+          void services.announcer.announce(watchProbsBrief(probs, over), "polite", { keep: true });
+          void sendDesktopNotification({ ...watchProbsToast(probs, over), silent: true });
+        }
+      });
+
+      const discussionsDone = watchProbsDone.then(async () => {
         const round = await services.discussions.poll(services.places.list(), discussionPrefs(services.settings.get()));
         if (round.length === 0) return;
         for (const n of round) {
@@ -1866,6 +1886,7 @@ export default function App() {
             radar={services.radarNarration}
             radarPlaces={() => narrationPlaces(services.places.list())}
             recentReports={() => services.stormReports.recentReports()}
+            watchProbs={(n) => services.watchProbs.get(n)}
             discussions={() => services.discussions.inEffect(services.places.list(), discussionPrefs(services.settings.get()))}
             quakes={() => services.quakes.recent(services.places.list(), quakePrefs(services.settings.get()))}
             reports={() => services.stormReports.list(narrationPlaces(services.places.list()))}

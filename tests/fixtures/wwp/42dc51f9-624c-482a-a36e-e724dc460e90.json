@@ -1,0 +1,14 @@
+{
+    "@context": {
+        "@version": "1.1",
+        "@vocab": "https://api.weather.gov/ontology#"
+    },
+    "@id": "https://api.weather.gov/products/42dc51f9-624c-482a-a36e-e724dc460e90",
+    "id": "42dc51f9-624c-482a-a36e-e724dc460e90",
+    "wmoCollectiveId": "WWUS40",
+    "issuingOffice": "KWNS",
+    "issuanceTime": "2026-12-07T00:11:00+00:00",
+    "productCode": "WWP",
+    "productName": "Severe Thunderstorm / Tornado Watch Probabilities",
+    "productText": "\n000\nWWUS40 KWNS 070011\nWWP3  \n\nTORNADO WATCH PROBABILITIES FOR WT 0723\nNWS STORM PREDICTION CENTER NORMAN OK\n0610 PM CST SUN DEC 06 2026\n\nWT 0723\nPROBABILITY TABLE:\nPROB OF 2 OR MORE TORNADOES                        :  50%\nPROB OF 1 OR MORE STRONG /EF2-EF5/ TORNADOES       :  40%\nPROB OF 10 OR MORE SEVERE WIND EVENTS              :  50%\nPROB OF 1 OR MORE WIND EVENTS >= 65 KNOTS          :  20%\nPROB OF 10 OR MORE SEVERE HAIL EVENTS              : <05%\nPROB OF 1 OR MORE HAIL EVENTS >= 2 INCHES          : <05%\nPROB OF 6 OR MORE COMBINED SEVERE HAIL/WIND EVENTS :  60%\n\n&&\nATTRIBUTE TABLE:\nMAX HAIL /INCHES/                            : 1.0\nMAX WIND GUSTS SURFACE /KNOTS/               : 60\nMAX TOPS /X 100 FEET/                        : 500\nMEAN STORM MOTION VECTOR /DEGREES AND KNOTS/ : 24035\nPARTICULARLY DANGEROUS SITUATION             : NO\n\n&&\nFOR A COMPLETE GEOGRAPHICAL DEPICTION OF THE WATCH AND\nWATCH EXPIRATION INFORMATION SEE WOUS64 FOR WOU3.\n\n$$\n"
+}
