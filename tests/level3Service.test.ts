@@ -1,0 +1,144 @@
+/**
+ * The radar narration as the app hears it, with stand-in feeds fed the
+ * Paducah scans from the night of the Mayfield tornado, and the same scans
+ * relabelled as a second radar's, so one storm is seen twice.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { readLevel3 } from "../src/radar/level3/product";
+import { LEVEL3_PRODUCTS, type Level3FeedOptions, type Level3Scan } from "../src/radar/level3/feed";
+import { RadarNarrationService, SPOKEN_ROUTINE, type RadarNews } from "../src/radar/level3/service";
+import type { NarrationPlace, RadarWording } from "../src/radar/level3/narrate";
+import type { Tier } from "../src/radar/level3/narrator";
+
+function scan(stamp: string, site = "KPAH"): Level3Scan {
+  const products: Level3Scan["products"] = {};
+  for (const name of LEVEL3_PRODUCTS) {
+    const p = readLevel3(readFileSync(`tests/fixtures/level3/PAH_${name}_2021_12_11_${stamp}`));
+    assert.ok(p);
+    products[name] = p;
+  }
+  return { site, scanTime: products.NST!.scanTime, products };
+}
+
+const site = (id: string, name: string, lat: number, lon: number) => ({ id, name, coord: { lat, lon } });
+const SITES = [site("KPAH", "Paducah", 37.068, -88.772), site("KHPX", "Fort Campbell", 36.737, -87.285), site("KVWX", "Evansville", 38.26, -87.725)];
+const MAYFIELD: NarrationPlace = { name: "Mayfield", coord: { lat: 36.741, lon: -88.637 }, timeZone: "America/Chicago", isHome: true };
+
+function harness(settings: { wording: RadarWording; maxTier: Tier } = { wording: "plain", maxTier: 4 }) {
+  const feeds = new Map<string, Level3FeedOptions>();
+  const news: RadarNews[] = [];
+  let pending: (() => void) | null = null;
+  const clock = { t: scan("03_23_49").scanTime.getTime() + 120_000 };
+  const service = new RadarNarrationService({
+    onNews: (n) => news.push(n),
+    settings: () => settings,
+    makeFeed: (o) => {
+      feeds.set(o.site, o);
+      return { start() {}, stop() {} };
+    },
+    clock: () => clock.t,
+    setTimer: (fn) => {
+      pending = fn;
+      return 1;
+    },
+    clearTimer: () => {
+      pending = null;
+    }
+  });
+  const land = (id: string, s: Level3Scan) => feeds.get(id)!.onScan(s);
+  const flush = () => {
+    const fn = pending;
+    pending = null;
+    fn?.();
+  };
+  return { service, feeds, news, clock, settings, land, flush, waiting: () => pending !== null };
+}
+
+const kinds = (n: RadarNews) => n.spoken.flatMap((a) => a.events.map((e) => e.kind));
+
+test("scans landing together are told as one batch: summaries in one line, the tornado signature first and said once", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  h.land("KPAH", scan("03_23_49"));
+  h.land("KHPX", scan("03_23_49", "KHPX"));
+  assert.equal(h.news.length, 0, "held for the rest of the batch");
+  h.flush();
+  assert.equal(h.news.length, 1);
+  const [n] = h.news;
+  assert.match(n.summary!, /^Paducah radar, 9:23 PM scan: 34 storms; .* Fort Campbell radar, 9:23 PM scan: 34 storms; /);
+  assert.equal(n.spoken[0].storm.id, "W0");
+  assert.equal(n.spoken[0].tier, 1);
+  assert.equal(kinds(n).filter((k) => k === "tvs-appeared").length, 1, "two radars see it; it's said once");
+  assert.ok(n.spoken.every((a) => a.tier <= 2), "a first scan says only urgent news");
+  assert.equal(n.more, null);
+  assert.equal(n.cue, "radarRotation");
+  assert.deepEqual(n.notices[0], { title: "Possible tornado, 5 mi NNE of you", body: n.spoken[0].body, urgency: "critical" });
+  assert.ok(n.notices.slice(1).every((x) => x.urgency === "normal"));
+});
+
+test("routine news is capped and counted; urgent news never is", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  h.land("KPAH", scan("03_23_49"));
+  h.land("KHPX", scan("03_23_49", "KHPX"));
+  h.flush();
+  h.clock.t += 6 * 60_000;
+  h.land("KPAH", scan("03_29_39"));
+  h.land("KHPX", scan("03_29_39", "KHPX"));
+  h.flush();
+  const n = h.news[1];
+  assert.equal(n.summary, null);
+  const tiers = n.spoken.map((a) => a.tier);
+  assert.deepEqual(tiers, [...tiers].sort(), "most urgent first");
+  assert.ok(tiers.includes(2), "urgent news is in");
+  assert.equal(tiers.filter((t) => t > 2).length, SPOKEN_ROUTINE);
+  assert.equal(n.more, "8 more storms with news in this scan.");
+  assert.equal(n.cue, "radar");
+  for (const a of n.spoken.filter((x) => x.tier > 2 && !x.near)) {
+    assert.ok(!n.notices.some((x) => x.title === a.title), `far routine news about ${a.storm.id} is only said`);
+  }
+});
+
+test("radars with no storms are said in one line after the rest", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  const empty = (id: string): Level3Scan => ({ site: id, scanTime: new Date(h.clock.t), products: {} });
+  h.land("KVWX", empty("KVWX"));
+  h.land("KPAH", scan("03_23_49"));
+  h.land("KHPX", empty("KHPX"));
+  h.flush();
+  assert.match(h.news[0].summary!, /^Paducah radar, 9:23 PM scan: 34 storms; .*larger\. No storms on Evansville or Fort Campbell radar\.$/);
+});
+
+test("the settings are read at each scan", () => {
+  const h = harness({ wording: "plain", maxTier: 4 });
+  h.service.watch(SITES, [MAYFIELD]);
+  h.settings.wording = "radar";
+  h.land("KPAH", scan("03_23_49"));
+  h.flush();
+  assert.match(h.news[0].spoken[0].text, /^TVS, delta-V 166 knots; /);
+  assert.match(h.news[0].summary!, /34 cells, 4 mesocyclones/);
+});
+
+test("nothing is told after stopping, and a radar watched again is summed up again", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  h.land("KPAH", scan("03_23_49"));
+  h.service.stop();
+  assert.equal(h.waiting(), false);
+  assert.equal(h.news.length, 0);
+
+  h.service.watch(SITES, [MAYFIELD]);
+  h.land("KPAH", scan("03_23_49"));
+  h.flush();
+  assert.notEqual(h.news[0].summary, null);
+
+  // Paducah dropped, then back: forgotten in between, so summed up again.
+  h.service.watch(SITES.filter((s) => s.id !== "KPAH"), [MAYFIELD]);
+  h.service.watch(SITES, [MAYFIELD]);
+  h.land("KPAH", scan("03_23_49"));
+  h.flush();
+  assert.match(h.news[1].summary!, /^Paducah radar/);
+});

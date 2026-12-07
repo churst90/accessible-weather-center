@@ -1,0 +1,165 @@
+/**
+ * The radar narration as the app hears it: watches the radars covering the
+ * user's places, narrates each scan as it lands, and hands over the news a
+ * batch at a time.
+ *
+ * Scans from several radars often land together: at startup, after the
+ * computer wakes, or when radars on the same schedule finish at once. Each
+ * is narrated the moment it lands, so a storm seen by two radars is said
+ * once (`RadarNarrator`), but what's said waits BATCH_MS for the rest, then
+ * goes out as one batch:
+ *
+ * - The radars' first-scan summaries, folded into one line.
+ * - Every tornado signature and other urgent news (tiers 1 and 2), always.
+ *   Routine news (tiers 3 and 4) up to SPOKEN_ROUTINE storms, the rest
+ *   counted in one sentence. Most urgent first, then nearest a place.
+ * - A notification for urgent news, and for routine news near a place.
+ * - One sound for the whole batch: the tornado-signature cue if any storm
+ *   has one, otherwise the radar's ping if anything is notified.
+ *
+ * What the app does with the batch (speech, notifications, the sound) is
+ * up to it; nothing here touches the window.
+ */
+import { haversineMiles } from "../../core/radar/TileMath";
+import type { RadarSite } from "../../core/radar/beam";
+import type { Level3FeedOptions } from "./feed";
+import type { Level3Name } from "./fetch";
+import type { NarrationPlace, RadarWording, StormAnnouncement } from "./narrate";
+import { RadarNarrator, type Tier } from "./narrator";
+import type { StormUpdate } from "./storms";
+import { RadarWatch, type FeedLike } from "./watch";
+
+/** Scans landing within this of the first are told together. */
+export const BATCH_MS = 3_000;
+/** Routine news is said for this many storms a batch; the rest are counted. */
+export const SPOKEN_ROUTINE = 3;
+
+export interface RadarNotice {
+  title: string;
+  body: string;
+  urgency: "critical" | "normal";
+}
+
+export interface RadarNews {
+  /** The first scans of radars newly watched, in one line; otherwise null. */
+  summary: string | null;
+  /** What to say, most urgent first. */
+  spoken: StormAnnouncement[];
+  /** "2 more storms with news in this scan.", for routine news past the cap; otherwise null. */
+  more: string | null;
+  notices: RadarNotice[];
+  /** One sound for the batch, or null for none. */
+  cue: "radar" | "radarRotation" | null;
+}
+
+export interface RadarNarrationOptions {
+  onNews(news: RadarNews): void;
+  /** Read at each scan, so a changed setting applies from the next one. */
+  settings(): { wording: RadarWording; maxTier: Tier };
+  onError?(site: string, product: Level3Name, error: string): void;
+  makeFeed?: (opts: Level3FeedOptions) => FeedLike;
+  clock?: () => number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (handle: unknown) => void;
+}
+
+interface Landed {
+  radarName: string;
+  /** Null after the radar's first scan. */
+  summary: string | null;
+  empty: boolean;
+  found: Array<{ a: StormAnnouncement; mi: number }>;
+}
+
+export class RadarNarrationService {
+  private readonly opts: RadarNarrationOptions;
+  private readonly watcher: RadarWatch;
+  private narrator = new RadarNarrator();
+  private places: readonly NarrationPlace[] = [];
+  private readonly names = new Map<string, string>();
+  private pending: Landed[] = [];
+  private timer: unknown = null;
+
+  constructor(opts: RadarNarrationOptions) {
+    this.opts = opts;
+    this.watcher = new RadarWatch({
+      onStorms: (site, update) => this.landed(site, update),
+      onError: (site, product, error) => this.opts.onError?.(site, product, error),
+      makeFeed: opts.makeFeed
+    });
+  }
+
+  /** Watch the radars for these places, home first. Call again when they change. */
+  watch(sites: readonly RadarSite[], places: readonly NarrationPlace[]): void {
+    this.places = places;
+    for (const s of sites) this.names.set(s.id.toUpperCase(), s.name);
+    const before = this.watcher.watching.map((c) => c.site.id.toUpperCase());
+    this.watcher.watch(sites, places.map((p) => p.coord));
+    const now = new Set(this.watcher.watching.map((c) => c.site.id.toUpperCase()));
+    for (const id of before) if (!now.has(id)) this.narrator.forget(id);
+  }
+
+  /** Stop watching and drop anything not yet told. Watching again starts afresh. */
+  stop(): void {
+    this.watcher.stop();
+    if (this.timer !== null) (this.opts.clearTimer ?? clearTimeout)(this.timer as ReturnType<typeof setTimeout>);
+    this.timer = null;
+    this.pending = [];
+    this.narrator = new RadarNarrator();
+  }
+
+  private landed(site: string, update: StormUpdate): void {
+    const { wording, maxTier } = this.opts.settings();
+    const radarName = this.names.get(site) ?? site;
+    const n = this.narrator.scan(site, update, {
+      radarName,
+      places: this.places,
+      wording,
+      maxTier,
+      now: new Date((this.opts.clock ?? Date.now)()),
+      allStorms: this.watcher.storms()
+    });
+    if (!n.summary && n.announcements.length === 0) return;
+    this.pending.push({
+      radarName,
+      summary: n.summary,
+      empty: update.active.length === 0,
+      found: n.announcements.map((a) => ({ a, mi: nearestMi(a, this.places) }))
+    });
+    if (this.timer === null) this.timer = (this.opts.setTimer ?? setTimeout)(() => this.flush(), BATCH_MS);
+  }
+
+  private flush(): void {
+    this.timer = null;
+    const batch = this.pending.splice(0);
+    if (batch.length > 0) this.opts.onNews(tell(batch));
+  }
+}
+
+function nearestMi(a: StormAnnouncement, places: readonly NarrationPlace[]): number {
+  const at = a.storm.history[a.storm.history.length - 1].cell.position.coord;
+  return Math.min(Infinity, ...places.map((p) => haversineMiles(p.coord, at)));
+}
+
+const or = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
+
+/** One batch of landed scans as what to say, show and sound. */
+function tell(batch: readonly Landed[]): RadarNews {
+  const withStorms = batch.filter((l) => l.summary && !l.empty).map((l) => l.summary!);
+  const quiet = batch.filter((l) => l.summary && l.empty).map((l) => l.radarName);
+  if (quiet.length) withStorms.push(`No storms on ${or(quiet)} radar.`);
+  const summary = withStorms.length ? withStorms.join(" ") : null;
+
+  const found = batch.flatMap((l) => l.found).sort((x, y) => x.a.tier - y.a.tier || x.mi - y.mi);
+  const urgent = found.filter((f) => f.a.tier <= 2).map((f) => f.a);
+  const routine = found.filter((f) => f.a.tier > 2).map((f) => f.a);
+  const spoken = [...urgent, ...routine.slice(0, SPOKEN_ROUTINE)];
+  const left = routine.length - SPOKEN_ROUTINE;
+  const more = left > 0 ? `${left} more ${left === 1 ? "storm" : "storms"} with news in this scan.` : null;
+
+  const notices = spoken
+    .filter((a) => a.tier <= 2 || a.near)
+    .map((a): RadarNotice => ({ title: a.title, body: a.body, urgency: a.tier === 1 ? "critical" : "normal" }));
+  const cue = spoken.some((a) => a.tier === 1) ? "radarRotation" : notices.length ? "radar" : null;
+  return { summary, spoken, more, notices, cue };
+}
