@@ -147,6 +147,7 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "Arrow keys", does: "move the cursor north, south, east or west" },
       { keys: "Left bracket or right bracket", does: "make the step smaller or larger: 1, 3, 5, 10 or 25 miles" },
       { keys: "Home", does: "move the cursor back to your home" },
+      { keys: "L or Shift+L", does: "change the layer the cursor reads: rain and snow, or the nearest radar's reflectivity, velocity, storm-relative velocity or correlation coefficient" },
       { keys: "Enter", does: "hear everything about the place under the cursor" },
       ...MAPNAV_COMMON
     ]

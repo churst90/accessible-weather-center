@@ -12,6 +12,11 @@ import type { WeatherService } from "../src/core/weather/WeatherService";
 import type { PlacesStore } from "../src/core/places/PlacesStore";
 import type { TrackedStorm } from "../src/core/radar/StormTracker";
 import type { Place, WeatherAlert } from "../src/core/types";
+import type { RadarSite } from "../src/core/radar/beam";
+import { RadarPictures } from "../src/radar/level3/pictures";
+import type { Level3FetchResult } from "../src/radar/level3/fetch";
+import { destinationPoint } from "../src/core/radar/TileMath";
+import { readFileSync } from "node:fs";
 
 /**
  * Map Navigation's keys, after Tab was given back to the browser: Page Down
@@ -36,7 +41,7 @@ const ALERT = {
   expires: new Date(3_600_000), polygon: null, affectedZones: [], affectedAreaDescription: "Cleveland, OK"
 } as unknown as WeatherAlert;
 
-function mapNav() {
+function mapNav(opts: { place?: Place; pictures?: RadarPictures; sites?: RadarSite[] } = {}) {
   const said: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); }, cancel() {} } as unknown as AnnouncementQueue;
   const scanner = {
@@ -46,13 +51,13 @@ function mapNav() {
   } as unknown as StormScanner;
   const weather = {
     getActiveAlerts: async () => [ALERT],
-    getRadarSites: async () => [],
+    getRadarSites: async () => opts.sites ?? [],
     reverseGeocode: () => new Promise(() => {})
   } as unknown as WeatherService;
   const rv = { getManifest: async () => ({ host: "", radar: { past: [], nowcast: [] } }) } as unknown as RainViewerClient;
   const m = mount(
-    <MapNavView place={PLACE} stormScanner={scanner} rainviewer={rv} weather={weather}
-      announcer={announcer} settings={new SettingsStore()} active />
+    <MapNavView place={opts.place ?? PLACE} stormScanner={scanner} rainviewer={rv} weather={weather}
+      announcer={announcer} settings={new SettingsStore()} pictures={opts.pictures} active />
   );
   return { m, said };
 }
@@ -221,6 +226,66 @@ test("the grid's description doesn't change as the cursor moves or the step chan
     said.length = 0;
     keyOn(group, "Enter");
     assert.match(said.join(" "), /\. Each press moves \d+ miles\.$/, "Enter says the step, last");
+  } finally {
+    m.unmount();
+  }
+});
+
+// The radar's layers: L says the layer and fetches its scan; the value is
+// said when it lands, unless a key was pressed meanwhile, as it would be for
+// a box already left.
+test("L changes the grid's layer; a scan that lands after another key is said for where the cursor is now", async () => {
+  const pending: Array<() => void> = [];
+  const pictures = new RadarPictures({
+    fetch: (_site, product) =>
+      new Promise<Level3FetchResult>((done) => {
+        pending.push(() => done({
+          ok: true, changed: true, lastModified: null,
+          bytes: new Uint8Array(readFileSync(`tests/fixtures/level3/PAH_${product}_2021_12_11_03_29_39`))
+        }));
+      })
+  });
+  const paducah: RadarSite = { id: "KPAH", name: "Paducah", coord: { lat: 37.068, lon: -88.772 } };
+  const mayfield: Place = { ...PLACE, coord: destinationPoint(paducah.coord, 152, 22) };
+  const { m, said } = mapNav({ place: mayfield, pictures, sites: [paducah] });
+  const land = async () => {
+    while (pending.length) pending.shift()!();
+    await settle();
+  };
+  try {
+    await settle();
+    keyOn(document.activeElement!, "PageUp");
+    await settle();
+    const group = document.querySelector('[role="group"][aria-label="Grid explorer"]') as HTMLElement;
+    const hint = document.getElementById("mapnav-grid-hint")!.textContent;
+    const row = (label: string) =>
+      [...document.querySelectorAll("dt")].find((d) => d.textContent === label)?.nextElementSibling?.textContent;
+    assert.equal(row("Layer"), "Rain and snow, from the radar mosaic");
+
+    said.length = 0;
+    const l = keyOn(group, "l");
+    assert.equal(l.defaultPrevented, true);
+    assert.deepEqual(said, ["Reflectivity, 2 of 5: getting the Paducah radar's scan."]);
+    await land();
+    assert.match(said[1], /^Here: -?\d+ dBZ.*\. From the Paducah radar's \d+:29 PM scan\.$/);
+    assert.match(row("Layer")!, /^Reflectivity, the Paducah radar's \d+:29 PM scan$/);
+    assert.match(row("On the layer")!, /dBZ/);
+    assert.equal(document.getElementById("mapnav-grid-hint")!.textContent, hint, "the description stays put");
+
+    said.length = 0;
+    keyOn(group, "l");
+    keyOn(group, "ArrowUp");
+    assert.match(said[1], /miles north.*Getting the Paducah radar's scan\.$/);
+    await land();
+    assert.equal(said.length, 3, "the move's value only");
+    assert.match(said[2], /^Velocity: (\d+ knots (toward|away from) the radar \((in|out)bound\)|Nothing on the radar here \(no echo\))\. Scan \d+ days old\.$/);
+
+    said.length = 0;
+    keyOn(group, "L", { shiftKey: true });
+    assert.match(said[0], /^Reflectivity, 2 of 5, the Paducah radar's/, "Shift+L goes back, and the scan is held");
+    keyOn(group, "Enter");
+    assert.match(said[1], /Reflectivity: .*dBZ.*From the Paducah radar, \d+ miles \w+ of it, its lowest beam roughly [\d,]+ feet up there\. The \d+:29 PM scan, /);
+    assert.doesNotMatch(said[1], /Nothing on radar at this location/, "the layer in place of the mosaic");
   } finally {
     m.unmount();
   }

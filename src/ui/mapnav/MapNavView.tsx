@@ -27,6 +27,8 @@ import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
 import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } from "../../radar/reports/stormReports";
 import { radarLinkNow } from "../../radar/reports/radarLink";
+import { RadarPictures } from "../../radar/level3/pictures";
+import { GridLayerReader, type LayerRows, type ReadContext } from "./gridLayer";
 import {
   REPORTS_LOADING_TEXT, StormReportsPanel, reportsCountText, reportsEmptyText, reportsTroubleText
 } from "./StormReportsMode";
@@ -117,6 +119,8 @@ interface Props {
   /** The storm reports near the places over the last 12 hours, newest
    *  first (StormReportWatcher.list). Fetched on each switch to the mode. */
   reports?: () => Promise<ReportAt[]>;
+  /** The radar's pictures, for the Grid Explorer's layers. One is made if not given. */
+  pictures?: RadarPictures;
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
@@ -140,6 +144,7 @@ export function MapNavView({
   discussions = NO_DISCUSSIONS,
   quakes = NO_QUAKES,
   reports = NO_REPORTS,
+  pictures,
   active,
   onModeChange
 }: Props) {
@@ -185,6 +190,15 @@ export function MapNavView({
     nearestPreset(settings.get().mapGridStepMi)
   );
   const [highlightCoord, setHighlightCoord] = useState<LatLon | null>(null);
+  /** The layer the grid reads, kept while Map Navigation is mounted. */
+  const layerReaderRef = useRef<GridLayerReader | null>(null);
+  layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures());
+  const [layerRows, setLayerRows] = useState<LayerRows>(() => layerReaderRef.current!.rows);
+  /** Bumped by each grid key that reads: a scan landing after another
+   *  press is for a box already left, and isn't said. */
+  const gridGenRef = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const [gridCtx, setGridCtx] = useState<GridContext>({
     location: null,
     locationLoading: false,
@@ -638,6 +652,30 @@ export function MapNavView({
       // gridCursorRef comment. `cursor` here is always where the previous
       // keystroke actually left us, even if React hasn't re-rendered yet.
       const cursor = gridCursorRef.current;
+      const reader = layerReaderRef.current!;
+      const layerCtx = (): ReadContext => ({
+        sites: radarSitesRef.current, wording: settings.get().radarWording, now: new Date(), timeZone: place.timeZone
+      });
+      // A scan fetched for this press is said when it lands, unless a key
+      // was pressed or Map Navigation left the grid meanwhile.
+      const sayLater = (
+        later: Promise<string | null> | null,
+        gen: number,
+        say: (text: string) => void = (text) => announcer.announce(text, "navigation")
+      ) => {
+        const current = () => gridGenRef.current === gen && activeRef.current && modeRef.current === "grid";
+        later?.then(
+          (text) => {
+            if (!current()) return;
+            setLayerRows(reader.rows);
+            if (text) say(text);
+          },
+          () => {
+            // Never a silent wait after "getting the scan".
+            if (current()) say("The radar's scan couldn't be loaded.");
+          }
+        );
+      };
       // Convert the mile step to degrees at the cursor's latitude so a
       // "5 mile" press really moves ~5 miles east-west too (a fixed degree
       // step stretches with latitude).
@@ -665,6 +703,16 @@ export function MapNavView({
 
       // Ctrl+Shift+Right skips the music track; a modified arrow is not a move.
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === "l" || e.key === "L") {
+        // The layer: the mosaic or one of the nearest radar's pictures.
+        e.preventDefault();
+        const gen = ++gridGenRef.current;
+        const r = reader.step(e.shiftKey ? -1 : 1, cursor, layerCtx());
+        setLayerRows(reader.rows);
+        announcer.announce(r.now, "navigation");
+        sayLater(r.later, gen);
+        return;
+      }
       if (e.key === "ArrowUp") {
         e.preventDefault();
         newCursor = { lat: cursor.lat + latStep, lon: cursor.lon };
@@ -683,14 +731,19 @@ export function MapNavView({
       } else if (e.key === "Enter") {
         // Re-announce full context at current position.
         e.preventDefault();
+        const gen = ++gridGenRef.current;
         const { probe, alertsHere } = probeAtCursor(cursor);
+        const layer = reader.full(cursor, layerCtx());
         // The step last: it's out of the grid's description, so this is
         // where it's heard again after a mode switch.
-        announcer.announce(
-          `${buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current)} ` +
-            `Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.`,
-          "ui"
-        );
+        const readout = (layerText: string | undefined) =>
+          `${buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current, layerText)} ` +
+          `Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.`;
+        announcer.announce(readout(layer?.now), "ui");
+        // The scan landing is the whole readout again, on the same
+        // latest-wins channel: inside the debounce it replaces the first,
+        // never heard out of order; after it, nothing is lost.
+        sayLater(layer?.later ?? null, gen, (text) => announcer.announce(readout(text), "ui"));
         return;
       }
 
@@ -700,13 +753,17 @@ export function MapNavView({
         gridCursorRef.current = newCursor;
         setGridCursor(newCursor);
         // Immediate: probe radar + alerts (no API call, no debounce).
+        const gen = ++gridGenRef.current;
         const { probe, alertsHere } = probeAtCursor(newCursor);
+        const layer = reader.brief(newCursor, layerCtx());
+        setLayerRows(reader.rows);
         // Exactly one readout per press. The geocode follow-up adds the
         // town name later, and only if it changed.
         announcer.announce(
-          buildBriefGridAnnouncement(newCursor, place, probe, alertsHere),
+          buildBriefGridAnnouncement(newCursor, place, probe, alertsHere, layer),
           "navigation"
         );
+        sayLater(layer?.later ?? null, gen);
         scheduleGeocode(newCursor);
       }
     };
@@ -822,7 +879,7 @@ export function MapNavView({
             <StormReportsPanel items={reportList} focusIdx={reportIdx} trouble={reportTrouble} emptyId={MAPNAV_EMPTY_ID} />
           )}
           {mode === "grid" && (
-            <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} />
+            <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} layerRows={layerRows} />
           )}
         </div>
       </div>
@@ -1105,12 +1162,14 @@ function GridNavPanel({
   cursor,
   place,
   ctx,
-  stepMi
+  stepMi,
+  layerRows
 }: {
   cursor: LatLon;
   place: Place;
   ctx: GridContext;
   stepMi: number;
+  layerRows: LayerRows;
 }) {
   const { location, locationLoading, probe, alertsAtCursor } = ctx;
 
@@ -1125,7 +1184,7 @@ function GridNavPanel({
       <p style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
         <span id="mapnav-grid-hint">
           Arrow keys move the cursor; left and right bracket change how far. Home returns
-          to your location. Enter says everything here.
+          to your location. L or Shift+L changes the radar layer. Enter says everything here.
         </span>{" "}
         Each press moves {stepMi} mile{stepMi === 1 ? "" : "s"}.
       </p>
@@ -1164,6 +1223,18 @@ function GridNavPanel({
             {describeRelativePosition(cursor, place.coord)}
           </dd>
         </div>
+
+        {/* The layer, and what it reads here when it's one radar's picture */}
+        <div className="ws-map-nav-grid-row">
+          <dt className="ws-map-nav-grid-label">Layer</dt>
+          <dd className="ws-map-nav-grid-value ws-map-nav-grid-value-sm">{layerRows.layer}</dd>
+        </div>
+        {layerRows.value && (
+          <div className="ws-map-nav-grid-row">
+            <dt className="ws-map-nav-grid-label">On the layer</dt>
+            <dd className="ws-map-nav-grid-value">{layerRows.value}</dd>
+          </div>
+        )}
 
         {/* Precipitation */}
         <div className="ws-map-nav-grid-row">
@@ -1230,12 +1301,17 @@ function buildBriefGridAnnouncement(
   cursor: LatLon,
   place: Place,
   probe: RadarProbeResult,
-  alertsHere: WeatherAlert[]
+  alertsHere: WeatherAlert[],
+  layer: { lead: string; value: string } | null = null
 ): string {
   const parts: string[] = [];
+  // A change of radar first, so the value is heard knowing where it's from.
+  if (layer?.lead) parts.push(layer.lead);
   parts.push(positionPhrase(cursor, place) + ".");
 
-  if (probe.cell) {
+  if (layer) {
+    parts.push(layer.value);
+  } else if (probe.cell) {
     parts.push(`${intensityLabel(probe.cell)}.`);
   } else {
     parts.push("Clear.");
@@ -1259,7 +1335,9 @@ function buildFullGridAnnouncement(
   location: LocationInfo | null,
   probe: RadarProbeResult,
   alertsHere: WeatherAlert[],
-  radarSites: readonly RadarSite[] = []
+  radarSites: readonly RadarSite[] = [],
+  /** A radar layer's readout, in place of the mosaic's rain and coverage. */
+  layerText: string | null = null
 ): string {
   const parts: string[] = [];
 
@@ -1270,8 +1348,10 @@ function buildFullGridAnnouncement(
   // Distance from home.
   parts.push(positionPhrase(cursor, place) + ".");
 
-  // Precipitation.
-  if (probe.cell) {
+  // Precipitation, or the chosen radar layer.
+  if (layerText) {
+    parts.push(layerText);
+  } else if (probe.cell) {
     parts.push(
       hasMeaningfulRate(probe.cell.precipType)
         ? `${intensityLabel(probe.cell)} at ${probe.cell.mmPerHour.toFixed(1)} millimeters per hour.`
@@ -1282,7 +1362,7 @@ function buildFullGridAnnouncement(
     // passes over low rain and snow, and the next line says how high.
     parts.push("Nothing on radar at this location.");
   }
-  const coverage = radarCoverage(radarSites, cursor, probe.cell != null);
+  const coverage = layerText ? null : radarCoverage(radarSites, cursor, probe.cell != null);
   if (coverage) parts.push(coverage);
 
   // Nearest storm.

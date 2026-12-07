@@ -309,11 +309,31 @@ A virtual cursor you move across the map. Every keypress answers "what is the we
 - `←` `→` `↑` `↓` — move the cursor west / east / north / south. Each press answers immediately with relative position, precipitation at that spot, and any alerts covering it — then follows up a moment later with the nearest city, county and state once the geocoder responds.
 - `[` / `]` — decrease / increase the step size: 1, 3, 5, 10 or 25 miles per press. Announced and remembered. Use 1–3 miles to trace a storm's edge across your county; 10–25 to sweep a region.
 - `Home` — jump the cursor back to your location
+- `L` / `Shift+L` — the next / previous layer the cursor reads (see below)
 - `Enter` — repeat the full description for the current position
 
 Focus on the grid says its keys once. After that, an arrow press says only where the cursor is and what's there; the full readout is on screen, and in browse mode, as label and value pairs.
 
 The radar's lowest beam leaves the ground at half a degree, and the earth curves away beneath it: about 3,500 feet up 50 miles from the radar, about 9,500 feet at 100. Rain or snow from low clouds can fall entirely below it. So the full description says *"Nothing on radar at this location"*, not that it's dry, and where the beam is 6,000 feet up or more it adds: *"The nearest radar is the Springfield site, 90 miles away. Its lowest beam passes roughly 8,000 feet up here, so light rain or snow below it would not show."* The height is above the radar itself, so in hills and mountains the beam over a point can be lower or higher. The short readout on each arrow press still says *Clear*.
+
+#### Layers
+
+The cursor reads *Rain and snow* to start with: the radar map the rest of Map Navigation reads. `L` steps through four more, `Shift+L` back, each from one Weather Service radar's lowest sweep, as the radar measured it:
+
+- *Reflectivity*: how much the radar's beam is sent back, in dBZ. *"42 dBZ, heavy precipitation."* Higher is heavier rain or hail; under about 5 is very faint.
+- *Velocity*: how fast the air is moving toward or away from the radar, in knots. *"48 knots toward the radar."* Only the part of the wind along the beam shows, so a wind straight across it reads near nothing. Under 3 knots is *nearly still*. A rotating storm shows as fast toward and fast away close together.
+- *Storm-relative velocity*: velocity less the storms' own motion, so the spin inside a storm stands out from its travel. The motion is the mean of the storms that radar is tracking, said when you choose the layer. With no storm moving on that radar, it is the velocity as measured, and says so.
+- *Correlation coefficient*: how alike the things in the beam are, from 0 to 1. *"Correlation 0.97, uniform, like rain or snow."* 0.85 up to 0.95 is mixed sizes, such as hail or melting snow; under 0.85 is very mixed: insects, birds, clutter or debris. The radar can't tell which.
+
+Choosing a layer says its name, where it is of the five, which radar and which scan, and the value under the cursor: *"Velocity, 3 of 5, the Paducah radar's 9:42 PM scan. Here: 48 knots toward the radar."* A scan not yet fetched says *"getting the Paducah radar's scan"*, and the value once it comes, unless you've pressed another key; then the next press has it. The first move after a change names the layer once.
+
+With a radar layer, each arrow press says the value in place of the rain. The radar is the nearest to the cursor, and stays that radar until another is 10 miles nearer, so crossing between two radars doesn't keep switching; when it does switch, the press starts with *"Now from the St. Louis radar."* A scan 15 minutes old or more says so: *"Scan 40 minutes old."*, and in hours, then days, for a radar that has been off a long while. A scan that couldn't be fetched says so once, and isn't asked for again for a minute; one that hasn't come yet says *"isn't ready yet; press again in a moment."* Past the radar's reach it says so, and *"Range folded"* is where the radar can't tell how far away what it sees is.
+
+`Enter` with a radar layer says the value (velocity in miles per hour too), then the radar, how far and which way the cursor is from it, how high its lowest beam is there, and the scan's time and age.
+
+*Radar words* in Settings → What to tell me chooses the words: plain (*"48 knots toward the radar"*), radar terms (*"Inbound 48 knots"*, *"No echo"*, *"CC 0.97"*) or both. Every one keeps the number.
+
+The layer stays chosen while the app is open. The screen shows it in the readout, as *Layer* and *On the layer*.
 
 Steps are true miles in both directions — the app compensates for the fact that a degree of longitude shrinks as you move north, so a "10 mile" step east really is ten miles whether you're in Texas or Minnesota.
 
@@ -743,6 +763,7 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `S` or `Ctrl+3` | Tonight's sky — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next place |
 | `T` or `Ctrl+4` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
+| `L` / `Shift+L` | (Grid Explorer) next / previous layer: rain and snow, reflectivity, velocity, storm-relative velocity, correlation coefficient |
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |
 | `0` | Weather Radio on / off |

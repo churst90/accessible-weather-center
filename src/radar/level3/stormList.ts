@@ -446,9 +446,18 @@ export const OLD_SCAN_MS = 15 * 60_000;
 /** "Newest radar scan is 22 minutes old.", or null while it's fresh. */
 export function oldScanText(newest: Date | null, now: Date): string | null {
   if (!newest) return null;
-  const minutes = Math.round((now.getTime() - newest.getTime()) / 60_000);
-  if (minutes * 60_000 < OLD_SCAN_MS) return null;
-  return `Newest radar scan is ${minutes} minutes old.`;
+  const ms = now.getTime() - newest.getTime();
+  if (Math.round(ms / 60_000) * 60_000 < OLD_SCAN_MS) return null;
+  return `Newest radar scan is ${ageWords(ms)} old.`;
+}
+
+/** A scan's age as said: minutes, then hours from two hours, then days from two days. */
+export function ageWords(ms: number): string {
+  const minutes = Math.max(0, Math.round(ms / 60_000));
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (minutes < 120) return unit(minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? unit(hours, "hour") : unit(Math.round(hours / 24), "day");
 }
 
 const or = (names: readonly string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
