@@ -1,6 +1,7 @@
 /**
- * Fetches a radar's newest detection product: the storm tracking,
- * mesocyclone, TVS, hail or structure product from its latest scan.
+ * Fetches a radar's newest product: the storm tracking, mesocyclone, TVS,
+ * hail or structure product from its latest scan, or its lowest sweep's
+ * reflectivity, velocity or correlation coefficient (radial.ts).
  *
  * The files come from the NWS gateway (tgftp.nws.noaa.gov), which sends no
  * CORS headers. The desktop app asks its main process (window.awc.radar,
@@ -17,7 +18,10 @@ export const LEVEL3_DIRS = {
   NHI: "DS.p59hi",
   NTV: "DS.61tvs",
   NSS: "DS.p62ss",
-  NMD: "DS.141md"
+  NMD: "DS.141md",
+  N0Q: "DS.p94r0",
+  N0U: "DS.p99v0",
+  N0C: "DS.161c0"
 } as const;
 
 export type Level3Name = keyof typeof LEVEL3_DIRS;

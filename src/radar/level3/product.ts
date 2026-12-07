@@ -47,7 +47,7 @@ const DAY_MS = 86_400_000;
 const STORM_STRUCTURE = 62;
 
 /** The offset of the message header: just past the WMO header's two CR CR LF lines. */
-function messageStart(bytes: Uint8Array): number {
+export function messageStart(bytes: Uint8Array): number {
   let lines = 0;
   const limit = Math.min(bytes.length - 2, 64);
   for (let i = 0; i < limit; i++) {

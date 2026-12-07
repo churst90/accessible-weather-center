@@ -152,10 +152,11 @@ test("start polls at once and on the interval; stop ends it", async () => {
   assert.equal(cleared, 1);
 });
 
-test("the paths: four-letter radars and the five products only", () => {
+test("the paths: four-letter radars and the products we read only", () => {
   assert.equal(level3Path("KPAH", "NMD"), "/DS.141md/SI.kpah/sn.last");
   assert.equal(level3Path("tjua", "NST"), "/DS.58sti/SI.tjua/sn.last");
-  for (const [site, product] of [["KPA", "NMD"], ["KPAH1", "NMD"], ["../x", "NMD"], ["KPAH", "N0Q"], ["KPAH", "toString"], [7, "NMD"]]) {
+  assert.equal(level3Path("KPAH", "N0U"), "/DS.p99v0/SI.kpah/sn.last");
+  for (const [site, product] of [["KPA", "NMD"], ["KPAH1", "NMD"], ["../x", "NMD"], ["KPAH", "N0S"], ["KPAH", "toString"], [7, "NMD"]]) {
     assert.equal(level3Path(site, product), null, `${site} ${product}`);
   }
   assert.equal(level3ProxyPath("KPAH", "NTV"), "/level3/DS.61tvs/SI.kpah/sn.last");
