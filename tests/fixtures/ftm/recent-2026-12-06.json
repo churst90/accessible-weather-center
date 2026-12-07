@@ -1,0 +1,242 @@
+[
+ {
+  "id": "d216b3ea-33f9-4b47-847b-9bb03307d40c",
+  "issuanceTime": "2026-12-06T20:55:00+00:00",
+  "issuingOffice": "KPBZ",
+  "productText": "\n000\nNOUS61 KPBZ 062055\nFTMPIT\n\nMESSAGE DATE:  DECEMBER 6 2026 20:55 UTC\n\nTHE PITTSBURGH TERMINAL DOPPLER RADAR (TPIT) WILL BE OUT OF SERVICE \nFROM 12Z TO 22Z ON MONDAY, DECEMBER 7TH FOR MAINTENANCE.\n\n&&\n\nFRAZIER\n"
+ },
+ {
+  "id": "39ee7729-cf17-4c36-9884-5a8da220a531",
+  "issuanceTime": "2026-12-06T20:54:00+00:00",
+  "issuingOffice": "KMPX",
+  "productText": "\n000\nNOUS63 KMPX 062054\nFTMMSP\n\nTHE TMSP RADAR WILL BE OUT OF SERVICE TOMORROW, MONDAY DECEMBER 7, \nFROM 1300 TO 2100 UTC FOR ROUTINE MAINTENANCE.\n"
+ },
+ {
+  "id": "6178bf32-c615-4b8a-89b8-1ae3486d992e",
+  "issuanceTime": "2026-12-06T20:30:00+00:00",
+  "issuingOffice": "KIND",
+  "productText": "\n000\nNOUS63 KIND 062030\nFTMIDS\n\nTDWR Outage Notification\nNational Weather Service Indianapolis IN\n330 PM EST Sun Dec 6 2026\n\nThe Indianapolis Terminal Doppler Radar (TIDS) has been returned\nto service.\n\n$$\n"
+ },
+ {
+  "id": "43c3e6a3-7bef-413f-b557-e44281d8aa8d",
+  "issuanceTime": "2026-12-06T13:47:00+00:00",
+  "issuingOffice": "KIND",
+  "productText": "\n000\nNOUS63 KIND 061347\nFTMIDS\n\nTDWR Outage Notification\nNational Weather Service Indianapolis IN\n847 AM EST Sun Dec 6 2026\n\nThe Indianapolis Terminal Doppler Radar (TIDS) will be out of\nservice until further notice. We apologize for any \ninconvenience.\n\n$$\n"
+ },
+ {
+  "id": "393a63d1-4e64-438f-9544-94891f944bab",
+  "issuanceTime": "2026-12-06T12:25:00+00:00",
+  "issuingOffice": "KLCH",
+  "productText": "\n000\nNOUS64 KLCH 061225\nFTMLCH\nMessage Date:  Dec 06 2026 12:25:41\n\nLCH Radar will be inoperable while an maintenance issue is being investigated.  \n\n"
+ },
+ {
+  "id": "c6ada15f-dc8b-4773-ad18-3ec9bafe0b03",
+  "issuanceTime": "2026-12-05T23:40:00+00:00",
+  "issuingOffice": "KLWX",
+  "productText": "\n000\nNOUS61 KLWX 052340 RRC\nFTMIAD\n\nMESSAGE DATE: DECEMBER 05 2026 23:40 UTC\n\nTDWR TIAD IS OPERATIONAL.\n\n$$\n\nDHOF\n"
+ },
+ {
+  "id": "642a6cbe-be69-4613-9d95-39834f476746",
+  "issuanceTime": "2026-12-05T22:45:00+00:00",
+  "issuingOffice": "KVEF",
+  "productText": "\n000\nNOUS65 KVEF 052245\nFTMEYX\n\nMESSAGE DATE:  DEC 5 2026 23:45:00 UTC\n\nKEYX HAS RETURNED TO SERVICE.\n"
+ },
+ {
+  "id": "bb9c2daf-faac-44c5-b2ca-5d7a02a77fab",
+  "issuanceTime": "2026-12-05T19:48:00+00:00",
+  "issuingOffice": "KLWX",
+  "productText": "\n000\nNOUS61 KLWX 051948 RRC\nFTMIAD\n\nMESSAGE DATE: DECEMBER 05 2026 19:48 UTC\n\nTDWR TIAD IS OUT OF SERVICE UNTIL FURTHER NOTICE.\n\n$$\n\nLFR\n"
+ },
+ {
+  "id": "af9ec2ee-b969-4cba-938a-a336809b6f8c",
+  "issuanceTime": "2026-12-05T16:49:00+00:00",
+  "issuingOffice": "KVEF",
+  "productText": "\n000\nNOUS65 KVEF 051649\nFTMEYX\n\nMESSAGE DATE:  DEC 5 2026 16:48:00 UTC\n\nKEYX WILL BE DOWN TODAY DUE TO MAINTENANCE. ESTIMATED TIME BACK UP \nAROUND 23 UTC.\n"
+ },
+ {
+  "id": "1783085c-40dd-4b66-986f-e6d2610a9e6c",
+  "issuanceTime": "2026-12-05T04:27:00+00:00",
+  "issuingOffice": "KJAX",
+  "productText": "\n000\nNOUS62 KJAX 050427\nFTMVAX\nMessage Date:  Dec 05 2026 04:27:45\n\nTHE MOODY AFB RADAR (KVAX) HAS RETURNED TO SERVICE AS OF 04:25Z.                \n\n"
+ },
+ {
+  "id": "a8793e19-4bdf-493b-9f07-00560e08c774",
+  "issuanceTime": "2026-12-05T02:09:00+00:00",
+  "issuingOffice": "KJAX",
+  "productText": "\n000\nNOUS62 KJAX 050209\nFTMVAX\nMessage Date:  Dec 05 2026 02:09:30\n\nKVAX RADAR IS DOWN FOR A BRIEF TIME DUE AN RDA PROBLEM. EL TECHS ARE ONSITE.****\n*                                                                               \n\n"
+ },
+ {
+  "id": "8e7e4d3b-00a4-44ec-bfe6-065086826acf",
+  "issuanceTime": "2026-12-05T01:54:00+00:00",
+  "issuingOffice": "KOKX",
+  "productText": "\n000\nNOUS61 KOKX 050154\nFTMEWR\n\nTDWR OUTAGE NOTIFICATION\nNATIONAL WEATHER SERVICE NEW YORK NY\n854 PM EST FRI DEC 4 2026\n\nTHE NEWARK TERMINAL DOPPLER WEATHER RADAR (TEWR) HAS RETURNED TO \nSERVICE.\n\n$$\n"
+ },
+ {
+  "id": "4461f127-26cd-46a1-9de8-1724c62973b7",
+  "issuanceTime": "2026-12-04T22:09:00+00:00",
+  "issuingOffice": "KBOU",
+  "productText": "\n000\nNOUS65 KBOU 042209\nFTMDEN\n\nMESSAGE DATE:  DEC 4 2026 22:09:30\n\nTDEN WILL BE DOWN FOR MAINTENANCE FROM 050600Z UNTIL 051200Z. \nADJACENT RADARS: KFTG...KGLD...KPUX...KCYS...KGJX...KLNX.\n"
+ },
+ {
+  "id": "27c8e660-217f-4116-a974-ed0ac3bd5bf7",
+  "issuanceTime": "2026-12-04T18:07:00+00:00",
+  "issuingOffice": "KEWX",
+  "productText": "\n000\nNOUS64 KEWX 041807\nFTMDFX\nMessage Date:  Dec 04 2026 18:07:35\n\nKDFX is back to service.                                                        \n\n"
+ },
+ {
+  "id": "5f0264de-b167-4253-89ec-a5c73fc39e9f",
+  "issuanceTime": "2026-12-04T17:55:00+00:00",
+  "issuingOffice": "KLIX",
+  "productText": "\n000\nNOUS64 KLIX 041755\nFTMHDC\n\nMESSAGE DATE:  DEC 04 2026 17:55:04\n\nKHDC HAS RETURNED TO SERVICE.\n"
+ },
+ {
+  "id": "35cf8514-d822-4f5e-9247-850a73151802",
+  "issuanceTime": "2026-12-04T17:26:00+00:00",
+  "issuingOffice": "KMFL",
+  "productText": "\n000\nNOUS62 KMFL 041726 RRB\nFTMFLL\n\nMESSAGE DATE:  DEC 4 2026 17:26:00\n\nTHE FORT LAUDERDALE FAA TERMINAL DOPPLER WEATHER RADAR (TFLL) IS \nBACK IN SERVICE.\n"
+ },
+ {
+  "id": "47785d1a-3b66-4a9f-986b-a25e93aa3955",
+  "issuanceTime": "2026-12-04T15:20:00+00:00",
+  "issuingOffice": "KTSA",
+  "productText": "\n000\nNOUS64 KTSA 041520\nFTMSRX\nMessage Date:  Dec 04 2026 15:20:18\n\nKSRX WILL BE DOWN FOR MAINTENANCE THROUGH 18UTC                                 \n\n"
+ },
+ {
+  "id": "9d976c4c-4de8-4c6f-ba2e-1e00e82e0cbd",
+  "issuanceTime": "2026-12-04T14:38:00+00:00",
+  "issuingOffice": "KLOX",
+  "productText": "\n000\nNOUS66 KLOX 041438\nFTMVTX\nMessage Date:  Dec 04 2026 14:38:07\n\nKVTX will be offline for maint. RTS 2300Z                                       \n\n"
+ },
+ {
+  "id": "1e6ebd6a-ca5c-419c-8363-b8f69619afac",
+  "issuanceTime": "2026-12-04T14:38:00+00:00",
+  "issuingOffice": "KMFL",
+  "productText": "\n000\nNOUS62 KMFL 041438 RRB\nFTMFLL\n\nMESSAGE DATE:  DEC 4 2026 14:38:00\n\nTHE FORT LAUDERDALE FAA TERMINAL DOPPLER WEATHER RADAR (TFLL) IS OUT \nOF SERVICE WITH A COMMUNICATIONS ISSUE. MAINTENANCE UPDATES WILL BE \nREPORTED AS RECEIVED.\n"
+ },
+ {
+  "id": "ea1d94d0-7841-4313-b9e4-141172f32e2c",
+  "issuanceTime": "2026-12-04T13:53:00+00:00",
+  "issuingOffice": "KEWX",
+  "productText": "\n000\nNOUS64 KEWX 041353\nFTMDFX\nMessage Date:  Dec 04 2026 13:53:06\n\nKDFX radar will be down for the next 4 hours (18Z) for maintenance.             \n\n"
+ },
+ {
+  "id": "2b8ba09b-707c-4225-8ded-ecf2033b5952",
+  "issuanceTime": "2026-12-04T04:44:00+00:00",
+  "issuingOffice": "KRAH",
+  "productText": "\n000\nNOUS62 KRAH 040444\nFTMRAX\nMessage Date:  Dec 04 2026 04:44:21\n\nTHE ZR RELATIONSHIP HAS BEEN CHANGED TO CONVECTIVE.                             \n\n"
+ },
+ {
+  "id": "74f2c8ea-4f0b-476f-b00f-718727b91e97",
+  "issuanceTime": "2026-12-04T03:35:00+00:00",
+  "issuingOffice": "KLIX",
+  "productText": "\n000\nNOUS64 KLIX 040335\nFTMHDC\nMessage Date:  Dec 04 2026 03:35:53\n\nKHDC RADAR IS DOWN AND TECHNICIANS ARE ASSESSING THE ISSUE. THE RADAR WILL REMAI\nN DOWN FOR AN UNDETERMINED PERIOD OF TIME UNTIL REPAIRS ARE COMPLETED.          \n\n"
+ },
+ {
+  "id": "92c67a84-5bb9-4312-b768-5fe7ed40fccc",
+  "issuanceTime": "2026-12-04T02:51:00+00:00",
+  "issuingOffice": "KMLB",
+  "productText": "\n000\nNOUS62 KMLB 040251\nFTMMCO\n\nMESSAGE DATE: THU DEC 3 2026 9:51 PM EST\n\nTHE TERMINAL DOPPLER WEATHER RADAR (TDWR) AT ORLANDO INTERNATIONAL \nAIRPORT (TMCO) WILL BE DOWN FRIDAY, DECEMBER 4TH, FROM 1:00 PM UNTIL \n3:00 PM EST (1800-2000Z) FOR MAINTENANCE.\n\n$$\n\nWEITLICH\n"
+ },
+ {
+  "id": "37dd1a39-11a4-42dc-a277-674471500e9c",
+  "issuanceTime": "2026-12-04T00:03:00+00:00",
+  "issuingOffice": "PAJK",
+  "productText": "\n000\nNOUS67 PAJK 040003\nFTMACG\nMessage Date:  Dec 04 2026 00:03:30\n\nPACG Radar has been returned to service.   WFO Juneau per FAA                   \n\n"
+ },
+ {
+  "id": "e90d40df-07ff-4a29-8ca6-1373ff3e523f",
+  "issuanceTime": "2026-12-03T23:29:00+00:00",
+  "issuingOffice": "KSTO",
+  "productText": "\n000\nNOUS66 KSTO 032329\nFTMBBX\nMessage Date:  Dec 03 2026 23:29:40\n\nKBBX MAINTENANCE HAS BEEN COMPLETED, WITH THE RADAR RETRUNING TO ROUTINE SERVICE\n.                                                                               \n\n"
+ },
+ {
+  "id": "d9c50c3b-58b2-4696-8cb4-68eb00fefddc",
+  "issuanceTime": "2026-12-03T22:36:00+00:00",
+  "issuingOffice": "PAFG",
+  "productText": "\n000\nNOUS69 PAFG 032236\nFTMAEC\n\nWSR-88D FREE TEXT MESSAGE\nNATIONAL WEATHER SERVICE FAIRBANKS AK\n136 PM AKST THU DEC 3 2026\n\n\n\nPAEC (NOME) RADAR RETURNED TO SERVICE AT 03/2235Z.\n"
+ },
+ {
+  "id": "01e5908a-5b90-477c-a339-abc39844c9f1",
+  "issuanceTime": "2026-12-03T21:32:00+00:00",
+  "issuingOffice": "KLIX",
+  "productText": "\n000\nNOUS64 KLIX 032132\nFTMHDC\n\nMESSAGE DATE:  DEC 03 2026 21:32:04\n\nKHDC HAS RETURNED TO SERVICE.\n"
+ },
+ {
+  "id": "d90cc98e-76b1-4747-b721-b0b9bce7377a",
+  "issuanceTime": "2026-12-03T21:06:00+00:00",
+  "issuingOffice": "KLIX",
+  "productText": "\n000\nNOUS64 KLIX 032106\nFTMHDC\n\nMESSAGE DATE:  DEC 03 2026 21:06:04\n\nKHDC IS DOWN AND TECHNICIANS ARE DIAGNOSING THE ISSUE. RESTORATION \nTIME IS UNKNOWN AT THIS TIME.\n"
+ },
+ {
+  "id": "68481c12-4d88-49f1-b730-1292c393fba4",
+  "issuanceTime": "2026-12-03T20:13:00+00:00",
+  "issuingOffice": "PAJK",
+  "productText": "\n000\nNOUS67 PAJK 032013\nFTMACG\nMessage Date:  Dec 03 2026 20:13:25\n\nMatenence on the PACG Radar now extended to 01z 4 December 2026                 \n\n"
+ },
+ {
+  "id": "63beb619-0658-4f41-a79d-514439e5ca2b",
+  "issuanceTime": "2026-12-03T20:02:00+00:00",
+  "issuingOffice": "KPSR",
+  "productText": "\n000\nNOUS65 KPSR 032002\nFTMYUX\nMessage Date:  Dec 03 2026 20:02:23\n\nKYUX radar will be going offline for SW Note 197 installation until approximatel\ny 22:00z. - DEA                                                                 \n\n"
+ },
+ {
+  "id": "2f692034-d679-4666-b6de-2c6eb5f2d149",
+  "issuanceTime": "2026-12-03T19:56:00+00:00",
+  "issuingOffice": "KPHI",
+  "productText": "\n000\nNOUS61 KPHI 031956\nFTMPHL\n\nMESSAGE DATE:  DEC 03 2026 19:56:00\n\nTPHL HAS RETURNED TO SERVICE.\n"
+ },
+ {
+  "id": "176aad63-db1e-469a-9a49-c07b9093ba49",
+  "issuanceTime": "2026-12-03T19:26:00+00:00",
+  "issuingOffice": "KPIH",
+  "productText": "\n000\nNOUS65 KPIH 031926\nFTMSFX\nMessage Date:  Dec 03 2026 19:26:16\n\nEastern Idaho Weather Radar KSFX has been returned to service at this time.     \n\n"
+ },
+ {
+  "id": "8af633ff-0506-454a-a62c-8dc8d0dc959e",
+  "issuanceTime": "2026-12-03T19:16:00+00:00",
+  "issuingOffice": "KGGW",
+  "productText": "\n000\nNOUS65 KGGW 031916\nFTMGGW\nMessage Date:  Dec 03 2026 19:16:09\n\nTHE RADAR WILL BE DOWN FOR TROUBLESHOOTING UNTIL FURTHER NOTICE                 \n\n"
+ },
+ {
+  "id": "9afe3cf3-9d4b-403b-b9a7-01a8abe2c0fa",
+  "issuanceTime": "2026-12-03T19:04:00+00:00",
+  "issuingOffice": "KMKX",
+  "productText": "\n000\nNOUS63 KMKX 031904\nFTMMKE\n\nTDWR OUTAGE NOTIFICATION\nNATIONAL WEATHER SERVICE MILWAUKEE/SULLIVAN WI\n104 PM CST THU DEC 3 2026\n\nTHE MILWAUKEE TERMINAL DOPPLER RADAR (TMKE) HAS BEEN RETURNED TO\nSERVICE.\n\n$$\n\n\nSHEPPARD\n"
+ },
+ {
+  "id": "5bfd39c3-5b10-4571-ada3-9cf05c9d6f11",
+  "issuanceTime": "2026-12-03T18:30:00+00:00",
+  "issuingOffice": "KAKQ",
+  "productText": "\n000\nNOUS61 KAKQ 031830\nFTMAKQ\nMessage Date:  Dec 03 2026 18:30:41\n\nTHE KAKQ RADAR WAKEFIELD VA IS BACK IN SERVICE. DME                             \n\n"
+ },
+ {
+  "id": "4833efbc-ff89-43fc-a8d1-bd5a08aa0acf",
+  "issuanceTime": "2026-12-03T17:48:00+00:00",
+  "issuingOffice": "KLOX",
+  "productText": "\n000\nNOUS66 KLOX 031748\nFTMVBX\nMessage Date:  Dec 03 2026 17:48:11\n\ntest                                                                            \n\n"
+ },
+ {
+  "id": "5a4e0f70-33e7-4ac1-9b38-f9c784f2a766",
+  "issuanceTime": "2026-12-03T17:39:00+00:00",
+  "issuingOffice": "KVEF",
+  "productText": "\n000\nNOUS65 KVEF 031739\nFTMESX\n\nMESSAGE DATE:  DEC 3 2026 17:38:00\n\nKESX RADAR WILL BE DOWN FOR MAINTENANCE THROUGH 23Z.\n"
+ },
+ {
+  "id": "8956d804-3d04-421c-a5fb-c597be277875",
+  "issuanceTime": "2026-12-03T17:29:00+00:00",
+  "issuingOffice": "KGID",
+  "productText": "\n000\nNOUS63 KGID 031729\nFTMUEX\nMessage Date:  Dec 03 2026 17:29:57\n\nKUEX data has returned to service                                               \n\n"
+ },
+ {
+  "id": "8d944c5b-18da-43f5-a04a-c107711ca570",
+  "issuanceTime": "2026-12-03T17:17:00+00:00",
+  "issuingOffice": "KDLH",
+  "productText": "\n000\nNOUS63 KDLH 031717\nFTMDLH\nMessage Date:  Dec 03 2026 17:17:05\n\nTHE KDLH NEXRAD IS NOW FULLY OPERATIONAL /DAS                                   \n\n"
+ },
+ {
+  "id": "a0f0dc66-6542-473a-88c8-25320aa2d144",
+  "issuanceTime": "2026-12-03T17:09:00+00:00",
+  "issuingOffice": "KEPZ",
+  "productText": "\n000\nNOUS64 KEPZ 031709\nFTMHDX\nMessage Date:  Dec 03 2026 17:09:02\n\nHDX is back to service                                                          \n\n"
+ }
+]

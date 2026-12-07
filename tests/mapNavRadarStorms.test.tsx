@@ -148,6 +148,12 @@ test("the letters ask about the selected storm; P goes back three scans at a tim
     assert.match(ask("v"), /^Seen from Paducah radar, \d+:\d\d [AP]M scan, 2 minutes ago\./);
     assert.doesNotMatch(ask("v"), /minutes old/, "fresh scans aren't called old");
     assert.match(ask("p"), /First seen /, "two scans: one page");
+    const quiet = { site: "KPAH", text: "No new scan from the Paducah radar in 30 minutes." };
+    s.set({ ...s.src.storms(), quiet: [quiet, { site: "KHPX", text: "No new scan from the Fort Campbell radar in 40 minutes." }] });
+    assert.match(ask("v"), / No new scan from the Paducah radar in 30 minutes\.$/, "its own radar's silence, not another's");
+    assert.match(ask("Enter"), / No new scan from the Paducah radar in 30 minutes\.$/);
+    assert.doesNotMatch(ask("v"), /Fort Campbell/);
+    s.set({ ...s.src.storms(), quiet: [] });
     assert.match(ask("Enter"), /^Storm W0: possible tornado.*Seen from Paducah radar/);
     const shifted = new KeyboardEvent("keydown", { key: "R", shiftKey: true, bubbles: true, cancelable: true });
     act(() => { listbox().dispatchEvent(shifted); });

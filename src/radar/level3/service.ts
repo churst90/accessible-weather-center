@@ -22,8 +22,18 @@
  *
  * It also keeps the storms in each radar's newest scan for Map Navigation
  * to list (`storms`), and says when they change (`subscribeStorms`).
+ *
+ * And it says when a radar stops sending: when a scan lands, which shows
+ * the radars can be reached, any watched radar whose newest scan is older
+ * than QUIET_MS is told once as quiet, with which radar sees home (or the
+ * favorite) instead and how high its beam is there; its next fresh scan is
+ * told as back. That's what the radar itself shows. The Weather Service's
+ * notices about the watched radars (RadarMessageWatcher) are looked for
+ * then too, and told as the office's words. Both go out with the batch.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
+import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
+import { messageAnnouncement, messageToast, type RadarMessage } from "../outages/radarMessages";
 import type { Place } from "../../core/types";
 import type { RadarSite } from "../../core/radar/beam";
 import type { Level3FeedOptions } from "./feed";
@@ -37,6 +47,12 @@ import { RadarWatch, type FeedLike } from "./watch";
 export const BATCH_MS = 3_000;
 /** Routine news is said for this many storms a batch; the rest are counted. */
 export const SPOKEN_ROUTINE = 3;
+/** A radar whose newest scan is older than this is told as quiet. A scan
+ *  takes 4 to 6 minutes in storms and about 10 in clear air. */
+export const QUIET_MS = 25 * 60_000;
+/** A radar can only be told quiet while another's newest scan is this fresh,
+ *  which shows it's the radar, not the connection. */
+const FRESH_MS = 15 * 60_000;
 
 export interface RadarNotice {
   title: string;
@@ -54,6 +70,15 @@ export interface RadarNews {
   notices: RadarNotice[];
   /** One sound for the batch, or null for none. */
   cue: "radar" | "radarRotation" | null;
+  /** Radars gone quiet or back, and the Weather Service's notices about them. */
+  status: string[];
+}
+
+/** The Weather Service's notices about the radars (RadarMessageWatcher). */
+export interface RadarMessageFeed {
+  refresh(): Promise<void>;
+  news(sites: readonly string[]): Array<{ site: string; message: RadarMessage }>;
+  forget(site: string): void;
 }
 
 export interface RadarNarrationOptions {
@@ -63,6 +88,7 @@ export interface RadarNarrationOptions {
   settings(): { wording: RadarWording; maxTier: Tier };
   onError?(site: string, product: Level3Name, error: string): void;
   makeFeed?: (opts: Level3FeedOptions) => FeedLike;
+  messages?: RadarMessageFeed;
   clock?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -78,6 +104,8 @@ export interface RadarStormsNow {
   radars: string[];
   /** The newest scan from any radar, or null before the first. */
   newest: Date | null;
+  /** Each radar gone quiet: "No new scan from the Paducah radar in 25 minutes." */
+  quiet?: Array<{ site: string; text: string }>;
 }
 
 interface Landed {
@@ -100,6 +128,16 @@ export class RadarNarrationService {
   private readonly stormListeners = new Set<() => void>();
   /** Each watched radar's newest scan. */
   private readonly lastScan = new Map<string, number>();
+  /** When each radar began to be watched, for one that never sends. */
+  private readonly watchedAt = new Map<string, number>();
+  /** The radars told as quiet. */
+  private readonly quiet = new Set<string>();
+  /** When the last scan from any radar landed, and when landing began
+   *  again after nothing did for QUIET_MS: after the computer sleeps, the
+   *  first radar back isn't proof the others stopped. */
+  private heardAt = -Infinity;
+  private heardSince = -Infinity;
+  private status: Array<{ text: string; notice: RadarNotice }> = [];
   private failed = false;
 
   constructor(opts: RadarNarrationOptions) {
@@ -124,11 +162,16 @@ export class RadarNarrationService {
     const before = this.watcher.watching.map((c) => c.site.id.toUpperCase());
     this.watcher.watch(sites, places.map((p) => p.coord));
     const now = new Set(this.watcher.watching.map((c) => c.site.id.toUpperCase()));
+    const at = (this.opts.clock ?? Date.now)();
     for (const id of before) {
       if (now.has(id)) continue;
       this.narrator.forget(id);
       this.lastScan.delete(id);
+      this.watchedAt.delete(id);
+      this.quiet.delete(id);
+      this.opts.messages?.forget(id);
     }
+    for (const id of now) if (!this.watchedAt.has(id)) this.watchedAt.set(id, at);
     this.changed();
   }
 
@@ -142,7 +185,9 @@ export class RadarNarrationService {
       const t = this.lastScan.get(s.site);
       return t !== undefined && s.history[s.history.length - 1].scanTime.getTime() === t;
     });
-    return { state: "ready", storms, radars, newest };
+    const clock = (this.opts.clock ?? Date.now)();
+    const quiet = [...this.quiet].map((id) => ({ site: id, text: quietText(this.radarName(id), this.lastScan.get(id), this.lastScan.get(id) ?? this.watchedAt.get(id) ?? clock, clock) }));
+    return { state: "ready", storms, radars, newest, quiet };
   }
 
   /** How a radar is spoken: "KPAH" → "Paducah". */
@@ -162,6 +207,7 @@ export class RadarNarrationService {
     if (this.timer !== null) (this.opts.clearTimer ?? clearTimeout)(this.timer as ReturnType<typeof setTimeout>);
     this.timer = null;
     this.pending = [];
+    this.status = [];
     this.narrator = new RadarNarrator();
   }
 
@@ -180,6 +226,9 @@ export class RadarNarrationService {
     this.watcher.stop();
     this.restartNarration();
     this.lastScan.clear();
+    this.watchedAt.clear();
+    this.quiet.clear();
+    this.heardAt = this.heardSince = -Infinity;
     this.failed = false;
     this.changed();
   }
@@ -187,6 +236,7 @@ export class RadarNarrationService {
   private landed(site: string, update: StormUpdate, scanTime: Date): void {
     this.lastScan.set(site, scanTime.getTime());
     this.failed = false;
+    this.checkRadars();
     this.changed();
     const { wording, maxTier } = this.opts.settings();
     const radarName = this.names.get(site) ?? site;
@@ -205,14 +255,86 @@ export class RadarNarrationService {
       empty: update.active.length === 0,
       found: n.announcements.map((a) => ({ a, mi: nearestMi(a, this.places) }))
     });
+    this.arm();
+  }
+
+  private arm(): void {
     if (this.timer === null) this.timer = (this.opts.setTimer ?? setTimeout)(() => this.flush(), BATCH_MS);
+  }
+
+  private tellStatus(text: string, title: string): void {
+    this.status.push({ text, notice: { title, body: text, urgency: "normal" } });
+    this.arm();
+  }
+
+  /** Which radars have gone quiet or come back, and the office's notices about them. */
+  private checkRadars(): void {
+    const now = (this.opts.clock ?? Date.now)();
+    if (now - this.heardAt > QUIET_MS) this.heardSince = now;
+    this.heardAt = now;
+    const fresh = [...this.lastScan.values()].some((t) => now - t <= FRESH_MS);
+    for (const id of this.watchedAt.keys()) {
+      const last = this.lastScan.get(id);
+      const since = last ?? this.watchedAt.get(id)!;
+      const waited = Math.min(now - since, now - this.heardSince);
+      const name = this.radarName(id);
+      if (this.quiet.has(id)) {
+        if (last !== undefined && now - last <= QUIET_MS) {
+          this.quiet.delete(id);
+          this.tellStatus(`The ${name} radar is sending scans again.`, `${name} radar: scans again`);
+        }
+      } else if (fresh && waited > QUIET_MS) {
+        this.quiet.add(id);
+        const instead = this.coverage(id);
+        this.tellStatus([`${quietText(name, last, since, now)} It may be down.`, instead].filter(Boolean).join(" "), `${name} radar: no new scans`);
+      }
+    }
+    const messages = this.opts.messages;
+    if (!messages) return;
+    void messages.refresh().then(() => {
+      const watched = [...this.watchedAt.keys()];
+      if (watched.length === 0) return;
+      const at = new Date((this.opts.clock ?? Date.now)());
+      const zone = this.places[0]?.timeZone ?? undefined;
+      for (const { site, message } of messages.news(watched)) {
+        const name = this.radarName(site);
+        const toast = messageToast(message, name, zone, at);
+        this.status.push({ text: messageAnnouncement(message, name, zone, at), notice: toast });
+        this.arm();
+      }
+    });
+  }
+
+  /**
+   * Which radar sees the places this one was nearest, while it's quiet:
+   * home first, and a favorite only when home isn't one of them.
+   * "Until it's back, home is seen by the Nashville radar, 110 miles away,
+   * that radar's lowest beam roughly 9,000 feet up there."
+   */
+  private coverage(id: string): string {
+    const choices = this.watcher.watching;
+    const nearest = (p: NarrationPlace, skip: (c: string) => boolean) => choices
+      .filter((c) => !skip(c.site.id.toUpperCase()))
+      .map((c) => ({ c, mi: haversineMiles(p.coord, c.site.coord) }))
+      .sort((a, b) => a.mi - b.mi)[0];
+    const affected = this.places.filter((p) => nearest(p, () => false)?.c.site.id.toUpperCase() === id);
+    const place = affected[0];
+    if (!place) return "";
+    const other = nearest(place, (c) => c === id || this.quiet.has(c));
+    const where = place.isHome ? "home" : place.name;
+    if (!other) return `No other radar the app watches sees ${where}.`;
+    const ft = roundBeamFt(beamHeightFt(other.mi)).toLocaleString("en-US");
+    return `Until it's back, ${where} is seen by the ${this.radarName(other.c.site.id)} radar, ${Math.round(other.mi)} miles away, that radar's lowest beam roughly ${ft} feet up there.`;
   }
 
   private flush(): void {
     this.timer = null;
     const batch = this.pending.splice(0);
-    if (batch.length === 0) return;
+    const status = this.status.splice(0);
+    if (batch.length === 0 && status.length === 0) return;
     const news = tell(batch);
+    news.status = status.map((s) => s.text);
+    news.notices.push(...status.map((s) => s.notice));
     this.opts.onNews?.(news);
     for (const fn of this.listeners) fn(news);
   }
@@ -223,7 +345,7 @@ export class RadarNarrationService {
 export function speechOrder(news: RadarNews): string[] {
   const first = news.spoken.filter((a) => a.tier === 1).map((a) => a.text);
   const rest = news.spoken.filter((a) => a.tier > 1).map((a) => a.text);
-  return [...first, ...(news.summary ? [news.summary] : []), ...rest, ...(news.more ? [news.more] : [])];
+  return [...first, ...(news.summary ? [news.summary] : []), ...news.status, ...rest, ...(news.more ? [news.more] : [])];
 }
 
 /** Home first, then favorites, as the narration names them. */
@@ -259,5 +381,14 @@ function tell(batch: readonly Landed[]): RadarNews {
     .filter((a) => a.tier <= 2 || a.near)
     .map((a): RadarNotice => ({ title: a.title, body: a.body, urgency: a.tier === 1 ? "critical" : "normal" }));
   const cue = spoken.some((a) => a.tier === 1) ? "radarRotation" : notices.length ? "radar" : null;
-  return { summary, spoken, more, notices, cue };
+  return { summary, spoken, more, notices, cue, status: [] };
+}
+
+/** "No new scan from the Paducah radar in 25 minutes." */
+export function quietText(name: string, last: number | undefined, since: number, now: number): string {
+  const min = Math.round((now - since) / 60_000);
+  const span = min < 90 ? `${min} minutes` : `${Math.round(min / 60)} hours`;
+  return last === undefined
+    ? `No scan has come from the ${name} radar in the ${span} it has been watched.`
+    : `No new scan from the ${name} radar in ${span}.`;
 }

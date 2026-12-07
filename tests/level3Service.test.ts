@@ -12,6 +12,7 @@ import { RadarNarrationService, SPOKEN_ROUTINE, narrationPlaces, speechOrder, ty
 import type { Place } from "../src/core/types";
 import type { NarrationPlace, RadarWording } from "../src/radar/level3/narrate";
 import type { Tier } from "../src/radar/level3/narrator";
+import { parseRadarMessage } from "../src/radar/outages/radarMessages";
 
 function scan(stamp: string, site = "KPAH"): Level3Scan {
   const products: Level3Scan["products"] = {};
@@ -195,4 +196,109 @@ test("restarting the narration sums each radar up again at its next scan", () =>
   h.flush();
   assert.equal(h.news.length, 2);
   assert.match(h.news[1].summary!, /^Paducah radar, 9:29 PM scan: /);
+});
+
+const blank = (id: string, t: number): Level3Scan => ({ site: id, scanTime: new Date(t), products: {} });
+const statusOf = (h: ReturnType<typeof harness>) => h.news.flatMap((n) => n.status);
+
+test("a radar that stops sending is told once as quiet, with the radar that sees home instead, and again when it's back", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  for (const s of SITES) h.land(s.id, blank(s.id, h.clock.t));
+  h.flush();
+  const landOthers = () => {
+    for (const id of ["KHPX", "KVWX"]) h.land(id, blank(id, h.clock.t));
+    h.flush();
+  };
+  for (let i = 0; i < 5; i++) {
+    h.clock.t += 5 * 60_000;
+    landOthers();
+  }
+  assert.deepEqual(statusOf(h), [], "25 minutes is not yet quiet");
+  h.clock.t += 5 * 60_000;
+  landOthers();
+  assert.deepEqual(statusOf(h), [
+    "No new scan from the Paducah radar in 30 minutes. It may be down. Until it's back, home is seen by the Fort Campbell radar, 75 miles away, that radar's lowest beam roughly 6,500 feet up there."
+  ]);
+  const told = h.news.at(-1)!;
+  assert.deepEqual(told.notices.at(-1), { title: "Paducah radar: no new scans", body: told.status[0], urgency: "normal" });
+  assert.equal(told.cue, null, "no sound of its own");
+  assert.ok(speechOrder(told).includes(told.status[0]));
+  assert.deepEqual(h.service.storms().quiet, [{ site: "KPAH", text: "No new scan from the Paducah radar in 30 minutes." }]);
+  h.clock.t += 5 * 60_000;
+  landOthers();
+  assert.equal(statusOf(h).length, 1, "told once");
+  h.land("KPAH", blank("KPAH", h.clock.t));
+  h.flush();
+  assert.equal(statusOf(h).at(-1), "The Paducah radar is sending scans again.");
+  assert.deepEqual(h.service.storms().quiet, []);
+});
+
+test("after nothing lands at all, as when the computer sleeps, the first radar back isn't taken as the others stopping", () => {
+  const h = harness();
+  h.service.watch(SITES, [MAYFIELD]);
+  for (const s of SITES) h.land(s.id, blank(s.id, h.clock.t));
+  h.flush();
+  h.clock.t += 90 * 60_000;
+  h.land("KHPX", blank("KHPX", h.clock.t));
+  h.flush();
+  assert.deepEqual(statusOf(h), []);
+  h.clock.t += 3 * 60_000;
+  h.land("KPAH", blank("KPAH", h.clock.t));
+  h.land("KVWX", blank("KVWX", h.clock.t));
+  h.flush();
+  for (let i = 0; i < 6; i++) {
+    h.clock.t += 5 * 60_000;
+    h.land("KPAH", blank("KPAH", h.clock.t));
+    h.land("KHPX", blank("KHPX", h.clock.t));
+    h.flush();
+  }
+  assert.deepEqual(statusOf(h).map((s) => s.split(".")[0]), ["No new scan from the Evansville radar in 30 minutes"]);
+});
+
+test("the Weather Service's notices about the watched radars go out with the batch, in the office's words", async () => {
+  const msg = parseRadarMessage("a", "000\nNOUS63 KPAH 040000\nFTMPAH\n\nKPAH WILL BE DOWN FOR MAINTENANCE UNTIL 2300Z.\n", new Date(scan("03_23_49").scanTime.getTime() + 60_000))!;
+  const asked: string[][] = [];
+  const forgot: string[] = [];
+  let handed = false;
+  const h = harness();
+  const feeds = new Map<string, Level3FeedOptions>();
+  const news: RadarNews[] = [];
+  let pending: (() => void) | null = null;
+  const service = new RadarNarrationService({
+    onNews: (n) => news.push(n),
+    settings: () => h.settings,
+    makeFeed: (o) => {
+      feeds.set(o.site, o);
+      return { start() {}, stop() {} };
+    },
+    messages: {
+      refresh: async () => {},
+      news: (sites) => {
+        asked.push([...sites]);
+        if (handed) return [];
+        handed = true;
+        return [{ site: "KPAH", message: msg }];
+      },
+      forget: (site) => forgot.push(site)
+    },
+    clock: () => h.clock.t,
+    setTimer: (fn) => {
+      pending = fn;
+      return 1;
+    },
+    clearTimer: () => {
+      pending = null;
+    }
+  });
+  service.watch(SITES, [MAYFIELD]);
+  feeds.get("KHPX")!.onScan(blank("KHPX", h.clock.t));
+  await new Promise((r) => setTimeout(r, 0));
+  pending!();
+  assert.deepEqual(asked[0], ["KPAH", "KHPX", "KVWX"]);
+  const told = news.at(-1)!;
+  assert.deepEqual(told.status, ["Weather Service notice for the Paducah radar: The radar will be down for maintenance until 5 PM tomorrow."]);
+  assert.equal(told.notices.at(-1)!.title, "Paducah radar: Weather Service notice");
+  service.watch(SITES.slice(1), [MAYFIELD]);
+  assert.deepEqual(forgot, ["KPAH"]);
 });

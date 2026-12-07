@@ -4,6 +4,7 @@ import { FaaClient } from "./core/weather/FaaClient";
 import { WeatherService } from "./core/weather/WeatherService";
 import { StormScanner } from "./core/radar/StormScanner";
 import { RadarNarrationService } from "./radar/level3/service";
+import { RadarMessageWatcher } from "./radar/outages/RadarMessageWatcher";
 import { AlertWatcher } from "./core/alerts/AlertWatcher";
 import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
 import { DiscussionWatcher } from "./core/discussions/DiscussionWatcher";
@@ -119,6 +120,7 @@ export function buildServices() {
   // The radars' own detections in the storms: rotation, tornado signatures,
   // hail. Alongside the storm scanner, which follows rain on the map.
   const radarNarration = new RadarNarrationService({
+    messages: new RadarMessageWatcher(weather),
     settings: () => {
       const s = settings.get();
       return { wording: s.radarWording, maxTier: s.radarMaxTier };

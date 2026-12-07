@@ -202,7 +202,12 @@ export function useRadarStormList({
       say(`${stormBrief(items[next], ctx)} ${next + 1} of ${items.length}.`);
       return;
     }
-    if (e.key === "Enter") return say(stormDetail(item, ctx));
+    // A storm last seen by a radar that has gone quiet says so, on V and Enter.
+    const quiet = () => {
+      const sites = new Set(item.keys.map((k) => k.split(" ")[0]));
+      return (source.storms().quiet ?? []).filter((q) => sites.has(q.site)).map((q) => ` ${q.text}`).join("");
+    };
+    if (e.key === "Enter") return say(stormDetail(item, ctx) + quiet());
     if (letter === "o") {
       const to: StormOrder = orderRef.current === "urgent" ? "nearest" : "urgent";
       sessionOrder = to;
@@ -223,7 +228,7 @@ export function useRadarStormList({
       case "t": return say(trendText(item, ctx));
       case "v": {
         const old = oldScanText(source.storms().newest, ctx.now);
-        return say(old ? `${viewText(item, ctx)} ${old}` : viewText(item, ctx));
+        return say((old ? `${viewText(item, ctx)} ${old}` : viewText(item, ctx)) + quiet());
       }
       case "p": {
         const key = item.keys[0];
@@ -279,6 +284,7 @@ export function RadarStormsPanel({ storms, emptyId }: { storms: RadarStormList; 
       {tracked} storm{tracked === 1 ? "" : "s"} on radar, {ORDER_WORDS[order].toLowerCase()}.
       {status.newest ? ` Newest scan ${formatLocalTime(status.newest, ctx.places[0]?.timeZone)}.` : ""}
       {old ? ` ${old}` : ""}
+      {status.quiet?.length ? ` ${status.quiet.map((q) => q.text).join(" ")}` : ""}
       {status.state === "unreachable" || status.state === "waiting" ? ` ${stormCountText(status, 0, new Date())}` : ""}{" "}
       <span id="mapnav-radar-hint">{RADAR_STORMS_HINT}</span>
     </p>

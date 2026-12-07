@@ -458,12 +458,11 @@ const or = (names: readonly string[]) => (names.length < 2 ? names.join("") : `$
  * scans, the radars out of reach, or nothing on them. Says when the newest
  * scan is old, so old storms aren't heard as now.
  */
-export function stormCountText(status: Pick<RadarStormsNow, "state" | "radars" | "newest">, count: number, now: Date): string {
+export function stormCountText(status: Pick<RadarStormsNow, "state" | "radars" | "newest" | "quiet">, count: number, now: Date): string {
   if (status.state === "off" || status.state === "waiting") return "Getting the storms from the radars.";
   if (status.state === "unreachable") return "The radars can't be reached right now; trying again automatically.";
   const counted = count > 0
     ? `${count} storm${count === 1 ? "" : "s"} on radar.`
     : status.radars.length > 0 ? `No storms on ${or(status.radars)} radar.` : "No storms on the radars.";
-  const old = oldScanText(status.newest, now);
-  return old ? `${counted} ${old}` : counted;
+  return [counted, oldScanText(status.newest, now), ...(status.quiet ?? []).map((q) => q.text)].filter(Boolean).join(" ");
 }
