@@ -253,3 +253,44 @@ test("a negative age is treated as zero, not a backwards storm", () => {
   near(fix.points[0].lat, m.points[0].lat, 1e-9, "unmoved latitude");
   near(fix.points[0].lon, m.points[0].lon, 1e-9, "unmoved longitude");
 });
+
+test("a line whose points straddle the place sweeps over it, though no point's track does", () => {
+  // A north-south squall line moving east, 20 miles west, with points 12 miles
+  // north and 12 miles south of the place's latitude: neither point's track
+  // comes within 12 miles, but the line between them runs straight over.
+  const place: LatLon = { lat: 36, lon: -97 };
+  const west = place.lon - 20 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
+  const north = place.lat + 12 / MILES_PER_DEG;
+  const south = place.lat - 12 / MILES_PER_DEG;
+  const m = parse(`2024-05-07T00:00:00-00:00...line...270DEG...30KT...${north},${west} ${south},${west}`);
+  const now = new Date("2024-05-07T00:00:00Z");
+  const fix = stormFix(m, place, now);
+
+  assert.equal(fix.closestApproachMi, 0);
+  assert.equal(fix.headingForPlace, true);
+  assert.ok(fix.minutesToClosest !== null);
+  near(fix.minutesToClosest, (20 / (30 * 1.150779)) * 60, 0.2, "minutes to the line");
+
+  const sentence = norm(motionSentence(m, { coord: place, timeZone: "America/Chicago" }, now));
+  assert.ok(sentence.endsWith("At that pace it reaches you about 7:34 PM."), sentence);
+});
+
+test("a line that has already swept past is moving away", () => {
+  const place: LatLon = { lat: 36, lon: -97 };
+  const east = place.lon + 15 / (MILES_PER_DEG * Math.cos((place.lat * Math.PI) / 180));
+  const m = parse(
+    `2024-05-07T00:00:00-00:00...line...270DEG...30KT...${place.lat + 0.2},${east} ${place.lat - 0.2},${east}`
+  );
+  const fix = stormFix(m, place, new Date("2024-05-07T00:00:00Z"));
+  assert.equal(fix.minutesToClosest, null);
+  assert.equal(fix.headingForPlace, false);
+});
+
+test("one mile is a mile, not miles", () => {
+  const place: LatLon = { lat: 36, lon: -97 };
+  const m = parse(`2024-05-07T00:00:00-00:00...storm...0DEG...0KT...${place.lat + 1.2 / MILES_PER_DEG},-97`);
+  const sentence = norm(
+    motionSentence(m, { coord: place, timeZone: "America/Chicago" }, new Date("2024-05-07T00:00:00Z"))
+  );
+  assert.equal(sentence, "The storm was 1 mile north of you at 7:00 PM, nearly stationary.");
+});

@@ -145,12 +145,23 @@ interface Track {
   approachBearingDeg: number;
 }
 
+/** Where a line's segment sweeps straight over the place, as a pass at 0 miles. */
+interface Crossing {
+  approachMi: 0;
+  approachMinutes: number;
+}
+
 /**
- * Each point's track, measured from where it is at `now`. The local flat x/y
- * plane in miles around the place is plenty at storm-warning ranges: over a
- * few tens of miles the curvature error is smaller than the NWS fix itself.
+ * Each point's track, measured from where it is at `now`, and every segment
+ * of a line that sweeps over the place. The local flat x/y plane in miles
+ * around the place is plenty at storm-warning ranges: over a few tens of
+ * miles the curvature error is smaller than the NWS fix itself.
+ *
+ * The segments matter because a squall line's points can be 20 miles apart:
+ * a place between two of them is hit by the line although neither point's own
+ * track comes within 10 miles.
  */
-function buildTracks(m: StormMotion, place: LatLon, now: Date): Track[] {
+function buildTracks(m: StormMotion, place: LatLon, now: Date): { tracks: Track[]; crossings: Crossing[] } {
   const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
   const movedMi = m.speedKt * KNOTS_TO_MPH * (ageMinutes / 60);
   const speedMph = m.speedKt * KNOTS_TO_MPH;
@@ -158,11 +169,23 @@ function buildTracks(m: StormMotion, place: LatLon, now: Date): Track[] {
   const ux = Math.sin(heading);
   const uy = Math.cos(heading);
   const cosLat = Math.cos((place.lat * Math.PI) / 180);
+  /** Each point's distance along the heading and across it, from the place. */
+  const along: number[] = [];
+  const across: number[] = [];
 
-  return m.points.map((point) => {
+  const tracks = m.points.map((point) => {
     const current = destinationPoint(point, m.headingDeg, movedMi);
     const distanceMi = haversineMiles(place, current);
     const currentBearingDeg = bearingDeg(place, current);
+
+    let dLon = current.lon - place.lon;
+    if (dLon > 180) dLon -= 360;
+    else if (dLon < -180) dLon += 360;
+    const x = dLon * cosLat * MILES_PER_DEG;
+    const y = (current.lat - place.lat) * MILES_PER_DEG;
+    along.push(x * ux + y * uy);
+    across.push(x * uy - y * ux);
+
     if (speedMph <= 0) {
       return {
         current,
@@ -173,26 +196,30 @@ function buildTracks(m: StormMotion, place: LatLon, now: Date): Track[] {
         approachBearingDeg: currentBearingDeg
       };
     }
-
-    let dLon = current.lon - place.lon;
-    if (dLon > 180) dLon -= 360;
-    else if (dLon < -180) dLon += 360;
-    const x = dLon * cosLat * MILES_PER_DEG;
-    const y = (current.lat - place.lat) * MILES_PER_DEG;
-    const along = x * ux + y * uy;
-    const approachMinutes = (-along / speedMph) * 60;
-    const approachMi = Math.abs(x * uy - y * ux);
+    const approachMinutes = (-along[along.length - 1] / speedMph) * 60;
     const approach = destinationPoint(current, m.headingDeg, (approachMinutes / 60) * speedMph);
-
     return {
       current,
       distanceMi,
       currentBearingDeg,
-      approachMi,
+      approachMi: Math.abs(across[across.length - 1]),
       approachMinutes,
       approachBearingDeg: bearingDeg(place, approach)
     };
   });
+
+  const crossings: Crossing[] = [];
+  if (speedMph > 0) {
+    for (let i = 0; i + 1 < m.points.length; i++) {
+      const [c1, c2] = [across[i], across[i + 1]];
+      // Both ends on one side of the place's track: the segment misses it.
+      if (c1 * c2 > 0 || c1 === c2) continue;
+      const t = c1 / (c1 - c2);
+      const meet = along[i] + t * (along[i + 1] - along[i]);
+      crossings.push({ approachMi: 0, approachMinutes: (-meet / speedMph) * 60 });
+    }
+  }
+  return { tracks, crossings };
 }
 
 function nearest(tracks: Track[], field: "distanceMi" | "approachMi"): Track {
@@ -201,12 +228,20 @@ function nearest(tracks: Track[], field: "distanceMi" | "approachMi"): Track {
   return best;
 }
 
+/** The soonest crossing still ahead, if a segment of the line sweeps over the place. */
+function nextCrossing(crossings: Crossing[]): Crossing | null {
+  const ahead = crossings.filter((c) => c.approachMinutes > 0);
+  if (ahead.length === 0) return null;
+  return ahead.reduce((a, b) => (b.approachMinutes < a.approachMinutes ? b : a));
+}
+
 /** Where the storm is now, its nearest point, and how close its track comes. */
 export function stormFix(m: StormMotion, place: LatLon, now: Date): StormFix {
   const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
-  const tracks = buildTracks(m, place, now);
+  const { tracks, crossings } = buildTracks(m, place, now);
   const here = nearest(tracks, "distanceMi");
-  const approach = nearest(tracks, "approachMi");
+  const crossing = m.speedKt > 0 ? nextCrossing(crossings) : null;
+  const approach = crossing ?? nearest(tracks, "approachMi");
   const ahead = m.speedKt > 0 && approach.approachMinutes > 0;
   return {
     points: tracks.map((track) => track.current),
@@ -218,6 +253,9 @@ export function stormFix(m: StormMotion, place: LatLon, now: Date): StormFix {
     headingForPlace: ahead && approach.approachMi <= HITS_MI
   };
 }
+
+/** "1 mile", "9 miles". */
+const miles = (n: number): string => (n === 1 ? "1 mile" : `${n} miles`);
 
 /** One sentence, for speech. */
 export function motionSentence(
@@ -242,7 +280,7 @@ export function motionSentence(
   const where =
     nearestMi < 1
       ? "over you"
-      : `${Math.round(nearestMi)} miles ${compassLong(bearingDeg(coord, nearestPoint))} of you`;
+      : `${miles(Math.round(nearestMi))} ${compassLong(bearingDeg(coord, nearestPoint))} of you`;
   const atTime = formatLocalTime(m.at, timeZone);
   const ageMinutes = Math.max(0, (now.getTime() - m.at.getTime()) / 60_000);
 
@@ -262,10 +300,10 @@ export function motionSentence(
       if (fix.headingForPlace) {
         sentence = `${subject} was ${where} at ${atTime}, ${moving}. At that pace it reaches you about ${when}.`;
       } else {
-        const approach = nearest(buildTracks(m, coord, now), "approachMi");
+        const approach = nearest(buildTracks(m, coord, now).tracks, "approachMi");
         sentence =
           `${subject} was ${where} at ${atTime}, ${moving}. At that pace it passes about ` +
-          `${Math.round(fix.closestApproachMi)} miles to your ` +
+          `${miles(Math.round(fix.closestApproachMi))} to your ` +
           `${compassLong(approach.approachBearingDeg)} around ${when}.`;
       }
     }
