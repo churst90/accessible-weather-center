@@ -569,7 +569,7 @@ export default function App() {
 
   // The radars' own detections in the storms near home and favorites:
   // rotation, tornado signatures, large hail (src/radar/level3). Watched
-  // while "Announce storms found on radar" is on, or while Map Navigation
+  // while "Announce what the radars detect" is on, or while Map Navigation
   // is open to list them; re-pointed as places change. Keeps running in the
   // tray, like the alert watcher.
   const mapNavOpen = viewMode === "mapnav";
@@ -582,7 +582,7 @@ export default function App() {
   }, [mapNavOpen]);
   useEffect(() => {
     if (needsSetup) return;
-    let on = services.settings.get().radarNowcasts;
+    let on = services.settings.get().radarDetections;
     let round = 0;
     let retry: ReturnType<typeof setTimeout> | null = null;
     const sync = () => {
@@ -607,8 +607,8 @@ export default function App() {
     radarSyncRef.current = sync;
     const offPlaces = services.places.subscribe(sync);
     const offSettings = services.settings.subscribe((s) => {
-      if (s.radarNowcasts === on) return;
-      on = s.radarNowcasts;
+      if (s.radarDetections === on) return;
+      on = s.radarDetections;
       // Turned on while watching for Map Navigation: what's on the radar
       // now is summed up at the next scans, as if just started. Nothing
       // heard while it was off is caught up on.
@@ -632,7 +632,7 @@ export default function App() {
   // sound already playing. Nothing here raises or focuses the window.
   useEffect(() => {
     return services.radarNarration.subscribe((news) => {
-      if (!services.settings.get().radarNowcasts) return;
+      if (!services.settings.get().radarDetections) return;
       for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
       for (const n of news.notices) void sendDesktopNotification({ ...n, silent: true });
       const cue = news.cue;

@@ -1,7 +1,8 @@
 /**
- * The radar's wording and how much it tells, in Settings: two radio groups
- * after the switch they depend on, described, saved as they change, and
- * disabled, not hidden, while the switch is off.
+ * The radar in Settings: a switch for the rain and snow the app finds on
+ * the map, and one for what the radars detect, with its wording and how
+ * much it tells after it, described, saved as they change, and disabled,
+ * not hidden, while it is off.
  */
 import { mount, act } from "./dom";
 import { test } from "node:test";
@@ -22,7 +23,7 @@ test("two radio groups follow the switch, with both and routine changes chosen f
   const store = new SettingsStore();
   const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
   try {
-    const storms = group("Storms on radar");
+    const storms = group("What the radars detect");
     const order = [...storms.querySelectorAll("input")];
     assert.equal(order[0].type, "checkbox", "the switch comes first");
     assert.ok(order.slice(1).every((i) => i.type === "radio"));
@@ -61,7 +62,7 @@ test("each group is described, and says it's cumulative and when it's available"
       assert.ok(id, `${name} is described`);
       const help = document.getElementById(id)!.textContent!;
       assert.match(help, extra);
-      assert.match(help, /Available when "Announce storms found on radar" is on\./);
+      assert.match(help, /Available when "Announce what the radars detect in storms" is on\./);
       assert.ok(!help.includes(name), "the help doesn't repeat the legend");
       const [first, ...others] = radios(name).map((r) => r.input);
       assert.equal(first.getAttribute("aria-describedby"), id, "heard when Tab lands in the group");
@@ -72,13 +73,19 @@ test("each group is described, and says it's cumulative and when it's available"
   }
 });
 
-test("with the switch off, the groups stay, disabled", () => {
+test("with the detections off, their groups stay, disabled; the rain and snow switch is its own", () => {
   const store = new SettingsStore();
-  store.update({ radarNowcasts: false });
+  store.update({ radarDetections: false });
   const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
   try {
     for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, true, name);
-    act(() => { (group("Storms on radar").querySelector("input[type=checkbox]") as HTMLInputElement).click(); });
+    const rain = group("Rain and snow on radar").querySelector("input[type=checkbox]") as HTMLInputElement;
+    assert.equal(rain.checked, true, "the rain and snow switch isn't the detections'");
+    act(() => { rain.click(); });
+    assert.deepEqual([store.get().radarNowcasts, store.get().radarDetections], [false, false]);
+    for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, true, name);
+    act(() => { (group("What the radars detect").querySelector("input[type=checkbox]") as HTMLInputElement).click(); });
+    assert.equal(store.get().radarDetections, true);
     for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, false, name);
   } finally {
     m.unmount();

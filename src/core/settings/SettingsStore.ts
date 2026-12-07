@@ -99,9 +99,13 @@ export interface Settings {
   postNarrationDelay: number;
   /** Scene length: every scene's hold is multiplied by this, 0.5 to 10. */
   sceneLength: number;
-  /** Speak the storms radar finds (new, approaching, intensified). NWS
-   *  alerts are announced whatever this says. */
+  /** Speak the rain and snow the app finds in the radar picture (new,
+   *  approaching, intensified). NWS alerts are announced whatever this says. */
   radarNowcasts: boolean;
+  /** Speak what the Weather Service radars detect in storms: rotation,
+   *  tornado signatures, large hail (src/radar/level3). A second source,
+   *  so a second switch: either can be heard without the other. */
+  radarDetections: boolean;
   /** How the radar's own detections are told: plain words, radar terms
    *  (TVS, mesocyclone, delta-V), or both, radar terms in brackets. */
   radarWording: "plain" | "radar" | "both";
@@ -178,6 +182,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   postNarrationDelay: inRange(0, 10),
   sceneLength: oneOf(SCENE_LENGTH_PRESETS),
   radarNowcasts: isBool,
+  radarDetections: isBool,
   radarWording: oneOf(["plain", "radar", "both"]),
   radarMaxTier: oneOf([1, 2, 3, 4]),
   musicVolume: inRange(0, 1),
@@ -256,6 +261,7 @@ export const DEFAULT_SETTINGS: Settings = {
   postNarrationDelay: 3,
   sceneLength: 1,
   radarNowcasts: true,
+  radarDetections: true,
   radarWording: "both" as const,
   radarMaxTier: 3 as const,
   musicVolume: 0.6,
@@ -341,6 +347,10 @@ export class SettingsStore {
       const legacy = parsed as Record<string, unknown>;
       if (legacy.useBundledAlertTone === true && legacy.machineAlertBeeps === undefined) parsed.machineAlertBeeps = true;
       delete legacy.useBundledAlertTone;
+      // The radars' detections were told under "Announce storms found on
+      // radar" until they had a switch of their own. Someone who had turned
+      // that off didn't want them either.
+      if (legacy.radarNowcasts === false && legacy.radarDetections === undefined) parsed.radarDetections = false;
       // Unknown keys from older versions, and values out of range, fall back
       // to the defaults one setting at a time rather than all at once.
       const { ok } = validatePatch(parsed);

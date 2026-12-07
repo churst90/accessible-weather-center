@@ -13,6 +13,7 @@ import { CUE_GUIDE, type CueLevel } from "../../audio/alertCues";
 import { canNotify, notificationProblem, sendDesktopNotification } from "../../core/alerts/desktopNotify";
 import { MediaLibrarySection, themePackMissing, useMediaLibrary } from "./MediaLibrarySection";
 import { UpdatesSection } from "./UpdatesSection";
+import { STORM_NEAR_MI } from "../../core/radar/stormNotices";
 import { SettingsTabs, focusTab, panelId, tabId, type SettingsTab } from "./SettingsTabs";
 import type { UpdateService } from "../../core/update/UpdateService";
 
@@ -45,6 +46,9 @@ const GROUP = { border: "none", padding: 0, margin: "8px 0 0" } as const;
 const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as const;
 
 const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
+
+/** The detections' switch, also quoted by the groups that depend on it. */
+const DETECTIONS_LABEL = "Announce what the radars detect in storms";
 
 /** The radar's own detections in plain words, radar terms, or both. */
 const RADAR_WORDINGS: ReadonlyArray<[Settings["radarWording"], string]> = [
@@ -565,11 +569,12 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
 
         <div {...panelProps("tell")}>
           <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
-            What you&apos;re told about, at home and at favorites. How each one sounds is on the Sound tab, under Alert sounds.
+            What you&apos;re told about, at home and at favorites. Weather Service warnings are always announced
+            and aren&apos;t affected by these settings. How each one sounds is on the Sound tab, under Alert sounds.
           </p>
 
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
-            <legend>Storms on radar</legend>
+            <legend>Rain and snow on radar</legend>
             <label style={{ display: "block" }}>
               <input
                 type="checkbox"
@@ -577,13 +582,31 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 onChange={(e) => store.update({ radarNowcasts: e.target.checked })}
                 aria-describedby="awc-nowcast-help"
               />{" "}
-              Announce storms found on radar
+              Announce rain and snow found on the radar map
             </label>
             <p id="awc-nowcast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
-              New, approaching and strengthening storms, and what the radars near your places detect in
-              them: rotation, tornado signatures and large hail. Not Weather Service warnings, which are
-              always announced. A tornado signature, strong rotation or large hail, or a storm heading for
-              home or within 30 miles, also gets a soft ping and a desktop notification.
+              New, approaching and strengthening rain and snow the app finds in the radar picture. One heading
+              for home or within {STORM_NEAR_MI} miles also gets a soft ping and a desktop notification.
+            </p>
+          </fieldset>
+
+          {/* A second source, so a second switch: a storm can be told by both,
+              and either can be heard without the other. */}
+          <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+            <legend>What the radars detect</legend>
+            <label style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={settings.radarDetections}
+                onChange={(e) => store.update({ radarDetections: e.target.checked })}
+                aria-describedby="awc-detections-help"
+              />{" "}
+              {DETECTIONS_LABEL}
+            </label>
+            <p id="awc-detections-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+              Rotation, tornado signatures and large hail, from the Weather Service radars near your places. A
+              tornado signature, strong rotation or large hail also gets a sound and a desktop notification. Map
+              Navigation&apos;s Storms mode lists these storms whether this is on or not.
             </p>
 
             {/* After the switch they depend on, and disabled, not hidden, while it's
@@ -592,7 +615,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 description when Tab lands in it; not on every radio, which
                 would repeat it at each arrow press. */}
             <fieldset
-              disabled={!settings.radarNowcasts}
+              disabled={!settings.radarDetections}
               aria-describedby="awc-radar-wording-help"
               style={{ border: "none", padding: 0, margin: "12px 0 0" }}
             >
@@ -611,12 +634,12 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 </label>
               ))}
               <p id="awc-radar-wording-help" style={HINT}>
-                Both is the longest to listen to. Available when &quot;Announce storms found on radar&quot; is on.
+                Both is the longest to listen to. Available when &quot;{DETECTIONS_LABEL}&quot; is on.
               </p>
             </fieldset>
 
             <fieldset
-              disabled={!settings.radarNowcasts}
+              disabled={!settings.radarDetections}
               aria-describedby="awc-radar-tier-help"
               style={{ border: "none", padding: 0, margin: "4px 0 0" }}
             >
@@ -635,7 +658,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 </label>
               ))}
               <p id="awc-radar-tier-help" style={{ ...HINT, marginBottom: 0 }}>
-                Each choice includes the ones above it. Available when &quot;Announce storms found on radar&quot; is on.
+                Each choice includes the ones above it. Available when &quot;{DETECTIONS_LABEL}&quot; is on.
               </p>
             </fieldset>
           </fieldset>

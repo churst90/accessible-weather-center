@@ -49,6 +49,21 @@ test("a retired theme is migrated before it is checked", () => {
   });
 });
 
+test("the radars' detections, once under the storms switch, keep it: off stays off, on or unset is on", () => {
+  const radar = (stored: Record<string, unknown>) => {
+    let got: boolean[] = [];
+    withStorage(stored, () => {
+      const s = new SettingsStore().get();
+      got = [s.radarNowcasts, s.radarDetections];
+    });
+    return got;
+  };
+  assert.deepEqual(radar({ radarNowcasts: false }), [false, false]);
+  assert.deepEqual(radar({ radarNowcasts: true }), [true, true]);
+  assert.deepEqual(radar({}), [true, true]);
+  assert.deepEqual(radar({ radarNowcasts: false, radarDetections: true }), [false, true], "a choice made since is kept");
+});
+
 test("a stored file that isn't settings at all gives the defaults", () => {
   for (const raw of ["null", "5", "{not json"]) {
     withStorage(raw, () => {

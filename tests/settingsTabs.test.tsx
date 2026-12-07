@@ -34,7 +34,7 @@ test("the sections, each tab naming its panel, one shown, focus on the tab", () 
     }
     assert.equal(document.activeElement, selected());
     assert.deepEqual(tabs().map((t) => t.tabIndex), [0, -1, -1, -1], "one Tab stop");
-    for (const [legend, tab] of [["Accessibility", "General"], ["Display", "General"], ["Alert sounds", "Sound"], ["NOAA Weather Radio", "Sound"], ["Storms on radar", "What to tell me"], ["Hurricanes", "What to tell me"], ["Night sky", "What to tell me"], ["Scene Cycle", "Scenes"]]) {
+    for (const [legend, tab] of [["Accessibility", "General"], ["Display", "General"], ["Alert sounds", "Sound"], ["NOAA Weather Radio", "Sound"], ["Rain and snow on radar", "What to tell me"], ["What the radars detect", "What to tell me"], ["Hurricanes", "What to tell me"], ["Night sky", "What to tell me"], ["Scene Cycle", "Scenes"]]) {
       assert.equal(document.getElementById(sectionOf(legend).getAttribute("aria-labelledby")!)!.textContent, tab, legend);
     }
   } finally {

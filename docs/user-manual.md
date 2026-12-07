@@ -248,7 +248,7 @@ The words follow Settings → What to tell me → the radar wording: plain words
 
 The order holds while you're in the list, so a storm doesn't move under your arrow keys. New scans update each storm where it is; new storms go at the end; and a storm the radar no longer tracks stays, marked *"no longer tracked"*, until the list is sorted again, when you come back to the mode or press `O`. If the storm you're on stops being tracked, that is said once. The exception is a new tornado signature in most-urgent order: it goes to the top, and your selection stays on the storm you were on.
 
-Opening Map Navigation starts watching the radars if *Announce storms found on radar* is off, so the storms may take a minute to come in; the panel says so while they do, or if the radars can't be reached. When the newest scan is more than 15 minutes old, that's said on entering, in the panel, and on `V`. Nothing seen while the app was closed, or while the announcements were off, is announced afterwards.
+Opening Map Navigation starts watching the radars if *Announce what the radars detect in storms* is off, so the storms may take a minute to come in; the panel says so while they do, or if the radars can't be reached. When the newest scan is more than 15 minutes old, that's said on entering, in the panel, and on `V`. Nothing seen while the app was closed, or while the announcements were off, is announced afterwards.
 
 ### Rain and snow mode
 
@@ -430,7 +430,7 @@ The app reads the radar around home every couple of minutes and tells you, polit
 
 When one of them is heading for home or within 30 miles, a soft ping and a quieter repeat plays, after any alert sound, and a desktop notification shows it too, so it reaches you with the window closed to the tray. Storms farther off are only spoken: on a busy day the radar finds new cells all over its 150 miles every couple of minutes, and a sound for each would soon be one you stopped hearing.
 
-This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → What to tell me → *Announce storms found on radar*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Rain and snow mode list every storm the scanner has found.
+This is the app's own reading of the radar, not a warning, so it is never worded or sounded as one. It can tell you about rain and storms before any official alert exists; when there is one, the Weather Service alert is what counts. Turn these off in Settings → What to tell me → *Announce rain and snow found on the radar map*; Weather Service alerts are told whatever that says. The radar scene and Map Navigation's Rain and snow mode list every storm the scanner has found.
 
 ### What the radars detect
 
@@ -445,7 +445,7 @@ What was found comes first, then which radar's scan it is from, then where the s
 
 A tornado signature gets its own sound, three quick pings and a quieter repeat, and an urgent desktop notification. Strong rotation and large hail get the radar's usual ping and a notification; routine news gets them only for a storm within 30 miles of one of your places, or passing that close within the hour. Notifications are short and in plain words: *"Possible tornado, 5 miles north-northeast of you."*
 
-Like the storms above, this is the radar's reading, not a warning. A tornado signature often comes before a tornado warning, and sometimes no tornado follows. It is told politely, never as an alert, and it never brings the window forward.
+These have their own switch, Settings → What to tell me → *Announce what the radars detect in storms*, so either kind can be heard without the other. Like the storms above, this is the radar's reading, not a warning. A tornado signature often comes before a tornado warning, and sometimes no tornado follows. It is told politely, never as an alert, and it never brings the window forward.
 
 ## Storm and fire outlooks
 
@@ -623,12 +623,19 @@ Settings has five tabs: General, Sound, What to tell me, Scenes, and Updates and
 
 ### What to tell me
 
-**Storms on radar**
-- *Announce storms found on radar* — on by default. New, approaching and strengthening storms the app finds in the radar picture, and what the radars detect in them: rotation, tornado signatures and large hail. A tornado signature, strong rotation or large hail, or a storm heading for home or within 30 miles, also gets a sound and a desktop notification. Weather Service alerts are announced whatever this says.
+Weather Service warnings are announced whatever these say.
+
+**Rain and snow on radar**
+- *Announce rain and snow found on the radar map* — on by default. New, approaching and strengthening rain and snow the app finds in the radar picture. One heading for home or within 30 miles also gets a soft ping and a desktop notification. Map Navigation's Rain and snow mode lists them.
+
+**What the radars detect**
+- *Announce what the radars detect in storms* — on by default. Rotation, tornado signatures and large hail, from the Weather Service radars near your places. A tornado signature, strong rotation or large hail also gets a sound and a desktop notification. Map Navigation's Storms mode lists these storms whether this is on or not.
 - *Radar words* — *Plain words*; *Radar terms (TVS, mesocyclone, delta-V)*; or *Both: plain words, then radar terms in brackets*, the default and the longest to listen to. Notification titles are always in plain words.
 - *How much to tell* — *Tornado signatures only*; *Strong rotation and large hail too*; *Routine changes too*, the default; or *Everything, including every new storm*. Each includes the ones above it.
 
-Both are available while *Announce storms found on radar* is on.
+*Radar words* and *How much to tell* are available while *Announce what the radars detect in storms* is on.
+
+The two switches are for two sources, and one storm can be told by both: as heavy rain heading for home, and for the rotation in it. Turn either off to hear only the other. Anyone who had turned off the single switch these replaced finds both off.
 
 **Discussions**
 - *Tell discussions covering home* — on by default. Favorites use `D` in Favorites.
