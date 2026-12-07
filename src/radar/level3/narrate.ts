@@ -2,11 +2,12 @@
  * The words for what the radar found in a storm, in radar terms, plain
  * language, or both.
  *
- * One announcement per storm per scan: which radar and scan it's from, what
- * changed (strongest first), and where the storm is and goes relative to the
- * nearest of the user's places. Radar terms say what the algorithms measured
+ * One announcement per storm per scan: what changed (strongest first), then
+ * which radar and scan it's from, then where the storm is and goes relative
+ * to the nearest of the user's places. What was found leads, so a tornado
+ * signature is heard before the bookkeeping. Radar terms say what the algorithms measured
  * ("TVS, delta-V 166 knots"); plain words say what that means to someone
- * listening ("very tight rotation, a sign of a possible tornado"); "both"
+ * listening ("possible tornado, very tight rotation"); "both"
  * gives the plain words with the radar terms after them in brackets.
  *
  * This is the radar's own data only. Warnings and forecaster discussions are
@@ -36,10 +37,14 @@ export interface StormAnnouncement {
   /** The most urgent of the events: 1 is a tornado signature, 4 is routine. */
   tier: 1 | 2 | 3 | 4;
   events: StormEvent[];
-  /** The whole announcement, for speech. */
+  /** The whole announcement, for speech: what was found first, then whose scan, then where. */
   text: string;
-  /** A short first line, for a notification title. */
+  /** Plain words whatever the wording, short enough for a notification title. */
   title: string;
+  /** The text cut at a sentence to fit a notification. */
+  body: string;
+  /** Within NEAR_MI of a place, or passing within it in the next NEAR_MINUTES. */
+  near: boolean;
 }
 
 const KT_TO_MPH = 1.150779;
@@ -49,6 +54,12 @@ const ROTATION = new Set<StormEvent["kind"]>([
   "tvs-appeared", "etvs-appeared", "rotation-appeared", "rotation-strengthened",
   "rotation-near-ground", "tvs-ended", "rotation-weakened", "rotation-ended"
 ]);
+/** Closer than this to a place, routine news about a storm is worth a notification. */
+export const NEAR_MI = 30;
+/** How far ahead a storm passing within NEAR_MI counts as near. */
+export const NEAR_MINUTES = 60;
+/** Notifications show about this much before they cut off. */
+const BODY_CHARS = 200;
 /** Over this, rotation and tornado signatures say how high the radar sees. */
 const BEAM_CAVEAT_FT = 4000;
 
@@ -98,7 +109,7 @@ function eventWords(e: StormEvent): [string, string] {
   switch (e.kind) {
     case "tvs-appeared":
       return [
-        "very tight rotation, a sign of a possible tornado",
+        "possible tornado, very tight rotation",
         e.maxDeltaKt === null ? "TVS" : `TVS, delta-V ${e.maxDeltaKt} knots`
       ];
     case "etvs-appeared":
@@ -184,20 +195,25 @@ function motionOf(snapshot: StormSnapshot): StormMotion {
 
 const miles = (n: number) => (n === 1 ? "1 mile" : `${n} miles`);
 
+/** The place nearest the storm, and how the storm stands to it. */
+function placing(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date) {
+  const at = snapshot.cell.position.coord;
+  let place = places[0];
+  if (!place) return null;
+  for (const p of places) if (haversineMiles(p.coord, at) < haversineMiles(place.coord, at)) place = p;
+  const motion = motionOf(snapshot);
+  return { place, of: place.isHome ? "you" : place.name, motion, fix: stormFix(motion, place.coord, now) };
+}
+
 /**
  * Where the storm is and where it's going, from the place nearest it, as of
  * `now`. Positions are the scan's, moved along the storm's motion.
  */
 export function whereText(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date): string {
-  const at = snapshot.cell.position.coord;
-  let place = places[0];
-  if (!place) return "";
-  for (const p of places) if (haversineMiles(p.coord, at) < haversineMiles(place.coord, at)) place = p;
-  const of = place.isHome ? "you" : place.name;
-  const motion = motionOf(snapshot);
-  const fix = stormFix(motion, place.coord, now);
-  const distance = Math.round(fix.distanceMi);
-  const where = fix.distanceMi < 1 ? `over ${of}` : `${miles(distance)} ${compass16(fix.bearingDeg)} of ${of}`;
+  const p = placing(snapshot, places, now);
+  if (!p) return "";
+  const { place, of, motion, fix } = p;
+  const where = fix.distanceMi < 1 ? `over ${of}` : `${miles(Math.round(fix.distanceMi))} ${compass16(fix.bearingDeg)} of ${of}`;
   if (!snapshot.cell.motion) return `It is ${where}; its motion isn't known yet.`;
   if (motion.speedKt < 5) return `It is ${where}, nearly stationary.`;
   const moving = `moving ${compass16(motion.headingDeg)} at ${Math.round(motion.speedMph)} miles an hour`;
@@ -206,6 +222,39 @@ export function whereText(snapshot: StormSnapshot, places: readonly NarrationPla
   if (fix.headingForPlace) return `It is ${where}, ${moving}, reaching ${of} about ${when}.`;
   const side = compass16(bearingDeg(place.coord, nearestOnTrack(motion, fix.minutesToClosest, now)));
   return `It is ${where}, ${moving}, passing about ${miles(Math.round(fix.closestApproachMi))} ${side} of ${of} around ${when}.`;
+}
+
+/** "north-northeast" → "NNE". */
+const abbreviated = (direction: string) => direction.replace(/north|south|east|west|-/g, (w) => (w === "-" ? "" : w[0].toUpperCase()));
+
+/** "5 mi NNE of you", for a title. */
+function shortWhere(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date): string {
+  const p = placing(snapshot, places, now);
+  if (!p) return "";
+  if (p.fix.distanceMi < 1) return `over ${p.of}`;
+  return `${Math.round(p.fix.distanceMi)} mi ${abbreviated(compass16(p.fix.bearingDeg))} of ${p.of}`;
+}
+
+/** Within NEAR_MI of any place, or passing within it in the next NEAR_MINUTES. */
+function isNear(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date): boolean {
+  const motion = motionOf(snapshot);
+  const moving = snapshot.cell.motion !== null && motion.speedKt >= 5;
+  return places.some((p) => {
+    const fix = stormFix(motion, p.coord, now);
+    if (fix.distanceMi <= NEAR_MI) return true;
+    return moving && fix.minutesToClosest !== null && fix.minutesToClosest <= NEAR_MINUTES && fix.closestApproachMi <= NEAR_MI;
+  });
+}
+
+/** The longest run of whole sentences that fits `max`, or the first sentence cut short. */
+export function fitSentences(text: string, max: number): string {
+  if (text.length <= max) return text;
+  let out = "";
+  for (const sentence of text.match(/[^.]+\.(\s|$)/g) ?? [text]) {
+    if ((out + sentence).trimEnd().length > max) break;
+    out += sentence;
+  }
+  return out ? out.trimEnd() : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
 /** Where the storm will be at its closest, `minutes` from now. */
@@ -227,19 +276,24 @@ export function announce(
   const snapshot = storm.history[storm.history.length - 1];
   const sorted = [...events].sort((a, b) => a.tier - b.tier);
   const tier = sorted[0].tier;
-  const zone = opts.places[0]?.timeZone;
-  const scan = formatLocalTime(snapshot.scanTime, zone);
+  const scan = formatLocalTime(snapshot.scanTime, opts.places[0]?.timeZone);
   const name = `${opts.wording === "plain" ? "storm" : "cell"} ${storm.id}`;
-  const title = `${opts.radarName} radar, ${name}: ${eventText(sorted[0], opts.wording)}`;
   // Rotation that formed already low says its base; near-ground would repeat it.
   const formed = sorted.some((e) => e.kind === "rotation-appeared");
   const said = sorted.filter((e) => !(formed && e.kind === "rotation-near-ground"));
-  const findings = capital(said.map((e) => eventText(e, opts.wording)).join("; ")) + ".";
-  const parts = [`${opts.radarName} radar, ${scan} scan, ${name}.`, findings, whereText(snapshot, opts.places, opts.now)];
-
+  // What was found leads: a tornado signature mustn't wait behind which radar saw it.
+  const parts = [
+    capital(said.map((e) => eventText(e, opts.wording)).join("; ")) + ".",
+    `${capital(name)}, ${opts.radarName} radar, ${scan} scan.`,
+    whereText(snapshot, opts.places, opts.now)
+  ];
   const beamFt = beamHeightFt(snapshot.cell.position.rangeNm * NM_TO_MI);
   if (sorted.some((e) => ROTATION.has(e.kind)) && beamFt > BEAM_CAVEAT_FT) {
     parts.push(`The radar's lowest beam is about ${roundBeamFt(beamFt).toLocaleString("en-US")} feet up here, so it can't see lower than that.`);
   }
-  return { storm, tier, events: sorted, text: parts.filter(Boolean).join(" "), title };
+  const text = parts.filter(Boolean).join(" ");
+  const lead = eventWords(sorted[0])[0].split(",")[0];
+  const where = shortWhere(snapshot, opts.places, opts.now);
+  const title = capital(where ? `${lead}, ${where}` : lead);
+  return { storm, tier, events: sorted, text, title, body: fitSentences(text, BODY_CHARS), near: isNear(snapshot, opts.places, opts.now) };
 }

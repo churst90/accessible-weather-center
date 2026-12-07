@@ -84,6 +84,17 @@ test("radar's ping is one note and its quieter echo, so no more urgent than an a
   assert.notEqual(ping.hz, cueNotes("advisory")[0].hz, "told from the advisory by pitch, too");
 });
 
+test("radar's tornado-signature cue is its ping three times, then the echo: kin to radar, told by the count, under a warning", () => {
+  const notes = cueNotes("radarRotation");
+  const [ping] = cueNotes("radar");
+  assert.equal(notes.length, 4);
+  assert.ok(notes.every((n) => n.hz === ping.hz && n.shape === "bell"), "the radar's own note, struck");
+  const echo = notes[3];
+  assert.ok(echo.gain < notes[0].gain * 0.6, "the last is the quieter echo");
+  assert.ok(notes[0].gain > ping.gain, "louder than the routine ping");
+  assert.ok(Math.max(...notes.map((n) => n.gain)) < cueNotes("actNow")[0].gain, "softer than a warning's beeps");
+});
+
 test("a storm outlook's chord is struck once, so no more urgent than an advisory, and is the only chord", () => {
   const notes = cueNotes("outlook");
   assert.equal(new Set(notes.map((n) => n.at)).size, 1, "one strike");

@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "update" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarRotation" | "update" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "update", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "radarRotation", "update", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -54,6 +54,8 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "The northern lights may be visible from home now: the sky is dark and mostly clear" },
   { level: "radar", name: "Radar", sound: "A soft ping, then a quieter repeat",
     meaning: "The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning" },
+  { level: "radarRotation", name: "Radar tornado signature", sound: "Three quick pings, then a quieter repeat",
+    meaning: "A radar's own detections show very tight rotation in a storm, a sign of a possible tornado. The radar's reading, not a warning: a tornado warning comes as an alert" },
   { level: "update", name: "Update", sound: "Two soft chimes, the second an octave higher",
     meaning: "A new version of the app is ready to install, from Settings, on the Updates and media tab" },
   { level: "allClear", name: "All clear", sound: "Two falling chimes",
@@ -151,6 +153,15 @@ export function cueNotes(level: CueLevel): Note[] {
       return [
         { at: 0, dur: 0.4, hz: 1109, gain: 0.45, partials: SOFT, shape: "bell" },
         { at: 0.42, dur: 0.4, hz: 1109, gain: 0.22, partials: SOFT, shape: "bell" }
+      ];
+    // The radar's ping, three times and quick, then the echo: the radar's
+    // own, so kin to its ping, and told from it by the count. Brighter than
+    // the ping and a little louder, still under a warning's beeps, which
+    // are held, not struck.
+    case "radarRotation":
+      return [
+        ...[0, 0.14, 0.28].map((at) => ({ at, dur: 0.4, hz: 1109, gain: 0.55, partials: MELLOW, shape: "bell" as const })),
+        { at: 0.6, dur: 0.4, hz: 1109, gain: 0.25, partials: SOFT, shape: "bell" }
       ];
     // Not the weather at all, so unlike any of it: a leap of an octave, the
     // only interval that wide. Struck and soft, no more urgent than an

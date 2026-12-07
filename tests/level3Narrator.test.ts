@@ -85,6 +85,10 @@ test("the least urgent news is said only when asked for", () => {
   const quiet = new RadarNarrator({ maxTier: 1 });
   quiet.scan("KPAH", FIRST, ctx(FIRST));
   assert.deepEqual(ids(quiet.scan("KPAH", FIRST, ctx(FIRST, 4))), ["W0"]);
+  // A setting changed since the narrator was made wins.
+  const changed = new RadarNarrator({ maxTier: 4 });
+  changed.scan("KPAH", FIRST, ctx(FIRST));
+  assert.deepEqual(ids(changed.scan("KPAH", FIRST, { ...ctx(FIRST, 4), maxTier: 1 })), ["W0"]);
 });
 
 test("a storm on two radars is said from the nearer; the farther says only a tornado signature, once", () => {

@@ -41,6 +41,8 @@ export interface NarrationContext {
   now: Date;
   /** Every storm on every radar watched, to speak each real storm once. */
   allStorms: readonly TrackedStorm[];
+  /** Overrides the narrator's own, for a setting changed since it was made. */
+  maxTier?: Tier;
 }
 
 export interface ScanNarration {
@@ -75,7 +77,8 @@ export class RadarNarrator {
 
     const first = !this.started.has(id);
     this.started.add(id);
-    const maxTier = first ? Math.min(this.maxTier, FIRST_SCAN_MAX_TIER) : this.maxTier;
+    const chosen = ctx.maxTier ?? this.maxTier;
+    const maxTier = first ? Math.min(chosen, FIRST_SCAN_MAX_TIER) : chosen;
     const views = new Map<string, { best: boolean; others: string[] }>();
     for (const v of stormViews(ctx.allStorms)) {
       const keys = [v.storm.key, ...v.alsoSeen.map((s) => s.storm.key)];

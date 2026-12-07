@@ -28,7 +28,7 @@ import type { FreshChange } from "./AlertWatcher";
  * which are not alerts either.
  */
 
-export type AlertLevel = Exclude<CueLevel, "allClear" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "update">;
+export type AlertLevel = Exclude<CueLevel, "allClear" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarRotation" | "update">;
 
 /** The level as a word, for speech and beside the shape on screen. The same
  *  names as the sounds (CUE_GUIDE in alertCues.ts). */
@@ -40,7 +40,7 @@ export const LEVEL_WORD: Record<AlertLevel, string> = {
   advisory: "Advisory"
 };
 
-const RANK: Record<CueLevel, number> = { discussion: 0, forecastDiscussion: 0, outlook: 0, tropical: 0, river: 0, earthquake: 0, aurora: 0, radar: 0, update: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
+const RANK: Record<CueLevel, number> = { discussion: 0, forecastDiscussion: 0, outlook: 0, tropical: 0, river: 0, earthquake: 0, aurora: 0, radar: 0, radarRotation: 0, update: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
 
 /** Seconds to minutes of warning: the threat is already happening or about to. */
 const ACT_NOW_EVENTS = new Set([

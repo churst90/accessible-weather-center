@@ -10,7 +10,7 @@ import { readLevel3 } from "../src/radar/level3/product";
 import { LEVEL3_PRODUCTS, type Level3Scan } from "../src/radar/level3/feed";
 import { StormTracker, type TrackedStorm } from "../src/radar/level3/storms";
 import { stormEvents, type StormEvent } from "../src/radar/level3/stormEvents";
-import { announce, eventText, hailName, rankWords, type NarrationPlace } from "../src/radar/level3/narrate";
+import { announce, eventText, fitSentences, hailName, rankWords, type NarrationPlace } from "../src/radar/level3/narrate";
 
 function scan(stamp: string): Level3Scan {
   const products: Level3Scan["products"] = {};
@@ -39,13 +39,17 @@ test("the Mayfield storm in plain words: the tornado signature first, rotation s
   const a = say(storm("W0"), "plain");
   assert.ok(a);
   assert.equal(a.tier, 1);
-  assert.equal(a.title, "Paducah radar, storm W0: very tight rotation, a sign of a possible tornado");
+  assert.equal(a.title, "Possible tornado, 5 mi NNE of you");
   assert.equal(
     a.text,
-    "Paducah radar, 9:23 PM scan, storm W0. Very tight rotation, a sign of a possible tornado; " +
+    "Possible tornado, very tight rotation; " +
       "very strong rotation has formed, reaching down below 2,000 feet; hail up to 2 inches, hen egg size; " +
-      "a new storm. It is 5 miles north-northeast of you, moving east-northeast at 58 miles an hour, away from you."
+      "a new storm. Storm W0, Paducah radar, 9:23 PM scan. " +
+      "It is 5 miles north-northeast of you, moving east-northeast at 58 miles an hour, away from you."
   );
+  assert.ok(a.near, "5 miles from home");
+  assert.ok(a.body.length <= 200);
+  assert.match(a.body, /^Possible tornado, very tight rotation; .*Paducah radar, 9:23 PM scan\.$/, "cut at a sentence");
   assert.doesNotMatch(a.text, /near the ground/, "the base is already said");
   assert.doesNotMatch(a.text, /TVS|meso|knots|VIL/, "no radar terms in plain words");
   assert.doesNotMatch(a.text, /lowest beam/, "18 nautical miles out, the beam is low");
@@ -55,19 +59,22 @@ test("the Mayfield storm in radar terms, and in both", () => {
   const radar = say(storm("W0"), "radar");
   assert.equal(
     radar?.text,
-    "Paducah radar, 9:23 PM scan, cell W0. TVS, delta-V 166 knots; " +
+    "TVS, delta-V 166 knots; " +
       "mesocyclone, strength rank 12, base below 2,000 feet; max expected hail 2 inches; new cell. " +
-      "It is 5 miles north-northeast of you, moving east-northeast at 58 miles an hour, away from you."
+      "Cell W0, Paducah radar, 9:23 PM scan. It is 5 miles north-northeast of you, moving east-northeast at 58 miles an hour, away from you."
   );
   const both = say(storm("W0"), "both");
-  assert.match(both!.text, /Very tight rotation, a sign of a possible tornado \(TVS, delta-V 166 knots\); /);
-  assert.match(both!.title, /^Paducah radar, cell W0: very tight rotation.*\(TVS, delta-V 166 knots\)$/);
+  assert.match(both!.text, /^Possible tornado, very tight rotation \(TVS, delta-V 166 knots\); /);
+  assert.equal(both!.title, "Possible tornado, 5 mi NNE of you", "titles stay plain and short");
+  assert.equal(radar!.title, both!.title);
 });
 
 test("a far storm is placed from the nearest place, says when it passes, and how high the radar sees", () => {
   const a = say(storm("H5"), "plain");
   assert.equal(a?.tier, 2);
-  assert.match(a!.text, /^Paducah radar, 9:23 PM scan, storm H5\. Strong rotation has formed, reaching down below 14,000 feet; hail up to 1 inch, quarter size; a new storm\. /);
+  assert.match(a!.text, /^Strong rotation has formed, reaching down below 14,000 feet; hail up to 1 inch, quarter size; a new storm\. Storm H5, Paducah radar, 9:23 PM scan\. /);
+  assert.equal(a!.title, "Strong rotation has formed, 114 mi SW of you");
+  assert.equal(a!.near, false, "passing 16 miles from home, but two hours off");
   assert.match(a!.text, / It is 114 miles southwest of you, moving east-northeast at 55 miles an hour, passing about 16 miles south-southeast of you around 11:27 PM\. /);
   assert.match(a!.text, /The radar's lowest beam is about 13,000 feet up here, so it can't see lower than that\.$/);
 });
@@ -81,7 +88,8 @@ test("a favorite nearer the storm is named, not 'you'", () => {
 test("a new storm with no motion yet says so", () => {
   const a = say(storm("O9"), "radar");
   assert.equal(a?.tier, 4);
-  assert.match(a!.text, /New cell\. It is 163 miles west-northwest of you; its motion isn't known yet\.$/);
+  assert.match(a!.text, /^New cell\. Cell O9, Paducah radar, 9:23 PM scan\. It is 163 miles west-northwest of you; its motion isn't known yet\.$/);
+  assert.equal(a!.near, false, "far off, and not known to be heading anywhere");
 });
 
 test("no events, no announcement", () => {
@@ -91,7 +99,7 @@ test("no events, no announcement", () => {
 
 const base = { stormKey: "k", stormId: "W0", site: "KPAH", scanTime: new Date(0) };
 const EVERY: Array<[StormEvent, string, string]> = [
-  [{ ...base, kind: "tvs-appeared", tier: 1, maxDeltaKt: null }, "very tight rotation, a sign of a possible tornado", "TVS"],
+  [{ ...base, kind: "tvs-appeared", tier: 1, maxDeltaKt: null }, "possible tornado, very tight rotation", "TVS"],
   [{ ...base, kind: "etvs-appeared", tier: 2, maxDeltaKt: 64 }, "very tight rotation up in the storm, not yet near the ground", "elevated TVS, delta-V 64 knots"],
   [{ ...base, kind: "rotation-appeared", tier: 3, rank: 3, lowTopped: true, baseKft: 8, baseBelow: false },
     "weak, shallow rotation has formed, its base at 8,000 feet", "mesocyclone, strength rank 3 low-topped, base at 8,000 feet"],
@@ -126,4 +134,10 @@ test("hail sizes and rotation strength in words", () => {
   assert.equal(hailName(6), "grapefruit");
   assert.deepEqual([1, 4, 5, 7, 8, 11, 12, 25].map(rankWords),
     ["weak", "weak", "moderate", "moderate", "strong", "strong", "very strong", "very strong"]);
+});
+
+test("a notification body is cut at a sentence, or the first sentence is cut short", () => {
+  assert.equal(fitSentences("One. Two two. Three three three.", 14), "One. Two two.");
+  assert.equal(fitSentences("Short.", 14), "Short.");
+  assert.equal(fitSentences("A first sentence far too long to fit. Two.", 12), "A first sen…");
 });
