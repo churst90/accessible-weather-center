@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Raw NEXRAD Level III products: bytes, never line endings.
+tests/fixtures/level3/* binary
