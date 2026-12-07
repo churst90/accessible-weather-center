@@ -112,6 +112,10 @@ export interface Settings {
   /** How much of the radar's news is told: 1 tornado signatures only, 2 with
    *  strong rotation and large hail, 3 with routine changes, 4 everything. */
   radarMaxTier: 1 | 2 | 3 | 4;
+  /** Speak storm reports near home and the favorites: tornadoes, hail,
+   *  damaging wind and flash flooding people reported to the Weather Service
+   *  (src/radar/reports). Ground truth, so a switch apart from the radar's. */
+  stormReports: boolean;
   /** Music bus volume, 0..1. */
   musicVolume: number;
   /** NOAA Weather Radio stream master enable. */
@@ -185,6 +189,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   radarDetections: isBool,
   radarWording: oneOf(["plain", "radar", "both"]),
   radarMaxTier: oneOf([1, 2, 3, 4]),
+  stormReports: isBool,
   musicVolume: inRange(0, 1),
   nwrEnabled: isBool,
   // Call signs are letters then digits, KEC49 or WXK27, and a second mount
@@ -264,6 +269,7 @@ export const DEFAULT_SETTINGS: Settings = {
   radarDetections: true,
   radarWording: "both" as const,
   radarMaxTier: 3 as const,
+  stormReports: true,
   musicVolume: 0.6,
   nwrEnabled: false,
   nwrCallSign: null,

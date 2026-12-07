@@ -76,7 +76,7 @@ music-review/
 
 # Mutation testing (stryker.config.json): sandboxes and reports.
 .stryker-tmp/
-reports/
+/reports/
 
 # Files handed to the owner to review (sound samples and the like). Never committed.
 inbox/

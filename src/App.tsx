@@ -22,6 +22,7 @@ import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
 import { narrationPlaces, speechOrder } from "./radar/level3/service";
+import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast } from "./radar/reports/stormReports";
 import { getTheme, applyTheme, getSceneOrder, setSceneBackdrop, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
 import type { NarratorId } from "./audio/manifests/narratorSchema";
@@ -1137,10 +1138,38 @@ export default function App() {
         })();
       }).catch(() => { /* retried with the next home update */ });
 
+      // Then storm reports near home and the favorites (radar/reports):
+      // people on the ground, so news, never a warning. Polite and kept, a
+      // silent notification each, and one sound for the round, a tornado
+      // report's if there is one. Polled with the switch off too, so what
+      // came in meanwhile counts as told and isn't caught up on later.
+      const reportsDone = quakesDone.then(async () => {
+        const round = await services.stormReports.poll(narrationPlaces(services.places.list()));
+        if (round.length === 0 || !services.settings.get().stormReports) return;
+        const now = Date.now();
+        const { spoken, more } = reportRound(round);
+        for (const a of spoken) {
+          void services.announcer.announce(reportAnnouncement(a, now), "polite", { keep: true });
+          void sendDesktopNotification({ ...reportToast(a), silent: true });
+        }
+        if (more.length) {
+          void services.announcer.announce(moreReportsText(more), "polite", { keep: true });
+          void sendDesktopNotification({ ...moreReportsToast(more), silent: true });
+        }
+        const cue = reportCue(round);
+        if (!cue) return;
+        const before = cueChainRef.current;
+        cueChainRef.current = (async () => {
+          await before.catch(() => {});
+          await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
+          await playAlertCue(services, cue).catch(() => {});
+        })();
+      }).catch(() => { /* retried with the next home update */ });
+
       // Then the northern lights at home (SkyService.ts): at most once a
       // night, when the Kp is what it usually takes here, it's dark, and the
       // sky is mostly clear. Polite, toasted, with its own soft rising chime.
-      const auroraDone = quakesDone.then(async () => {
+      const auroraDone = reportsDone.then(async () => {
         const n = await services.sky.pollAurora(services.places.list(), { home: services.settings.get().skyAuroraHome });
         if (!n) return;
         void services.announcer.announce(auroraAnnouncement(n), "polite", { keep: true });

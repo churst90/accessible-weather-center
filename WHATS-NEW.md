@@ -10,6 +10,8 @@ More from a tester using NVDA.
 
 **Where the warned storm is.** Tornado and severe thunderstorm warnings now tell you where the storm is, which way it's going and how fast, and when it reaches you or how close it passes. Each update says the new position, and if the storm is heading your way a quiet notification says so too.
 
+**Storm reports.** When someone reports a tornado, hail, damaging wind or flash flooding to the Weather Service near one of your places, the app tells you what, where, when and who saw it, with a knock and a notification. A tornado report knocks twice as much. It's what already happened, not a warning.
+
 **Two radar switches.** Settings has one for rain and snow the app finds on the radar map, and one for what the radars detect, so you can hear either without the other.
 
 **Storms in Map Navigation.** The first mode, Storms, now lists those storms, most urgent first. Arrows walk them, and R, H, S, T, P and V tell you a storm's rotation, hail, structure, trend, past scans and which radar sees it; O sorts them nearest first. The rain and snow list that used to be Storms is now the second mode, Rain and snow.

@@ -141,3 +141,16 @@ test("rendered samples never clip and are not silent", () => {
     assert.ok(peak > 0.3 && peak <= 0.95, `${level}: peak ${peak}`);
   }
 });
+
+test("a storm report knocks twice, a tornado report two pairs: told by rhythm from each other, the radar and a warning", () => {
+  const knock = cueNotes("stormReport");
+  const tornado = cueNotes("tornadoReport");
+  assert.equal(knock.length, 2);
+  assert.equal(tornado.length, 4);
+  assert.ok([...knock, ...tornado].every((n) => n.shape === "bell" && n.hz === knock[0].hz), "struck, one note");
+  const gaps = tornado.slice(1).map((n, i) => n.at - tornado[i].at);
+  assert.ok(gaps[1] > 2 * gaps[0] && gaps[1] > 2 * gaps[2], "two pairs, with a pause between");
+  assert.notEqual(knock[0].hz, cueNotes("radar")[0].hz, "not the radar's ping");
+  assert.ok(tornado[0].gain > knock[0].gain, "a tornado report a little louder");
+  assert.ok(tornado[0].gain < cueNotes("actNow")[0].gain, "still under a warning");
+});

@@ -22,9 +22,9 @@
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarRotation" | "update" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarRotation" | "stormReport" | "tornadoReport" | "update" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "radarRotation", "update", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "radarRotation", "stormReport", "tornadoReport", "update", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -56,6 +56,10 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning" },
   { level: "radarRotation", name: "Radar tornado signature", sound: "Three quick pings, then a quieter repeat",
     meaning: "A radar's own detections show very tight rotation in a storm, a sign of a possible tornado. The radar's reading, not a warning: a tornado warning comes as an alert" },
+  { level: "stormReport", name: "Storm report", sound: "Two quick knocks",
+    meaning: "Someone reported a funnel cloud, a waterspout, hail, damaging wind, flash flooding or a debris flow to the Weather Service near one of your places. It has already happened: a report, not a warning" },
+  { level: "tornadoReport", name: "Tornado report", sound: "Two quick knocks, twice, a little louder",
+    meaning: "Someone reported a tornado to the Weather Service near one of your places. A report of what was seen, not a warning: a tornado warning comes as an alert" },
   { level: "update", name: "Update", sound: "Two soft chimes, the second an octave higher",
     meaning: "A new version of the app is ready to install, from Settings, on the Updates and media tab" },
   { level: "allClear", name: "All clear", sound: "Two falling chimes",
@@ -163,6 +167,15 @@ export function cueNotes(level: CueLevel): Note[] {
         ...[0, 0.14, 0.28].map((at) => ({ at, dur: 0.4, hz: 1109, gain: 0.55, partials: MELLOW, shape: "bell" as const })),
         { at: 0.6, dur: 0.4, hz: 1109, gain: 0.25, partials: SOFT, shape: "bell" }
       ];
+    // People on the ground, not the radar or a forecaster: a knock at the
+    // door, a pair of quick strikes. A tornado report knocks twice, so the
+    // rhythm tells it, not the pitch alone: unlike the radar's even triple
+    // and echo, and a warning's held beeps. A little louder, still under a
+    // warning.
+    case "stormReport":
+      return [0, 0.16].map((at) => ({ at, dur: 0.4, hz: 740, gain: 0.5, partials: MELLOW, shape: "bell" as const }));
+    case "tornadoReport":
+      return [0, 0.16, 0.55, 0.71].map((at) => ({ at, dur: 0.4, hz: 740, gain: 0.6, partials: MELLOW, shape: "bell" as const }));
     // Not the weather at all, so unlike any of it: a leap of an octave, the
     // only interval that wide. Struck and soft, no more urgent than an
     // advisory.

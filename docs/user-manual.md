@@ -391,6 +391,8 @@ The level is what you should do, not NWS's severity field. The app plays one sou
 | One soft chime that rises slowly | Northern lights | The northern lights may be visible from home now |
 | A soft ping, then a quieter repeat | Radar | The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning |
 | Three quick pings, then a quieter repeat | Radar tornado signature | A radar's own detections show very tight rotation in a storm, a sign of a possible tornado. The radar's reading, not a warning: a tornado warning comes as an alert |
+| Two quick knocks | Storm report | Someone reported hail, damaging wind or flash flooding to the Weather Service near one of your places. It has already happened: a report, not a warning |
+| Two quick knocks, twice, a little louder | Tornado report | Someone reported a tornado to the Weather Service near one of your places. A report of what was seen, not a warning: a tornado warning comes as an alert |
 | Two falling chimes | All clear | A warning was cancelled or has ended |
 
 The sounds play on their own channel, at their own volume, whether or not voice clips are on. Music, voice and Weather Radio dip while one plays. None of them is the EAS Attention Signal or Weather Radio's 1050 Hz alarm, so the app's alerts can't be mistaken for a real broadcast.
@@ -447,6 +449,18 @@ What was found comes first, then which radar's scan it is from, then where the s
 A tornado signature gets its own sound, three quick pings and a quieter repeat, and an urgent desktop notification. Strong rotation and large hail get the radar's usual ping and a notification; routine news gets them only for a storm within 30 miles of one of your places, or passing that close within the hour. Notifications are short and in plain words: *"Possible tornado, 5 miles north-northeast of you."*
 
 These have their own switch, Settings → What to tell me → *Announce what the radars detect in storms*, so either kind can be heard without the other. Like the storms above, this is the radar's reading, not a warning. A tornado signature often comes before a tornado warning, and sometimes no tornado follows. It is told politely, never as an alert, and it never brings the window forward.
+
+### Storm reports
+
+When spotters, emergency managers, police, the public and others tell the Weather Service what a storm did, the office sends it out as a local storm report. The app reads every office's reports, from the Iowa Environmental Mesonet, about once a minute, and tells you the ones near home and your favorites: a tornado, funnel cloud or waterspout within 50 miles, and hail a penny or larger, a thunderstorm wind gust of 50 miles an hour or more, thunderstorm wind damage, or flash flooding within 30 miles. Snow, rain and river floods are in the reports too, and aren't told.
+
+The event comes first, then where it is from you, the nearest town, when and who reported it, then the office's own words: *"Tornado reported 8 miles west of you, near Trio, Alabama, 3 minutes ago, by the Weather Service. The report says: Tornado debris signature observed at County Road 29 and Highway 82."* A report near a favorite is told from it, by name. The office's shorthand is said in words, a remark in capitals is said in ordinary case, and a remark too long to listen to is cut at a sentence.
+
+- **Each report is told once**, though offices send the same report again in later bulletins. A funnel cloud later reported as a tornado is told again, as a tornado.
+- **Only reports from the last hour** are told: one of an hour ago is history. Reports from the hour before the app started are told when it starts.
+- **In a busy hour**, every tornado report is told, and up to three others, nearest first; the rest are counted: *"And 4 more storm reports near your places."*
+
+A tornado report knocks twice, twice over, with an urgent desktop notification; the others knock twice, with an ordinary one, carrying everything that was said, so a report you missed can be read again in your system's notification history. One sound plays for each check, after any alert sound. A report has already happened, so it is told politely, never as an alert, and it never brings the window forward. Turn these off in Settings → What to tell me → *Announce storm reports near your places*; warnings are told whatever that says.
 
 ## Storm and fire outlooks
 
@@ -637,6 +651,9 @@ Weather Service warnings are announced whatever these say.
 *Radar words* and *How much to tell* are available while *Announce what the radars detect in storms* is on.
 
 The two switches are for two sources, and one storm can be told by both: as heavy rain heading for home, and for the rotation in it. Turn either off to hear only the other. Anyone who had turned off the single switch these replaced finds both off.
+
+**Storm reports**
+- *Announce storm reports near your places* — on by default. Tornadoes, hail, damaging wind and flash flooding reported to the Weather Service, within 30 miles of home or a favorite, or 50 for a tornado or funnel cloud. Each gets a sound and a desktop notification.
 
 **Discussions**
 - *Tell discussions covering home* — on by default. Favorites use `D` in Favorites.

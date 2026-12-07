@@ -14,6 +14,7 @@ import { canNotify, notificationProblem, sendDesktopNotification } from "../../c
 import { MediaLibrarySection, themePackMissing, useMediaLibrary } from "./MediaLibrarySection";
 import { UpdatesSection } from "./UpdatesSection";
 import { STORM_NEAR_MI } from "../../core/radar/stormNotices";
+import { FUNNEL_MI, REPORT_MI } from "../../radar/reports/stormReports";
 import { SettingsTabs, focusTab, panelId, tabId, type SettingsTab } from "./SettingsTabs";
 import type { UpdateService } from "../../core/update/UpdateService";
 
@@ -661,6 +662,25 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 Each choice includes the ones above it. Available when &quot;{DETECTIONS_LABEL}&quot; is on.
               </p>
             </fieldset>
+          </fieldset>
+
+          <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+            <legend>Storm reports</legend>
+            <label style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={settings.stormReports}
+                onChange={(e) => store.update({ stormReports: e.target.checked })}
+                aria-describedby="awc-reports-help"
+              />{" "}
+              Announce storm reports near your places
+            </label>
+            <p id="awc-reports-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+              Tornadoes, hail, damaging wind and flash flooding reported to the Weather Service by spotters,
+              emergency managers and others. Told with a sound and a desktop notification when within{" "}
+              {REPORT_MI} miles of home or a favorite, or {FUNNEL_MI} for a tornado or funnel cloud. Warnings are told
+              whether this is on or not.
+            </p>
           </fieldset>
 
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>

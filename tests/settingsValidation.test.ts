@@ -135,3 +135,9 @@ test("the radar's wording and how much it tells: unknown values and old files wi
     assert.equal(s.radarMaxTier, 1);
   });
 });
+
+test("storm reports are on unless turned off, and a file without the switch gets it on", () => {
+  withStorage({ musicVolume: 0.4 }, () => assert.equal(new SettingsStore().get().stormReports, true));
+  withStorage({ stormReports: false }, () => assert.equal(new SettingsStore().get().stormReports, false));
+  withStorage({ stormReports: "no" }, () => assert.equal(quietly(() => new SettingsStore().get()).stormReports, true));
+});
