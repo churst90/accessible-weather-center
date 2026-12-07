@@ -1,0 +1,79 @@
+/**
+ * Fetches a radar's newest detection product: the storm tracking,
+ * mesocyclone, TVS, hail or structure product from its latest scan.
+ *
+ * The files come from the NWS gateway (tgftp.nws.noaa.gov), which sends no
+ * CORS headers. The desktop app asks its main process (window.awc.radar,
+ * electron/main.ts); the browser goes through the /level3/ proxy on our own
+ * origin, nginx in production and Vite in development. Both pass along the
+ * Last-Modified of the file we already have, and the gateway answers a 304
+ * until the next scan, so polling is cheap.
+ *
+ * electron/level3Gateway.ts has the twin of the product list below.
+ */
+
+export const LEVEL3_DIRS = {
+  NST: "DS.58sti",
+  NHI: "DS.p59hi",
+  NTV: "DS.61tvs",
+  NSS: "DS.p62ss",
+  NMD: "DS.141md"
+} as const;
+
+export type Level3Name = keyof typeof LEVEL3_DIRS;
+
+export type Level3FetchResult =
+  | { ok: true; changed: false }
+  | { ok: true; changed: true; bytes: Uint8Array; lastModified: string | null }
+  | { ok: false; error: string };
+
+/** window.awc.radar. Mirrors electron/preload.ts. */
+export interface RadarBridge {
+  fetchLevel3(req: { site: string; product: string; since?: string | null }): Promise<Level3FetchResult>;
+}
+
+const PROXY_PREFIX = "/level3";
+const MAX_BYTES = 1_000_000;
+
+/** The proxy path for a radar's newest product, or null if it isn't one we fetch. */
+export function level3ProxyPath(site: string, product: Level3Name): string | null {
+  if (!/^[A-Za-z]{4}$/.test(site) || !Object.hasOwn(LEVEL3_DIRS, product)) return null;
+  return `${PROXY_PREFIX}/${LEVEL3_DIRS[product]}/SI.${site.toLowerCase()}/sn.last`;
+}
+
+/**
+ * The newest copy of one product from one radar ("KPAH", "NMD"). Pass the
+ * lastModified from the previous fetch as `since` to hear `changed: false`
+ * until there's a new scan. Never throws.
+ */
+export async function fetchLevel3(
+  site: string,
+  product: Level3Name,
+  since: string | null = null,
+  bridge: RadarBridge | undefined = typeof window !== "undefined" ? window.awc?.radar : undefined
+): Promise<Level3FetchResult> {
+  if (bridge) {
+    try {
+      return await bridge.fetchLevel3({ site, product, since });
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+  const path = level3ProxyPath(site, product);
+  if (!path) return { ok: false, error: "not a radar product" };
+  try {
+    const res = await fetch(path, {
+      headers: since ? { "If-Modified-Since": since } : {},
+      // Our own If-Modified-Since decides freshness, not the browser's cache.
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000)
+    });
+    if (res.status === 304) return { ok: true, changed: false };
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > MAX_BYTES) return { ok: false, error: "too large" };
+    return { ok: true, changed: true, bytes, lastModified: res.headers.get("Last-Modified") };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}

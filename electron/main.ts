@@ -12,6 +12,7 @@ import {
   type MediaPack
 } from "./mediaLibrary";
 import { DOWNLOADS_PAGE, UPDATE_BASE, compareVersions, installKind, newest, parseSums } from "./updater";
+import { LEVEL3_GATEWAY, LEVEL3_MAX_BYTES, level3Path } from "./level3Gateway";
 
 const isDev = process.env.NODE_ENV === "development";
 /** Started at login (autostart.ts): open to the tray, in the background.
@@ -586,6 +587,27 @@ ipcMain.handle("nwr:fetchActiveStations", async () => {
       })
       .filter((v): v is NonNullable<typeof v> => v !== null);
     return { ok: true, stations: active };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+});
+
+// The radar's newest detection product (storm tracking, mesocyclones, TVS,
+// hail, structure) from the NWS gateway, which sends no CORS headers. The
+// page passes the Last-Modified it already has; between scans the answer is
+// a 304 and no bytes move.
+ipcMain.handle("radar:level3", async (_evt, req: { site?: unknown; product?: unknown; since?: unknown }) => {
+  const path = level3Path(req?.site, req?.product);
+  if (!path) return { ok: false, error: "not a radar product" };
+  const headers: Record<string, string> = { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}` };
+  if (typeof req.since === "string" && req.since.length < 64) headers["If-Modified-Since"] = req.since;
+  try {
+    const res = await fetch(LEVEL3_GATEWAY + path, { headers, signal: AbortSignal.timeout(20_000) });
+    if (res.status === 304) return { ok: true, changed: false };
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > LEVEL3_MAX_BYTES) return { ok: false, error: "too large" };
+    return { ok: true, changed: true, bytes, lastModified: res.headers.get("Last-Modified") };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

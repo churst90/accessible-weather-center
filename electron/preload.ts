@@ -25,6 +25,11 @@ export type UpdateInstallResult =
   | { ok: true; version: string; then: "restart" | "portable"; path?: string }
   | { ok: false; reason: string; stopped?: boolean };
 
+export type Level3FetchResult =
+  | { ok: true; changed: false }
+  | { ok: true; changed: true; bytes: Uint8Array; lastModified: string | null }
+  | { ok: false; error: string };
+
 export type MediaPackState = "missing" | "current" | "update" | "present";
 
 export interface MediaProgress {
@@ -84,6 +89,12 @@ const bridge = {
   /** Start at login, into the tray, or stop. */
   setStartAtLogin(on: boolean): Promise<{ ok: true } | { ok: false; reason: string }> {
     return ipcRenderer.invoke("login:set", on === true);
+  },
+  /** The radar's own detections, fetched in main (the NWS gateway sends no CORS headers). */
+  radar: {
+    fetchLevel3(req: { site: string; product: string; since?: string | null }): Promise<Level3FetchResult> {
+      return ipcRenderer.invoke("radar:level3", req);
+    }
   },
   /** The media library: the packs on the server, and which are here. */
   media: {

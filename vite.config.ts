@@ -161,6 +161,13 @@ export default defineConfig({
         // Live audio: don't let the dev server buffer the stream.
         ws: false,
         rewrite: (p) => p.replace(/^\/nwr/, "")
+      },
+      // Dev-time twin of the nginx `/level3/` block: the NWS gateway's
+      // newest radar detection products, which come with no CORS headers.
+      "/level3": {
+        target: "https://tgftp.nws.noaa.gov",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/level3/, "/SL.us008001/DF.of/DC.radar")
       }
     }
   }

@@ -43,6 +43,8 @@ interface AwcBridge {
   setStartAtLogin?(on: boolean): Promise<{ ok: true } | { ok: false; reason: string }>;
   /** The media library downloader. Absent in a build older than the page. */
   media?: import("./core/media/mediaTypes").MediaBridge;
+  /** The radar's own detections from the NWS gateway. Absent in a build older than the page. */
+  radar?: import("./radar/level3/fetch").RadarBridge;
   /** Updates from weather.codyhurst.com. Absent in a build older than the page. */
   updates?: import("./core/update/updateTypes").UpdateBridge;
 }
