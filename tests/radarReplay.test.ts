@@ -1,0 +1,143 @@
+/**
+ * Replaying a past storm from the radar archive: the Paducah radar's two
+ * scans as the Mayfield tornado crossed (03:23:49 and 03:29:39 UTC on 11
+ * December 2021), and the Jackson radar's at Rolling Fork (01:00:39 UTC on
+ * 25 March 2023), served as the archive's bucket serves them.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { ARCHIVE_BASE, archiveSite, keyTime, listArchive, parseKeys, type ArchiveIO } from "../src/radar/level3/archive";
+import { REPLAY_EVENTS, ReplaySession, type ReplayEvent } from "../src/radar/level3/replay";
+
+const DIR = "tests/fixtures/level3";
+const FILES = readdirSync(DIR).filter((f) => /^[A-Z]{3}_[A-Z0-9]{3}_\d{4}(_\d{2}){5}$/.test(f));
+
+/** The bucket, from the fixtures: lists a prefix, serves a key. */
+function bucket(pageSize = 1000): ArchiveIO & { asked: string[] } {
+  const asked: string[] = [];
+  return {
+    asked,
+    async text(url) {
+      asked.push(url);
+      const q = new URL(url).searchParams;
+      const keys = FILES.filter((f) => f.startsWith(q.get("prefix")!)).sort();
+      const from = Number(q.get("continuation-token") ?? 0);
+      const page = keys.slice(from, from + pageSize);
+      const more = from + pageSize < keys.length;
+      return `<ListBucketResult><IsTruncated>${more}</IsTruncated>${page.map((k) => `<Contents><Key>${k}</Key></Contents>`).join("")}` +
+        `${more ? `<NextContinuationToken>${from + pageSize}</NextContinuationToken>` : ""}</ListBucketResult>`;
+    },
+    async bytes(url) {
+      asked.push(url);
+      return new Uint8Array(readFileSync(`${DIR}/${decodeURIComponent(url.slice(ARCHIVE_BASE.length + 1))}`));
+    }
+  };
+}
+
+const MAYFIELD: ReplayEvent = {
+  ...REPLAY_EVENTS.find((e) => e.id === "mayfield-2021")!,
+  from: Date.parse("2021-12-11T03:20:00Z"),
+  to: Date.parse("2021-12-11T03:35:00Z")
+};
+const settings = () => ({ wording: "plain" as const, maxTier: 4 as const });
+
+test("the archive's names, lists and continuation", async () => {
+  assert.equal(archiveSite("KPAH"), "PAH");
+  assert.equal(keyTime("PAH_N0U_2021_12_11_03_29_39"), Date.parse("2021-12-11T03:29:39Z"));
+  assert.ok(Number.isNaN(keyTime("PAH_N0U_latest")));
+  assert.deepEqual(parseKeys("<IsTruncated>true</IsTruncated><Key>a</Key><Key>b</Key><NextContinuationToken>t+1</NextContinuationToken>"), { keys: ["a", "b"], next: "t+1" });
+  assert.equal(parseKeys("<IsTruncated>false</IsTruncated><NextContinuationToken>x</NextContinuationToken>").next, null);
+
+  const io = bucket(1);
+  const files = await listArchive("KPAH", "NMD", MAYFIELD.from, MAYFIELD.to, io);
+  assert.deepEqual(files.map((f) => f.key), ["PAH_NMD_2021_12_11_03_23_49", "PAH_NMD_2021_12_11_03_29_39"]);
+  assert.equal(io.asked.length, 2, "one hour's prefix, a page a file");
+  assert.match(io.asked[0], /prefix=PAH_NMD_2021_12_11_03$/);
+  const one = await listArchive("KPAH", "NMD", MAYFIELD.from, Date.parse("2021-12-11T03:25:00Z"), bucket());
+  assert.equal(one.length, 1, "only those in the span");
+});
+
+test("a replay narrates each scan once, steps back quietly, and is heard again from the start", async () => {
+  const io = bucket();
+  const r = new ReplaySession(MAYFIELD, { io, settings });
+  assert.deepEqual(await r.load(), { ok: true, scans: 2 });
+  assert.equal(io.asked.filter((u) => !u.includes("?")).length, 0, "loading only lists");
+  assert.equal(r.index, 0);
+
+  const first = await r.step(1);
+  assert.equal(first.index, 1);
+  assert.equal(first.count, 2);
+  assert.equal(first.time.toISOString(), "2021-12-11T03:23:49.000Z");
+  assert.ok(first.spoken.length > 0, "the first scan is summed up");
+  assert.match(first.spoken.join(" "), /Paducah/);
+  assert.equal(r.storms().newest?.toISOString(), "2021-12-11T03:23:49.000Z");
+  const firstStorms = r.storms().storms.length;
+  assert.ok(firstStorms > 0);
+
+  const second = await r.step(2);
+  assert.equal(second.time.toISOString(), "2021-12-11T03:29:39.000Z");
+  assert.ok(r.atEnd);
+  assert.match(second.spoken.join(" "), /Mayfield/, "said from the event's town");
+
+  const back = await r.step(1);
+  assert.deepEqual(back.spoken, [], "going back says nothing new");
+  assert.equal(r.storms().newest?.toISOString(), "2021-12-11T03:23:49.000Z", "the storms as they were");
+  assert.equal(r.storms().storms.length, firstStorms);
+  assert.deepEqual((await r.step(2)).spoken, [], "nor going over it again");
+  assert.deepEqual((await r.step(5)).index, 2, "no further than the last");
+
+  r.restart();
+  assert.equal(r.index, 0);
+  assert.deepEqual((await r.step(1)).spoken, first.spoken, "heard again from the start");
+  const fetched = io.asked.filter((u) => !u.includes("?"));
+  assert.equal(new Set(fetched).size, fetched.length, "each file fetched once");
+  r.stop();
+});
+
+test("the pictures and past scans follow the replay's time, back as well as forward", async () => {
+  const r = new ReplaySession(MAYFIELD, { io: bucket(), settings });
+  await r.load();
+  await r.step(1);
+  const at1 = await r.pictures.load("KPAH", "velocity");
+  assert.equal(at1.state === "ready" && at1.field.scanTime.toISOString(), "2021-12-11T03:23:49.000Z");
+  await r.step(2);
+  const at2 = await r.pictures.load("KPAH", "velocity");
+  assert.equal(at2.state === "ready" && at2.field.scanTime.toISOString(), "2021-12-11T03:29:39.000Z");
+  const past = await r.history.load("KPAH", "N0U");
+  assert.equal(past.state === "ready" && past.frames.length, 2);
+  await r.step(1);
+  const again = await r.pictures.load("KPAH", "velocity");
+  assert.equal(again.state === "ready" && again.field.scanTime.toISOString(), "2021-12-11T03:23:49.000Z", "back in time is due too");
+  const pastAgain = await r.history.load("KPAH", "N0U");
+  assert.equal(pastAgain.state === "ready" && pastAgain.frames.length, 1, "nothing after the replay's time");
+  const srv = await r.pictures.load("KPAH", "srv");
+  assert.equal(srv.state === "ready" && typeof srv.motion, "object", "storm motion from the replay's tracking");
+  assert.equal((await r.pictures.load("KLSX", "velocity")).state, "failed", "only the replay's radar");
+  r.stop();
+});
+
+test("from 2022 the archive's super-resolution pictures stand in, and only mesocyclones and tracking are narrated", async () => {
+  const ev: ReplayEvent = {
+    ...REPLAY_EVENTS.find((e) => e.id === "rolling-fork-2023")!,
+    from: Date.parse("2023-03-25T00:55:00Z"),
+    to: Date.parse("2023-03-25T01:05:00Z")
+  };
+  assert.ok(ev.lacks);
+  const r = new ReplaySession(ev, { io: bucket(), settings });
+  assert.deepEqual(await r.load(), { ok: true, scans: 1 });
+  const step = await r.step(1);
+  assert.match(step.spoken.join(" "), /Rolling Fork/);
+  const dbz = await r.pictures.load("KDGX", "reflectivity");
+  assert.equal(dbz.state === "ready" && dbz.field.code, 153);
+  const vel = await r.pictures.load("KDGX", "velocity");
+  assert.equal(vel.state === "ready" && vel.field.code, 154);
+  r.stop();
+});
+
+test("a span with nothing archived, or an archive that can't be reached, doesn't load", async () => {
+  const empty = new ReplaySession({ ...MAYFIELD, from: Date.parse("2021-12-11T05:00:00Z"), to: Date.parse("2021-12-11T05:30:00Z") }, { io: bucket(), settings });
+  assert.deepEqual(await empty.load(), { ok: false, error: "the archive has no scans from this radar then" });
+  const down: ArchiveIO = { text: async () => { throw new Error("offline"); }, bytes: async () => { throw new Error("offline"); } };
+  assert.deepEqual(await new ReplaySession(MAYFIELD, { io: down, settings }).load(), { ok: false, error: "offline" });
+});

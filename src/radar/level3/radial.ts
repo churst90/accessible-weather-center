@@ -7,7 +7,11 @@
  * - 99, velocity (N0U): 0.25 km boxes to 300 km, metres a second in half
  *   steps from -63.5, toward the radar negative;
  * - 161, correlation coefficient (N0C): 0.25 km boxes to 300 km, each level
- *   a ratio by the scale and offset in the description block.
+ *   a ratio by the scale and offset in the description block;
+ * - 153 and 154, the super-resolution reflectivity (N0B) and velocity (N0G):
+ *   0.25 km boxes and half-degree radials, levels as 94's and 99's. The
+ *   archive keeps these instead of 94 and 99 from 2022, so replays of
+ *   later storms read them.
  *
  * Storm-relative velocity isn't read: the radar's own (56) has only 16
  * coarse levels. It's made here from the velocity, less the storm motion
@@ -31,7 +35,7 @@ export type FieldKind = "reflectivity" | "velocity" | "srv" | "cc";
 
 export interface RadialField {
   kind: FieldKind;
-  /** Product code: 94, 99 or 161. */
+  /** Product code: 94, 99, 153, 154 or 161. */
   code: number;
   /** The radar's position and antenna height above sea level. */
   radar: { lat: number; lon: number; heightFt: number };
@@ -60,6 +64,8 @@ export interface RadialField {
 export const REFLECTIVITY = 94;
 export const VELOCITY = 99;
 export const CORRELATION = 161;
+export const SR_REFLECTIVITY = 153;
+export const SR_VELOCITY = 154;
 
 const MESSAGE_HEADER = 18;
 const HEADERS = 120;
@@ -69,20 +75,32 @@ const KM_PER_MI = 1.609344;
 const DIGITAL_RADIAL = 16;
 
 /** Box length by product; the packet's own scale factor doesn't carry it. */
-const BIN_KM: Record<number, number> = { [REFLECTIVITY]: 1, [VELOCITY]: 0.25, [CORRELATION]: 0.25 };
-const KIND: Record<number, FieldKind> = { [REFLECTIVITY]: "reflectivity", [VELOCITY]: "velocity", [CORRELATION]: "cc" };
+const BIN_KM: Record<number, number> = {
+  [REFLECTIVITY]: 1,
+  [VELOCITY]: 0.25,
+  [CORRELATION]: 0.25,
+  [SR_REFLECTIVITY]: 0.25,
+  [SR_VELOCITY]: 0.25
+};
+const KIND: Record<number, FieldKind> = {
+  [REFLECTIVITY]: "reflectivity",
+  [VELOCITY]: "velocity",
+  [CORRELATION]: "cc",
+  [SR_REFLECTIVITY]: "reflectivity",
+  [SR_VELOCITY]: "velocity"
+};
 
 /** Description block halfword `n`, counted from 1 at the message header as the ICD does. */
 const halfword = (view: DataView, n: number) => view.getInt16((n - 1) * 2);
 
 function levelValues(code: number, view: DataView): Float32Array | null {
   const values = new Float32Array(256).fill(NaN);
-  if (code === REFLECTIVITY || code === VELOCITY) {
+  if (code === REFLECTIVITY || code === VELOCITY || code === SR_REFLECTIVITY || code === SR_VELOCITY) {
     const min = halfword(view, 31) / 10;
     const step = halfword(view, 32) / 10;
     const count = halfword(view, 33);
     if (step <= 0 || count < 1 || count > 254) return null;
-    const scale = code === VELOCITY ? KT_PER_MS : 1;
+    const scale = code === VELOCITY || code === SR_VELOCITY ? KT_PER_MS : 1;
     for (let l = 2; l < 2 + count; l++) values[l] = (min + (l - 2) * step) * scale;
     return values;
   }

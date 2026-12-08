@@ -82,16 +82,20 @@ interface Series {
 
 export interface RadarHistoryOptions {
   fetch?: (site: string, product: Level3Name, file: Level3File) => Promise<Level3FetchResult>;
+  /** The scans to choose from, newest first, in place of the gateway's listing: a replay's. */
+  list?: (site: string, product: Level3Name) => Promise<ListedScan[] | null>;
   now?: () => number;
 }
 
 export class RadarHistory {
   private readonly series = new Map<string, Series>();
   private readonly fetcher: NonNullable<RadarHistoryOptions["fetch"]>;
+  private readonly lister: NonNullable<RadarHistoryOptions["list"]>;
   private readonly now: () => number;
 
   constructor(opts: RadarHistoryOptions = {}) {
     this.fetcher = opts.fetch ?? ((site, product, file) => fetchLevel3(site, product, null, undefined, file));
+    this.lister = opts.list ?? ((site, product) => this.gatewayListing(site, product));
     this.now = opts.now ?? Date.now;
   }
 
@@ -134,20 +138,28 @@ export class RadarHistory {
     return series.loading;
   }
 
+  private async gatewayListing(site: string, product: Level3Name): Promise<ListedScan[] | null> {
+    const res = await this.fetcher(site, product, "");
+    if (!res.ok) throw new Error(res.error);
+    return res.changed ? parseListing(new TextDecoder().decode(res.bytes)) : null;
+  }
+
   private async update(site: string, product: Level3Name, s: Series): Promise<void> {
-    let res: Level3FetchResult;
+    let listed: ListedScan[] | null;
+    let error = "no listing";
     try {
-      res = await this.fetcher(site, product, "");
+      listed = await this.lister(site, product);
     } catch (err) {
-      res = { ok: false, error: err instanceof Error ? err.message : String(err) };
+      listed = null;
+      error = err instanceof Error ? err.message : String(err);
     }
     s.listedAt = this.now();
-    if (!res.ok || !res.changed) {
+    if (!listed) {
       s.failedAt = this.now();
-      s.error = res.ok ? "no listing" : res.error;
+      s.error = error;
       return;
     }
-    const chosen = chooseScans(parseListing(new TextDecoder().decode(res.bytes)));
+    const chosen = chooseScans(listed);
     const wanted = chosen.filter((c) => !s.fields.has(`${c.file} ${c.time}`));
     for (let i = 0; i < wanted.length; i += AT_ONCE) {
       await Promise.all(

@@ -1,0 +1,357 @@
+/**
+ * Replaying a past storm from the radar archive, scan by scan, through the
+ * same narration as the live radar.
+ *
+ * A replay steps through the radar's volume scans, the times its
+ * detections were made. Each step forward past the furthest reached is
+ * handed to a narration service of the replay's own, whose clock is the
+ * replay's time, and what it says comes back from `step`. Stepping back,
+ * or forward again over scans already heard, says nothing new: the
+ * service is rebuilt silently from the first scan to the one shown, so
+ * its storms are as they were, and narration picks up past the furthest.
+ * `restart` hears it all again from the first.
+ *
+ * What it says is only ever returned as words. Nothing here can notify:
+ * the replay's service is given no messages feed, and the news it hands
+ * over keeps only what's spoken, never its notices or sound.
+ *
+ * The pictures the Grid Explorer reads come from `pictures` and `history`,
+ * which serve the archived file at or before the replay's time. Their own
+ * clock only moves forward, a step at a time, so going back in the replay
+ * still counts as due to look again.
+ *
+ * Files are fetched as asked for and kept while the replay is open.
+ */
+import type { RadarSite } from "../../core/radar/beam";
+import { archiveSite, fetchArchived, listArchive, type ArchiveIO, type ArchiveProduct, type ArchivedFile } from "./archive";
+import { LEVEL3_PRODUCTS, type Level3FeedOptions, type Level3Scan } from "./feed";
+import type { Level3FetchResult, Level3Name } from "./fetch";
+import { RadarHistory, type ListedScan } from "./history";
+import type { NarrationPlace, RadarWording } from "./narrate";
+import type { Tier } from "./narrator";
+import { RadarPictures } from "./pictures";
+import { readLevel3, type Level3Product } from "./product";
+import { RadarNarrationService, speechOrder, type RadarStormsNow } from "./service";
+
+export interface ReplayEvent {
+  id: string;
+  /** "Rolling Fork, Mississippi" */
+  name: string;
+  /** "Rolling Fork" */
+  short: string;
+  site: RadarSite;
+  /** The span replayed, UTC. */
+  from: number;
+  to: number;
+  /** Distances are said from here. */
+  place: NarrationPlace;
+  timeZone: string;
+  /** What the archive lacks for this one, said in the list and at the start. */
+  lacks: string | null;
+}
+
+const MS = (iso: string) => Date.parse(iso);
+
+export const REPLAY_EVENTS: readonly ReplayEvent[] = [
+  {
+    id: "mayfield-2021",
+    name: "Mayfield, Kentucky",
+    short: "Mayfield",
+    site: { id: "KPAH", name: "Paducah", coord: { lat: 37.068, lon: -88.772 } },
+    from: MS("2021-12-11T02:30:00Z"),
+    to: MS("2021-12-11T04:15:00Z"),
+    place: { name: "Mayfield", coord: { lat: 36.7418, lon: -88.6367 }, timeZone: "America/Chicago" },
+    timeZone: "America/Chicago",
+    lacks: null
+  },
+  {
+    id: "rolling-fork-2023",
+    name: "Rolling Fork, Mississippi",
+    short: "Rolling Fork",
+    site: { id: "KDGX", name: "Jackson", coord: { lat: 32.28, lon: -89.984 } },
+    from: MS("2023-03-25T00:15:00Z"),
+    to: MS("2023-03-25T01:50:00Z"),
+    place: { name: "Rolling Fork", coord: { lat: 32.9068, lon: -90.8782 }, timeZone: "America/Chicago" },
+    timeZone: "America/Chicago",
+    lacks: "The archive has mesocyclones and storm tracking for this one, but no tornado signatures or hail."
+  }
+];
+
+/** Why some storms aren't listed. */
+export const NOT_ARCHIVED =
+  "Joplin, 2011, and Moore, 2013, aren't here: the radar archive replays read begins in 2020. " +
+  "They'll come with the full-detail radar data.";
+
+/** The archive's pictures, the gateway's first and the super-resolution ones from 2022 after. */
+const PICTURE_FILES: Partial<Record<Level3Name, ArchiveProduct[]>> = {
+  N0Q: ["N0Q", "N0B"],
+  N0U: ["N0U", "N0G"],
+  N0C: ["N0C"]
+};
+const CACHE_FILES = 80;
+/** The pictures' own clock moves this much each step, past their refresh times. */
+const TICK_MS = 10 * 60_000;
+
+export interface ReplaySessionOptions {
+  io?: ArchiveIO;
+  /** Read at each scan, as the live narration's are. */
+  settings(): { wording: RadarWording; maxTier: Tier };
+}
+
+export interface ReplayStep {
+  /** 1-based. */
+  index: number;
+  count: number;
+  time: Date;
+  /** What's new, for scans not heard before; empty otherwise. */
+  spoken: string[];
+}
+
+export type ReplayLoad = { ok: true; scans: number } | { ok: false; error: string };
+
+export class ReplaySession {
+  readonly event: ReplayEvent;
+  private readonly io: ArchiveIO | undefined;
+  private readonly opts: ReplaySessionOptions;
+  /** Each detection product's files, by scan time. */
+  private readonly detections = new Map<number, Partial<Record<Level3Name, string>>>();
+  private volumes: number[] = [];
+  /** Each picture's files, oldest first. */
+  private readonly pictureFiles = new Map<Level3Name, ArchivedFile[]>();
+  private readonly bytes = new Map<string, Promise<Uint8Array>>();
+  private readonly products = new Map<string, Level3Product | null>();
+  private service: RadarNarrationService | null = null;
+  private onScan: ((scan: Level3Scan) => void) | null = null;
+  private flushNow: (() => void) | null = null;
+  private heard: string[] = [];
+  /** The scan shown, -1 before the first, and the furthest narrated. */
+  private at = -1;
+  private furthest = -1;
+  private ticks = 0;
+  readonly pictures: RadarPictures;
+  readonly history: RadarHistory;
+
+  constructor(event: ReplayEvent, opts: ReplaySessionOptions) {
+    this.event = event;
+    this.io = opts.io;
+    this.opts = opts;
+    const clock = () => this.ticks * TICK_MS;
+    this.pictures = new RadarPictures({ fetch: (site, product, since) => this.servePicture(site, product, since), now: clock });
+    this.history = new RadarHistory({
+      fetch: (site, product, file) => this.serveHistory(site, product, file),
+      list: async (site, product) => this.listHistory(site, product),
+      now: clock
+    });
+  }
+
+  /** Finds the replay's files. Nothing is fetched but the archive's lists. */
+  async load(): Promise<ReplayLoad> {
+    const { site, from, to } = this.event;
+    try {
+      const det = await Promise.all(LEVEL3_PRODUCTS.map(async (p) => [p, await listArchive(site.id, p, from, to, this.io)] as const));
+      for (const [product, files] of det) {
+        for (const f of files) {
+          const at = this.detections.get(f.time) ?? {};
+          at[product] = f.key;
+          this.detections.set(f.time, at);
+        }
+      }
+      this.volumes = [...this.detections.keys()].sort((a, b) => a - b);
+      // Pictures reach back before the first scan, for stepping back through them.
+      for (const [product, names] of Object.entries(PICTURE_FILES) as Array<[Level3Name, ArchiveProduct[]]>) {
+        for (const name of names) {
+          const files = await listArchive(site.id, name, from - 2 * 3_600_000, to, this.io);
+          if (files.length) {
+            this.pictureFiles.set(product, files);
+            break;
+          }
+        }
+      }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+    if (this.volumes.length === 0) return { ok: false, error: "the archive has no scans from this radar then" };
+    return { ok: true, scans: this.volumes.length };
+  }
+
+  get count(): number {
+    return this.volumes.length;
+  }
+
+  /** The scan shown, 1-based; 0 before the first. */
+  get index(): number {
+    return this.at + 1;
+  }
+
+  /** The replay's time: the scan shown. */
+  get time(): Date {
+    return new Date(this.volumes[Math.max(this.at, 0)] ?? this.event.from);
+  }
+
+  get atEnd(): boolean {
+    return this.at >= this.volumes.length - 1;
+  }
+
+  /** The storms in the scan shown. */
+  storms(): RadarStormsNow {
+    return this.service?.storms() ?? { state: "waiting", storms: [], radars: [this.event.site.name], newest: null };
+  }
+
+  /** Goes to scan `index` (1-based). Narrates any scans past the furthest heard. */
+  async step(index: number): Promise<ReplayStep> {
+    const target = Math.max(0, Math.min(this.volumes.length - 1, index - 1));
+    this.ticks++;
+    if (target < this.at || !this.service) {
+      this.rebuild();
+      this.at = -1;
+    }
+    const spoken: string[] = [];
+    while (this.at < target) {
+      this.at++;
+      const loud = this.at > this.furthest;
+      spoken.push(...(await this.deliver(this.at, loud)));
+      if (loud) this.furthest = this.at;
+    }
+    return { index: this.at + 1, count: this.volumes.length, time: this.time, spoken };
+  }
+
+  /** Back to before the first scan, to be heard again from there. */
+  restart(): void {
+    this.rebuild();
+    this.at = -1;
+    this.furthest = -1;
+    this.ticks++;
+  }
+
+  stop(): void {
+    this.service?.stop();
+    this.service = null;
+  }
+
+  private rebuild(): void {
+    this.service?.stop();
+    this.onScan = null;
+    this.flushNow = null;
+    this.service = new RadarNarrationService({
+      settings: this.opts.settings,
+      onNews: (news) => {
+        this.heard.push(...speechOrder(news));
+      },
+      makeFeed: (o: Level3FeedOptions) => {
+        this.onScan = o.onScan;
+        return { start() {}, stop() {} };
+      },
+      clock: () => this.volumes[Math.max(this.at, 0)] ?? this.event.from,
+      // Each scan's news is told when it's handed over, not after a wait.
+      setTimer: (fn) => {
+        this.flushNow = fn;
+        return 1;
+      },
+      clearTimer: () => {
+        this.flushNow = null;
+      }
+    });
+    this.service.watch([this.event.site], [this.event.place]);
+  }
+
+  private async deliver(i: number, loud: boolean): Promise<string[]> {
+    const time = this.volumes[i];
+    const files = this.detections.get(time) ?? {};
+    const products: Level3Scan["products"] = {};
+    await Promise.all(
+      (Object.entries(files) as Array<[Level3Name, string]>).map(async ([name, key]) => {
+        const p = await this.product(key);
+        if (p) products[name] = p;
+      })
+    );
+    this.heard = [];
+    this.onScan?.({ site: this.event.site.id.toUpperCase(), scanTime: new Date(time), products });
+    const flush = this.flushNow;
+    this.flushNow = null;
+    flush?.();
+    const said = this.heard;
+    this.heard = [];
+    return loud ? said : [];
+  }
+
+  private async product(key: string): Promise<Level3Product | null> {
+    if (this.products.has(key)) return this.products.get(key)!;
+    let p: Level3Product | null = null;
+    try {
+      p = readLevel3(await this.file(key));
+    } catch {
+      p = null;
+    }
+    this.products.set(key, p);
+    return p;
+  }
+
+  private file(key: string): Promise<Uint8Array> {
+    let f = this.bytes.get(key);
+    if (f) {
+      this.bytes.delete(key);
+      this.bytes.set(key, f);
+      return f;
+    }
+    f = fetchArchived(key, this.io);
+    f.catch(() => this.bytes.delete(key));
+    this.bytes.set(key, f);
+    for (const old of this.bytes.keys()) {
+      if (this.bytes.size <= CACHE_FILES) break;
+      this.bytes.delete(old);
+    }
+    return f;
+  }
+
+  private shownTime(): number {
+    return this.volumes[Math.max(this.at, 0)] ?? this.event.from;
+  }
+
+  /** The file a picture is at the replay's time: the newest at or before it. */
+  private fileAt(product: Level3Name): ArchivedFile | null {
+    const t = this.shownTime();
+    if (product === "NST") {
+      const time = [...this.volumes].reverse().find((v) => v <= t);
+      const key = time === undefined ? undefined : this.detections.get(time)?.NST;
+      return key && time !== undefined ? { key, time } : null;
+    }
+    const files = this.pictureFiles.get(product) ?? [];
+    for (let i = files.length - 1; i >= 0; i--) if (files[i].time <= t) return files[i];
+    return null;
+  }
+
+  private async servePicture(site: string, product: Level3Name, since: string | null): Promise<Level3FetchResult> {
+    if (archiveSite(site) !== archiveSite(this.event.site.id)) return { ok: false, error: "not this replay's radar" };
+    const f = this.fileAt(product);
+    if (!f) return { ok: false, error: "the archive has no such scan then" };
+    if (f.key === since) return { ok: true, changed: false };
+    try {
+      return { ok: true, changed: true, bytes: await this.file(f.key), lastModified: f.key };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  /** Past scans at the replay's time, named by their place in the archive's list. */
+  private listHistory(site: string, product: Level3Name): ListedScan[] | null {
+    if (archiveSite(site) !== archiveSite(this.event.site.id)) return null;
+    const t = this.shownTime();
+    const files = this.pictureFiles.get(product) ?? [];
+    const out: ListedScan[] = [];
+    for (let i = files.length - 1; i >= 0; i--) {
+      if (files[i].time <= t) out.push({ file: `sn.${String(i).padStart(4, "0")}`, time: files[i].time });
+    }
+    return out.length ? out : null;
+  }
+
+  private async serveHistory(site: string, product: Level3Name, file: string): Promise<Level3FetchResult> {
+    const i = /^sn\.(\d{4})$/.exec(file);
+    const f = i ? this.pictureFiles.get(product)?.[+i[1]] : undefined;
+    if (!f || archiveSite(site) !== archiveSite(this.event.site.id)) return { ok: false, error: "the archive has no such scan" };
+    try {
+      return { ok: true, changed: true, bytes: await this.file(f.key), lastModified: null };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+}
