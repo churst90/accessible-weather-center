@@ -58,6 +58,12 @@ const RADAR_WORDINGS: ReadonlyArray<[Settings["radarWording"], string]> = [
   ["both", "Both: plain words, then radar terms in brackets"]
 ];
 
+/** One radar's velocity on the map. */
+const VELOCITY_COLORS: ReadonlyArray<[Settings["radarVelocityColors"], string]> = [
+  ["red-green", "Green toward the radar, red away (the usual)"],
+  ["blue-orange", "Blue toward the radar, orange away (colour-blind friendly)"]
+];
+
 /** How much of the radar's news is told; each includes those above it. */
 const RADAR_TIERS: ReadonlyArray<[Settings["radarMaxTier"], string]> = [
   [1, "Tornado signatures only"],
@@ -302,6 +308,26 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               Weather and alert icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating.
               Also on whenever your system asks for reduced motion.
             </p>
+            <fieldset style={{ ...GROUP, marginTop: 12 }} aria-describedby="awc-velocity-colors-help">
+              <legend style={GROUP_LEGEND}>Velocity colours</legend>
+              {VELOCITY_COLORS.map(([value, label], i) => (
+                <label key={value} style={{ display: "block" }}>
+                  <input
+                    type="radio"
+                    name="awc-velocity-colors"
+                    value={value}
+                    checked={settings.radarVelocityColors === value}
+                    onChange={() => store.update({ radarVelocityColors: value })}
+                    aria-describedby={i === 0 ? "awc-velocity-colors-help" : undefined}
+                  />{" "}
+                  {label}
+                </label>
+              ))}
+              <p id="awc-velocity-colors-help" style={{ ...HINT, marginBottom: 0 }}>
+                For the radar&apos;s velocity on Map Navigation&apos;s map, chosen with L in the Grid Explorer. Either
+                way, toward the radar is the lighter colour.
+              </p>
+            </fieldset>
           </fieldset>
 
           {login?.supported && (

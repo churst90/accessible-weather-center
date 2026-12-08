@@ -91,3 +91,22 @@ test("with the detections off, their groups stay, disabled; the rain and snow sw
     m.unmount();
   }
 });
+
+test("velocity's colours are a choice of two under Display, the usual first and chosen, and saved", () => {
+  const store = new SettingsStore();
+  const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
+  try {
+    const colors = radios("Velocity colours");
+    assert.deepEqual(colors.map((c) => c.label), [
+      "Green toward the radar, red away (the usual)",
+      "Blue toward the radar, orange away (colour-blind friendly)"
+    ]);
+    assert.equal(colors[0].input.checked, true);
+    assert.match(document.getElementById(colors[0].input.getAttribute("aria-describedby")!)!.textContent!, /toward the radar is the lighter colour/);
+    assert.equal(group("Velocity colours").disabled, false, "not tied to the detections");
+    act(() => { colors[1].input.click(); });
+    assert.equal(store.get().radarVelocityColors, "blue-orange");
+  } finally {
+    m.unmount();
+  }
+});

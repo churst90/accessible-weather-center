@@ -8,6 +8,9 @@ import { alertLevel, type AlertLevel } from "../../core/alerts/alertLevel";
 import { formatLocalTime } from "../../core/time";
 import { RepaintedTileCache } from "../../core/radar/RepaintedTileCache";
 import { radarKeyMode, radarRamp, type RadarRamp, type RadarRampId } from "../../core/radar/RadarRamp";
+import { fieldKey, palette as fieldPalette, type Swatch, type VelocityColors } from "../../radar/level3/fieldColors";
+import { paintField } from "../../radar/level3/paint";
+import { mapLayerDescription, mapLayerStamp, type MapLayer } from "../../radar/level3/mapLayer";
 import {
   TILE_SIZE,
   lonToTileX,
@@ -30,6 +33,10 @@ import {
  *   6. Home location marker
  *   7. Highlight crosshair (for map nav focus)
  *   8. Storm marker key, radar colour key, timestamp
+ *
+ * Given a `layer`, one radar's picture (src/radar/level3/mapLayer.ts) is
+ * drawn in place of the RainViewer loop, with its own key and stamp: a
+ * single scan, so the loop stops while it's shown.
  *
  * This component is purely decorative — aria-hidden. All meaningful content
  * is in the accessible storm table rendered alongside it.
@@ -79,6 +86,10 @@ interface Props {
    * map draws no colour key of its own for that one.
    */
   ramp?: RadarRampId;
+  /** One radar's picture, drawn instead of the mosaic loop. */
+  layer?: MapLayer | null;
+  /** Velocity's colours, for `layer`. */
+  velocityColors?: VelocityColors;
 }
 
 /** High contrast is a body attribute (App.tsx); the canvas reads it per frame. */
@@ -104,7 +115,9 @@ export function RadarMapCanvas({
   baseMap = "dark",
   timeZone,
   describe = false,
-  ramp: rampId = "weatherscan"
+  ramp: rampId = "weatherscan",
+  layer = null,
+  velocityColors = "red-green"
 }: Props) {
   const ramp = radarRamp(rampId);
   const paint = useMemo(() => new RepaintedTileCache(ramp), [ramp]);
@@ -122,6 +135,14 @@ export function RadarMapCanvas({
   alertsRef.current = alerts;
   const highlightRef = useRef(highlightCoord);
   highlightRef.current = highlightCoord;
+  const layerRef = useRef(layer);
+  layerRef.current = layer;
+  const colorsRef = useRef(velocityColors);
+  colorsRef.current = velocityColors;
+  /** The layer as last painted, kept until the picture, view or colours change. */
+  const paintedRef = useRef<{ key: string; field: MapLayer["field"]; image: HTMLCanvasElement } | null>(null);
+  /** Bumped by each start of the loop, so an older one stops. */
+  const loopGenRef = useRef(0);
 
   const getFrames = useCallback((): RainViewerFrame[] => {
     const m = manifestRef.current;
@@ -202,8 +223,19 @@ export function RadarMapCanvas({
         }
       }
 
-      // Layer 2: Radar tiles, repainted, with opacity.
-      if (manifest) {
+      // Layer 2: one radar's picture, or the mosaic's tiles, repainted, with opacity.
+      const shown = layerRef.current;
+      if (shown) {
+        const image = paintedLayer(shown, { zoom, minTx, minTy, cols: gridCols, rows: gridRows, width: Math.round(w / 2), height: Math.round(h / 2) });
+        if (image) {
+          ctx.save();
+          // Doubled without smoothing: the boxes keep their edges, and an
+          // edge line stays one colour.
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(image, 0, 0, w, h);
+          ctx.restore();
+        }
+      } else if (manifest) {
         const frames = getFrames();
         const frame = frames[frameIdx];
         if (frame) {
@@ -261,45 +293,66 @@ export function RadarMapCanvas({
 
       // Layer 8: Storm marker key, radar colour key, timestamp.
       drawPrecipLegend(ctx, w, h);
-      // The v2 keys its own steps in the header.
-      if (ramp.id === "weatherscan") {
+      // The canvas is drawn at 800 wide and scaled by CSS; where it is
+      // shown much smaller, as in the L-bar, grow the key to stay legible.
+      const shownW = canvas.clientWidth;
+      const keyScale = shownW > 0 ? Math.min(1.75, Math.max(1, w / shownW)) : 1;
+      if (shown) {
+        drawFieldKey(ctx, h, shown, colorsRef.current, keyScale);
+        const stamp = mapLayerStamp(shown, new Date(), timeZone);
+        drawStamp(ctx, stamp.old ? `${stamp.text}, ${stamp.old}` : stamp.text, stamp.old ? "#ffcc00" : "#ffffff");
+      } else if (ramp.id === "weatherscan") {
+        // The v2 keys its own steps in the header.
         // Like TWC's machines, the key follows the whole loop, not one frame.
         let loopSnow = 0;
         for (const f of getFrames()) loopSnow += snowByFrameRef.current.get(f.path) ?? 0;
-        // The canvas is drawn at 800 wide and scaled by CSS; where it is
-        // shown much smaller, as in the L-bar, grow the key to stay legible.
-        const shown = canvas.clientWidth;
-        const keyScale = shown > 0 ? Math.min(1.75, Math.max(1, w / shown)) : 1;
         drawRadarKey(ctx, w, h, ramp, radarKeyMode(loopSnow), keyScale);
       }
 
-      if (manifest) {
+      if (manifest && !shown) {
         const frames = getFrames();
         const frame = frames[frameIdx];
         if (frame) {
           const time = new Date(frame.time * 1000);
           const label = formatLocalTime(time, timeZone);
           const isNowcast = frameIdx >= manifest.radar.past.length;
-          const tag = isNowcast ? `${label} (forecast)` : label;
-
-          ctx.font = "bold 14px sans-serif";
-          ctx.textAlign = "left";
-          ctx.textBaseline = "top";
-          const metrics = ctx.measureText(tag);
-          const pad = 6;
-          ctx.fillStyle = highContrast() ? "#000000" : "rgba(0, 0, 0, 0.7)";
-          ctx.fillRect(8, 8, metrics.width + pad * 2, 24);
-          ctx.fillStyle = isNowcast ? "#ffcc00" : "#ffffff";
-          ctx.fillText(tag, 8 + pad, 12);
+          drawStamp(ctx, isNowcast ? `${label} (forecast)` : label, isNowcast ? "#ffcc00" : "#ffffff");
         }
       }
     },
     [center, zoom, radarOpacity, coordToCanvas, getFrames, baseMap, timeZone, paint, ramp, rainviewer]
   );
 
+  /** The layer painted at half the map's size, from the last paint while nothing it depends on has changed. */
+  function paintedLayer(shown: MapLayer, view: Parameters<typeof paintField>[1]): HTMLCanvasElement | null {
+    const hc = highContrast();
+    const key = `${shown.kind} ${colorsRef.current} ${hc} ${view.zoom} ${view.minTx} ${view.minTy} ${view.cols} ${view.rows} ${view.width} ${view.height}`;
+    const held = paintedRef.current;
+    if (held && held.key === key && held.field === shown.field) return held.image;
+    const image = document.createElement("canvas");
+    image.width = view.width;
+    image.height = view.height;
+    const ictx = image.getContext("2d");
+    if (!ictx) return null;
+    const px = paintField(shown.field, view, fieldPalette(shown.kind, colorsRef.current, hc));
+    ictx.putImageData(new ImageData(px, view.width, view.height), 0, 0);
+    paintedRef.current = { key, field: shown.field, image };
+    return image;
+  }
+
   /** Animation loop: advance through radar frames. */
   const animate = useCallback(() => {
     if (!mountedRef.current) return;
+    // One loop at a time: a start from elsewhere (a layer shown or taken
+    // away) replaces the one running.
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    animTimerRef.current = null;
+    const gen = ++loopGenRef.current;
+    // One radar's picture is a single scan: drawn, and the loop stopped.
+    if (layerRef.current) {
+      void drawFrame(frameIndexRef.current);
+      return;
+    }
     const frames = getFrames();
     if (frames.length === 0) {
       animTimerRef.current = setTimeout(animate, 2000);
@@ -317,7 +370,7 @@ export function RadarMapCanvas({
 
     const idx = frameIndexRef.current % frames.length;
     void drawFrame(idx).then(() => {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || gen !== loopGenRef.current) return;
       frameIndexRef.current = idx + 1;
       const isLast = idx === frames.length - 1;
       const delay = isLast ? LAST_FRAME_PAUSE_MS : FRAME_DELAY_MS;
@@ -379,10 +432,27 @@ export function RadarMapCanvas({
   // Re-draw the current frame when storms, alerts, or highlight change.
   useEffect(() => {
     const frames = getFrames();
-    if (frames.length === 0) return;
-    const idx = Math.max(0, (frameIndexRef.current - 1) % frames.length);
+    if (frames.length === 0 && !layerRef.current) return;
+    const idx = Math.max(0, (frameIndexRef.current - 1) % Math.max(1, frames.length));
     void drawFrame(idx);
-  }, [storms, alerts, highlightCoord, drawFrame, getFrames]);
+  }, [storms, alerts, highlightCoord, velocityColors, drawFrame, getFrames]);
+
+  // A layer shown stops the loop; taken away, the loop starts again.
+  const firstLayerRef = useRef(true);
+  useEffect(() => {
+    if (firstLayerRef.current) {
+      firstLayerRef.current = false;
+      return;
+    }
+    animate();
+  }, [layer, animate]);
+
+  // A layer's stamp says its age, so it's redrawn each minute while shown.
+  useEffect(() => {
+    if (!layer) return;
+    const t = setInterval(() => void drawFrame(frameIndexRef.current), 60_000);
+    return () => clearInterval(t);
+  }, [layer, drawFrame]);
 
   return (
     <>
@@ -406,9 +476,9 @@ export function RadarMapCanvas({
     {describe && (
       <p className="sr-only">
         Radar map centered on your location, with rings at 50, 100 and {RADIUS_MI} miles.{" "}
-        {ramp.sentence} {radarKeySentence()} Warning areas are outlined, solid for warnings, dashed for
-        watches, dotted for advisories. Map © OpenStreetMap contributors © CARTO, radar
-        from RainViewer.
+        {layer ? mapLayerDescription(layer, velocityColors, new Date(), timeZone) : ramp.sentence} {radarKeySentence()}{" "}
+        Warning areas are outlined, solid for warnings, dashed for watches, dotted for advisories.
+        Map © OpenStreetMap contributors © CARTO, radar from {layer ? "the National Weather Service" : "RainViewer"}.
       </p>
     )}
     </>
@@ -416,6 +486,126 @@ export function RadarMapCanvas({
 }
 
 // ─── Drawing helpers ───
+
+/** The time stamp, top left: on a solid backing with a border in high contrast. */
+function drawStamp(ctx: CanvasRenderingContext2D, text: string, color: string): void {
+  const hc = highContrast();
+  ctx.save();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  const pad = 6;
+  // Smaller on a narrow map, down to the key's 12 px, so it isn't cut off.
+  const room = ctx.canvas.width - 16 - pad * 2;
+  let size = 14;
+  ctx.font = `bold ${size}px sans-serif`;
+  while (size > 12 && ctx.measureText(text).width > room) ctx.font = `bold ${--size}px sans-serif`;
+  const boxW = Math.min(ctx.measureText(text).width, room) + pad * 2;
+  ctx.fillStyle = hc ? "#000000" : "rgba(0, 0, 0, 0.7)";
+  ctx.fillRect(8, 8, boxW, 24);
+  if (hc) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(9, 9, boxW - 2, 22);
+  }
+  ctx.fillStyle = hc ? "#ffffff" : color;
+  ctx.fillText(text, 8 + pad, 12, room);
+  ctx.restore();
+}
+
+/** A key swatch: outlined, and striped where the map stripes it. */
+function drawSwatch(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, swatch: Swatch): void {
+  const [r, g, b] = swatch.rgb;
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.fillRect(x, y, w, h);
+  if (swatch.hatch) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    hatch(ctx, x, y, w, h);
+    ctx.restore();
+  }
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+
+/**
+ * One radar picture's key, bottom left, raised clear of the basemap credit:
+ * a title, then a label to each swatch or row of swatches, the swatches'
+ * values under them, and a note.
+ */
+function drawFieldKey(ctx: CanvasRenderingContext2D, h: number, layer: MapLayer, colors: VelocityColors, scale: number): void {
+  const key = fieldKey(layer.kind, colors);
+  const hc = highContrast();
+  const font = Math.round(12 * scale);
+  const size = Math.round(14 * scale);
+  const pad = Math.round(8 * scale);
+  const gap = Math.round(6 * scale);
+  const tickH = font + Math.round(2 * scale);
+  const titleH = Math.round(13 * scale) + gap;
+  ctx.save();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+
+  // Measured first, so the box fits its words.
+  ctx.font = `${font}px sans-serif`;
+  const rowLayout = key.rows.map((row) => {
+    const ticked = row.swatches.some((s) => s.tick);
+    // A single row of steps (reflectivity) sits edge to edge, each wide
+    // enough that its value fits under it.
+    const steps = row.swatches.length > 3;
+    const swatchW = steps ? Math.round(20 * scale) : size;
+    const step = steps ? swatchW : size + gap;
+    let tickEnd = 0;
+    row.swatches.forEach((s, i) => {
+      if (s.tick) tickEnd = Math.max(tickEnd, i * step + ctx.measureText(s.tick).width);
+    });
+    const swatchesW = row.swatches.length * step - (step - swatchW);
+    const labelX = swatchesW + gap;
+    const width = Math.max(tickEnd, row.label ? labelX + ctx.measureText(row.label).width : swatchesW);
+    return { row, step, swatchW, labelX, width, height: size + (ticked ? tickH : 0) + gap };
+  });
+  ctx.font = `bold ${Math.round(13 * scale)}px sans-serif`;
+  const titleW = ctx.measureText(key.title).width;
+  ctx.font = `${font}px sans-serif`;
+  const noteW = key.note ? ctx.measureText(key.note).width : 0;
+  const boxW = Math.ceil(Math.max(titleW, noteW, ...rowLayout.map((r) => r.width))) + pad * 2;
+  const boxH = pad * 2 + titleH + rowLayout.reduce((a, r) => a + r.height, 0) + (key.note ? font : -gap);
+  const x0 = 12;
+  const y0 = h - boxH - Math.round(40 * scale);
+
+  ctx.fillStyle = hc ? "#000000" : "rgba(0, 0, 0, 0.85)";
+  ctx.fillRect(x0, y0, boxW, boxH);
+  ctx.strokeStyle = hc ? "#ffffff" : "rgba(255, 255, 255, 0.3)";
+  ctx.lineWidth = hc ? 2 : 1;
+  ctx.strokeRect(x0 + 1, y0 + 1, boxW - 2, boxH - 2);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${Math.round(13 * scale)}px sans-serif`;
+  ctx.fillText(key.title, x0 + pad, y0 + pad);
+  ctx.font = `${font}px sans-serif`;
+  let y = y0 + pad + titleH;
+  for (const { row, step, swatchW, labelX, height } of rowLayout) {
+    row.swatches.forEach((s, i) => {
+      const x = x0 + pad + i * step;
+      drawSwatch(ctx, x, y, swatchW, size, s.swatch);
+      if (s.tick) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(s.tick, x, y + size + Math.round(2 * scale));
+      }
+    });
+    if (row.label) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(row.label, x0 + pad + labelX, y + Math.round((size - font) / 2));
+    }
+    y += height;
+  }
+  if (key.note) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(key.note, x0 + pad, y);
+  }
+  ctx.restore();
+}
 
 /** Draw an NWS alert polygon as a colored outline + semi-transparent fill. */
 function drawAlertPolygon(

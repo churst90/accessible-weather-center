@@ -335,6 +335,20 @@ With a radar layer, each arrow press says the value in place of the rain. The ra
 
 The layer stays chosen while the app is open. The screen shows it in the readout, as *Layer* and *On the layer*.
 
+#### The layer on the map
+
+A radar layer is also drawn on Map Navigation's map, in place of the rain and snow, and stays there in every mode until you choose *Rain and snow* again. Leaving the Grid Explorer for another mode says it once: *"The map is showing velocity."*, and a note under that mode's list says the same, and that `L` in the Grid Explorer changes it. The map's description, for screen readers, says what's drawn: the layer, the radar, the scan's time and age, the colours, and how far the radar reaches. Nothing is drawn past that.
+
+It's one scan, not a loop, refreshed every minute or so while Map Navigation is open. The time in the corner is the scan's, with its day once it's six hours old and its date once it's six days old; from 15 minutes old it says how old, in yellow.
+
+The key, at the bottom left, has a word for every colour:
+
+- *Reflectivity*: the Weather Service's colours, from cyan and blue for light, at 5 dBZ, through green from 20, yellow and orange from 35, red from 50 (heavy), to magenta from 65 (extreme), then purple, then white. Nothing under 5 is drawn.
+- *Velocity* and *storm-relative velocity*: green toward the radar and red away, each lighter the faster, with 10, 30 and 50 knots marked. Toward is always the lighter of the two at the same speed, so the sides differ in lightness as well as colour, and a dark line is drawn where they meet. Grey is nearly still; range folded is purple and striped. *Velocity colours*, in Settings → General → Display, makes it blue toward and orange away instead, for colour-blind eyes.
+- *Correlation coefficient*: pink for uniform, 0.95 and over; teal for mixed, 0.85 to 0.95; violet for very mixed, under 0.85.
+
+With *High contrast* on, the layer is drawn solid, every reflectivity step the key names is outlined in black, and the key and time sit on black with a white border.
+
 Steps are true miles in both directions — the app compensates for the fact that a degree of longitude shrinks as you move north, so a "10 mile" step east really is ten miles whether you're in Texas or Minnesota.
 
 ## The forecast discussion
@@ -654,6 +668,7 @@ Settings has five tabs: General, Sound, What to tell me, Scenes, and Updates and
 
 **Display**
 - *High contrast* — black backgrounds with yellow and white text, layered on any theme. It is also on whenever your system asks for more contrast, such as Windows High Contrast, whatever this box says.
+- *Velocity colours* — the radar's velocity on Map Navigation's map: green toward the radar and red away, as usual, or blue toward and orange away, for colour-blind eyes. Either way toward is the lighter colour.
 - *Reduce motion* — icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once. Also on whenever your system asks for reduced motion.
 
 **Startup** (installed desktop app)

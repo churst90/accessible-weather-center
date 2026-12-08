@@ -898,6 +898,13 @@ button.ws-map-nav-tab-active {
   outline-offset: 2px;
 }
 
+/* Which radar picture the map shows, under a mode's own panel. */
+.ws-map-nav-layer-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ws-text);
+}
+
 /* An alert's level, by shape: diamond, triangle, square, dot, ring. */
 .ws-map-nav-level {
   display: inline-block;

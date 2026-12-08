@@ -22,6 +22,7 @@ import { sampleField } from "../../radar/level3/radial";
 import type { RadarWording } from "../../radar/level3/narrate";
 import type { PictureKind, PictureState, RadarPictures, StormMotion } from "../../radar/level3/pictures";
 import { boxWords, GRID_LAYERS, LAYER_NAME, mphWords, scanAgeWords, type GridLayer } from "../../radar/level3/layerWords";
+import type { MapLayer } from "../../radar/level3/mapLayer";
 
 /** Another radar must be this much nearer before the cursor changes to it. */
 export const SWITCH_MARGIN_MI = 10;
@@ -94,6 +95,8 @@ export class GridLayerReader {
   /** Counts the reads, so a scan landing for an earlier one leaves the rows alone. */
   private asked = 0;
   rows: LayerRows = { layer: `${LAYER_NAME.rain}, from the radar mosaic`, value: null };
+  /** The picture last handed to the map, handed again while it's the same. */
+  private shown: MapLayer | null = null;
 
   constructor(pictures: RadarPictures) {
     this.pictures = pictures;
@@ -101,6 +104,21 @@ export class GridLayerReader {
 
   get layer(): GridLayer {
     return this.chosen;
+  }
+
+  /** What the map draws: the layer from the cursor's radar, once its scan is held. Null for the mosaic. */
+  picture(): MapLayer | null {
+    if (this.chosen === "rain" || !this.site) return (this.shown = null);
+    const state = this.pictures.peek(this.site.id, this.chosen);
+    if (state.state !== "ready") return (this.shown = null);
+    const s = this.shown;
+    if (s && s.kind === this.chosen && s.field === state.field && s.siteName === this.site.name) return s;
+    return (this.shown = { kind: this.chosen, field: state.field, siteName: this.site.name });
+  }
+
+  /** Asks for the newest scan of what the map shows; null when it shows the mosaic. */
+  refresh(): Promise<unknown> | null {
+    return this.chosen === "rain" || !this.site ? null : this.pictures.load(this.site.id, this.chosen);
   }
 
   /** The value under `at` as a sentence, with the scan's age when it's old, or null while it's fetched. */

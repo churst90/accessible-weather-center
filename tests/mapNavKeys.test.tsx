@@ -286,6 +286,24 @@ test("L changes the grid's layer; a scan that lands after another key is said fo
     keyOn(group, "Enter");
     assert.match(said[1], /Reflectivity: .*dBZ.*From the Paducah radar, \d+ miles \w+ of it, its lowest beam roughly [\d,]+ feet up there\. The \d+:29 PM scan, /);
     assert.doesNotMatch(said[1], /Nothing on radar at this location/, "the layer in place of the mosaic");
+
+    // The map shows the layer in every mode: described, said once on
+    // leaving the grid, and noted under the other modes' panels.
+    const map = () => [...document.querySelectorAll("p.sr-only")].map((p) => p.textContent).join(" ");
+    assert.match(map(), /Showing reflectivity from the Paducah radar, the Dec 10,? \d+:29 PM scan, an old one\. Reflectivity in dBZ: .* A single scan, not a loop\./);
+    assert.match(map(), /radar from the National Weather Service/);
+    said.length = 0;
+    keyOn(document.activeElement!, "PageDown");
+    await settle();
+    assert.match(said.join(" "), /mode\. The map is showing reflectivity\.$/);
+    assert.equal(
+      document.querySelector(".ws-map-nav-layer-note")?.textContent,
+      "The map is showing reflectivity from the Paducah radar. L in the Grid Explorer changes it."
+    );
+    said.length = 0;
+    keyOn(document.activeElement!, "PageDown");
+    await settle();
+    assert.doesNotMatch(said.join(" "), /The map is showing/, "said once");
   } finally {
     m.unmount();
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import type { Place, WeatherAlert, LatLon, LocationInfo, PrecipBand, StormPrecipType } from "../../core/types";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { StormScanner, RadarProbeResult } from "../../core/radar/StormScanner";
@@ -29,6 +29,7 @@ import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } 
 import { radarLinkNow } from "../../radar/reports/radarLink";
 import { RadarPictures } from "../../radar/level3/pictures";
 import { GridLayerReader, type LayerRows, type ReadContext } from "./gridLayer";
+import { layerWord, type MapLayer } from "../../radar/level3/mapLayer";
 import {
   REPORTS_LOADING_TEXT, StormReportsPanel, reportsCountText, reportsEmptyText, reportsTroubleText
 } from "./StormReportsMode";
@@ -194,6 +195,16 @@ export function MapNavView({
   const layerReaderRef = useRef<GridLayerReader | null>(null);
   layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures());
   const [layerRows, setLayerRows] = useState<LayerRows>(() => layerReaderRef.current!.rows);
+  /** The layer drawn on the map, in every mode: the reader's, as of this render. */
+  const mapLayer = layerReaderRef.current.picture();
+  const velocityColors = useSyncExternalStore(
+    (fn) => settings.subscribe(fn),
+    () => settings.get().radarVelocityColors
+  );
+  /** Bumped when the map's picture may have a newer scan. */
+  const [, setPictureTick] = useState(0);
+  /** The layer last said on leaving the grid, so it's said once, not at every mode. */
+  const layerToldRef = useRef<MapLayer["kind"] | null>(null);
   /** Bumped by each grid key that reads: a scan landing after another
    *  press is for a box already left, and isn't said. */
   const gridGenRef = useRef(0);
@@ -449,8 +460,13 @@ export function MapNavView({
       next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}`
       : next === "reports" && reportListRef.current === null ? ` ${REPORTS_LOADING_TEXT}`
       : "";
-    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}${loading}`, "ui");
-    else if (gridHint || loading) void announcer.announce(`${gridHint}${loading}`.trim(), "ui");
+    // Away from the grid, the map still shows the layer chosen there: said
+    // once, the first mode after choosing it.
+    const shown = next === "grid" ? null : layerReaderRef.current!.picture();
+    const told = shown && layerToldRef.current !== shown.kind ? ` The map is showing ${layerWord(shown.kind)}.` : "";
+    if (shown) layerToldRef.current = shown.kind;
+    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}${loading}${told}`, "ui");
+    else if (gridHint || loading || told) void announcer.announce(`${gridHint}${loading}${told}`.trim(), "ui");
   };
   const switchModeRef = useRef(switchMode);
   switchModeRef.current = switchMode;
@@ -666,8 +682,10 @@ export function MapNavView({
         const current = () => gridGenRef.current === gen && activeRef.current && modeRef.current === "grid";
         later?.then(
           (text) => {
-            if (!current()) return;
+            // The rows and the map take the scan whenever it lands; the
+            // reader keeps rows for an older press from overwriting.
             setLayerRows(reader.rows);
+            if (!current()) return;
             if (text) say(text);
           },
           () => {
@@ -807,6 +825,17 @@ export function MapNavView({
     }
   }, [mode, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The map's picture is kept current while it's shown: a scan every 4 to 10
+  // minutes, asked for each minute (a 304 between them).
+  const showsLayer = mapLayer !== null;
+  useEffect(() => {
+    if (!active || !showsLayer) return;
+    const t = setInterval(() => {
+      void layerReaderRef.current!.refresh()?.then(() => setPictureTick((n) => n + 1));
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [active, showsLayer]);
+
   const panelEmpty =
     (mode === "storms" && radarStorms.list.length === 0) ||
     (mode === "rain" && storms.length === 0) ||
@@ -827,6 +856,8 @@ export function MapNavView({
         animate={!reducedMotion}
         describe
         className="ws-radar-map-nav"
+        layer={mapLayer}
+        velocityColors={velocityColors}
       />
 
       <div className="ws-map-nav-panel">
@@ -882,6 +913,13 @@ export function MapNavView({
             <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} layerRows={layerRows} />
           )}
         </div>
+        {/* The Grid Explorer's panel names its layer itself. */}
+        {mode !== "grid" && mapLayer && (
+          <p className="ws-map-nav-layer-note">
+            The map is showing {layerWord(mapLayer.kind)} from the {mapLayer.siteName} radar. L in the Grid Explorer
+            changes it.
+          </p>
+        )}
       </div>
     </section>
   );
