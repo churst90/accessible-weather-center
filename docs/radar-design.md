@@ -57,7 +57,7 @@ The live detection products come from the NWS gateway (`tgftp.nws.noaa.gov`, eac
 | ProbSevere (CIMSS) | Per-storm chance of tornado, severe hail, severe wind in the next hour | About 2 min | Public feed and terms to verify |
 | GOES GLM lightning (AWS `noaa-goes19`) | Lightning flashes and flash rates | 20 s | Free, netCDF |
 | Local storm reports (Iowa Environmental Mesonet) | Spotter, emergency manager and public reports of tornadoes, hail, wind, damage | As filed; poll each minute | Free |
-| Spotter Network | Live spotter and chaser positions and reports | About 1 min | Terms to verify |
+| Spotter Network | Live spotter and chaser positions and reports | About 1 min | Free and keyless, but the terms (2017) allow only personal use and bar displaying it to others; an app needs the board's written approval (the developer contact on its feed pages) |
 | mPING | Public weather reports (hail size, precipitation type) | As filed | API key |
 | NWS radar status messages | Radar outages and maintenance | As issued | Free (api.weather.gov), product type FTM |
 | NWS warnings | Storm position and motion (`eventMotionDescription`), threat tags | Already polled every 60 s | Free |
@@ -150,7 +150,7 @@ Each phase ships on its own and is usable before the next begins.
 ## Open questions and risks
 
 - **False alarms from our own detections.** Mitigated by checking against the radar's NMD and TVS and replayed past events; uncertain findings are labelled possible.
-- **Data terms.** ProbSevere's public feed, Spotter Network's terms, and mPING's key are unconfirmed. NEXRAD, MRMS and GLM are public domain.
+- **Data terms.** ProbSevere's public feed and mPING's key are unconfirmed. Spotter Network's terms, read on 2026-12-08, cost nothing but allow only personal, non-commercial use, kept no more than 48 hours, and bar publishing or displaying it to others; special use needs its board's written approval, so spotters wait on that. NEXRAD, MRMS and GLM are public domain; the MRMS and GOES buckets send CORS `*`.
 - **CPU and bandwidth.** Level III products are small. Level II is about 10 to 20 MB per radar per full scan; phase 7 limits it to the two or three radars that matter and decodes in worker threads.
 - **Radar outage source.** Settled in phase 4: the FTM product ("free text message") on api.weather.gov, about fifteen a day nationwide, AWIPS id `FTM` plus the radar's code without its first letter. Free text with no fixed form, so it's told as written rather than parsed for times to act on; the radar's own silence is the objective signal.
 - **Notification volume in the tray.** On an outbreak day, many notifications may stack up in the operating system; tiers may need grouping there even though nothing is dropped.
