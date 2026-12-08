@@ -4,6 +4,8 @@ import { FaaClient } from "./core/weather/FaaClient";
 import { WeatherService } from "./core/weather/WeatherService";
 import { StormScanner } from "./core/radar/StormScanner";
 import { RadarNarrationService } from "./radar/level3/service";
+import { MrmsFields } from "./radar/mrms/source";
+import { MosaicWatch } from "./radar/mrms/mosaicWatch";
 import { RadarMessageWatcher } from "./radar/outages/RadarMessageWatcher";
 import { AlertWatcher } from "./core/alerts/AlertWatcher";
 import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
@@ -117,10 +119,13 @@ export function buildServices() {
   const weather = new WeatherService(nws);
   const places = new PlacesStore(defaultPlaces());
   const stormScanner = new StormScanner(rainviewer);
+  // NOAA's multi-radar mosaic: hail size and rotation tracks.
+  const mrms = new MrmsFields();
   // The radars' own detections in the storms: rotation, tornado signatures,
   // hail. Alongside the storm scanner, which follows rain on the map.
   const radarNarration = new RadarNarrationService({
     messages: new RadarMessageWatcher(weather),
+    mosaic: new MosaicWatch(mrms),
     settings: () => {
       const s = settings.get();
       return { wording: s.radarWording, maxTier: s.radarMaxTier };

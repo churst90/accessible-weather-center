@@ -9,8 +9,10 @@
  * as the app does. It holds October 2020 onward, so replays read it too.
  *
  * A whole file is fetched (a rotation track is about a megabyte in a big
- * outbreak), kept, and read for the window asked for; a wider window later
- * is read again from what's kept rather than fetched again.
+ * outbreak), kept, and read for the window asked for. Each file keeps the
+ * last few windows read from it; a box outside them is read again from the
+ * file kept rather than fetched again. Windows aren't merged, as places far
+ * apart would make one window most of the country.
  *
  * Nothing polls. The newest file is looked for again when it was last
  * looked for over `REFRESH_MS` ago; a failure isn't tried again for
@@ -111,9 +113,14 @@ export function covers(field: Grib2Field, box: LatLonBox): boolean {
 interface Held {
   file: ArchivedFile;
   raw: Uint8Array;
-  field: Grib2Field | null;
-  reading: Promise<Grib2Field | null> | null;
+  /** The windows read, most recently used last. */
+  fields: Grib2Field[];
+  /** Reads under way, by their box. */
+  reading: Map<string, Promise<Grib2Field | null>>;
 }
+
+/** Windows kept per file. */
+const WINDOWS = 6;
 
 interface Newest {
   file: ArchivedFile | null;
@@ -208,18 +215,26 @@ export class MrmsFields {
     } catch (err) {
       return { state: "failed", error: err instanceof Error ? err.message : String(err) };
     }
-    if (held.field && covers(held.field, box)) return { state: "ready", field: held.field };
-    // Reads overlapping for the same file share one, then widen if it fell short.
-    if (!held.reading) {
-      const wider = held.field ? union(boxOf(held.field), box) : box;
-      held.reading = readGrib2(held.raw, wider, true).finally(() => {
-        held.reading = null;
-      });
+    const have = held.fields.find((f) => covers(f, box));
+    if (have) {
+      held.fields.splice(held.fields.indexOf(have), 1);
+      held.fields.push(have);
+      return { state: "ready", field: have };
     }
-    const field = await held.reading;
-    if (!field) return { state: "failed", error: "the mosaic's file couldn't be read" };
-    held.field = field;
-    return covers(field, box) ? { state: "ready", field } : this.read(file, box);
+    const k = `${box.north},${box.south},${box.west},${box.east}`;
+    let p = held.reading.get(k);
+    if (!p) {
+      p = readGrib2(held.raw, box, true).then((field) => {
+        if (field) {
+          held.fields.push(field);
+          if (held.fields.length > WINDOWS) held.fields.shift();
+        }
+        return field;
+      }).finally(() => held.reading.delete(k));
+      held.reading.set(k, p);
+    }
+    const field = await p;
+    return field ? { state: "ready", field } : { state: "failed", error: "the mosaic's file couldn't be read" };
   }
 
   private fetch(file: ArchivedFile): Promise<Held> {
@@ -233,7 +248,7 @@ export class MrmsFields {
     let p = this.fetching.get(file.key);
     if (!p) {
       p = this.io.bytes(`${MRMS_BASE}/${file.key}`).then((raw) => {
-        const h: Held = { file, raw, field: null, reading: null };
+        const h: Held = { file, raw, fields: [], reading: new Map() };
         this.held.set(file.key, h);
         for (const old of this.held.keys()) {
           if (this.held.size <= KEEP) break;
@@ -245,28 +260,4 @@ export class MrmsFields {
     }
     return p;
   }
-}
-
-/** The latitudes and longitudes a field's window covers. */
-export function boxOf(f: Grib2Field): LatLonBox {
-  const { grid } = f;
-  const latOf = (row: number) => (grid.northFirst ? grid.lat1 - row * grid.dj : grid.lat1 + row * grid.dj);
-  const [a, b] = [latOf(f.row0), latOf(f.row0 + f.rows - 1)];
-  return {
-    north: Math.max(a, b),
-    south: Math.min(a, b),
-    west: grid.lon1 + f.col0 * grid.di,
-    east: grid.lon1 + (f.col0 + f.cols - 1) * grid.di
-  };
-}
-
-export function union(a: LatLonBox, b: LatLonBox): LatLonBox {
-  return { north: Math.max(a.north, b.north), south: Math.min(a.south, b.south), west: Math.min(a.west, b.west), east: Math.max(a.east, b.east) };
-}
-
-/** A box `mi` miles each way around a point. */
-export function boxAround(lat: number, lon: number, mi: number): LatLonBox {
-  const dLat = mi / 69;
-  const dLon = mi / (69 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
-  return { north: lat + dLat, south: lat - dLat, west: lon - dLon, east: lon + dLon };
 }

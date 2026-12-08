@@ -30,6 +30,10 @@
  * told as back. That's what the radar itself shows. The Weather Service's
  * notices about the watched radars (RadarMessageWatcher) are looked for
  * then too, and told as the office's words. Both go out with the batch.
+ *
+ * Given `mosaic`, it also reads NOAA's multi-radar mosaic around the places
+ * every MOSAIC_MS, and what's new there (hail near a place, rotation that
+ * passed near one) goes out with the next batch, after tornado signatures.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
@@ -42,6 +46,8 @@ import type { NarrationPlace, RadarWording, StormAnnouncement } from "./narrate"
 import { RadarNarrator, type Tier } from "./narrator";
 import type { StormUpdate, TrackedStorm } from "./storms";
 import { RadarWatch, type FeedLike } from "./watch";
+import type { MosaicCheck } from "../mrms/mosaicWatch";
+import type { PlaceAnnouncement } from "../mrms/placeNews";
 
 /** Scans landing within this of the first are told together. */
 export const BATCH_MS = 3_000;
@@ -53,6 +59,8 @@ export const QUIET_MS = 25 * 60_000;
 /** A radar can only be told quiet while another's newest scan is this fresh,
  *  which shows it's the radar, not the connection. */
 const FRESH_MS = 15 * 60_000;
+/** The mosaic is read around the places this often; it's made every 2 minutes. */
+export const MOSAIC_MS = 2 * 60_000;
 
 export interface RadarNotice {
   title: string;
@@ -72,6 +80,8 @@ export interface RadarNews {
   cue: "radar" | "radarRotation" | null;
   /** Radars gone quiet or back, and the Weather Service's notices about them. */
   status: string[];
+  /** What NOAA's mosaic shows near the places: hail, and rotation that passed. */
+  places: PlaceAnnouncement[];
 }
 
 /** The Weather Service's notices about the radars (RadarMessageWatcher). */
@@ -89,6 +99,8 @@ export interface RadarNarrationOptions {
   onError?(site: string, product: Level3Name, error: string): void;
   makeFeed?: (opts: Level3FeedOptions) => FeedLike;
   messages?: RadarMessageFeed;
+  /** NOAA's mosaic around the places; none, and it isn't read. */
+  mosaic?: MosaicCheck;
   clock?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -139,6 +151,10 @@ export class RadarNarrationService {
   private heardSince = -Infinity;
   private status: Array<{ text: string; notice: RadarNotice }> = [];
   private failed = false;
+  private placeNews: PlaceAnnouncement[] = [];
+  private mosaicTimer: unknown = null;
+  /** Counts restarts, so a mosaic read begun before one is dropped. */
+  private generation = 0;
 
   constructor(opts: RadarNarrationOptions) {
     this.opts = opts;
@@ -173,6 +189,35 @@ export class RadarNarrationService {
     }
     for (const id of now) if (!this.watchedAt.has(id)) this.watchedAt.set(id, at);
     this.changed();
+    if (this.opts.mosaic && places.length && this.mosaicTimer === null) void this.checkMosaic();
+  }
+
+  /** Reads the mosaic around the places, then again in MOSAIC_MS while watching. */
+  private async checkMosaic(): Promise<void> {
+    const mosaic = this.opts.mosaic!;
+    const gen = this.generation;
+    // Held while the read is under way, so watch() doesn't start another.
+    this.mosaicTimer = true;
+    const { wording, maxTier } = this.opts.settings();
+    let found: PlaceAnnouncement[] = [];
+    try {
+      found = await mosaic.check(this.places, wording, (this.opts.clock ?? Date.now)());
+    } catch {
+      // A mosaic that can't be read says nothing new; the next check tries again.
+    }
+    if (gen !== this.generation) return;
+    const told = found.filter((a) => a.tier <= maxTier);
+    if (told.length) {
+      this.placeNews.push(...told);
+      this.arm();
+    }
+    this.mosaicTimer = this.places.length ? (this.opts.setTimer ?? setTimeout)(() => void this.checkMosaic(), MOSAIC_MS) : null;
+  }
+
+  private stopMosaic(): void {
+    if (this.mosaicTimer !== null && this.mosaicTimer !== true) (this.opts.clearTimer ?? clearTimeout)(this.mosaicTimer as ReturnType<typeof setTimeout>);
+    this.mosaicTimer = null;
+    this.generation++;
   }
 
   /** The storms in each watched radar's newest scan, and why there may be none. */
@@ -208,7 +253,14 @@ export class RadarNarrationService {
     this.timer = null;
     this.pending = [];
     this.status = [];
+    this.placeNews = [];
     this.narrator = new RadarNarrator();
+    this.opts.mosaic?.forget();
+    // A read under way is for the narration before; start one afresh.
+    if (this.mosaicTimer !== null) {
+      this.stopMosaic();
+      if (this.places.length && this.watcher.watching.length) void this.checkMosaic();
+    }
   }
 
   private changed(): void {
@@ -224,6 +276,7 @@ export class RadarNarrationService {
   /** Stop watching and drop anything not yet told. Watching again starts afresh. */
   stop(): void {
     this.watcher.stop();
+    this.stopMosaic();
     this.restartNarration();
     this.lastScan.clear();
     this.watchedAt.clear();
@@ -331,21 +384,27 @@ export class RadarNarrationService {
     this.timer = null;
     const batch = this.pending.splice(0);
     const status = this.status.splice(0);
-    if (batch.length === 0 && status.length === 0) return;
+    const places = this.placeNews.splice(0).sort((a, b) => a.tier - b.tier);
+    if (batch.length === 0 && status.length === 0 && places.length === 0) return;
     const news = tell(batch);
     news.status = status.map((s) => s.text);
     news.notices.push(...status.map((s) => s.notice));
+    news.places = places;
+    news.notices.push(...places.map((a): RadarNotice => ({ title: a.title, body: a.text, urgency: "normal" })));
+    if (!news.cue && places.some((a) => !a.quiet)) news.cue = "radar";
     this.opts.onNews?.(news);
     for (const fn of this.listeners) fn(news);
   }
 }
 
-/** What to say for a batch, in order: tornado signatures, then what newly
- *  watched radars see, then the rest, then how many more. */
+/** What to say for a batch, in order: tornado signatures, then what the
+ *  mosaic shows near the places, then what newly watched radars see, then
+ *  the rest, then how many more. */
 export function speechOrder(news: RadarNews): string[] {
   const first = news.spoken.filter((a) => a.tier === 1).map((a) => a.text);
   const rest = news.spoken.filter((a) => a.tier > 1).map((a) => a.text);
-  return [...first, ...(news.summary ? [news.summary] : []), ...news.status, ...rest, ...(news.more ? [news.more] : [])];
+  const places = news.places.map((a) => a.text);
+  return [...first, ...places, ...(news.summary ? [news.summary] : []), ...news.status, ...rest, ...(news.more ? [news.more] : [])];
 }
 
 /** Home first, then favorites, as the narration names them. */
@@ -381,7 +440,7 @@ function tell(batch: readonly Landed[]): RadarNews {
     .filter((a) => a.tier <= 2 || a.near)
     .map((a): RadarNotice => ({ title: a.title, body: a.body, urgency: a.tier === 1 ? "critical" : "normal" }));
   const cue = spoken.some((a) => a.tier === 1) ? "radarRotation" : notices.length ? "radar" : null;
-  return { summary, spoken, more, notices, cue, status: [] };
+  return { summary, spoken, more, notices, cue, status: [], places: [] };
 }
 
 /** "No new scan from the Paducah radar in 25 minutes." */

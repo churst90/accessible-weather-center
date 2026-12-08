@@ -9,7 +9,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { ArchiveIO } from "../src/radar/level3/archive";
 import { valueAt } from "../src/radar/mrms/grib2";
-import { MRMS_BASE, MrmsFields, REFRESH_MS, RETRY_MS, boxAround, listMrms, mrmsKeyTime } from "../src/radar/mrms/source";
+import { boxAround as tileBox } from "../src/core/radar/TileMath";
+import { MRMS_BASE, MrmsFields, REFRESH_MS, RETRY_MS, listMrms, mrmsKeyTime } from "../src/radar/mrms/source";
+
+const boxAround = (lat: number, lon: number, mi: number) => tileBox({ lat, lon }, mi);
 
 const mayfield = new Uint8Array(readFileSync("tests/fixtures/mrms/MRMS_MESH_00.50_20211211-032436.grib2.gz"));
 const T = Date.UTC(2021, 11, 11, 3, 24, 36);
@@ -72,12 +75,14 @@ test("the newest file is fetched once, read for the box, and not looked for agai
   assert.deepEqual(b.asked.bytes, [`${MRMS_BASE}/${keyAt(T)}`], "the newest only");
 
   const lists = b.asked.lists.length;
-  // A smaller box is the same read; a wider one is read again from the file kept.
+  // A smaller box is the same read; another is read again from the file kept.
   const again = await fields.load("hail", boxAround(36.74, -88.64, 10));
   assert.ok(again.state === "ready" && s.state === "ready" && again.field === s.field);
   const wide = await fields.load("hail", boxAround(37.2, -87.9, 60));
   assert.ok(wide.state === "ready" && wide.field.rows > s.field.rows);
-  assert.ok(wide.state === "ready" && valueAt(wide.field, 36.74, -88.64) !== null, "still holds the first box");
+  assert.ok(wide.state === "ready" && valueAt(wide.field, 36.74, -88.64) !== null, "holds the first box too");
+  const back = await fields.load("hail", box);
+  assert.ok(back.state === "ready" && back.field === s.field, "the first window is still kept");
   assert.equal(b.asked.lists.length, lists, "not listed again within the refresh");
   assert.equal(b.asked.bytes.length, 1, "not fetched again");
 
@@ -140,10 +145,4 @@ test("a replay's time reads the file at or before it, across the hour, and nothi
   // 15 minutes after the last file, and before the archive, there's nothing.
   assert.deepEqual(await fields.loadAt("hail", box, T + 16 * 60_000), { state: "none" });
   assert.deepEqual(await fields.loadAt("hail", box, Date.UTC(2019, 0, 1)), { state: "none" });
-});
-
-test("a box around a point is the miles asked for each way", () => {
-  const b = boxAround(36.74, -88.64, 69);
-  assert.ok(Math.abs(b.north - 37.74) < 1e-9 && Math.abs(b.south - 35.74) < 1e-9);
-  assert.ok(b.east - b.west > 2, "wider in longitude away from the equator");
 });
