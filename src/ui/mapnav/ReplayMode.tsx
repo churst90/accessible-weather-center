@@ -175,7 +175,8 @@ export function useReplayMode({
     prefix: () => (session ? `Replay, ${time(session.event, session.time)}: ` : ""),
     quiet: true,
     ...(mosaic ? { mosaic: { fields: mosaic, at: () => session?.time.getTime() } } : {}),
-    lightning: { check: () => running?.lightning ?? null, on: () => !!running?.lightning }
+    lightning: { check: () => running?.lightning ?? null, on: () => !!running?.lightning },
+    model: "replay"
   });
 
   const say = (text: string) => void announcer.announce(text, "navigation");

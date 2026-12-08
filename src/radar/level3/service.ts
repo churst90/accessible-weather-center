@@ -41,6 +41,10 @@
  * of a place, or lightning told at one hasn't yet ended: its files are
  * large. It isn't held to "How much to tell", having its own switch;
  * a lightning jump in one of the storms is, being storm news.
+ *
+ * Given `probSevere`, and while the settings ask for it, NOAA's storm model
+ * is read every PROBSEVERE_MS while a storm is within LIGHTNING_STORM_MI of
+ * a place, and its chances told as storm news, held to "How much to tell".
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
@@ -54,9 +58,10 @@ import { RadarNarrator, type Tier } from "./narrator";
 import type { StormUpdate, TrackedStorm } from "./storms";
 import { RadarWatch, type FeedLike } from "./watch";
 import type { MosaicCheck } from "../mrms/mosaicWatch";
-import { isLightning, type PlaceAnnouncement } from "../mrms/placeNews";
+import { isLightning, isProbSevere, type PlaceAnnouncement } from "../mrms/placeNews";
 import type { LightningCheck } from "../glm/lightningWatch";
 import { STORMS_WITHIN_MI } from "../glm/stormLightning";
+import type { ProbSevereCheck } from "../probsevere/chances";
 
 /** Scans landing within this of the first are told together. */
 export const BATCH_MS = 3_000;
@@ -74,6 +79,8 @@ export const MOSAIC_MS = 2 * 60_000;
 export const LIGHTNING_MS = 60_000;
 /** Lightning is read only while a tracked storm is this near a place. */
 export const LIGHTNING_STORM_MI = STORMS_WITHIN_MI;
+/** NOAA's storm model is read this often while a storm is near a place: about as often as it's made. */
+export const PROBSEVERE_MS = 2 * 60_000;
 
 export interface RadarNotice {
   title: string;
@@ -108,7 +115,7 @@ export interface RadarNarrationOptions {
   /** Each batch, as `subscribe` gives it. */
   onNews?(news: RadarNews): void;
   /** Read at each scan, so a changed setting applies from the next one. */
-  settings(): { wording: RadarWording; maxTier: Tier; lightning?: boolean };
+  settings(): { wording: RadarWording; maxTier: Tier; lightning?: boolean; probSevere?: boolean };
   onError?(site: string, product: Level3Name, error: string): void;
   makeFeed?: (opts: Level3FeedOptions) => FeedLike;
   messages?: RadarMessageFeed;
@@ -116,6 +123,8 @@ export interface RadarNarrationOptions {
   mosaic?: MosaicCheck;
   /** The satellite's lightning around the places; none, and it isn't read. */
   lightning?: LightningCheck;
+  /** NOAA's storm model's chances for the storms near the places; none, and it isn't read. */
+  probSevere?: ProbSevereCheck;
   clock?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -169,6 +178,7 @@ export class RadarNarrationService {
   private placeNews: PlaceAnnouncement[] = [];
   private mosaicTimer: unknown = null;
   private lightningTimer: unknown = null;
+  private probSevereTimer: unknown = null;
   /** Counts restarts, so a mosaic read begun before one is dropped. */
   private generation = 0;
 
@@ -207,6 +217,27 @@ export class RadarNarrationService {
     this.changed();
     if (this.opts.mosaic && places.length && this.mosaicTimer === null) void this.checkMosaic();
     if (this.opts.lightning && places.length && this.lightningTimer === null) void this.checkLightning();
+    if (this.opts.probSevere && places.length && this.probSevereTimer === null) void this.checkProbSevere();
+  }
+
+  /** Reads NOAA's storm model while it's on and a storm is near a place, then looks again in PROBSEVERE_MS. */
+  private async checkProbSevere(): Promise<void> {
+    const model = this.opts.probSevere!;
+    const gen = this.generation;
+    this.probSevereTimer = true;
+    const { wording, probSevere: on } = this.opts.settings();
+    if (on && this.stormNearPlaces()) {
+      let found: PlaceAnnouncement[] = [];
+      try {
+        const storms = { list: this.watcher.storms(), radarName: (site: string) => this.names.get(site) ?? site };
+        found = await model.check(this.places, wording, (this.opts.clock ?? Date.now)(), storms);
+      } catch {
+        // Unread says nothing new; the next check tries again.
+      }
+      if (gen !== this.generation) return;
+      this.tellPlaces(found);
+    }
+    this.probSevereTimer = this.places.length ? (this.opts.setTimer ?? setTimeout)(() => void this.checkProbSevere(), PROBSEVERE_MS) : null;
   }
 
   /**
@@ -270,11 +301,12 @@ export class RadarNarrationService {
   }
 
   private stopMosaic(): void {
-    for (const t of [this.mosaicTimer, this.lightningTimer]) {
+    for (const t of [this.mosaicTimer, this.lightningTimer, this.probSevereTimer]) {
       if (t !== null && t !== true) (this.opts.clearTimer ?? clearTimeout)(t as ReturnType<typeof setTimeout>);
     }
     this.mosaicTimer = null;
     this.lightningTimer = null;
+    this.probSevereTimer = null;
     this.generation++;
   }
 
@@ -315,13 +347,15 @@ export class RadarNarrationService {
     this.narrator = new RadarNarrator();
     this.opts.mosaic?.forget();
     this.opts.lightning?.forget();
+    this.opts.probSevere?.forget();
     // A read under way is for the narration before; start one afresh.
-    if (this.mosaicTimer !== null || this.lightningTimer !== null) {
-      const [mosaic, lightning] = [this.mosaicTimer !== null, this.lightningTimer !== null];
+    if (this.mosaicTimer !== null || this.lightningTimer !== null || this.probSevereTimer !== null) {
+      const [mosaic, lightning, model] = [this.mosaicTimer !== null, this.lightningTimer !== null, this.probSevereTimer !== null];
       this.stopMosaic();
       if (this.places.length && this.watcher.watching.length) {
         if (mosaic) void this.checkMosaic();
         if (lightning) void this.checkLightning();
+        if (model) void this.checkProbSevere();
       }
     }
   }
@@ -472,11 +506,12 @@ export function speechOrder(news: RadarNews): string[] {
 
 /**
  * The batch as the switches let it be heard: the radars' news only with
- * `detections`, the satellite's lightning only with `lightning`. Null when
+ * `detections`, the satellite's lightning only with `lightning`, NOAA's
+ * storm model only with `probSevere`. Null when
  * nothing's left.
  */
-export function heardNews(news: RadarNews, on: { detections: boolean; lightning: boolean }): RadarNews | null {
-  const drop = news.places.filter((a) => (isLightning(a) ? !on.lightning : !on.detections));
+export function heardNews(news: RadarNews, on: { detections: boolean; lightning: boolean; probSevere?: boolean }): RadarNews | null {
+  const drop = news.places.filter((a) => (isLightning(a) ? !on.lightning : isProbSevere(a) ? !on.probSevere : !on.detections));
   const places = news.places.filter((a) => !drop.includes(a));
   const notices = news.notices.filter((n) => !drop.some((a) => a.title === n.title && a.text === n.body));
   const kept: RadarNews = on.detections ? { ...news, places, notices } : { summary: null, spoken: [], more: null, status: [], places, notices, cue: null };

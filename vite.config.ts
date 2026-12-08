@@ -168,6 +168,13 @@ export default defineConfig({
         target: "https://tgftp.nws.noaa.gov",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/level3/, "/SL.us008001/DF.of/DC.radar")
+      },
+      // Dev-time twin of the nginx `/probsevere/` block: NOAA's ProbSevere
+      // storm chances, from NCEP, which sends no CORS headers.
+      "/probsevere": {
+        target: "https://mrms.ncep.noaa.gov",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/probsevere/, "/ProbSevere/PROBSEVERE")
       }
     }
   }

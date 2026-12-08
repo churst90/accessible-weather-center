@@ -51,6 +51,7 @@ const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" }
 /** The detections' switch, also quoted by the groups that depend on it. */
 const DETECTIONS_LABEL = "Announce what the radars detect in storms";
 const LIGHTNING_LABEL = "Announce lightning near your places";
+const PROBSEVERE_LABEL = "Announce NOAA's storm chances (ProbSevere)";
 
 /** The radar's own detections in plain words, radar terms, or both. */
 const RADAR_WORDINGS: ReadonlyArray<[Settings["radarWording"], string]> = [
@@ -643,7 +644,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 description when Tab lands in it; not on every radio, which
                 would repeat it at each arrow press. */}
             <fieldset
-              disabled={!settings.radarDetections && !settings.lightningNearPlaces}
+              disabled={!settings.radarDetections && !settings.lightningNearPlaces && !settings.probSevere}
               aria-describedby="awc-radar-wording-help"
               style={{ border: "none", padding: 0, margin: "12px 0 0" }}
             >
@@ -662,13 +663,14 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 </label>
               ))}
               <p id="awc-radar-wording-help" style={HINT}>
-                Both is the longest to listen to. Lightning is told in these words too. Available when
-                &quot;{DETECTIONS_LABEL}&quot; or &quot;{LIGHTNING_LABEL}&quot; is on.
+                Both is the longest to listen to. Lightning and the storm model are told in these words too.
+                Available when &quot;{DETECTIONS_LABEL}&quot;, &quot;{LIGHTNING_LABEL}&quot; or
+                &quot;{PROBSEVERE_LABEL}&quot; is on.
               </p>
             </fieldset>
 
             <fieldset
-              disabled={!settings.radarDetections}
+              disabled={!settings.radarDetections && !settings.probSevere}
               aria-describedby="awc-radar-tier-help"
               style={{ border: "none", padding: 0, margin: "4px 0 0" }}
             >
@@ -687,7 +689,10 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 </label>
               ))}
               <p id="awc-radar-tier-help" style={{ ...HINT, marginBottom: 0 }}>
-                Each choice includes the ones above it. Available when &quot;{DETECTIONS_LABEL}&quot; is on.
+                Each choice includes the ones above it. Available when &quot;{DETECTIONS_LABEL}&quot; or
+                &quot;{PROBSEVERE_LABEL}&quot; is on. The storm model&apos;s tornado chance of 50 percent or more is
+                told from &quot;Strong rotation and large hail too&quot;, its other chances from &quot;Routine changes
+                too&quot;.
               </p>
             </fieldset>
           </fieldset>
@@ -710,6 +715,27 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               is in the tray; lightning within 3 miles also gets a sound. Lightning jumps in a storm are told as
               storm news, under How much to tell. Uses about 80 megabytes an hour, only while the radars track a
               storm within 50 miles of one of your places. Replays include lightning while this is on.
+            </p>
+          </fieldset>
+
+          {/* A model's estimate, not the radars' own: its own switch. */}
+          <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+            <legend>Storm model</legend>
+            <label style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={settings.probSevere}
+                onChange={(e) => store.update({ probSevere: e.target.checked })}
+                aria-describedby="awc-probsevere-help"
+              />{" "}
+              {PROBSEVERE_LABEL}
+            </label>
+            <p id="awc-probsevere-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+              NOAA&apos;s computer estimate of each storm&apos;s chance of a tornado, hail an inch or larger, or wind
+              of 58 miles an hour or more in the next hour, for storms within 50 miles of home or a favorite. Told
+              when a chance reaches 30, 50 or 70 percent, as storm news under How much to tell. It speaks and
+              notifies in the tray, as other storm news does. An estimate, not a warning: it does not replace NWS
+              warnings. Uses under 1 megabyte an hour.
             </p>
           </fieldset>
 

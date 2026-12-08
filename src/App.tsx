@@ -590,7 +590,8 @@ export default function App() {
   }, [mapNavOpen]);
   useEffect(() => {
     if (needsSetup) return;
-    const wanted = (s: { radarDetections: boolean; lightningNearPlaces: boolean }) => s.radarDetections || s.lightningNearPlaces;
+    const wanted = (s: { radarDetections: boolean; lightningNearPlaces: boolean; probSevere: boolean }) =>
+      s.radarDetections || s.lightningNearPlaces || s.probSevere;
     let detections = services.settings.get().radarDetections;
     let on = wanted(services.settings.get());
     let round = 0;
@@ -645,7 +646,7 @@ export default function App() {
   useEffect(() => {
     return services.radarNarration.subscribe((all) => {
       const s = services.settings.get();
-      const news = heardNews(all, { detections: s.radarDetections, lightning: s.lightningNearPlaces });
+      const news = heardNews(all, { detections: s.radarDetections, lightning: s.lightningNearPlaces, probSevere: s.probSevere });
       if (!news) return;
       for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
       for (const n of news.notices) void sendDesktopNotification({ ...n, silent: true });
@@ -1900,6 +1901,7 @@ export default function App() {
             mosaic={services.mrms}
             lightning={services.glm}
             stormLightning={services.lightning}
+            stormModel={services.probSevere}
             radarPlaces={() => narrationPlaces(services.places.list())}
             recentReports={() => services.stormReports.recentReports()}
             watchProbs={(n) => services.watchProbs.get(n)}

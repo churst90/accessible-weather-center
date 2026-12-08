@@ -13,6 +13,7 @@ import {
 } from "./mediaLibrary";
 import { DOWNLOADS_PAGE, UPDATE_BASE, compareVersions, installKind, newest, parseSums } from "./updater";
 import { LEVEL3_GATEWAY, LEVEL3_MAX_BYTES, level3Path } from "./level3Gateway";
+import { PROBSEVERE_BASE, PROBSEVERE_MAX_BYTES, probSeverePath } from "./probSevereGateway";
 
 const isDev = process.env.NODE_ENV === "development";
 /** Started at login (autostart.ts): open to the tray, in the background.
@@ -609,6 +610,25 @@ ipcMain.handle("radar:level3", async (_evt, req: { site?: unknown; product?: unk
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (bytes.length > LEVEL3_MAX_BYTES) return { ok: false, error: "too large" };
     return { ok: true, changed: true, bytes, lastModified: res.headers.get("Last-Modified") };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+});
+
+// NOAA's ProbSevere storm chances, from NCEP, which sends no CORS headers:
+// one hour's listing (`file` "") or one file.
+ipcMain.handle("radar:probsevere", async (_evt, req: { file?: unknown; hour?: unknown }) => {
+  const path = probSeverePath(req?.file, req?.hour);
+  if (path === null) return { ok: false, error: "not a ProbSevere file" };
+  try {
+    const res = await fetch(PROBSEVERE_BASE + path, {
+      headers: { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}` },
+      signal: AbortSignal.timeout(20_000)
+    });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const text = await res.text();
+    if (text.length > PROBSEVERE_MAX_BYTES) return { ok: false, error: "too large" };
+    return { ok: true, text };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

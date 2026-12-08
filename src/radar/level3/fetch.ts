@@ -34,6 +34,8 @@ export type Level3FetchResult =
 /** window.awc.radar. Mirrors electron/preload.ts. */
 export interface RadarBridge {
   fetchLevel3(req: { site: string; product: string; since?: string | null; file?: string }): Promise<Level3FetchResult>;
+  /** NOAA's ProbSevere (src/radar/probsevere). Absent in a build older than the page. */
+  fetchProbSevere?: import("../probsevere/source").ProbSevereBridge["fetchProbSevere"];
 }
 
 const PROXY_PREFIX = "/level3";

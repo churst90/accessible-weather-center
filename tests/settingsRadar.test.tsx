@@ -58,8 +58,8 @@ test("each group is described, and says it's cumulative and when it's available"
   const m = mount(<SettingsPanel store={new SettingsStore()} open onClose={() => {}} flavors={[]} />);
   try {
     for (const [name, extra, when] of [
-      ["Radar words", /longest/, /Available when\s+"Announce what the radars detect in storms" or "Announce lightning near your places" is on\./],
-      ["How much to tell", /includes the ones above it/, /Available when "Announce what the radars detect in storms" is on\./]
+      ["Radar words", /longest/, /Available when\s+"Announce what the radars detect in storms",\s+"Announce lightning near your places" or\s+"Announce NOAA's storm chances \(ProbSevere\)" is on\./],
+      ["How much to tell", /includes the ones above it/, /Available when "Announce what the radars detect in storms" or\s+"Announce NOAA's storm chances \(ProbSevere\)" is on\./]
     ] as const) {
       const id = group(name).getAttribute("aria-describedby");
       assert.ok(id, `${name} is described`);
@@ -78,7 +78,7 @@ test("each group is described, and says it's cumulative and when it's available"
 
 test("with the detections off, their groups stay, disabled; the rain and snow switch is its own", () => {
   const store = new SettingsStore();
-  store.update({ radarDetections: false });
+  store.update({ radarDetections: false, probSevere: false });
   const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
   try {
     for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, true, name);
@@ -97,7 +97,7 @@ test("with the detections off, their groups stay, disabled; the rain and snow sw
 
 test("lightning is its own switch, off at first, described with its cost, and keeps the radar words available", () => {
   const store = new SettingsStore();
-  store.update({ radarDetections: false });
+  store.update({ radarDetections: false, probSevere: false });
   const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
   try {
     const box = group("Lightning").querySelector("input[type=checkbox]") as HTMLInputElement;
@@ -110,6 +110,29 @@ test("lightning is its own switch, off at first, described with its cost, and ke
     assert.equal(store.get().lightningNearPlaces, true);
     assert.equal(group("Radar words").disabled, false, "lightning is told in them");
     assert.equal(group("How much to tell").disabled, true, "lightning isn't held to it");
+  } finally {
+    m.unmount();
+  }
+});
+
+test("the storm model is its own switch, on at first, said to be an estimate, and keeps the words and the tier available", () => {
+  const store = new SettingsStore();
+  store.update({ radarDetections: false });
+  const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
+  try {
+    const box = group("Storm model").querySelector("input[type=checkbox]") as HTMLInputElement;
+    assert.equal(box.checked, true);
+    assert.equal(box.parentElement!.textContent!.trim(), "Announce NOAA's storm chances (ProbSevere)");
+    const help = document.getElementById(box.getAttribute("aria-describedby")!)!.textContent!;
+    assert.match(help, /An estimate, not a warning: it does not replace NWS\s+warnings\./);
+    assert.match(help, /30, 50 or 70 percent/);
+    assert.match(help, /in the tray/);
+    for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, false, `${name}: its news is told in them and held to it`);
+    const tiers = document.getElementById(group("How much to tell").getAttribute("aria-describedby")!)!.textContent!;
+    assert.match(tiers, /tornado chance of 50 percent or more is\s+told from "Strong rotation and large hail too", its other chances from "Routine changes\s+too"\./);
+    act(() => { box.click(); });
+    assert.equal(store.get().probSevere, false);
+    for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, true, name);
   } finally {
     m.unmount();
   }

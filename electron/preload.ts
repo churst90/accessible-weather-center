@@ -30,6 +30,8 @@ export type Level3FetchResult =
   | { ok: true; changed: true; bytes: Uint8Array; lastModified: string | null }
   | { ok: false; error: string };
 
+export type ProbSevereFetchResult = { ok: true; text: string } | { ok: false; error: string };
+
 export type MediaPackState = "missing" | "current" | "update" | "present";
 
 export interface MediaProgress {
@@ -94,6 +96,9 @@ const bridge = {
   radar: {
     fetchLevel3(req: { site: string; product: string; since?: string | null; file?: string }): Promise<Level3FetchResult> {
       return ipcRenderer.invoke("radar:level3", req);
+    },
+    fetchProbSevere(req: { file: string; hour?: string }): Promise<ProbSevereFetchResult> {
+      return ipcRenderer.invoke("radar:probsevere", req);
     }
   },
   /** The media library: the packs on the server, and which are here. */

@@ -84,8 +84,11 @@ export type LightningKind = "lightning-started" | "lightning-close" | "lightning
 
 export const isLightning = (a: { kind: string }) => a.kind.startsWith("lightning-");
 
+/** NOAA's storm model's chances (src/radar/probsevere): storm news, under its own switch. */
+export const isProbSevere = (a: { kind: string }) => a.kind === "probsevere";
+
 export interface PlaceAnnouncement {
-  kind: "hail-started" | "hail-grew" | "hail-ended" | "rotation-passed" | LightningKind;
+  kind: "hail-started" | "hail-grew" | "hail-ended" | "rotation-passed" | LightningKind | "probsevere";
   place: NarrationPlace;
   /** 2 is urgent, 3 is routine. */
   tier: 2 | 3;

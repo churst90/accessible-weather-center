@@ -37,6 +37,7 @@ import { RadarHistory } from "../../radar/level3/history";
 import type { MrmsFields } from "../../radar/mrms/source";
 import type { GlmSource } from "../../radar/glm/source";
 import type { LightningCheck } from "../../radar/glm/lightningWatch";
+import type { ProbSevereCheck } from "../../radar/probsevere/chances";
 import { isMosaicLayer } from "../../radar/mrms/layerWords";
 import { GridLayerReader, type LayerRows, type MapView, type ReadContext } from "./gridLayer";
 import { layerWord, mapLayerFrom, mapLayerTime, type RadarMapLayer } from "../../radar/level3/mapLayer";
@@ -141,6 +142,8 @@ interface Props {
   lightning?: GlmSource;
   /** The live narration's lightning, for Storms mode's L. */
   stormLightning?: LightningCheck;
+  /** The live narration's storm model, for Storms mode's C. */
+  stormModel?: ProbSevereCheck;
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
@@ -178,6 +181,7 @@ export function MapNavView({
   mosaic,
   lightning,
   stormLightning,
+  stormModel,
   active,
   onModeChange,
   replayIO,
@@ -195,7 +199,8 @@ export function MapNavView({
   const radarStorms = useRadarStormList({
     source: radar, places: radarPlaces, reports: recentReports, settings, announcer, inMode: active && mode === "storms", panelRef,
     ...(mosaic ? { mosaic: { fields: mosaic } } : {}),
-    lightning: { check: () => stormLightning ?? null, on: () => settings.get().lightningNearPlaces }
+    lightning: { check: () => stormLightning ?? null, on: () => settings.get().lightningNearPlaces },
+    model: { check: () => stormModel ?? null, on: () => settings.get().probSevere }
   });
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;

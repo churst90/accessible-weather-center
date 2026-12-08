@@ -110,6 +110,10 @@ export interface Settings {
    *  (src/radar/glm). Its own switch: its files cost about 80 MB an hour
    *  while read, which is only while a tracked storm is near a place. */
   lightningNearPlaces: boolean;
+  /** Speak NOAA's storm model's chances of a tornado, hail and wind for the
+   *  storms near the places (src/radar/probsevere). Its own switch: an
+   *  estimate, not what the radars saw. On by default; under 1 MB an hour. */
+  probSevere: boolean;
   /** How the radar's own detections are told: plain words, radar terms
    *  (TVS, mesocyclone, delta-V), or both, radar terms in brackets. */
   radarWording: "plain" | "radar" | "both";
@@ -196,6 +200,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   radarNowcasts: isBool,
   radarDetections: isBool,
   lightningNearPlaces: isBool,
+  probSevere: isBool,
   radarWording: oneOf(["plain", "radar", "both"]),
   radarMaxTier: oneOf([1, 2, 3, 4]),
   radarVelocityColors: oneOf(["red-green", "blue-orange"]),
@@ -278,6 +283,7 @@ export const DEFAULT_SETTINGS: Settings = {
   radarNowcasts: true,
   radarDetections: true,
   lightningNearPlaces: false,
+  probSevere: true,
   radarWording: "both" as const,
   radarMaxTier: 3 as const,
   radarVelocityColors: "red-green" as const,

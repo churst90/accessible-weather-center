@@ -241,6 +241,7 @@ Walks the storms the Weather Service's radars see near home and your favorites (
 - `S` — structure: how tall the storm is, its core, and how much rain and hail it holds. (Elsewhere in the app `S` is tonight's sky; here it means structure.)
 - `T` — trend: what changed over the last 20 minutes, such as tops falling or rotation strengthening
 - `L` — lightning: the weather satellite's flashes a minute within 6 miles of the storm's centre, and how that's changed in ten minutes: *"Lightning: 18 flashes a minute, up from 6 ten minutes ago."*, or *"No lightning seen in the last 5 minutes."* Only while *Announce lightning near your places* is on, and only for storms within 50 miles of home or a favorite, as it says otherwise. (In the Grid Explorer, `L` chooses the layer.)
+- `C` — chances: NOAA's storm model's chances of a tornado, hail and wind for the selected storm in the next hour: *"An estimate, not a warning. Chances in the next hour, from NOAA's storm model: tornado 52 percent, up from 18 eight minutes ago; hail an inch or larger 40 percent; wind of 58 miles an hour or more 35 percent; any severe weather 70 percent. Updated 2 minutes ago."* A change is said when it's 10 points or more. Only while *Announce NOAA's storm chances (ProbSevere)* is on, and only for storms within 50 miles of home or a favorite, as it says otherwise; a storm the model has no estimate for says so. See [NOAA's storm chances](#noaas-storm-chances).
 - `P` — past scans, newest first, three at a time; press again for earlier ones
 - `V` — view: which radar sees it, how old the scan is, and how high the radar's lowest beam is there
 - `O` — order: switch between most urgent first and nearest first. The choice is kept until the app closes.
@@ -317,7 +318,7 @@ Starting it says *"Getting the archived scans for Mayfield, about 21 of them."*,
 - `>` — go to the furthest scan heard
 - `[` / `]` — slower or faster: the next scan after at least 15, 8 or 4 seconds. The speed is kept until the app closes.
 - `W` — where the replay is: the storm, the scan, its time, whether it's playing, and the speed
-- `↑` `↓`, `Home`, `End`, `Enter`, `R`, `H`, `S`, `T`, `P`, `V` and `O` — the replay's storms, as in [Storms mode](#storms-mode), at the replay's time. What they say starts *"Replay, 9:29 PM:"*.
+- `↑` `↓`, `Home`, `End`, `Enter`, `R`, `H`, `S`, `T`, `L`, `C`, `P`, `V` and `O` — the replay's storms, as in [Storms mode](#storms-mode), at the replay's time. What they say starts *"Replay, 9:29 PM:"*. `C` says *"NOAA keeps the storm model's data only a day, so replays don't have it."*
 - `Escape` — end the replay: *"Replay ended. Back to live."*, and back to the list of past storms. What it hadn't said yet is dropped.
 
 While *Announce lightning near your places* is on, the replay starts by saying *"Lightning from the weather satellite is included."*, and each new scan tells lightning near the town up to then, as it would near your places live (see [Lightning near your places](#lightning-near-your-places)).
@@ -579,6 +580,20 @@ Lightning within 10 miles, the 30 minutes without, and a jump have a quiet notif
 
 The satellite's files are large, about 80 megabytes an hour, so they're read only while the radars track a storm within 50 miles of home or a favorite, or lightning told near one hasn't been said to have ended. That's why it has its own switch: on a metered connection, leave it off. While it's on, replays tell lightning near the storm's town too.
 
+### NOAA's storm chances
+
+NOAA's storm model, ProbSevere, is a computer program at the National Weather Service's centres that looks at each storm every two minutes, from the radars, the weather satellite's lightning and the air around the storm, and gives its chance of producing a tornado, hail an inch or larger, or wind of 58 miles an hour or more in the next hour. With Settings → What to tell me → *Announce NOAA's storm chances (ProbSevere)* on (it's on at first), the app reads it for the storms the radars track within 50 miles of home or a favorite, and tells you when a storm's chance of one of them reaches 30, 50 or 70 percent:
+
+- *"NOAA's storm model, an estimate and not a warning, gives storm W0 on the Paducah radar a 52 percent chance of a tornado in the next hour, up from 18 percent eight minutes ago. The chance of hail an inch or larger is 40 percent, and of wind of 58 miles an hour or more, 35 percent. It is 12 miles west of you, moving east at 35 miles an hour, reaching you about 9:40 PM."*
+
+Each level is said once for a storm, only on the way up. A chance that falls under half the level for 10 minutes and then reaches it again is said again. Hazards that reach a level together are one message, tornado first. *"an estimate and not a warning"* comes before every tornado chance, and before the first hail or wind chance after the app starts. A storm new to the model says *"its first estimate for this storm"*. In radar terms: *"ProbSevere, cell W0, Paducah radar: ProbTor 52%, up from 18% in 8 minutes; ProbHail 40%, ProbWind 35%."*; with *Both*, *(ProbSevere)* follows the model's name.
+
+**What the percentages mean.** They're a statistical model's estimate, made from how storms that looked like this one behaved in the past. A 52 percent chance of a tornado means about half of such storms made one; the other half didn't. Expect false alarms: a storm the model gives a high chance often does nothing, and now and then a storm it gave a low chance does. It's one more thing to listen to, not a warning. The Weather Service's warnings are a forecaster's judgment, and they come first.
+
+A tornado chance of 50 percent or more is urgent storm news: it plays the radar's ping and has a notification, under *How much to tell* at *Strong rotation and large hail too* or more. The other chances are routine and quiet, with a quiet notification, at *Routine changes too* or more. They reach you in the tray, like other storm news. They never play the warning sound, never use the alert channel, and never bring the window forward.
+
+Turning it off leaves the radar's own tornado signature news and the Weather Service's warnings as they are. It reads about a kilobyte to find the newest file and the file itself, under 1 megabyte an hour, only while a storm is within 50 miles of one of your places. NOAA keeps the model's files only a day, so replays don't have it.
+
 ### Storm reports
 
 When spotters, emergency managers, police, the public and others tell the Weather Service what a storm did, the office sends it out as a local storm report. The app reads every office's reports, from the Iowa Environmental Mesonet, about once a minute, and tells you the ones near home and your favorites: a tornado, funnel cloud or waterspout within 50 miles, and hail a penny or larger, a thunderstorm wind gust of 50 miles an hour or more, thunderstorm wind damage, or flash flooding within 30 miles. Snow, rain and river floods are in the reports too, and aren't told.
@@ -785,7 +800,10 @@ Weather Service warnings are announced whatever these say.
 **Lightning**
 - *Announce lightning near your places* — off by default. Lightning flashes within 10 miles of home or a favorite, seen by a weather satellite (GOES), and when none has been seen there for 30 minutes; within 3 miles also gets a sound. Lightning jumps in a storm are told as storm news, under *How much to tell*. Uses about 80 megabytes an hour, only while the radars track a storm within 50 miles of one of your places. See [Lightning near your places](#lightning-near-your-places).
 
-*Radar words* is available while *Announce what the radars detect in storms* or *Announce lightning near your places* is on, and is the lightning's words too. *How much to tell* is available while *Announce what the radars detect in storms* is on.
+**Storm model**
+- *Announce NOAA's storm chances (ProbSevere)* — on by default. NOAA's computer estimate of each storm's chance of a tornado, hail an inch or larger, or wind of 58 miles an hour or more in the next hour, for storms within 50 miles of home or a favorite. Told when a chance reaches 30, 50 or 70 percent, as storm news under *How much to tell*. It speaks and notifies in the tray, as other storm news does. An estimate, not a warning: it does not replace NWS warnings. Uses under 1 megabyte an hour. See [NOAA's storm chances](#noaas-storm-chances).
+
+*Radar words* is available while *Announce what the radars detect in storms*, *Announce lightning near your places* or *Announce NOAA's storm chances (ProbSevere)* is on, and is the lightning's and the storm model's words too. *How much to tell* is available while *Announce what the radars detect in storms* or *Announce NOAA's storm chances (ProbSevere)* is on.
 
 The two switches are for two sources, and one storm can be told by both: as heavy rain heading for home, and for the rotation in it. Turn either off to hear only the other. Anyone who had turned off the single switch these replaced finds both off.
 

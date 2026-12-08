@@ -7,6 +7,7 @@ import { RadarNarrationService } from "./radar/level3/service";
 import { MrmsFields } from "./radar/mrms/source";
 import { MosaicWatch } from "./radar/mrms/mosaicWatch";
 import { LightningWatch } from "./radar/glm/lightningWatch";
+import { ProbSevereWatch } from "./radar/probsevere/chances";
 import { GlmSource } from "./radar/glm/source";
 import { RadarMessageWatcher } from "./radar/outages/RadarMessageWatcher";
 import { AlertWatcher } from "./core/alerts/AlertWatcher";
@@ -127,6 +128,8 @@ export function buildServices() {
   const glm = new GlmSource();
   // Lightning near the places and in the storms, read while switched on.
   const lightning = new LightningWatch(glm);
+  // NOAA's storm model's chances for the storms near the places.
+  const probSevere = new ProbSevereWatch();
   // The radars' own detections in the storms: rotation, tornado signatures,
   // hail. Alongside the storm scanner, which follows rain on the map.
   const radarNarration = new RadarNarrationService({
@@ -134,9 +137,10 @@ export function buildServices() {
     mosaic: new MosaicWatch(mrms),
     // The GOES satellite's lightning near the places, while switched on.
     lightning,
+    probSevere,
     settings: () => {
       const s = settings.get();
-      return { wording: s.radarWording, maxTier: s.radarMaxTier, lightning: s.lightningNearPlaces };
+      return { wording: s.radarWording, maxTier: s.radarMaxTier, lightning: s.lightningNearPlaces, probSevere: s.probSevere };
     }
   });
   const alertWatcher = new AlertWatcher(weather);
@@ -191,6 +195,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, lightning, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, lightning, probSevere, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

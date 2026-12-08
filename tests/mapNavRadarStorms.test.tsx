@@ -1,5 +1,6 @@
 // Import the DOM shim before anything that touches React or `document`.
 import type { LightningCheck } from "../src/radar/glm/lightningWatch";
+import type { ProbSevereCheck } from "../src/radar/probsevere/chances";
 import { act, assertFocused, mount, React, settle } from "./dom";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -61,7 +62,7 @@ function source() {
   return { src, land, set };
 }
 
-function mapNav(radar: RadarStormSource, extra: { recentReports?: () => StormReport[]; reports?: () => Promise<ReportAt[]>; stormLightning?: LightningCheck } = {}) {
+function mapNav(radar: RadarStormSource, extra: { recentReports?: () => StormReport[]; reports?: () => Promise<ReportAt[]>; stormLightning?: LightningCheck; stormModel?: ProbSevereCheck } = {}) {
   const said: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); }, cancel() {} } as unknown as AnnouncementQueue;
   const scanner = {
@@ -197,6 +198,28 @@ test("L says the selected storm's lightning while lightning near places is on", 
     assert.equal(ask("l"), "Lightning is read only for storms within 50 miles of home or a favorite.");
     assert.equal(ask("l"), "No lightning read for this storm yet.");
     assert.deepEqual(asked, ["W0", "W0", "W0", "W0"], "the selected storm");
+  } finally {
+    m.unmount();
+  }
+});
+
+test("C says the selected storm's chances from NOAA's storm model while it's on", async () => {
+  const s = source();
+  s.land(scan("03_29_39", 2));
+  const asked: string[] = [];
+  const answers: Array<ReturnType<ProbSevereCheck["chances"]>> = ["none", "far"];
+  const stormModel: ProbSevereCheck = { check: async () => [], forget() {}, chances: (storm) => (asked.push(storm.id), answers.shift() ?? null) };
+  const { m, said, settings } = mapNav(s.src, { stormModel });
+  try {
+    await settle();
+    const ask = (k: string) => { said.length = 0; key(k, listbox()); return said.join(" "); };
+    assert.equal(ask("c"), "NOAA's storm model has no estimate for this storm.", "on at first");
+    assert.equal(ask("c"), "NOAA's storm model is read only for storms within 50 miles of home or a favorite.");
+    assert.equal(ask("c"), "No recent estimate from NOAA's storm model.");
+    assert.deepEqual(asked, ["W0", "W0", "W0"], "the selected storm");
+    settings.update({ probSevere: false });
+    assert.equal(ask("c"), "NOAA's storm chances aren't read. Turn on Announce NOAA's storm chances (ProbSevere), in Settings, What to tell me.");
+    assert.equal(asked.length, 3, "not asked while off");
   } finally {
     m.unmount();
   }

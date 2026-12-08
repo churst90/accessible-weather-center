@@ -174,6 +174,9 @@ test("a replay plays at once, as droppable speech that is never an alert, and st
     key("v", listbox());
     assert.doesNotMatch(said[0].text, /old|ago/, "the scan is as fresh as the replay's time");
     said.length = 0;
+    key("c", listbox());
+    assert.equal(said[0].text, "Replay, 9:29 PM: NOAA keeps the storm model's data only a day, so replays don't have it.");
+    said.length = 0;
     key("w");
     assert.deepEqual(said.map((s) => s.text), ["Replay of Mayfield, Kentucky, December 10, 2021: scan 2 of 2, 9:29 PM, paused, normal speed."]);
     said.length = 0;
