@@ -146,15 +146,17 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
     rows: [
       { keys: "Arrow keys", does: "move the cursor north, south, east or west" },
       { keys: "Left bracket or right bracket", does: "make the step smaller or larger: 1, 3, 5, 10 or 25 miles" },
-      { keys: "Home", does: "move the cursor back to your home" },
-      { keys: "L or Shift+L", does: "change the layer the cursor reads: rain and snow, or the nearest radar's reflectivity, velocity, storm-relative velocity or correlation coefficient" },
+      { keys: "Home", does: "move the cursor back to your home; during a replay, to the replay's town" },
+      { keys: "L or Shift+L", does: "change the layer the cursor reads: rain and snow, or the nearest radar's reflectivity, velocity, storm-relative velocity or correlation coefficient. During a replay, the replay's radar, without rain and snow" },
       { keys: "Enter", does: "hear everything about the place under the cursor" },
       { keys: "Comma or period", does: "step the radar layer back or forward one scan, through about the last hour, and hear what changed under the cursor" },
       { keys: "Less than or greater than", does: "go to the oldest or the newest scan held" },
       { keys: "Space", does: "loop the radar layer's last scans on the map, or stop the loop; off while Reduce motion is on. Comma or period stops it on the scan showing" },
       { keys: "Ctrl+Comma", does: "open Settings, as comma steps back a scan here" },
       ...MAPNAV_COMMON
-    ]
+    ],
+    note: "While a replay is loaded, the Grid Explorer and the map read its scans at the replay's time, paused, and each read starts with \"Replay\". " +
+      "Its past scans go back from there, never ahead. Ending the replay puts the cursor back home, and the layer and the map back as they were."
   },
   "mapnav-replay": {
     title: "Keys in Map Navigation, Replay mode",
@@ -174,6 +176,7 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
     ],
     note: "A replay is never an alert: it makes no sound and sends no notification, and live alerts go on while it plays. " +
       "Its files come from the radar archive and are kept only while the replay is open. " +
+      "While it's loaded, the map and the Grid Explorer show its scans, not now's. " +
       "Another mode pauses it; leaving Map Navigation ends it."
   },
   reader: {

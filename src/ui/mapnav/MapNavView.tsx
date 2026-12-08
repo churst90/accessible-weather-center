@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import type { Place, WeatherAlert, LatLon, LocationInfo, PrecipBand, StormPrecipType } from "../../core/types";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
 import type { StormScanner, RadarProbeResult } from "../../core/radar/StormScanner";
@@ -26,7 +26,9 @@ import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warn
 import { watchProbsDetail, type WatchProbs } from "../../core/spc/watchProbs";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
-import { ReplayPanel, useReplayMode } from "./ReplayMode";
+import { ReplayPanel, replayDate, useReplayMode } from "./ReplayMode";
+import type { ReplaySession } from "../../radar/level3/replay";
+import { LAYER_NAME } from "../../radar/level3/layerWords";
 import type { ArchiveIO } from "../../radar/level3/archive";
 import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } from "../../radar/reports/stormReports";
 import { radarLinkNow } from "../../radar/reports/radarLink";
@@ -183,7 +185,8 @@ export function MapNavView({
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;
   const replay = useReplayMode({
-    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, onBusy: onReplayBusy
+    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, onBusy: onReplayBusy,
+    endNote: () => `The map is back on ${place.name}, and the Grid Explorer on ${LAYER_NAME[layerReaderRef.current!.layer]}.`
   });
   const replayRef = useRef(replay);
   replayRef.current = replay;
@@ -219,8 +222,50 @@ export function MapNavView({
   const layerReaderRef = useRef<GridLayerReader | null>(null);
   layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures(), history ?? new RadarHistory());
   const [layerRows, setLayerRows] = useState<LayerRows>(() => layerReaderRef.current!.rows);
+  /**
+   * A replay loaded, playing or paused: the map and the Grid Explorer read
+   * its scans, through a reader of their own, centered on its town. The
+   * live reader is left as it was, and is back when the replay ends.
+   */
+  const replaySession = replay.session;
+  const replayReaderRef = useRef<{ session: ReplaySession; reader: GridLayerReader } | null>(null);
+  if (!replaySession) replayReaderRef.current = null;
+  else if (replayReaderRef.current?.session !== replaySession) {
+    replayReaderRef.current = {
+      session: replaySession,
+      reader: new GridLayerReader(replaySession.pictures, replaySession.history, {
+        replay: { name: replaySession.event.short, site: replaySession.event.site },
+        layer: layerReaderRef.current.layer
+      })
+    };
+  }
+  /** The reader the grid and the map use now. */
+  const reader = replayReaderRef.current?.reader ?? layerReaderRef.current;
+  const readerRef = useRef(reader);
+  readerRef.current = reader;
+  /** Where the map and the grid are centered, and Home goes: the replay's town, or the place. */
+  const home: Place = useMemo(
+    () =>
+      replaySession
+        ? { ...place, id: `replay-${replaySession.event.id}`, name: replaySession.event.place.name, coord: replaySession.event.place.coord, timeZone: replaySession.event.timeZone }
+        : place,
+    [place, replaySession]
+  );
+  const homeRef = useRef(home);
+  homeRef.current = home;
+  /** The map's words for a replay: its stamp's head and its description's. */
+  const mapReplay = useMemo(() => {
+    if (!replaySession) return null;
+    const ev = replaySession.event;
+    return {
+      stamp: `Replay, ${formatLocalDateTime(new Date(ev.from), ev.timeZone, { month: "short", day: "numeric", year: "numeric" })}`,
+      description: `Replay of ${ev.name}, ${replayDate(ev)}: radar map centered on ${ev.place.name}`
+    };
+  }, [replaySession]);
+  /** The replay told as the Grid's own, once a replay: what L leaves out, and that live alerts still speak. */
+  const replayGridToldRef = useRef<ReplaySession | null>(null);
   /** The layer drawn on the map, in every mode: the reader's, as of this render. */
-  const mapLayer = layerReaderRef.current.picture();
+  const mapLayer = reader.picture();
   /** The map's loop of past scans, and the one it's showing; null when not looping. */
   const [loop, setLoop] = useState<{ frames: MapLayer[]; at: number } | null>(null);
   const loopRef = useRef(loop);
@@ -231,8 +276,8 @@ export function MapNavView({
   );
   /** Bumped when the map's picture may have a newer scan. */
   const [, setPictureTick] = useState(0);
-  /** The layer last said on leaving the grid, so it's said once, not at every mode. */
-  const layerToldRef = useRef<MapLayer["kind"] | null>(null);
+  /** The layer last said on leaving the grid, so it's said once, not at every mode; a replay's apart. */
+  const layerToldRef = useRef<string | null>(null);
   /** Bumped by each grid key that reads: a scan landing after another
    *  press is for a box already left, and isn't said. */
   const gridGenRef = useRef(0);
@@ -373,15 +418,18 @@ export function MapNavView({
     setDiscussionIdx(0);
     setQuakeIdx(0);
     setReportIdx(0);
-    gridCursorRef.current = { ...place.coord };
+    gridCursorRef.current = { ...home.coord };
     lastSpokenPlaceRef.current = null;
-    setGridCursor({ ...place.coord });
-  }, [mode, place.coord]);
+    setGridCursor({ ...home.coord });
+  }, [mode, home.coord]);
 
   // Update highlight when selection changes.
   useEffect(() => {
     if (!active) return;
-    if (mode === "storms") {
+    if (replaySession && mode !== "replay" && mode !== "grid") {
+      // The other modes' lists are live; the map is the replay's.
+      setHighlightCoord(null);
+    } else if (mode === "storms") {
       setHighlightCoord(radarStorms.selectedCoord);
     } else if (mode === "replay") {
       setHighlightCoord(replay.storms.selectedCoord);
@@ -402,7 +450,7 @@ export function MapNavView({
     } else {
       setHighlightCoord(null);
     }
-  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, reportIdx, gridCursor, storms, alerts, discussionList, quakeList, reportList, radarStorms.selectedCoord, replay.storms.selectedCoord]);
+  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, reportIdx, gridCursor, storms, alerts, discussionList, quakeList, reportList, radarStorms.selectedCoord, replay.storms.selectedCoord, replaySession]);
 
   /**
    * Probe the radar and check alert polygons at the current cursor.
@@ -410,6 +458,11 @@ export function MapNavView({
    */
   const probeAtCursor = useCallback(
     (cursor: LatLon) => {
+      if (replayRef.current.session) {
+        // The rain cells and alerts are now's, not the replay's.
+        setGridCtx((prev) => ({ ...prev, probe: NO_PROBE, alertsAtCursor: [] }));
+        return { probe: NO_PROBE, alertsHere: [] as WeatherAlert[] };
+      }
       const probe = stormScanner.probeAt(cursor);
       const alertsHere = alerts.filter(
         (a) => a.polygon && pointInPolygon(cursor, a.polygon)
@@ -486,6 +539,16 @@ export function MapNavView({
     setFocusReq((r) => ({ to: focusTo, n: r.n + 1 }));
     // Just the step: the grid's own description says the keys on focus.
     const gridHint = next === "grid" ? ` Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.` : "";
+    // The grid reads a replay loaded, which is paused out of its mode.
+    const rs = replayRef.current.session;
+    let gridReplay = "";
+    if (next === "grid" && rs) {
+      gridReplay = ` Reading the ${rs.event.short} replay, paused at ${formatLocalTime(rs.time, rs.event.timeZone)}. Home goes to ${rs.event.place.name}.`;
+      if (replayGridToldRef.current !== rs) {
+        replayGridToldRef.current = rs;
+        gridReplay += " Rain and snow isn't archived, so L leaves it out. Live alerts still speak. Escape in Replay mode goes back to live.";
+      }
+    }
     const loading =
       next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}`
       : next === "reports" && reportListRef.current === null ? ` ${REPORTS_LOADING_TEXT}`
@@ -493,11 +556,14 @@ export function MapNavView({
       : "";
     // Away from the grid, the map still shows the layer chosen there: said
     // once, the first mode after choosing it.
-    const shown = next === "grid" ? null : layerReaderRef.current!.picture();
-    const told = shown && layerToldRef.current !== shown.kind ? ` The map is showing ${layerWord(shown.kind)}.` : "";
-    if (shown) layerToldRef.current = shown.kind;
-    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${gridHint}${loading}${told}`, "ui");
-    else if (gridHint || loading || told) void announcer.announce(`${gridHint}${loading}${told}`.trim(), "ui");
+    // The grid names its own layer; the replay's mode is the map's replay.
+    const shown = next === "grid" || (next === "replay" && rs) ? null : readerRef.current.picture();
+    const toldKey = shown ? `${rs ? `${rs.event.id} ` : ""}${shown.kind}` : null;
+    const told = shown && layerToldRef.current !== toldKey ? ` The map is showing ${rs ? `the ${rs.event.short} replay's ` : ""}${layerWord(shown.kind)}.` : "";
+    if (shown) layerToldRef.current = toldKey;
+    const more = `${gridHint}${gridReplay}${loading}${told}`;
+    if (focusTo === "panel") void announcer.announce(`Map navigation: ${MODE_LABELS[next]} mode.${more}`, "ui");
+    else if (more) void announcer.announce(more.trim(), "ui");
   };
   const switchModeRef = useRef(switchMode);
   switchModeRef.current = switchMode;
@@ -708,10 +774,16 @@ export function MapNavView({
       // gridCursorRef comment. `cursor` here is always where the previous
       // keystroke actually left us, even if React hasn't re-rendered yet.
       const cursor = gridCursorRef.current;
-      const reader = layerReaderRef.current!;
-      const layerCtx = (): ReadContext => ({
-        sites: radarSitesRef.current, wording: settings.get().radarWording, now: new Date(), timeZone: place.timeZone
-      });
+      const reader = readerRef.current;
+      const here = homeRef.current;
+      // A replay's reads are of its time and its radar, and each says it's the replay's.
+      const rs = replayRef.current.session;
+      const layerCtx = (): ReadContext =>
+        rs
+          ? { sites: [rs.event.site], wording: settings.get().radarWording, now: rs.time, timeZone: rs.event.timeZone }
+          : { sites: radarSitesRef.current, wording: settings.get().radarWording, now: new Date(), timeZone: place.timeZone };
+      const mark = rs ? "Replay: " : "";
+      const marked = (later: Promise<string | null> | null) => (later && rs ? later.then((t) => (t ? mark + t : t)) : later);
       // A scan fetched for this press is said when it lands, unless a key
       // was pressed or Map Navigation left the grid meanwhile.
       const sayLater = (
@@ -781,9 +853,10 @@ export function MapNavView({
           if (!activeRef.current || modeRef.current !== "grid") return "";
           setLoop({ frames, at: 0 });
           const { loop: l } = frames[0];
+          const tz = layerCtx().timeZone;
           return (
-            `Looping the last ${l!.count} ${layerWord(frames[0].kind)} scans from the ${frames[0].siteName} radar, ` +
-            `${formatLocalTime(l!.first, place.timeZone)} to ${formatLocalTime(l!.last, place.timeZone)}. Space stops.`
+            `${mark}Looping the last ${l!.count} ${layerWord(frames[0].kind)} scans from the ${frames[0].siteName} radar, ` +
+            `${formatLocalTime(l!.first, tz)} to ${formatLocalTime(l!.last, tz)}. Space stops.`
           );
         };
         if (reader.layer === "rain") {
@@ -817,8 +890,8 @@ export function MapNavView({
         const r = reader.time(timeMove, cursor, layerCtx());
         setLayerRows(reader.rows);
         setPictureTick((n) => n + 1);
-        announcer.announce(r.now, "navigation");
-        sayLater(r.later, gen);
+        announcer.announce(mark + r.now, "navigation");
+        sayLater(marked(r.later), gen);
         return;
       }
       if (e.key === "l" || e.key === "L") {
@@ -845,7 +918,7 @@ export function MapNavView({
         newCursor = { lat: cursor.lat, lon: cursor.lon + lonStep };
       } else if (e.key === "Home") {
         e.preventDefault();
-        newCursor = { ...place.coord };
+        newCursor = { ...here.coord };
       } else if (e.key === "Enter") {
         // Re-announce full context at current position.
         e.preventDefault();
@@ -854,8 +927,9 @@ export function MapNavView({
         const layer = reader.full(cursor, layerCtx());
         // The step last: it's out of the grid's description, so this is
         // where it's heard again after a mode switch.
+        const when = rs ? `Replay, ${formatLocalTime(rs.time, rs.event.timeZone)}. ` : "";
         const readout = (layerText: string | undefined) =>
-          `${buildFullGridAnnouncement(cursor, place, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current, layerText)} ` +
+          `${when}${buildFullGridAnnouncement(cursor, here, gridCtxRef.current.location, probe, alertsHere, radarSitesRef.current, layerText, !rs)} ` +
           `Each press moves ${gridStepMi} mile${gridStepMi === 1 ? "" : "s"}.`;
         announcer.announce(readout(layer?.now), "ui");
         // The scan landing is the whole readout again, on the same
@@ -878,10 +952,10 @@ export function MapNavView({
         // Exactly one readout per press. The geocode follow-up adds the
         // town name later, and only if it changed.
         announcer.announce(
-          buildBriefGridAnnouncement(newCursor, place, probe, alertsHere, layer),
+          mark + buildBriefGridAnnouncement(newCursor, here, probe, alertsHere, layer),
           "navigation"
         );
-        sayLater(layer?.later ?? null, gen);
+        sayLater(marked(layer?.later ?? null), gen);
         scheduleGeocode(newCursor);
       }
     };
@@ -947,12 +1021,28 @@ export function MapNavView({
   // minutes, asked for each minute (a 304 between them).
   const showsLayer = mapLayer !== null;
   useEffect(() => {
-    if (!active || !showsLayer) return;
+    // A replay's scans change only on its steps.
+    if (!active || !showsLayer || replaySession) return;
     const t = setInterval(() => {
-      void layerReaderRef.current!.refresh()?.then(() => setPictureTick((n) => n + 1));
+      void readerRef.current.refresh()?.then(() => setPictureTick((n) => n + 1));
     }, 60_000);
     return () => clearInterval(t);
-  }, [active, showsLayer]);
+  }, [active, showsLayer, replaySession]);
+
+  // A replay's scan on the map follows it, scan by scan, from wherever the
+  // grid stepped back to; it ending puts the live rows back.
+  const replayAt = replay.step?.index ?? 0;
+  useEffect(() => {
+    setLoop(null);
+    const r = replayReaderRef.current?.reader;
+    if (!r) {
+      setLayerRows(layerReaderRef.current!.rows);
+      return;
+    }
+    r.toNewest();
+    setLayerRows(r.rows);
+    void r.refresh()?.then(() => setPictureTick((n) => n + 1));
+  }, [replaySession, replayAt]);
 
   const panelEmpty =
     (mode === "storms" && radarStorms.list.length === 0) ||
@@ -966,12 +1056,13 @@ export function MapNavView({
   return (
     <section aria-label={`Map navigation for ${place.name}`}>
       <RadarMapCanvas
-        center={place.coord}
-        storms={storms}
+        center={home.coord}
+        storms={replaySession ? NO_STORMS : storms}
         rainviewer={rainviewer}
-        alerts={alerts}
+        alerts={replaySession ? NO_ALERTS : alerts}
         highlightCoord={highlightCoord}
-        timeZone={place.timeZone}
+        timeZone={home.timeZone}
+        replay={mapReplay}
         animate={!reducedMotion}
         describe
         className="ws-radar-map-nav"
@@ -1032,14 +1123,24 @@ export function MapNavView({
             <ReplayPanel replay={replay} emptyId={MAPNAV_EMPTY_ID} />
           )}
           {mode === "grid" && (
-            <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} layerRows={layerRows} />
+            <GridNavPanel
+              cursor={gridCursor}
+              place={home}
+              ctx={gridCtx}
+              stepMi={gridStepMi}
+              layerRows={layerRows}
+              replay={replaySession ? `${replaySession.event.short}, paused at ${formatLocalTime(replaySession.time, replaySession.event.timeZone)}` : null}
+            />
           )}
         </div>
         {/* The Grid Explorer's panel names its layer itself. */}
         {mode !== "grid" && mapLayer && (
           <p className="ws-map-nav-layer-note">
-            The map is showing {layerWord(mapLayer.kind)} from the {mapLayer.siteName} radar. L in the Grid Explorer
-            changes it.
+            {replaySession
+              ? `The map is showing the ${replaySession.event.short} replay's ${layerWord(mapLayer.kind)} from the ${mapLayer.siteName} radar, ` +
+                `${formatLocalTime(mapLayer.field.scanTime, replaySession.event.timeZone)}.`
+              : `The map is showing ${layerWord(mapLayer.kind)} from the ${mapLayer.siteName} radar.`}{" "}
+            L in the Grid Explorer changes it.
           </p>
         )}
       </div>
@@ -1048,6 +1149,11 @@ export function MapNavView({
 }
 
 // ─── Sub-panels ───
+
+/** What a replay's grid and map have of now: nothing. */
+const NO_PROBE: RadarProbeResult = { cell: null, distanceMi: null, nearestStorm: null, stormDistanceMi: null };
+const NO_STORMS: TrackedStorm[] = [];
+const NO_ALERTS: WeatherAlert[] = [];
 
 /** The empty panel's words, which describe the panel. */
 const MAPNAV_EMPTY_ID = "mapnav-empty";
@@ -1323,13 +1429,16 @@ function GridNavPanel({
   place,
   ctx,
   stepMi,
-  layerRows
+  layerRows,
+  replay
 }: {
   cursor: LatLon;
   place: Place;
   ctx: GridContext;
   stepMi: number;
   layerRows: LayerRows;
+  /** "Mayfield, paused at 9:29 PM": the replay read, whose rain and alerts aren't held. */
+  replay: string | null;
 }) {
   const { location, locationLoading, probe, alertsAtCursor } = ctx;
 
@@ -1343,8 +1452,9 @@ function GridNavPanel({
           everything; the step is said when it changes and shown below. */}
       <p style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
         <span id="mapnav-grid-hint">
-          Arrow keys move the cursor; left and right bracket change how far. Home returns
-          to your location. L or Shift+L changes the radar layer. Enter says everything here.
+          Arrow keys move the cursor; left and right bracket change how far.{" "}
+          {replay ? `Home returns to ${place.name}.` : "Home returns to your location."} L or Shift+L changes the radar
+          layer. Enter says everything here.
         </span>{" "}
         Each press moves {stepMi} mile{stepMi === 1 ? "" : "s"}.
       </p>
@@ -1354,6 +1464,12 @@ function GridNavPanel({
           mode. Arrow keys stay with the window listener. */}
       <div role="group" aria-label="Grid explorer" aria-describedby="mapnav-grid-hint" tabIndex={0} className="ws-map-nav-grid-group">
       <dl id="mapnav-grid-readout" className="ws-map-nav-grid-rows">
+        {replay && (
+          <div className="ws-map-nav-grid-row">
+            <dt className="ws-map-nav-grid-label">Replay</dt>
+            <dd className="ws-map-nav-grid-value">{replay}</dd>
+          </div>
+        )}
         {/* Location */}
         <div className="ws-map-nav-grid-row">
           <dt className="ws-map-nav-grid-label">Location</dt>
@@ -1396,8 +1512,8 @@ function GridNavPanel({
           </div>
         )}
 
-        {/* Precipitation */}
-        <div className="ws-map-nav-grid-row">
+        {/* Precipitation: the mosaic's, which a replay hasn't */}
+        {!replay && <div className="ws-map-nav-grid-row">
           <dt className="ws-map-nav-grid-label">Precipitation</dt>
           <dd className="ws-map-nav-grid-value" style={{ color: probe.cell ? precipColor(probe.cell.band) : "var(--ws-text-dim)" }}>
             {probe.cell ? (
@@ -1407,7 +1523,7 @@ function GridNavPanel({
               </>
             ) : "Clear"}
           </dd>
-        </div>
+        </div>}
 
         {/* Nearest storm */}
         {probe.nearestStorm && (
@@ -1422,8 +1538,8 @@ function GridNavPanel({
           </div>
         )}
 
-        {/* Alerts at cursor */}
-        <div className="ws-map-nav-grid-row">
+        {/* Alerts at cursor: now's, so not a replay's */}
+        {!replay && <div className="ws-map-nav-grid-row">
           <dt className="ws-map-nav-grid-label">Alerts Here</dt>
           <dd
             className="ws-map-nav-grid-value"
@@ -1433,7 +1549,7 @@ function GridNavPanel({
               ? "None"
               : alertsAtCursor.map((a) => a.event).join(", ")}
           </dd>
-        </div>
+        </div>}
 
         {/* Coordinates */}
         <div className="ws-map-nav-grid-row">
@@ -1497,7 +1613,9 @@ function buildFullGridAnnouncement(
   alertsHere: WeatherAlert[],
   radarSites: readonly RadarSite[] = [],
   /** A radar layer's readout, in place of the mosaic's rain and coverage. */
-  layerText: string | null = null
+  layerText: string | null = null,
+  /** False for a replay: the alerts are now's, so not said. */
+  live = true
 ): string {
   const parts: string[] = [];
 
@@ -1537,13 +1655,13 @@ function buildFullGridAnnouncement(
     parts.push(stormDesc + ".");
   }
 
-  // Alerts.
-  if (alertsHere.length > 0) {
+  // Alerts: now's, so not said over a replay.
+  if (live && alertsHere.length > 0) {
     const alertText = alertsHere
       .map((a) => `${a.event}: ${a.headline}`)
       .join(". ");
     parts.push(`Active alerts: ${alertText}.`);
-  } else {
+  } else if (live) {
     parts.push("No active alerts at this location.");
   }
 

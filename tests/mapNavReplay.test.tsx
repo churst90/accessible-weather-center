@@ -42,7 +42,16 @@ const slow: ArchiveIO = { text: () => new Promise(() => {}), bytes: () => new Pr
 
 interface Said { text: string; channel: string; group?: string; keep?: boolean }
 
-function mapNav(io: ArchiveIO) {
+/** Now's rain and a warning over the replay's town, which a replay must never say. */
+const LIVE_RAIN = { band: "heavy", precipType: "rain", mmPerHour: 12 };
+const LIVE_WARNING = {
+  id: "w1", event: "Tornado Warning", headline: "Tornado Warning until 5 PM", description: "", instruction: null,
+  severity: "Extreme", certainty: "Observed", urgency: "Immediate",
+  sent: new Date(), effective: new Date(), expires: new Date(Date.now() + 3_600_000),
+  polygon: [[-89.5, 36], [-87.5, 36], [-87.5, 37.5], [-89.5, 37.5], [-89.5, 36]], affectedZones: []
+};
+
+function mapNav(io: ArchiveIO, { live = false }: { live?: boolean } = {}) {
   const said: Said[] = [];
   const dropped: string[] = [];
   const announcer = {
@@ -53,10 +62,10 @@ function mapNav(io: ArchiveIO) {
   const scanner = {
     getSnapshot: () => ({ storms: [] }),
     subscribe: () => () => {},
-    probeAt: () => ({ cell: null, nearestStorm: null, stormDistanceMi: null })
+    probeAt: () => ({ cell: live ? LIVE_RAIN : null, nearestStorm: null, stormDistanceMi: null })
   } as unknown as StormScanner;
   const weather = {
-    getActiveAlerts: async () => [],
+    getActiveAlerts: async () => (live ? [LIVE_WARNING] : []),
     getRadarSites: async () => [],
     reverseGeocode: () => new Promise(() => {})
   } as unknown as WeatherService;
@@ -87,8 +96,8 @@ async function until(ok: () => boolean, what: string) {
   assert.ok(ok(), what);
 }
 
-async function intoReplay(io: ArchiveIO) {
-  const r = mapNav(io);
+async function intoReplay(io: ArchiveIO, opts: { live?: boolean } = {}) {
+  const r = mapNav(io, opts);
   await settle();
   key("PageUp"); // From Storms, past the Grid Explorer.
   r.said.length = 0;
@@ -179,7 +188,7 @@ test("a replay plays at once, as droppable speech that is never an alert, and st
 
     said.length = 0;
     key("Escape", listbox());
-    assert.deepEqual(said.map((s) => s.text), ["Replay ended. Back to live."]);
+    assert.deepEqual(said.map((s) => s.text), ["Replay ended. Back to live. The map is back on Mayfield, and the Grid Explorer on Rain and snow."]);
     assert.deepEqual(dropped, [REPLAY_GROUP], "what it had queued goes with it");
     await settle();
     assert.equal(listbox().getAttribute("aria-label"), "Past storms");
@@ -269,4 +278,86 @@ test("the pace waits on the words, never less than the speed's least", () => {
   assert.equal(replayWaitMs("x".repeat(30), "fast"), 4_000);
   assert.equal(replayWaitMs("x".repeat(360), "slow"), 30_000);
   assert.match(KEY_LISTS["mapnav-replay"].rows.map((r) => r.does).join(" "), /Stepping back reads what was there, not what changed/);
+});
+
+/** The map's text version. */
+const mapText = () =>
+  [...document.querySelectorAll("p.sr-only")].map((p) => p.textContent ?? "").find((t) => /radar map centered/i.test(t)) ?? "";
+const labels = () => [...document.querySelectorAll("#mapnav-panel dt")].map((d) => d.textContent);
+
+test("a replay loaded is what the map and the Grid Explorer show, with nothing of now's, until it ends", async () => {
+  const { m, said } = await intoReplay(bucket, { live: true });
+  try {
+    assert.match(mapText(), /^Radar map centered on your location/);
+    key("Enter");
+    await until(() => listbox()?.getAttribute("aria-label") === "Storms", "the replay's storms are listed");
+    key(" ");
+    await until(() => /the 9:23 PM scan/.test(mapText()), "the map shows the replay's scan");
+    const map = mapText();
+    assert.match(map, /^Replay of Mayfield, Kentucky, December 10, 2021: radar map centered on Mayfield, with rings/);
+    assert.match(map, /Showing reflectivity from the Paducah radar, the 9:23 PM scan\./);
+    assert.doesNotMatch(map, /\bold\b|Warning areas|Storm markers|RainViewer/, "nothing of now's");
+
+    // The Grid Explorer: the replay's time, its radar, its town.
+    said.length = 0;
+    key("PageDown");
+    await settle();
+    assert.match(
+      said[0].text,
+      /Grid Explorer mode\. Each press moves \d+ miles?\. Reading the Mayfield replay, paused at 9:23 PM\. Home goes to Mayfield\. Rain and snow isn't archived, so L leaves it out\. Live alerts still speak\. Escape in Replay mode goes back to live\.$/
+    );
+    assert.ok(labels().includes("Replay") && !labels().includes("Precipitation") && !labels().includes("Alerts Here"), "the rows are the replay's");
+    said.length = 0;
+    key("ArrowUp");
+    await until(() => said.some((s) => /\d+ dBZ/.test(s.text)), "the replay's value");
+    for (const s of said) {
+      assert.match(s.text, /^Replay: /, "every read says it's the replay's");
+      assert.doesNotMatch(s.text, /Heavy rain|Tornado Warning|\bold\b/i, "nothing of now's");
+    }
+    said.length = 0;
+    key("Enter");
+    await until(() => said.some((s) => /Paducah radar/.test(s.text)), "the full read");
+    assert.match(said.at(-1)!.text, /^Replay, 9:23 PM\. /);
+    assert.doesNotMatch(said.at(-1)!.text, /Heavy rain|alert|Tornado Warning|ago/i, "nothing of now's, and no age");
+    said.length = 0;
+    key("L");
+    await until(() => said.some((s) => /Mayfield replay's 9:23 PM scan from the Paducah radar/.test(s.text)), "velocity, the replay's");
+    assert.match(said[0].text, /^Velocity, 2 of 4/, "Rain and snow isn't among them");
+    said.length = 0;
+    key("L", document.body);
+    key("L", document.body);
+    key("L", document.body);
+    assert.match(said.at(-1)!.text, /^Reflectivity, 1 of 4/, "round past correlation, not to Rain and snow");
+    said.length = 0;
+    key(">");
+    assert.deepEqual(said.map((s) => s.text), ["Replay: Already the replay's latest scan."]);
+
+    // Elsewhere, the map's note says it's the replay; the replay moving on moves the map.
+    key("PageUp");
+    said.length = 0;
+    key("PageUp");
+    await settle();
+    assert.match(said[0].text, /The map is showing the Mayfield replay's reflectivity\.$/);
+    assert.match(document.querySelector(".ws-map-nav-layer-note")!.textContent!, /^The map is showing the Mayfield replay's reflectivity from the Paducah radar, 9:23 PM\./);
+    key("PageDown");
+    await settle();
+    key(".");
+    await until(() => /the 9:29 PM scan/.test(mapText()), "the map follows the replay");
+
+    // Ended: all of it is now's again.
+    said.length = 0;
+    key("Escape", listbox());
+    await settle();
+    assert.match(mapText(), /^Radar map centered on your location/);
+    said.length = 0;
+    key("PageDown");
+    await settle();
+    assert.doesNotMatch(said[0].text, /Replay/);
+    said.length = 0;
+    key("ArrowUp");
+    assert.doesNotMatch(said[0].text, /^Replay/);
+    assert.match(said[0].text, /Tornado Warning/, "now's warning is read again");
+  } finally {
+    m.unmount();
+  }
 });

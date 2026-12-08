@@ -67,6 +67,8 @@ export interface ReplayMode {
   /** The list's selection: an event, or the last row, why some aren't here. */
   idx: number;
   step: ReplayStep | null;
+  /** The replay loaded, playing or not; the map and the Grid Explorer follow it. */
+  session: ReplaySession | null;
   playing: boolean;
   speed: ReplaySpeed;
   storms: RadarStormList;
@@ -108,7 +110,8 @@ export function useReplayMode({
   inMode,
   panelRef,
   io,
-  onBusy
+  onBusy,
+  endNote
 }: {
   announcer: AnnouncementQueue;
   settings: SettingsStore;
@@ -121,6 +124,8 @@ export function useReplayMode({
   io?: ArchiveIO;
   /** Loading or replaying: Escape is the replay's then. */
   onBusy?: (busy: boolean) => void;
+  /** Said after "Back to live.": what the map and the Grid Explorer are back on. */
+  endNote?: () => string;
 }): ReplayMode {
   const [phase, setPhase] = useState<ReplayMode["phase"]>("idle");
   const [event, setEvent] = useState<ReplayEvent | null>(null);
@@ -326,7 +331,7 @@ export function useReplayMode({
     switch (e.key) {
       case "Escape":
         e.preventDefault();
-        end("Replay ended. Back to live.");
+        end(`Replay ended. Back to live.${endNote ? ` ${endNote()}` : ""}`);
         return;
       case " ":
         if (e.shiftKey || isActivatable(e.target)) return;
@@ -435,6 +440,7 @@ export function useReplayMode({
     event,
     idx,
     step,
+    session: phase === "ready" ? session : null,
     playing,
     speed,
     storms,

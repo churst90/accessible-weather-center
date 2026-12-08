@@ -16,6 +16,10 @@
  * everything the cursor and the map read is then that scan, for every radar
  * layer, until it steps back to the newest. While stepped back the radar is
  * held, so the scans stepped through stay one radar's.
+ *
+ * A replay's reader reads the replay's pictures, from the event's radar
+ * only, at the replay's time: its newest scan is the replay's latest so far,
+ * and the mosaic, which isn't archived, isn't among its layers.
  */
 import type { LatLon } from "../../core/types";
 import { beamHeightFt, roundBeamFt, type RadarSite } from "../../core/radar/beam";
@@ -45,6 +49,13 @@ export interface ReadContext {
   now: Date;
   /** The place's zone, for scan times. */
   timeZone: string | null | undefined;
+}
+
+/** What a replay's reader is of. */
+export interface ReplayRead {
+  /** "Mayfield" */
+  name: string;
+  site: RadarSite;
 }
 
 export interface Readout {
@@ -122,10 +133,36 @@ export class GridLayerReader {
   rows: LayerRows = { layer: `${LAYER_NAME.rain}, from the radar mosaic`, value: null };
   /** The picture last handed to the map, handed again while it's the same. */
   private shown: MapLayer | null = null;
+  private readonly replay: ReplayRead | null;
+  /** The layers L steps through. */
+  private readonly layers: readonly GridLayer[];
 
-  constructor(pictures: RadarPictures, history: RadarHistory = new RadarHistory()) {
+  constructor(pictures: RadarPictures, history: RadarHistory = new RadarHistory(), opts: { replay?: ReplayRead; layer?: GridLayer } = {}) {
     this.pictures = pictures;
     this.history = history;
+    this.replay = opts.replay ?? null;
+    this.layers = this.replay ? GRID_LAYERS.filter((l) => l !== "rain") : GRID_LAYERS;
+    const layer = opts.layer ?? this.layers[0];
+    this.chosen = this.layers.includes(layer) ? layer : this.layers[0];
+    if (this.replay) {
+      this.site = this.replay.site;
+      this.rows = { layer: `${LAYER_NAME[this.chosen]}, the ${this.replay.name} replay`, value: null };
+    }
+  }
+
+  /** The radar read at `at`: the nearest, or the replay's own. */
+  private radarFor(sites: readonly RadarSite[], at: LatLon, current: RadarSite | null): RadarSite | null {
+    return this.replay ? this.replay.site : chooseRadar(sites, at, current);
+  }
+
+  /** Back to the newest scan: a replay's, when it moves on. */
+  toNewest(): void {
+    this.back = null;
+  }
+
+  /** "The newest scan", or a replay's latest so far. */
+  private get newestWords(): string {
+    return this.replay ? "the replay's latest scan" : "the newest scan";
   }
 
   /** Holds the scan `field` is of, as the one stepped to: the loop's frame, when a step pauses it. */
@@ -196,9 +233,11 @@ export class GridLayerReader {
 
   /** "the Paducah radar's 9:42 PM scan", with ", 4 of 12" when stepped back. */
   private scanOf(site: RadarSite, kind: PictureKind, state: PictureState, ctx: ReadContext): string {
-    if (state.state !== "ready") return `the ${site.name} radar`;
+    if (state.state !== "ready") return this.replay ? `the ${this.replay.name} replay` : `the ${site.name} radar`;
     const step = this.stepOf(site, kind, state.field);
-    return `the ${site.name} radar's ${formatLocalTime(state.field.scanTime, ctx.timeZone)} scan${step ? `, ${step.index} of ${step.count}` : ""}`;
+    const time = formatLocalTime(state.field.scanTime, ctx.timeZone);
+    const of = this.replay ? `the ${this.replay.name} replay's ${time} scan from the ${site.name} radar` : `the ${site.name} radar's ${time} scan`;
+    return `${of}${step ? `, ${step.index} of ${step.count}` : ""}`;
   }
 
   get layer(): GridLayer {
@@ -261,9 +300,9 @@ export class GridLayerReader {
     const kind = this.chosen;
     if (kind === "rain") return { now: "Past scans are of the radar's own layers; L chooses one.", later: null };
     if (move === "newest" && this.back == null) {
-      return { now: "Already the newest scan.", later: null };
+      return { now: `Already ${this.newestWords}.`, later: null };
     }
-    const site = this.site ?? (this.site = chooseRadar(ctx.sites, at, null));
+    const site = this.site ?? (this.site = this.radarFor(ctx.sites, at, null));
     if (!site) return { now: "No radar reaches here.", later: null };
     const go = (): string => {
       const frames = this.timeline(site, kind);
@@ -276,14 +315,15 @@ export class GridLayerReader {
       let cur = this.back == null ? n - 1 : nearest(frames, this.back);
       if (cur < 0) cur = n - 1;
       const to = move === "older" ? cur - 1 : move === "newer" ? cur + 1 : move === "oldest" ? 0 : n - 1;
-      const edge = to < 0 ? "No earlier scan is held. " : "";
+      const edge = to < 0 ? (this.replay ? "No earlier scan in the replay. " : "No earlier scan is held. ") : "";
       const i = Math.max(0, Math.min(n - 1, to));
       this.back = i === n - 1 ? null : frames[i].scanTime.getTime();
       const state = this.current(site, kind);
       const value = this.valueAt(kind, site, state, at, ctx) ?? "";
       this.setRows(kind, site, state, value, ctx);
       const time = formatLocalTime(frames[i].scanTime, ctx.timeZone);
-      const head = `${edge}${i === n - 1 ? "The newest scan, " : "Scan "}${i + 1} of ${n}, ${time}.`;
+      const newest = this.newestWords;
+      const head = `${edge}${i === n - 1 ? `${newest[0].toUpperCase()}${newest.slice(1)}, ` : "Scan "}${i + 1} of ${n}, ${time}.`;
       // What changed here since the scan before, said after the value.
       let change = "";
       if (was.state === "ready" && state.state === "ready" && was.field !== state.field) {
@@ -320,7 +360,7 @@ export class GridLayerReader {
     if (!s) return `Out of the ${site.name} radar's range.`;
     const age = ctx.now.getTime() - state.field.scanTime.getTime();
     // A scan stepped back to is old by choice, not news.
-    const old = this.back == null && age >= OLD_SCAN_MS ? ` Scan ${ageWords(age)} old.` : "";
+    const old = this.back == null && !this.replay && age >= OLD_SCAN_MS ? ` Scan ${ageWords(age)} old.` : "";
     return `${boxWords(kind, s.box, ctx.wording)}.${old}`;
   }
 
@@ -349,9 +389,10 @@ export class GridLayerReader {
   /** L or Shift+L: the next or previous layer, and what it reads here. */
   step(dir: 1 | -1, at: LatLon, ctx: ReadContext): Readout {
     this.asked += 1;
-    const i = GRID_LAYERS.indexOf(this.chosen);
-    this.chosen = GRID_LAYERS[(i + dir + GRID_LAYERS.length) % GRID_LAYERS.length];
-    const name = `${LAYER_NAME[this.chosen]}, ${GRID_LAYERS.indexOf(this.chosen) + 1} of ${GRID_LAYERS.length}`;
+    const layers = this.layers;
+    const i = layers.indexOf(this.chosen);
+    this.chosen = layers[(i + dir + layers.length) % layers.length];
+    const name = `${LAYER_NAME[this.chosen]}, ${layers.indexOf(this.chosen) + 1} of ${layers.length}`;
     const kind = this.chosen;
     if (kind === "rain") {
       this.site = null;
@@ -361,12 +402,12 @@ export class GridLayerReader {
       return { now: `${name}, from the radar mosaic.`, later: null };
     }
     this.fresh = true;
-    if (ctx.sites.length === 0) {
+    if (!this.replay && ctx.sites.length === 0) {
       this.setRows(kind, null, null, null, ctx);
       return { now: `${name}. The list of radars hasn't loaded yet.`, later: null };
     }
     // Stepped back, the radar is held with the time.
-    const site = (this.site = this.back != null && this.site ? this.site : chooseRadar(ctx.sites, at, null));
+    const site = (this.site = this.back != null && this.site ? this.site : this.radarFor(ctx.sites, at, null));
     if (!site) {
       this.setRows(kind, null, null, null, ctx);
       return { now: `${name}. No radar reaches here.`, later: null };
@@ -397,7 +438,7 @@ export class GridLayerReader {
     if (kind === "rain") return null;
     this.asked += 1;
     const before = this.site;
-    const site = (this.site = this.back != null && before ? before : chooseRadar(ctx.sites, at, before));
+    const site = (this.site = this.back != null && before ? before : this.radarFor(ctx.sites, at, before));
     if (!site) {
       this.setRows(kind, null, null, null, ctx);
       return { lead: "", value: "No radar reaches here.", later: null };
@@ -425,7 +466,7 @@ export class GridLayerReader {
     const kind = this.chosen;
     if (kind === "rain") return null;
     this.asked += 1;
-    const site = (this.site = this.back != null && this.site ? this.site : chooseRadar(ctx.sites, at, this.site));
+    const site = (this.site = this.back != null && this.site ? this.site : this.radarFor(ctx.sites, at, this.site));
     if (!site) return { now: `${LAYER_NAME[kind]}: no radar reaches here.`, later: null };
     const words = (state: PictureState): string => {
       const value = this.valueAt(kind, site, state, at, ctx)!;
@@ -444,7 +485,8 @@ export class GridLayerReader {
           : motionWords(state.motion);
       return (
         `${LAYER_NAME[kind]}: ${head} From the ${site.name} radar, ${Math.round(s.rangeMi)} miles ${said.compass(s.azimuthDeg).speech} of it, ` +
-        `its lowest beam roughly ${ft} feet up there. The ${time} scan, ${scanAgeWords(state.field.scanTime, ctx.now)}` +
+        // A replay's scan is of its time, so it has no age.
+        `its lowest beam roughly ${ft} feet up there. The ${time} scan${this.replay ? "" : `, ${scanAgeWords(state.field.scanTime, ctx.now)}`}` +
         `${step ? `, ${step.index} of the ${step.count} held` : ""}.${motion}`
       );
     };

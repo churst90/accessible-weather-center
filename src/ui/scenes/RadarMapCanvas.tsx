@@ -90,6 +90,13 @@ interface Props {
   layer?: MapLayer | null;
   /** Velocity's colours, for `layer`. */
   velocityColors?: VelocityColors;
+  /**
+   * A replay is shown: `layer` is its scan, and nothing live is drawn in
+   * place of it. `stamp` heads the time stamp ("Replay, Dec 10, 2021"), and
+   * `description` the text version ("Replay of …: radar map centered on
+   * Mayfield").
+   */
+  replay?: { stamp: string; description: string } | null;
 }
 
 /** High contrast is a body attribute (App.tsx); the canvas reads it per frame. */
@@ -117,7 +124,8 @@ export function RadarMapCanvas({
   describe = false,
   ramp: rampId = "weatherscan",
   layer = null,
-  velocityColors = "red-green"
+  velocityColors = "red-green",
+  replay = null
 }: Props) {
   const ramp = radarRamp(rampId);
   const paint = useMemo(() => new RepaintedTileCache(ramp), [ramp]);
@@ -139,6 +147,8 @@ export function RadarMapCanvas({
   layerRef.current = layer;
   const colorsRef = useRef(velocityColors);
   colorsRef.current = velocityColors;
+  const replayRef = useRef(replay);
+  replayRef.current = replay;
   /** Each scan as last painted, kept until the view or colours change: a loop's frames are painted once. */
   const paintedRef = useRef(new WeakMap<MapLayer["field"], { key: string; image: HTMLCanvasElement }>());
   /** Bumped by each start of the loop, so an older one stops. */
@@ -235,7 +245,8 @@ export function RadarMapCanvas({
           ctx.drawImage(image, 0, 0, w, h);
           ctx.restore();
         }
-      } else if (manifest) {
+      } else if (manifest && !replayRef.current) {
+        // A replay's scan not yet fetched leaves the map bare, never live.
         const frames = getFrames();
         const frame = frames[frameIdx];
         if (frame) {
@@ -297,10 +308,18 @@ export function RadarMapCanvas({
       // shown much smaller, as in the L-bar, grow the key to stay legible.
       const shownW = canvas.clientWidth;
       const keyScale = shownW > 0 ? Math.min(1.75, Math.max(1, w / shownW)) : 1;
+      const shownReplay = replayRef.current;
       if (shown) {
         drawFieldKey(ctx, h, shown, colorsRef.current, keyScale);
-        const stamp = mapLayerStamp(shown, new Date(), timeZone);
-        drawStamp(ctx, stamp.old ? `${stamp.text}, ${stamp.old}` : stamp.text, stamp.old ? "#ffcc00" : "#ffffff");
+        if (shownReplay) {
+          // Of the replay's own time: no age, and no date past the stamp's.
+          drawStamp(ctx, `${shownReplay.stamp}: ${mapLayerStamp(shown, shown.field.scanTime, timeZone).text}`, "#ffffff");
+        } else {
+          const stamp = mapLayerStamp(shown, new Date(), timeZone);
+          drawStamp(ctx, stamp.old ? `${stamp.text}, ${stamp.old}` : stamp.text, stamp.old ? "#ffcc00" : "#ffffff");
+        }
+      } else if (shownReplay) {
+        drawStamp(ctx, shownReplay.stamp, "#ffffff");
       } else if (ramp.id === "weatherscan") {
         // The v2 keys its own steps in the header.
         // Like TWC's machines, the key follows the whole loop, not one frame.
@@ -309,7 +328,7 @@ export function RadarMapCanvas({
         drawRadarKey(ctx, w, h, ramp, radarKeyMode(loopSnow), keyScale);
       }
 
-      if (manifest && !shown) {
+      if (manifest && !shown && !shownReplay) {
         const frames = getFrames();
         const frame = frames[frameIdx];
         if (frame) {
@@ -435,7 +454,7 @@ export function RadarMapCanvas({
     if (frames.length === 0 && !layerRef.current) return;
     const idx = Math.max(0, (frameIndexRef.current - 1) % Math.max(1, frames.length));
     void drawFrame(idx);
-  }, [storms, alerts, highlightCoord, velocityColors, drawFrame, getFrames]);
+  }, [storms, alerts, highlightCoord, velocityColors, replay, drawFrame, getFrames]);
 
   // A layer shown stops the loop; taken away, the loop starts again.
   const firstLayerRef = useRef(true);
@@ -475,10 +494,13 @@ export function RadarMapCanvas({
     </div>
     {describe && (
       <p className="sr-only">
-        Radar map centered on your location, with rings at 50, 100 and {RADIUS_MI} miles.{" "}
-        {layer ? mapLayerDescription(layer, velocityColors, new Date(), timeZone) : ramp.sentence} {radarKeySentence()}{" "}
-        Warning areas are outlined, solid for warnings, dashed for watches, dotted for advisories.
-        Map © OpenStreetMap contributors © CARTO, radar from {layer ? "the National Weather Service" : "RainViewer"}.
+        {replay ? replay.description : "Radar map centered on your location"}, with rings at 50, 100 and {RADIUS_MI} miles.{" "}
+        {layer
+          ? mapLayerDescription(layer, velocityColors, replay ? layer.field.scanTime : new Date(), timeZone)
+          : replay ? "The replay's scan is being fetched; nothing is drawn until it is." : ramp.sentence}{" "}
+        {replay ? "" : `${radarKeySentence()} `}
+        {replay ? "" : "Warning areas are outlined, solid for warnings, dashed for watches, dotted for advisories. "}
+        Map © OpenStreetMap contributors © CARTO, radar from {layer || replay ? "the National Weather Service" : "RainViewer"}.
       </p>
     )}
     </>
