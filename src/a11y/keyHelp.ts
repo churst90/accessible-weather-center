@@ -149,6 +149,10 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "Home", does: "move the cursor back to your home" },
       { keys: "L or Shift+L", does: "change the layer the cursor reads: rain and snow, or the nearest radar's reflectivity, velocity, storm-relative velocity or correlation coefficient" },
       { keys: "Enter", does: "hear everything about the place under the cursor" },
+      { keys: "Comma or period", does: "step the radar layer back or forward one scan, through about the last hour, and hear what changed under the cursor" },
+      { keys: "Less than or greater than", does: "go to the oldest or the newest scan held" },
+      { keys: "Space", does: "loop the radar layer's last scans on the map, or stop the loop; off while Reduce motion is on. Comma or period stops it on the scan showing" },
+      { keys: "Ctrl+Comma", does: "open Settings, as comma steps back a scan here" },
       ...MAPNAV_COMMON
     ]
   },

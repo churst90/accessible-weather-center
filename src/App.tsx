@@ -1474,6 +1474,8 @@ export default function App() {
       r.register({
         id: "open-settings", keys: ",", group: "Settings",
         description: "Open settings panel",
+        // In the Grid Explorer, comma steps the radar back a scan; Ctrl+comma still opens Settings.
+        shouldHandle: () => !(viewModeRef.current === "mapnav" && mapNavModeRef.current === "grid"),
         handler: () => setSettingsOpen(true)
       }),
       r.register({

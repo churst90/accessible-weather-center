@@ -20,7 +20,7 @@ import { readRadial, stormRelative, type RadialField } from "./radial";
 
 export type PictureKind = "reflectivity" | "velocity" | "srv" | "cc";
 
-const PRODUCT: Record<PictureKind, Level3Name> = { reflectivity: "N0Q", velocity: "N0U", srv: "N0U", cc: "N0C" };
+export const PRODUCT: Record<PictureKind, Level3Name> = { reflectivity: "N0Q", velocity: "N0U", srv: "N0U", cc: "N0C" };
 
 /** A scan is asked for again no sooner than this. */
 export const REFRESH_MS = 60_000;

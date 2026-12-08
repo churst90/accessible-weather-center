@@ -38,12 +38,20 @@ export type Level3Name = keyof typeof LEVEL3_DIRS;
 export const LEVEL3_MAX_BYTES = 1_000_000;
 
 /**
- * The path of a radar's newest product under the gateway, or null when the
- * radar or product isn't one we fetch. Radars are four letters, the way
+ * Which file: the newest ("sn.last"), one of the ring of past scans the
+ * gateway keeps, about a day's worth ("sn.0000" to "sn.0250", reused in
+ * turn), or "" for the directory's listing, which dates each of them.
+ */
+export const LEVEL3_FILE = /^(sn\.last|sn\.\d{4}|)$/;
+
+/**
+ * The path of a radar's product under the gateway, or null when the radar,
+ * product or file isn't one we fetch. Radars are four letters, the way
  * api.weather.gov names them ("KLSX", "PAHG", "TJUA").
  */
-export function level3Path(site: unknown, product: unknown): string | null {
+export function level3Path(site: unknown, product: unknown, file: unknown = "sn.last"): string | null {
   if (typeof site !== "string" || !/^[A-Za-z]{4}$/.test(site)) return null;
   if (typeof product !== "string" || !Object.hasOwn(LEVEL3_DIRS, product)) return null;
-  return `/${LEVEL3_DIRS[product as Level3Name]}/SI.${site.toLowerCase()}/sn.last`;
+  if (typeof file !== "string" || !LEVEL3_FILE.test(file)) return null;
+  return `/${LEVEL3_DIRS[product as Level3Name]}/SI.${site.toLowerCase()}/${file}`;
 }

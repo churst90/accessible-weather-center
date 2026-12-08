@@ -92,7 +92,7 @@ const bridge = {
   },
   /** The radar's own detections, fetched in main (the NWS gateway sends no CORS headers). */
   radar: {
-    fetchLevel3(req: { site: string; product: string; since?: string | null }): Promise<Level3FetchResult> {
+    fetchLevel3(req: { site: string; product: string; since?: string | null; file?: string }): Promise<Level3FetchResult> {
       return ipcRenderer.invoke("radar:level3", req);
     }
   },

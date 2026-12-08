@@ -163,6 +163,17 @@ test("the paths: four-letter radars and the products we read only", () => {
   assert.equal(level3ProxyPath("K/AH", "NTV"), null);
 });
 
+test("past scans and the listing: sn.NNNN and the directory, nothing else", () => {
+  assert.equal(level3Path("KPAH", "N0U", "sn.0037"), "/DS.p99v0/SI.kpah/sn.0037");
+  assert.equal(level3Path("KPAH", "N0U", ""), "/DS.p99v0/SI.kpah/");
+  for (const file of ["sn.37", "sn.00377", "../sn.0001", "sn.0001/", "index.html", 7]) {
+    assert.equal(level3Path("KPAH", "N0U", file), null, String(file));
+  }
+  assert.equal(level3ProxyPath("KPAH", "N0U", "sn.0250"), "/level3/DS.p99v0/SI.kpah/sn.0250");
+  assert.equal(level3ProxyPath("KPAH", "N0U", ""), "/level3/DS.p99v0/SI.kpah/");
+  assert.equal(level3ProxyPath("KPAH", "N0U", "sn.x" as "sn.last"), null);
+});
+
 test("the fetch goes through the desktop bridge when there is one, and never throws", async () => {
   const seen: unknown[] = [];
   const ok = await fetchLevel3("KPAH", "NMD", "then", {

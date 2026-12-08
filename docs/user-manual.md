@@ -310,6 +310,9 @@ A virtual cursor you move across the map. Every keypress answers "what is the we
 - `[` / `]` — decrease / increase the step size: 1, 3, 5, 10 or 25 miles per press. Announced and remembered. Use 1–3 miles to trace a storm's edge across your county; 10–25 to sweep a region.
 - `Home` — jump the cursor back to your location
 - `L` / `Shift+L` — the next / previous layer the cursor reads (see below)
+- `,` / `.` — with a radar layer, step back / forward one scan (see *Past scans* below). Here comma doesn't open Settings; `Ctrl+,` still does.
+- `<` / `>` — the oldest / newest scan held
+- `Space` — loop the radar layer's last scans on the map; `Space` again stops it
 - `Enter` — repeat the full description for the current position
 
 Focus on the grid says its keys once. After that, an arrow press says only where the cursor is and what's there; the full readout is on screen, and in browse mode, as label and value pairs.
@@ -335,11 +338,21 @@ With a radar layer, each arrow press says the value in place of the rain. The ra
 
 The layer stays chosen while the app is open. The screen shows it in the readout, as *Layer* and *On the layer*.
 
+#### Past scans
+
+With a radar layer, `,` (comma) steps back one scan and `.` (period) forward, through the radar's last 12 scans, about an hour while there are storms; never more than two hours before the newest. `<` and `>` go to the oldest and the newest. Each step says which scan it is, its time, the value under the cursor, and what was there on the scan you came from, or that it was the same: *"Scan 11 of 12, 9:23 PM. Here: 38 knots toward the radar. At 9:29 PM: 7 knots away from the radar."* At the newest it starts *"The newest scan"*; trying to go past the oldest says *"No earlier scan is held."* The first step fetches them: *"Getting the Paducah radar's past scans."*, then the step once they've come, unless you've pressed another key.
+
+While you're stepped back, everything reads that scan: the arrows, `Enter` (which adds *"1 of the 12 held"*), the map, and every radar layer `L` steps to, storm-relative velocity with the storms' motion now. The radar stays the same one, however far the cursor goes, so the scans you step through are all one radar's. A scan you've stepped back to isn't called old. Choosing *Rain and snow* goes back to the newest.
+
+`Space` loops the scans on the map, oldest to newest, a little over half a second each and longer on the newest, and says what it's looping: *"Looping the last 12 velocity scans from the Paducah radar, 8:31 PM to 9:29 PM. Space stops."* The map's description says the same while it loops, and doesn't change with each scan. `Space` again stops it, as do the arrows, `Enter`, `Home`, `L`, `[` and `]`, `Escape`, leaving for another mode, or closing Map Navigation; the map goes back to the scan you were on. `,` or `.` stops it too, and steps from the scan it was showing, so you can pause on one. Shift and your screen reader's keys leave it running. With *Reduce motion* on, there's no loop: `Space` says so, and `,` and `.` step through the same scans.
+
+The web version can't fetch past scans until the server allows it, and says they couldn't be loaded.
+
 #### The layer on the map
 
 A radar layer is also drawn on Map Navigation's map, in place of the rain and snow, and stays there in every mode until you choose *Rain and snow* again. Leaving the Grid Explorer for another mode says it once: *"The map is showing velocity."*, and a note under that mode's list says the same, and that `L` in the Grid Explorer changes it. The map's description, for screen readers, says what's drawn: the layer, the radar, the scan's time and age, the colours, and how far the radar reaches. Nothing is drawn past that.
 
-It's one scan, not a loop, refreshed every minute or so while Map Navigation is open. The time in the corner is the scan's, with its day once it's six hours old and its date once it's six days old; from 15 minutes old it says how old, in yellow.
+It's one scan, refreshed every minute or so while Map Navigation is open, unless you loop it with `Space` or step back with `,` (see *Past scans*). The time in the corner is the scan's, with its day once it's six hours old and its date once it's six days old; from 15 minutes old it says how old, in yellow. A scan stepped back to says which it is instead: *"Velocity, Paducah radar, 9:23 PM, scan 4 of 12"*.
 
 The key, at the bottom left, has a word for every colour:
 
@@ -653,7 +666,7 @@ Music pools are era-matched to the theme: Trammell Starks' *Music for Local Fore
 
 ## Settings reference
 
-Open with `,` (comma) or `Ctrl+,`. Close with Escape, which also silences speech, and takes you back where you were. Settings is a dialog: `Tab` and `Shift+Tab` move through its controls without leaving it, and the app's shortcuts wait until it's closed, so typing in it never sets anything off behind it.
+Open with `,` (comma) or `Ctrl+,`; in Map Navigation's Grid Explorer, where comma steps the radar back a scan, with `Ctrl+,`. Close with Escape, which also silences speech, and takes you back where you were. Settings is a dialog: `Tab` and `Shift+Tab` move through its controls without leaving it, and the app's shortcuts wait until it's closed, so typing in it never sets anything off behind it.
 
 Settings has five tabs: General, Sound, What to tell me, Scenes, and Updates and media (in the desktop app). It opens on the tab you used last, with focus on that tab, so your screen reader says which tab you're on and how many there are. Left and Right Arrow (or Up and Down) move between the tabs and show each one at once; Home and End go to the first and last. `Tab` goes from the tab into its settings, and on to **Close**. From anywhere in Settings, `Ctrl+Tab` or `Ctrl+Page Down` goes to the next tab and `Ctrl+Shift+Tab` or `Ctrl+Page Up` to the one before.
 
@@ -785,7 +798,7 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `1` / `Shift+1` | Music volume up / down 5% |
 | `2` / `Shift+2` | Weather Radio volume up / down 5% |
 | `3` | Speak active weather alerts |
-| `,` or `Ctrl+,` | Settings |
+| `,` or `Ctrl+,` | Settings (`Ctrl+,` only in the Grid Explorer) |
 | `F1`, `?` or `Ctrl+/` | Help |
 | `Esc` | Exit Favorites, Map Nav, the forecast discussion or tonight's sky; in a dialog, silence speech and close it; otherwise silence speech |
 | `Ctrl+Q` | Quit the desktop app (`Command+Q` on a Mac). Closing the window only hides it to the tray |

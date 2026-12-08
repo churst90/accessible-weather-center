@@ -11,6 +11,11 @@
  * A scan not yet held is fetched, and its words are handed back as `later`:
  * the caller says them only if no key was pressed meanwhile, as a value for
  * a box already left would be heard as the box now under the cursor.
+ *
+ * Past scans: `time` steps back through the radar's last `PAST_SCANS`, and
+ * everything the cursor and the map read is then that scan, for every radar
+ * layer, until it steps back to the newest. While stepped back the radar is
+ * held, so the scans stepped through stay one radar's.
  */
 import type { LatLon } from "../../core/types";
 import { beamHeightFt, roundBeamFt, type RadarSite } from "../../core/radar/beam";
@@ -18,9 +23,10 @@ import { haversineMiles } from "../../core/radar/TileMath";
 import { formatLocalTime } from "../../core/time";
 import * as said from "../../core/said";
 import { ageWords, OLD_SCAN_MS } from "../../radar/level3/stormList";
-import { sampleField } from "../../radar/level3/radial";
+import { sampleField, stormRelative, type RadialField } from "../../radar/level3/radial";
 import type { RadarWording } from "../../radar/level3/narrate";
-import type { PictureKind, PictureState, RadarPictures, StormMotion } from "../../radar/level3/pictures";
+import { PRODUCT, type PictureKind, type PictureState, type RadarPictures, type StormMotion } from "../../radar/level3/pictures";
+import { RadarHistory } from "../../radar/level3/history";
 import { boxWords, GRID_LAYERS, LAYER_NAME, mphWords, scanAgeWords, type GridLayer } from "../../radar/level3/layerWords";
 import type { MapLayer } from "../../radar/level3/mapLayer";
 
@@ -28,6 +34,10 @@ import type { MapLayer } from "../../radar/level3/mapLayer";
 export const SWITCH_MARGIN_MI = 10;
 /** Past this from every radar, none is read: velocity reaches 186 miles. */
 export const REACH_MI = 186;
+/** Another layer's scan within this of the one stepped back to is the same moment. */
+export const SAME_SCAN_MS = 4 * 60_000;
+
+export type TimeMove = "older" | "newer" | "oldest" | "newest";
 
 export interface ReadContext {
   sites: readonly RadarSite[];
@@ -71,10 +81,6 @@ export function chooseRadar(sites: readonly RadarSite[], at: LatLon, current: Ra
 
 const lower = (layer: GridLayer) => (layer === "srv" ? "storm-relative velocity" : LAYER_NAME[layer].toLowerCase());
 
-/** "the Paducah radar's 9:42 PM scan" */
-const scanOf = (site: RadarSite, state: PictureState, ctx: ReadContext) =>
-  state.state === "ready" ? `the ${site.name} radar's ${formatLocalTime(state.field.scanTime, ctx.timeZone)} scan` : `the ${site.name} radar`;
-
 /** Said when a scan asked for still isn't held, rather than nothing at all. */
 const notReady = (site: RadarSite, kind: PictureKind) =>
   `The ${site.name} radar's ${lower(kind)} scan isn't ready yet; press again in a moment.`;
@@ -86,8 +92,27 @@ function motionWords(motion: StormMotion | "none" | "unknown" | undefined): stri
   return ` The storms' motion is taken off: toward the ${said.compass(motion.towardDeg).speech} at ${Math.round(motion.kt)} knots.`;
 }
 
+/** The scan nearest `time`, within `SAME_SCAN_MS`, or -1. */
+function nearest(frames: readonly RadialField[], time: number): number {
+  let best = -1;
+  let bestMs = SAME_SCAN_MS + 1;
+  frames.forEach((f, i) => {
+    const d = Math.abs(f.scanTime.getTime() - time);
+    if (d < bestMs) {
+      best = i;
+      bestMs = d;
+    }
+  });
+  return best;
+}
+
 export class GridLayerReader {
   private readonly pictures: RadarPictures;
+  private readonly history: RadarHistory;
+  /** The scan stepped back to, by its time; null for the newest. */
+  private back: number | null = null;
+  /** Storm-relative past scans, made once each. */
+  private readonly srvMade = new WeakMap<RadialField, { motion: StormMotion; field: RadialField }>();
   private chosen: GridLayer = "rain";
   private site: RadarSite | null = null;
   /** Set by a layer change: the next move names the layer once. */
@@ -98,8 +123,82 @@ export class GridLayerReader {
   /** The picture last handed to the map, handed again while it's the same. */
   private shown: MapLayer | null = null;
 
-  constructor(pictures: RadarPictures) {
+  constructor(pictures: RadarPictures, history: RadarHistory = new RadarHistory()) {
     this.pictures = pictures;
+    this.history = history;
+  }
+
+  /** Holds the scan `field` is of, as the one stepped to: the loop's frame, when a step pauses it. */
+  hold(field: RadialField): void {
+    const kind = this.chosen;
+    const frames = this.site && kind !== "rain" ? this.timeline(this.site, kind) : null;
+    if (!frames) return;
+    const t = field.scanTime.getTime();
+    this.back = t === frames[frames.length - 1].scanTime.getTime() ? null : t;
+  }
+
+  /** Stepped back from the newest scan. */
+  get stepped(): boolean {
+    return this.back != null;
+  }
+
+  /**
+   * The radar's scans of `kind`, oldest first, as measured (storm-relative
+   * is made from velocity): the past ones held, and the newest if it's newer
+   * than those. Null until the past ones are held.
+   */
+  private timeline(site: RadarSite, kind: PictureKind): RadialField[] | null {
+    const h = this.history.peek(site.id, PRODUCT[kind]);
+    if (h.state !== "ready") return null;
+    const frames = [...h.frames];
+    const live = this.pictures.peek(site.id, kind === "srv" ? "velocity" : kind);
+    if (live.state === "ready" && live.field.scanTime > frames[frames.length - 1].scanTime) frames.push(live.field);
+    return frames;
+  }
+
+  /** What's read now: the newest scan, or the one stepped back to. */
+  private current(site: RadarSite, kind: PictureKind): PictureState {
+    if (this.back == null) return this.pictures.peek(site.id, kind);
+    const h = this.history.peek(site.id, PRODUCT[kind]);
+    if (h.state === "failed") return h;
+    const frames = this.timeline(site, kind);
+    if (!frames) return { state: "loading" };
+    const i = nearest(frames, this.back);
+    if (i < 0) return { state: "failed", error: "none at that time" };
+    const field = frames[i];
+    if (kind !== "srv") return { state: "ready", field };
+    // The storms' motion now, as the radar's past storm tracking isn't held.
+    const live = this.pictures.peek(site.id, "srv");
+    if (live.state === "loading") return live;
+    const motion = live.state === "ready" ? live.motion : "unknown";
+    if (typeof motion !== "object") return { state: "ready", field, motion };
+    let made = this.srvMade.get(field);
+    if (made?.motion !== motion) this.srvMade.set(field, (made = { motion, field: stormRelative(field, motion) }));
+    return { state: "ready", field: made.field, motion };
+  }
+
+  /** Fetches what `current` needs, then says it. */
+  private loadCurrent(site: RadarSite, kind: PictureKind): Promise<PictureState> {
+    if (this.back == null) return this.pictures.load(site.id, kind);
+    return Promise.all([
+      this.history.load(site.id, PRODUCT[kind]),
+      this.pictures.load(site.id, kind === "srv" ? "srv" : kind)
+    ]).then(() => this.current(site, kind));
+  }
+
+  /** "4 of 12" for a scan stepped back to; null for the newest. */
+  private stepOf(site: RadarSite, kind: PictureKind, field: RadialField): { index: number; count: number } | null {
+    if (this.back == null) return null;
+    const frames = this.timeline(site, kind);
+    const i = frames ? frames.findIndex((f) => f.scanTime.getTime() === field.scanTime.getTime()) : -1;
+    return frames && i >= 0 ? { index: i + 1, count: frames.length } : null;
+  }
+
+  /** "the Paducah radar's 9:42 PM scan", with ", 4 of 12" when stepped back. */
+  private scanOf(site: RadarSite, kind: PictureKind, state: PictureState, ctx: ReadContext): string {
+    if (state.state !== "ready") return `the ${site.name} radar`;
+    const step = this.stepOf(site, kind, state.field);
+    return `the ${site.name} radar's ${formatLocalTime(state.field.scanTime, ctx.timeZone)} scan${step ? `, ${step.index} of ${step.count}` : ""}`;
   }
 
   get layer(): GridLayer {
@@ -109,26 +208,119 @@ export class GridLayerReader {
   /** What the map draws: the layer from the cursor's radar, once its scan is held. Null for the mosaic. */
   picture(): MapLayer | null {
     if (this.chosen === "rain" || !this.site) return (this.shown = null);
-    const state = this.pictures.peek(this.site.id, this.chosen);
+    const state = this.current(this.site, this.chosen);
     if (state.state !== "ready") return (this.shown = null);
+    const step = this.stepOf(this.site, this.chosen, state.field);
     const s = this.shown;
-    if (s && s.kind === this.chosen && s.field === state.field && s.siteName === this.site.name) return s;
-    return (this.shown = { kind: this.chosen, field: state.field, siteName: this.site.name });
+    if (s && s.kind === this.chosen && s.field === state.field && s.siteName === this.site.name && s.step?.index === step?.index && s.step?.count === step?.count) return s;
+    return (this.shown = { kind: this.chosen, field: state.field, siteName: this.site.name, ...(step ? { step } : {}) });
   }
 
   /** Asks for the newest scan of what the map shows; null when it shows the mosaic. */
   refresh(): Promise<unknown> | null {
-    return this.chosen === "rain" || !this.site ? null : this.pictures.load(this.site.id, this.chosen);
+    return this.chosen === "rain" || !this.site ? null : this.loadCurrent(this.site, this.chosen);
+  }
+
+  /**
+   * The map's loop: each scan held, oldest first, for the layer and radar
+   * the cursor reads. Null for the mosaic or while they're fetched; `load`
+   * fetches them.
+   */
+  loopFrames(): MapLayer[] | null {
+    const site = this.site;
+    const kind = this.chosen;
+    if (kind === "rain" || !site) return null;
+    const frames = this.timeline(site, kind);
+    if (!frames || frames.length < 2) return null;
+    const live = kind === "srv" ? this.pictures.peek(site.id, "srv") : null;
+    const motion = live?.state === "ready" && typeof live.motion === "object" ? live.motion : null;
+    const loop = { count: frames.length, first: frames[0].scanTime, last: frames[frames.length - 1].scanTime };
+    return frames.map((f, i) => {
+      let field = f;
+      if (motion) {
+        let made = this.srvMade.get(f);
+        if (made?.motion !== motion) this.srvMade.set(f, (made = { motion, field: stormRelative(f, motion) }));
+        field = made.field;
+      }
+      return { kind, field, siteName: site.name, step: { index: i + 1, count: frames.length }, loop };
+    });
+  }
+
+  /** Fetches the scans `loopFrames` needs; null for the mosaic or no radar. */
+  loadLoop(): Promise<unknown> | null {
+    const site = this.site;
+    const kind = this.chosen;
+    if (kind === "rain" || !site) return null;
+    return Promise.all([this.history.load(site.id, PRODUCT[kind]), this.pictures.load(site.id, kind)]);
+  }
+
+  /** ",", ".", "<", ">": a scan older or newer, or the oldest or newest held, and what it reads here. */
+  time(move: TimeMove, at: LatLon, ctx: ReadContext): Readout {
+    this.asked += 1;
+    const asked = this.asked;
+    const kind = this.chosen;
+    if (kind === "rain") return { now: "Past scans are of the radar's own layers; L chooses one.", later: null };
+    if (move === "newest" && this.back == null) {
+      return { now: "Already the newest scan.", later: null };
+    }
+    const site = this.site ?? (this.site = chooseRadar(ctx.sites, at, null));
+    if (!site) return { now: "No radar reaches here.", later: null };
+    const go = (): string => {
+      const frames = this.timeline(site, kind);
+      if (!frames) {
+        const h = this.history.peek(site.id, PRODUCT[kind]);
+        return h.state === "failed" ? `The ${site.name} radar's past scans couldn't be loaded.` : `The ${site.name} radar's past scans aren't ready yet; press again in a moment.`;
+      }
+      const n = frames.length;
+      const was = this.current(site, kind);
+      let cur = this.back == null ? n - 1 : nearest(frames, this.back);
+      if (cur < 0) cur = n - 1;
+      const to = move === "older" ? cur - 1 : move === "newer" ? cur + 1 : move === "oldest" ? 0 : n - 1;
+      const edge = to < 0 ? "No earlier scan is held. " : "";
+      const i = Math.max(0, Math.min(n - 1, to));
+      this.back = i === n - 1 ? null : frames[i].scanTime.getTime();
+      const state = this.current(site, kind);
+      const value = this.valueAt(kind, site, state, at, ctx) ?? "";
+      this.setRows(kind, site, state, value, ctx);
+      const time = formatLocalTime(frames[i].scanTime, ctx.timeZone);
+      const head = `${edge}${i === n - 1 ? "The newest scan, " : "Scan "}${i + 1} of ${n}, ${time}.`;
+      // What changed here since the scan before, said after the value.
+      let change = "";
+      if (was.state === "ready" && state.state === "ready" && was.field !== state.field) {
+        const a = sampleField(was.field, at);
+        const b = sampleField(state.field, at);
+        if (a && b) {
+          const before = boxWords(kind, a.box, ctx.wording);
+          const wasTime = formatLocalTime(was.field.scanTime, ctx.timeZone);
+          change = before === boxWords(kind, b.box, ctx.wording) ? ` The same at ${wasTime}.` : ` At ${wasTime}: ${before}.`;
+        }
+      }
+      return `${head} Here: ${value}${change}`;
+    };
+    if (this.timeline(site, kind) && (kind !== "srv" || this.pictures.peek(site.id, "srv").state !== "loading")) {
+      void this.history.load(site.id, PRODUCT[kind]);
+      return { now: go(), later: null };
+    }
+    return {
+      now: `Getting the ${site.name} radar's past scans.`,
+      // Stepped only if nothing was pressed meanwhile, as then it wasn't heard.
+      later: Promise.all([this.history.load(site.id, PRODUCT[kind]), this.pictures.load(site.id, kind)]).then(() => (asked === this.asked ? go() : null))
+    };
   }
 
   /** The value under `at` as a sentence, with the scan's age when it's old, or null while it's fetched. */
   private valueAt(kind: PictureKind, site: RadarSite, state: PictureState, at: LatLon, ctx: ReadContext): string | null {
     if (state.state === "loading") return null;
-    if (state.state === "failed") return `No ${lower(kind)} scan from the ${site.name} radar.`;
+    if (state.state === "failed") {
+      return this.back == null
+        ? `No ${lower(kind)} scan from the ${site.name} radar.`
+        : `No ${lower(kind)} scan from the ${site.name} radar near ${formatLocalTime(new Date(this.back), ctx.timeZone)}.`;
+    }
     const s = sampleField(state.field, at);
     if (!s) return `Out of the ${site.name} radar's range.`;
     const age = ctx.now.getTime() - state.field.scanTime.getTime();
-    const old = age >= OLD_SCAN_MS ? ` Scan ${ageWords(age)} old.` : "";
+    // A scan stepped back to is old by choice, not news.
+    const old = this.back == null && age >= OLD_SCAN_MS ? ` Scan ${ageWords(age)} old.` : "";
     return `${boxWords(kind, s.box, ctx.wording)}.${old}`;
   }
 
@@ -137,7 +329,7 @@ export class GridLayerReader {
       this.rows = { layer: `${LAYER_NAME.rain}, from the radar mosaic`, value: null };
       return;
     }
-    const from = !site ? "no radar reaches here" : state?.state === "ready" ? scanOf(site, state, ctx) : state?.state === "failed" ? `no scan from the ${site.name} radar` : `getting the ${site.name} radar's scan`;
+    const from = !site ? "no radar reaches here" : state?.state === "ready" ? this.scanOf(site, kind, state, ctx) : state?.state === "failed" ? `no scan from the ${site.name} radar` : `getting the ${site.name} radar's scan`;
     // Always a value for a radar layer, so the panel's rows don't come and go.
     this.rows = { layer: `${LAYER_NAME[kind]}, ${from}`, value: value ?? (site && state?.state === "loading" ? "Not yet" : "None") };
   }
@@ -145,7 +337,7 @@ export class GridLayerReader {
   /** The words once `kind` has loaded, if it wasn't held. */
   private whenLoaded(kind: PictureKind, site: RadarSite, at: LatLon, ctx: ReadContext, say: (state: PictureState, value: string) => string): Promise<string | null> {
     const asked = this.asked;
-    return this.pictures.load(site.id, kind).then((state) => {
+    return this.loadCurrent(site, kind).then((state) => {
       if (state.state === "loading") return notReady(site, kind);
       const value = this.valueAt(kind, site, state, at, ctx)!;
       if (asked === this.asked) this.setRows(kind, site, state, value, ctx);
@@ -163,6 +355,8 @@ export class GridLayerReader {
     const kind = this.chosen;
     if (kind === "rain") {
       this.site = null;
+      // The mosaic has no past here; another layer starts at the newest.
+      this.back = null;
       this.setRows(null, null, null, null, ctx);
       return { now: `${name}, from the radar mosaic.`, later: null };
     }
@@ -171,25 +365,26 @@ export class GridLayerReader {
       this.setRows(kind, null, null, null, ctx);
       return { now: `${name}. The list of radars hasn't loaded yet.`, later: null };
     }
-    const site = (this.site = chooseRadar(ctx.sites, at, null));
+    // Stepped back, the radar is held with the time.
+    const site = (this.site = this.back != null && this.site ? this.site : chooseRadar(ctx.sites, at, null));
     if (!site) {
       this.setRows(kind, null, null, null, ctx);
       return { now: `${name}. No radar reaches here.`, later: null };
     }
-    const state = this.pictures.peek(site.id, kind);
+    const state = this.current(site, kind);
     const value = this.valueAt(kind, site, state, at, ctx);
     this.setRows(kind, site, state, value, ctx);
     const motion = (s: PictureState) => (s.state === "ready" ? motionWords(s.motion) : "");
     if (state.state === "ready") {
       // The name was just said with the value, so the next move needn't.
       this.fresh = false;
-      void this.pictures.load(site.id, kind);
-      return { now: `${name}, ${scanOf(site, state, ctx)}.${motion(state)} Here: ${value}`, later: null };
+      void this.loadCurrent(site, kind);
+      return { now: `${name}, ${this.scanOf(site, kind, state, ctx)}.${motion(state)} Here: ${value}`, later: null };
     }
     const now = state.state === "failed" ? `${name}. ${value}` : `${name}: getting the ${site.name} radar's scan.`;
     return {
       now,
-      later: this.whenLoaded(kind, site, at, ctx, (s, v) => `Here: ${v} From ${scanOf(site, s, ctx)}.${motion(s)}`)
+      later: this.whenLoaded(kind, site, at, ctx, (s, v) => `Here: ${v} From ${this.scanOf(site, kind, s, ctx)}.${motion(s)}`)
     };
   }
 
@@ -202,7 +397,7 @@ export class GridLayerReader {
     if (kind === "rain") return null;
     this.asked += 1;
     const before = this.site;
-    const site = (this.site = chooseRadar(ctx.sites, at, before));
+    const site = (this.site = this.back != null && before ? before : chooseRadar(ctx.sites, at, before));
     if (!site) {
       this.setRows(kind, null, null, null, ctx);
       return { lead: "", value: "No radar reaches here.", later: null };
@@ -215,11 +410,11 @@ export class GridLayerReader {
       this.fresh = false;
       return kind === "cc" ? v : `${LAYER_NAME[kind]}: ${v}`;
     };
-    const state = this.pictures.peek(site.id, kind);
+    const state = this.current(site, kind);
     const value = this.valueAt(kind, site, state, at, ctx);
     this.setRows(kind, site, state, value, ctx);
     if (value != null) {
-      void this.pictures.load(site.id, kind);
+      void this.loadCurrent(site, kind);
       return { lead, value: state.state === "ready" ? named(value) : value, later: null };
     }
     return { lead, value: `Getting the ${site.name} radar's scan.`, later: this.whenLoaded(kind, site, at, ctx, (_s, v) => named(v)) };
@@ -230,7 +425,7 @@ export class GridLayerReader {
     const kind = this.chosen;
     if (kind === "rain") return null;
     this.asked += 1;
-    const site = (this.site = chooseRadar(ctx.sites, at, this.site));
+    const site = (this.site = this.back != null && this.site ? this.site : chooseRadar(ctx.sites, at, this.site));
     if (!site) return { now: `${LAYER_NAME[kind]}: no radar reaches here.`, later: null };
     const words = (state: PictureState): string => {
       const value = this.valueAt(kind, site, state, at, ctx)!;
@@ -242,23 +437,25 @@ export class GridLayerReader {
       const head = `${boxWords(kind, s.box, ctx.wording)}${mph ? `, ${mph}` : ""}.`;
       const ft = roundBeamFt(beamHeightFt(s.rangeMi)).toLocaleString("en-US");
       const time = formatLocalTime(state.field.scanTime, ctx.timeZone);
+      const step = this.stepOf(site, kind, state.field);
       const motion =
         typeof state.motion === "object"
           ? ` Less the storms' motion, toward the ${said.compass(state.motion.towardDeg).speech} at ${Math.round(state.motion.kt)} knots, the mean of the storms that radar tracks.`
           : motionWords(state.motion);
       return (
         `${LAYER_NAME[kind]}: ${head} From the ${site.name} radar, ${Math.round(s.rangeMi)} miles ${said.compass(s.azimuthDeg).speech} of it, ` +
-        `its lowest beam roughly ${ft} feet up there. The ${time} scan, ${scanAgeWords(state.field.scanTime, ctx.now)}.${motion}`
+        `its lowest beam roughly ${ft} feet up there. The ${time} scan, ${scanAgeWords(state.field.scanTime, ctx.now)}` +
+        `${step ? `, ${step.index} of the ${step.count} held` : ""}.${motion}`
       );
     };
-    const state = this.pictures.peek(site.id, kind);
+    const state = this.current(site, kind);
     if (state.state === "loading") {
       return {
         now: `${LAYER_NAME[kind]}: getting the ${site.name} radar's scan.`,
-        later: this.pictures.load(site.id, kind).then((s) => (s.state === "loading" ? `${LAYER_NAME[kind]}: ${notReady(site, kind)}` : words(s)))
+        later: this.loadCurrent(site, kind).then((s) => (s.state === "loading" ? `${LAYER_NAME[kind]}: ${notReady(site, kind)}` : words(s)))
       };
     }
-    void this.pictures.load(site.id, kind);
+    void this.loadCurrent(site, kind);
     return { now: words(state), later: null };
   }
 }

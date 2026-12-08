@@ -11,6 +11,7 @@ import { pointInPolygon } from "../../core/radar/TileMath";
 import { bandCode, bandColor, hasMeaningfulRate, precipLabel } from "../../core/radar/IntensityLegend";
 import { alertLevel, LEVEL_WORD, type AlertLevel } from "../../core/alerts/alertLevel";
 import { isModalOpen } from "../../a11y/modality";
+import { isActivatable } from "../../a11y/KeyboardRouter";
 import type { MapNavMode } from "../../a11y/keyHelp";
 import { RadarMapCanvas } from "../scenes/RadarMapCanvas";
 import { useReducedMotion } from "../useReducedMotion";
@@ -28,6 +29,7 @@ import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./Ra
 import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } from "../../radar/reports/stormReports";
 import { radarLinkNow } from "../../radar/reports/radarLink";
 import { RadarPictures } from "../../radar/level3/pictures";
+import { RadarHistory } from "../../radar/level3/history";
 import { GridLayerReader, type LayerRows, type ReadContext } from "./gridLayer";
 import { layerWord, type MapLayer } from "../../radar/level3/mapLayer";
 import {
@@ -122,6 +124,8 @@ interface Props {
   reports?: () => Promise<ReportAt[]>;
   /** The radar's pictures, for the Grid Explorer's layers. One is made if not given. */
   pictures?: RadarPictures;
+  /** The radar's past scans, for stepping back and the loop. One is made if not given. */
+  history?: RadarHistory;
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
@@ -130,6 +134,11 @@ interface Props {
 const NO_DISCUSSIONS = (): DiscussionNotice[] => [];
 const NO_QUAKES = async (): Promise<QuakeList> => ({ quakes: [], missed: [] });
 const NO_REPORTS = async (): Promise<ReportAt[]> => [];
+/** Each scan of the map's loop is shown this long, and the newest longer. */
+const LOOP_FRAME_MS = 600;
+const LOOP_LAST_MS = 1500;
+/** Keys that stop the map's loop: those the grid answers, and Escape. */
+const LOOP_STOP_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "Enter", "Escape", "l", "L", ",", ".", "<", ">", "[", "]"]);
 
 export function MapNavView({
   place,
@@ -146,6 +155,7 @@ export function MapNavView({
   quakes = NO_QUAKES,
   reports = NO_REPORTS,
   pictures,
+  history,
   active,
   onModeChange
 }: Props) {
@@ -193,10 +203,14 @@ export function MapNavView({
   const [highlightCoord, setHighlightCoord] = useState<LatLon | null>(null);
   /** The layer the grid reads, kept while Map Navigation is mounted. */
   const layerReaderRef = useRef<GridLayerReader | null>(null);
-  layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures());
+  layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures(), history ?? new RadarHistory());
   const [layerRows, setLayerRows] = useState<LayerRows>(() => layerReaderRef.current!.rows);
   /** The layer drawn on the map, in every mode: the reader's, as of this render. */
   const mapLayer = layerReaderRef.current.picture();
+  /** The map's loop of past scans, and the one it's showing; null when not looping. */
+  const [loop, setLoop] = useState<{ frames: MapLayer[]; at: number } | null>(null);
+  const loopRef = useRef(loop);
+  loopRef.current = loop;
   const velocityColors = useSyncExternalStore(
     (fn) => settings.subscribe(fn),
     () => settings.get().radarVelocityColors
@@ -701,6 +715,7 @@ export function MapNavView({
       const lonStep = gridStepMi / (69.172 * Math.max(0.2, Math.cos((cursor.lat * Math.PI) / 180)));
       let newCursor: LatLon | null = null;
 
+      if ((e.key === "[" || e.key === "]") && loopRef.current) setLoop(null);
       if (e.key === "[" || e.key === "]") {
         // Cycle the step through the presets. Announced, persisted.
         e.preventDefault();
@@ -721,6 +736,65 @@ export function MapNavView({
 
       // Ctrl+Shift+Right skips the music track; a modified arrow is not a move.
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === " " && !e.shiftKey && !isActivatable(e.target)) {
+        // The map loops the scans held; again stops it. Space on a button presses it.
+        e.preventDefault();
+        const gen = ++gridGenRef.current;
+        if (loopRef.current) {
+          setLoop(null);
+          announcer.announce("Loop stopped.", "navigation");
+          return;
+        }
+        if (reducedMotion) {
+          announcer.announce("The loop is off while Reduce motion is on. Comma and period step through the scans.", "navigation");
+          return;
+        }
+        const start = (): string => {
+          const frames = reader.loopFrames();
+          if (!frames) return "Past scans couldn't be loaded for a loop.";
+          if (!activeRef.current || modeRef.current !== "grid") return "";
+          setLoop({ frames, at: 0 });
+          const { loop: l } = frames[0];
+          return (
+            `Looping the last ${l!.count} ${layerWord(frames[0].kind)} scans from the ${frames[0].siteName} radar, ` +
+            `${formatLocalTime(l!.first, place.timeZone)} to ${formatLocalTime(l!.last, place.timeZone)}. Space stops.`
+          );
+        };
+        if (reader.layer === "rain") {
+          announcer.announce("The loop is of the radar's own layers; L chooses one.", "navigation");
+          return;
+        }
+        if (reader.loopFrames()) {
+          announcer.announce(start(), "navigation");
+          return;
+        }
+        const load = reader.loadLoop();
+        if (!load) {
+          announcer.announce("No radar reaches here.", "navigation");
+          return;
+        }
+        announcer.announce("Getting the radar's past scans.", "navigation");
+        // Started only if nothing was pressed meanwhile.
+        sayLater(load.then(() => (gridGenRef.current === gen ? start() || null : null)), gen);
+        return;
+      }
+      // The grid's own keys stop the loop, and say what they do; Escape stops
+      // it too. Shift, the screen reader's key and the rest leave it running.
+      const shown = loopRef.current;
+      if (shown && LOOP_STOP_KEYS.has(e.key)) setLoop(null);
+      const timeMove = e.key === "," ? "older" : e.key === "." ? "newer" : e.key === "<" ? "oldest" : e.key === ">" ? "newest" : null;
+      if (timeMove) {
+        e.preventDefault();
+        // From the scan the loop was showing, so a step pauses it there.
+        if (shown && (timeMove === "older" || timeMove === "newer")) reader.hold(shown.frames[shown.at].field);
+        const gen = ++gridGenRef.current;
+        const r = reader.time(timeMove, cursor, layerCtx());
+        setLayerRows(reader.rows);
+        setPictureTick((n) => n + 1);
+        announcer.announce(r.now, "navigation");
+        sayLater(r.later, gen);
+        return;
+      }
       if (e.key === "l" || e.key === "L") {
         // The layer: the mosaic or one of the nearest radar's pictures.
         e.preventDefault();
@@ -792,7 +866,25 @@ export function MapNavView({
     // deliberately absent from this list — re-attaching the listener on
     // every cursor move was churn, and the closure it captured was stale
     // for exactly as long as it took React to commit.
-  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, radar, radarPlaces, watchProbs, probeAtCursor, scheduleGeocode]);
+  }, [active, storms, alerts, discussionList, quakeList, quakeTrouble, reportList, reportTrouble, gridStepMi, settings, place, announcer, radar, radarPlaces, watchProbs, probeAtCursor, scheduleGeocode, reducedMotion]);
+
+  // The loop runs only in the grid, while Map Navigation is shown, and not
+  // under Reduce motion; leaving any of those stops it.
+  useEffect(() => {
+    if (loop && (!active || mode !== "grid" || reducedMotion)) setLoop(null);
+  }, [loop, active, mode, reducedMotion]);
+  const looping = loop !== null;
+  const loopAt = loop?.at ?? 0;
+  useEffect(() => {
+    if (!looping) return;
+    const l = loopRef.current!;
+    // A pause on the newest, so the loop's end is seen.
+    const t = setTimeout(
+      () => setLoop((cur) => (cur ? { frames: cur.frames, at: (cur.at + 1) % cur.frames.length } : cur)),
+      loopAt === l.frames.length - 1 ? LOOP_LAST_MS : LOOP_FRAME_MS
+    );
+    return () => clearTimeout(t);
+  }, [looping, loopAt]);
 
   // Announce mode on activation. This is the ONLY entry announcement — App's
   // view keys (N, Ctrl+1) deliberately stay silent so the two don't stack.
@@ -856,7 +948,7 @@ export function MapNavView({
         animate={!reducedMotion}
         describe
         className="ws-radar-map-nav"
-        layer={mapLayer}
+        layer={loop ? loop.frames[loop.at] : mapLayer}
         velocityColors={velocityColors}
       />
 

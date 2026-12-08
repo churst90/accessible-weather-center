@@ -19,6 +19,10 @@ export interface MapLayer {
   field: RadialField;
   /** "Paducah" */
   siteName: string;
+  /** A past scan: which of those held. */
+  step?: { index: number; count: number };
+  /** One frame of the loop: the scans it runs through. */
+  loop?: { count: number; first: Date; last: Date };
 }
 
 /** A scan this old has its weekday in the stamp, not only its time. */
@@ -43,9 +47,11 @@ function scanTime(layer: MapLayer, now: Date, timeZone: string | null | undefine
 /** The map's stamp: "Velocity, Paducah radar, 9:29 PM", and how old once it's old. */
 export function mapLayerStamp(layer: MapLayer, now: Date, timeZone: string | null | undefined): { text: string; old: string | null } {
   const age = now.getTime() - layer.field.scanTime.getTime();
+  const step = layer.step ? `, scan ${layer.step.index} of ${layer.step.count}` : "";
   return {
-    text: `${LAYER_NAME[layer.kind]}, ${layer.siteName} radar, ${scanTime(layer, now, timeZone)}`,
-    old: age >= OLD_SCAN_MS ? `${ageWords(age)} old` : null
+    text: `${LAYER_NAME[layer.kind]}, ${layer.siteName} radar, ${scanTime(layer, now, timeZone)}${step}`,
+    // A past scan is old by choice; its place in the scans says so.
+    old: !layer.step && age >= OLD_SCAN_MS ? `${ageWords(age)} old` : null
   };
 }
 
@@ -56,10 +62,20 @@ export function layerReachMi(field: RadialField): number {
 
 /** The map's description while it shows one radar's picture. */
 export function mapLayerDescription(layer: MapLayer, colors: VelocityColors, now: Date, timeZone: string | null | undefined): string {
+  const reach = `It reaches about ${layerReachMi(layer.field)} miles from the radar; nothing is drawn past that.`;
+  if (layer.loop) {
+    // The same words for every frame, so the loop doesn't change them.
+    const at = (t: Date) => formatLocalTime(t, timeZone);
+    return (
+      `Looping ${layerWord(layer.kind)} from the ${layer.siteName} radar, its last ${layer.loop.count} scans, ` +
+      `${at(layer.loop.first)} to ${at(layer.loop.last)}. ${fieldKeyWords(layer.kind, colors)} ${reach}`
+    );
+  }
+  const which = layer.step
+    ? `, ${layer.step.index} of the last ${layer.step.count}`
+    : now.getTime() - layer.field.scanTime.getTime() >= OLD_SCAN_MS ? ", an old one" : "";
   return (
-    `Showing ${layerWord(layer.kind)} from the ${layer.siteName} radar, the ${scanTime(layer, now, timeZone)} scan` +
-    `${now.getTime() - layer.field.scanTime.getTime() >= OLD_SCAN_MS ? ", an old one" : ""}. ${fieldKeyWords(layer.kind, colors)} ` +
-    `It reaches about ${layerReachMi(layer.field)} miles from the radar; nothing is drawn past that. ` +
-    `A single scan, not a loop.`
+    `Showing ${layerWord(layer.kind)} from the ${layer.siteName} radar, the ${scanTime(layer, now, timeZone)} scan${which}. ` +
+    `${fieldKeyWords(layer.kind, colors)} ${reach} A single scan, not a loop.`
   );
 }

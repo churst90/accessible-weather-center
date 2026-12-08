@@ -14,6 +14,7 @@ import type { TrackedStorm } from "../src/core/radar/StormTracker";
 import type { Place, WeatherAlert } from "../src/core/types";
 import type { RadarSite } from "../src/core/radar/beam";
 import { RadarPictures } from "../src/radar/level3/pictures";
+import { RadarHistory } from "../src/radar/level3/history";
 import type { Level3FetchResult } from "../src/radar/level3/fetch";
 import { destinationPoint } from "../src/core/radar/TileMath";
 import { readFileSync } from "node:fs";
@@ -41,7 +42,7 @@ const ALERT = {
   expires: new Date(3_600_000), polygon: null, affectedZones: [], affectedAreaDescription: "Cleveland, OK"
 } as unknown as WeatherAlert;
 
-function mapNav(opts: { place?: Place; pictures?: RadarPictures; sites?: RadarSite[] } = {}) {
+function mapNav(opts: { place?: Place; pictures?: RadarPictures; history?: RadarHistory; sites?: RadarSite[] } = {}) {
   const said: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); }, cancel() {} } as unknown as AnnouncementQueue;
   const scanner = {
@@ -57,7 +58,7 @@ function mapNav(opts: { place?: Place; pictures?: RadarPictures; sites?: RadarSi
   const rv = { getManifest: async () => ({ host: "", radar: { past: [], nowcast: [] } }) } as unknown as RainViewerClient;
   const m = mount(
     <MapNavView place={opts.place ?? PLACE} stormScanner={scanner} rainviewer={rv} weather={weather}
-      announcer={announcer} settings={new SettingsStore()} pictures={opts.pictures} active />
+      announcer={announcer} settings={new SettingsStore()} pictures={opts.pictures} history={opts.history} active />
   );
   return { m, said };
 }
@@ -305,6 +306,87 @@ test("L changes the grid's layer; a scan that lands after another key is said fo
     await settle();
     assert.doesNotMatch(said.join(" "), /The map is showing/, "said once");
   } finally {
+    m.unmount();
+  }
+});
+
+// Past scans: comma and period step the radar layer through the scans held,
+// and Space loops them on the map, unless Reduce motion is on.
+test("comma steps the layer back a scan, the map shows it, and Space loops the map until stopped", async () => {
+  const at: Record<string, string> = { "sn.0001": "2021_12_11_03_23_49", "sn.0002": "2021_12_11_03_29_39", "sn.last": "2021_12_11_03_29_39" };
+  const listing = new TextEncoder().encode(
+    `<a href="sn.0001">sn.0001</a></td><td align="right">11-Dec-2021 03:23  </td>\n<a href="sn.0002">sn.0002</a></td><td align="right">11-Dec-2021 03:29  </td>\n`
+  );
+  const fetch = async (_site: string, product: string, file: string = "sn.last"): Promise<Level3FetchResult> =>
+    file === ""
+      ? { ok: true, changed: true, lastModified: null, bytes: listing }
+      : { ok: true, changed: true, lastModified: null, bytes: new Uint8Array(readFileSync(`tests/fixtures/level3/PAH_${product}_${at[file]}`)) };
+  const paducah: RadarSite = { id: "KPAH", name: "Paducah", coord: { lat: 37.068, lon: -88.772 } };
+  const mayfield: Place = { ...PLACE, coord: destinationPoint(paducah.coord, 152, 22) };
+  const { m, said } = mapNav({
+    place: mayfield, sites: [paducah],
+    pictures: new RadarPictures({ fetch: (site, product) => fetch(site, product) }),
+    history: new RadarHistory({ fetch })
+  });
+  const map = () => [...document.querySelectorAll("p.sr-only")].map((p) => p.textContent).join(" ");
+  try {
+    await settle();
+    keyOn(document.activeElement!, "PageUp");
+    await settle();
+    const group = document.querySelector('[role="group"][aria-label="Grid explorer"]') as HTMLElement;
+    said.length = 0;
+    keyOn(group, ",");
+    assert.deepEqual(said, ["Past scans are of the radar's own layers; L chooses one."]);
+    keyOn(group, " ");
+    assert.equal(said[1], "The loop is of the radar's own layers; L chooses one.");
+
+    keyOn(group, "l");
+    await settle();
+    said.length = 0;
+    const comma = keyOn(group, ",");
+    assert.equal(comma.defaultPrevented, true);
+    assert.deepEqual(said, ["Getting the Paducah radar's past scans."]);
+    await settle();
+    assert.match(said[1], /^Scan 1 of 2, \d+:23 PM\. Here: .*dBZ/);
+    assert.match(map(), /Showing reflectivity from the Paducah radar, the Dec 10,? \d+:23 PM scan, 1 of the last 2\. /);
+
+    said.length = 0;
+    const space = keyOn(group, " ");
+    assert.equal(space.defaultPrevented, true);
+    assert.match(said[0], /^Looping the last 2 reflectivity scans from the Paducah radar, \d+:23 PM to \d+:29 PM\. Space stops\.$/);
+    assert.match(map(), /Looping reflectivity from the Paducah radar, its last 2 scans, /);
+    keyOn(group, " ");
+    assert.equal(said[1], "Loop stopped.");
+    assert.match(map(), /the Dec 10,? \d+:23 PM scan, 1 of the last 2\. /, "back to the scan stepped to");
+
+    keyOn(group, " ");
+    keyOn(group, "Shift", { shiftKey: true });
+    keyOn(group, "Insert");
+    assert.match(map(), /Looping/, "Shift and the screen reader's key leave it running");
+    keyOn(group, "ArrowUp");
+    assert.doesNotMatch(map(), /Looping/, "a grid key stops it");
+
+    // A step during the loop starts from the scan it was showing: the first, here.
+    keyOn(group, ">");
+    keyOn(group, " ");
+    said.length = 0;
+    keyOn(group, ",");
+    assert.doesNotMatch(map(), /Looping/);
+    assert.match(said[0], /^No earlier scan is held\. Scan 1 of 2, /, "from the loop's first frame, not the newest");
+
+    said.length = 0;
+    keyOn(group, ">");
+    assert.match(said[0], /^The newest scan, 2 of 2, \d+:29 PM\. /);
+    assert.doesNotMatch(map(), /of the last/);
+
+    document.body.dataset.motion = "reduce";
+    await settle();
+    said.length = 0;
+    keyOn(group, " ");
+    assert.deepEqual(said, ["The loop is off while Reduce motion is on. Comma and period step through the scans."]);
+    assert.doesNotMatch(map(), /Looping/);
+  } finally {
+    delete document.body.dataset.motion;
     m.unmount();
   }
 });

@@ -33,16 +33,24 @@ export type Level3FetchResult =
 
 /** window.awc.radar. Mirrors electron/preload.ts. */
 export interface RadarBridge {
-  fetchLevel3(req: { site: string; product: string; since?: string | null }): Promise<Level3FetchResult>;
+  fetchLevel3(req: { site: string; product: string; since?: string | null; file?: string }): Promise<Level3FetchResult>;
 }
 
 const PROXY_PREFIX = "/level3";
 const MAX_BYTES = 1_000_000;
 
-/** The proxy path for a radar's newest product, or null if it isn't one we fetch. */
-export function level3ProxyPath(site: string, product: Level3Name): string | null {
-  if (!/^[A-Za-z]{4}$/.test(site) || !Object.hasOwn(LEVEL3_DIRS, product)) return null;
-  return `${PROXY_PREFIX}/${LEVEL3_DIRS[product]}/SI.${site.toLowerCase()}/sn.last`;
+/**
+ * Which file: the newest ("sn.last"), one of the ring of past scans the
+ * gateway keeps ("sn.0000" to "sn.0250", reused in turn), or "" for the
+ * listing that dates them. electron/level3Gateway.ts has the twin.
+ */
+export type Level3File = "sn.last" | "" | `sn.${string}`;
+const FILE = /^(sn\.last|sn\.\d{4}|)$/;
+
+/** The proxy path for a radar's product, or null if it isn't one we fetch. */
+export function level3ProxyPath(site: string, product: Level3Name, file: Level3File = "sn.last"): string | null {
+  if (!/^[A-Za-z]{4}$/.test(site) || !Object.hasOwn(LEVEL3_DIRS, product) || !FILE.test(file)) return null;
+  return `${PROXY_PREFIX}/${LEVEL3_DIRS[product]}/SI.${site.toLowerCase()}/${file}`;
 }
 
 /**
@@ -54,16 +62,17 @@ export async function fetchLevel3(
   site: string,
   product: Level3Name,
   since: string | null = null,
-  bridge: RadarBridge | undefined = typeof window !== "undefined" ? window.awc?.radar : undefined
+  bridge: RadarBridge | undefined = typeof window !== "undefined" ? window.awc?.radar : undefined,
+  file: Level3File = "sn.last"
 ): Promise<Level3FetchResult> {
   if (bridge) {
     try {
-      return await bridge.fetchLevel3({ site, product, since });
+      return await bridge.fetchLevel3(file === "sn.last" ? { site, product, since } : { site, product, since, file });
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
   }
-  const path = level3ProxyPath(site, product);
+  const path = level3ProxyPath(site, product, file);
   if (!path) return { ok: false, error: "not a radar product" };
   try {
     const res = await fetch(path, {

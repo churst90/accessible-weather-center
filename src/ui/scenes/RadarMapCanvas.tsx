@@ -139,8 +139,8 @@ export function RadarMapCanvas({
   layerRef.current = layer;
   const colorsRef = useRef(velocityColors);
   colorsRef.current = velocityColors;
-  /** The layer as last painted, kept until the picture, view or colours change. */
-  const paintedRef = useRef<{ key: string; field: MapLayer["field"]; image: HTMLCanvasElement } | null>(null);
+  /** Each scan as last painted, kept until the view or colours change: a loop's frames are painted once. */
+  const paintedRef = useRef(new WeakMap<MapLayer["field"], { key: string; image: HTMLCanvasElement }>());
   /** Bumped by each start of the loop, so an older one stops. */
   const loopGenRef = useRef(0);
 
@@ -327,8 +327,8 @@ export function RadarMapCanvas({
   function paintedLayer(shown: MapLayer, view: Parameters<typeof paintField>[1]): HTMLCanvasElement | null {
     const hc = highContrast();
     const key = `${shown.kind} ${colorsRef.current} ${hc} ${view.zoom} ${view.minTx} ${view.minTy} ${view.cols} ${view.rows} ${view.width} ${view.height}`;
-    const held = paintedRef.current;
-    if (held && held.key === key && held.field === shown.field) return held.image;
+    const held = paintedRef.current.get(shown.field);
+    if (held && held.key === key) return held.image;
     const image = document.createElement("canvas");
     image.width = view.width;
     image.height = view.height;
@@ -336,7 +336,7 @@ export function RadarMapCanvas({
     if (!ictx) return null;
     const px = paintField(shown.field, view, fieldPalette(shown.kind, colorsRef.current, hc));
     ictx.putImageData(new ImageData(px, view.width, view.height), 0, 0);
-    paintedRef.current = { key, field: shown.field, image };
+    paintedRef.current.set(shown.field, { key, image });
     return image;
   }
 

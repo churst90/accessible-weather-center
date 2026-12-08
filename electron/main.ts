@@ -595,9 +595,10 @@ ipcMain.handle("nwr:fetchActiveStations", async () => {
 // The radar's newest detection product (storm tracking, mesocyclones, TVS,
 // hail, structure) from the NWS gateway, which sends no CORS headers. The
 // page passes the Last-Modified it already has; between scans the answer is
-// a 304 and no bytes move.
-ipcMain.handle("radar:level3", async (_evt, req: { site?: unknown; product?: unknown; since?: unknown }) => {
-  const path = level3Path(req?.site, req?.product);
+// a 304 and no bytes move. `file` asks for a past scan, or the listing
+// that dates them.
+ipcMain.handle("radar:level3", async (_evt, req: { site?: unknown; product?: unknown; since?: unknown; file?: unknown }) => {
+  const path = level3Path(req?.site, req?.product, req?.file ?? "sn.last");
   if (!path) return { ok: false, error: "not a radar product" };
   const headers: Record<string, string> = { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}` };
   if (typeof req.since === "string" && req.since.length < 64) headers["If-Modified-Since"] = req.since;
