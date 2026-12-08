@@ -166,7 +166,8 @@ export function useReplayMode({
     panelRef,
     clock: () => session?.time ?? new Date(),
     prefix: () => (session ? `Replay, ${time(session.event, session.time)}: ` : ""),
-    quiet: true
+    quiet: true,
+    ...(mosaic ? { mosaic: { fields: mosaic, at: () => session?.time.getTime() } } : {})
   });
 
   const say = (text: string) => void announcer.announce(text, "navigation");

@@ -22,6 +22,9 @@
  * elsewhere.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
+import type { LatLon } from "../../core/types";
+import type { NearRead } from "../mrms/near";
+import { hailInches, inchWords } from "../mrms/placeNews";
 import { roundBeamFt } from "../../core/radar/beam";
 import { compass16 } from "../../core/tropical/storm";
 import { formatLocalTime } from "../../core/time";
@@ -57,7 +60,23 @@ export interface StormListContext {
   now: Date;
   /** How a radar is spoken: "KPAH" → "Paducah". */
   radarName(site: string): string;
+  /**
+   * NOAA's mosaic hail size near a storm, from what's held: the largest
+   * within `MOSAIC_HAIL_MI`, and its file's time. Null when it isn't held.
+   */
+  mosaicHail?(at: LatLon): { read: NearRead; time: number } | null;
 }
+
+/**
+ * How near a storm's center NOAA's mosaic hail size is looked for: a hail
+ * swath runs miles from the center the radar gives (the Mayfield storm's
+ * inch of hail was 9 miles from it).
+ */
+export const MOSAIC_HAIL_MI = 10;
+/** Under this, neither estimate is worth another sentence: a penny. */
+const MOSAIC_HAIL_WORTH_IN = 0.75;
+/** A mosaic file further than this from the storm's scan isn't compared with it. */
+const MOSAIC_SKEW_MS = 6 * 60_000;
 
 const KT_TO_MPH = 1.150779;
 /** Over this, rotation readouts say how high the radar sees. */
@@ -273,21 +292,52 @@ export function rotationText(item: ListedStorm, ctx: StormListContext): string {
 
 /** H: how big the hail may be, and how likely. */
 export function hailText(item: ListedStorm, ctx: StormListContext): string {
-  const h = latest(item.view.storm).hail;
-  if (!h) return "No hail estimate for this storm.";
-  const size = hailIn(latest(item.view.storm));
+  const snap = latest(item.view.storm);
+  const h = snap.hail;
+  const size = hailIn(snap);
+  const noaa = mosaicHailText(snap, ctx);
+  if (!h) return noaa ? `No hail estimate from the radar for this storm. ${noaa}` : "No hail estimate for this storm.";
   const name = size > 0 ? hailName(size) : null;
   const parts = [
     size > 0
       ? sentence(worded(ctx, `hail up to ${inches(size)}${name ? `, ${name} size` : ""}`, `max expected hail size ${inches(size)}`))
-      : sentence(worded(ctx, "no large hail expected", h.maxSizeIn === null ? "no max expected hail size" : `max expected hail size under ${inches(h.maxSizeIn)}`))
+      : sentence(worded(ctx, "no large hail expected", h.maxSizeIn === null || h.maxSizeIn <= 0 ? "no max expected hail size" : `max expected hail size under ${inches(h.maxSizeIn)}`))
   ];
   if (h.severeHailPct !== null && h.hailPct !== null) {
     parts.push(sentence(worded(ctx,
       `a ${h.severeHailPct} percent chance of severe hail, ${h.hailPct} percent of any hail`,
       `POSH ${h.severeHailPct} percent, POH ${h.hailPct} percent`)));
   }
+  if (noaa) parts.push(noaa);
   return parts.join(" ");
+}
+
+/**
+ * NOAA's mosaic hail size near the storm, when it differs from the radar's
+ * by a quarter inch or more and either is a penny or larger: both said, as
+ * neither is the truth. The radar's "under half an inch" agrees with any
+ * size under three quarters. The file is within a few minutes of the scan,
+ * or it isn't compared.
+ */
+function mosaicHailText(snap: StormSnapshot, ctx: StormListContext): string | null {
+  const m = ctx.mosaicHail?.(snap.cell.position.coord);
+  if (!m || (m.read.kind !== "value" && m.read.kind !== "none")) return null;
+  if (Math.abs(m.time - snap.scanTime.getTime()) > MOSAIC_SKEW_MS) return null;
+  const raw = m.read.kind === "value" ? hailInches(m.read.value) : 0;
+  const est = raw < 0.25 ? 0 : raw;
+  const h = snap.hail;
+  const under = h?.sizeBelow && h.maxSizeIn !== null && h.maxSizeIn > 0 ? h.maxSizeIn : null;
+  const radarIn = hailIn(snap);
+  const differs = under !== null ? est >= under + 0.25 : Math.abs(est - radarIn) >= 0.25;
+  if (!differs || Math.max(est, radarIn) < MOSAIC_HAIL_WORTH_IN) return null;
+  const when = formatLocalTime(new Date(m.time), ctx.places[0]?.timeZone);
+  const within = `within ${miles(MOSAIC_HAIL_MI)} of it`;
+  const name = est ? hailName(est) : null;
+  return sentence(worded(ctx,
+    est
+      ? `NOAA's mosaic of all radars combined estimates hail up to ${inchWords(est)}${name ? `, ${name} size,` : ""} ${within}, at ${when}`
+      : `NOAA's mosaic of all radars combined estimates no hail of a quarter inch or more ${within}, at ${when}`,
+    `MRMS MESH ${est ? inchWords(est) : "under 0.25 inches"} within ${miles(MOSAIC_HAIL_MI)}, ${when}`));
 }
 
 const vilWords = (vil: number) => (vil >= 50 ? "very heavy" : vil >= 35 ? "heavy" : vil >= 20 ? "moderate" : "light");

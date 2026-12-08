@@ -131,3 +131,34 @@ test("a held list keeps its order: updates in place, new storms at the end, gone
   assert.equal(stormDetail(kept[0], ctx()), stormBrief(kept[0], ctx()), "nothing more to say about a gone storm");
   assert.deepEqual(resort(kept, "urgent").map((s) => s.view.storm.id), ["W0", "Z9"]);
 });
+
+test("H adds NOAA's mosaic hail size where it differs from the radar's by a quarter inch or more", () => {
+  const w0 = byId("W0");
+  const scanAt = w0.view.storm.history[w0.view.storm.history.length - 1].scanTime.getTime();
+  const radarOnly = hailText(w0, ctx());
+  const near = (mm: number | null, time = scanAt - 90_000, wording: RadarWording = "plain"): StormListContext => ({
+    ...ctx(wording),
+    mosaicHail: () => ({
+      read: mm === null ? { kind: "none" } : { kind: "value", value: mm, at: MAYFIELD.coord, miles: 2, bearingDeg: 0 },
+      time
+    })
+  });
+  assert.equal(hailText(w0, near(50)), radarOnly, "1.97 inches is said as 2, the radar's own");
+  assert.equal(hailText(w0, near(45)), `${radarOnly} NOAA's mosaic of all radars combined estimates hail up to 1.75 inches, golf ball size, within 10 miles of it, at 9:28 PM.`);
+  assert.equal(hailText(w0, near(null)), `${radarOnly} NOAA's mosaic of all radars combined estimates no hail of a quarter inch or more within 10 miles of it, at 9:28 PM.`);
+  assert.equal(hailText(w0, near(25.4, scanAt - 90_000, "radar")), `${hailText(w0, ctx("radar"))} MRMS MESH 1 inch within 10 miles, 9:28 PM.`);
+  assert.equal(hailText(w0, near(25.4, scanAt - 10 * 60_000)), radarOnly, "a file far from the scan isn't compared");
+  assert.equal(hailText(w0, { ...ctx(), mosaicHail: () => null }), radarOnly, "nothing held");
+  const noRadar = list.find((s) => !s.view.storm.history.at(-1)!.hail);
+  assert.ok(noRadar, "a storm the radar gave no hail estimate");
+  assert.equal(hailText(noRadar, near(null)), "No hail estimate for this storm.", "the mosaic's none adds nothing to the radar's none");
+  assert.match(hailText(noRadar, near(25.4, noRadar.view.storm.history.at(-1)!.scanTime.getTime())), /^No hail estimate from the radar for this storm\. NOAA's mosaic .* up to 1 inch, quarter size, within 10 miles/);
+  assert.equal(hailText(noRadar, near(12.7)), "No hail estimate for this storm.", "half an inch isn't worth a sentence");
+  const under = list.find((s) => s.view.storm.history.at(-1)!.hail?.sizeBelow && s.view.storm.history.at(-1)!.hail!.maxSizeIn === 0.5);
+  assert.ok(under, "a storm the radar says no large hail for");
+  const underOnly = hailText(under, ctx());
+  assert.equal(hailText(under, near(12.7)), underOnly, "half an inch agrees with under half an inch");
+  assert.equal(hailText(under, near(19.05)), `${underOnly} NOAA's mosaic of all radars combined estimates hail up to 0.75 inches, penny size, within 10 miles of it, at 9:28 PM.`);
+  const none = list.find((s) => s.view.storm.history.at(-1)!.hail?.maxSizeIn === 0);
+  if (none) assert.doesNotMatch(hailText(none, ctx("radar")), /under 0 inches/);
+});

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { boxAround } from "../../core/radar/TileMath";
 import type { LatLon } from "../../core/types";
+import { largestNear } from "../../radar/mrms/near";
+import type { MrmsFields } from "../../radar/mrms/source";
 import type { AnnouncementQueue } from "../../a11y/AnnouncementQueue";
 import type { SettingsStore } from "../../core/settings/SettingsStore";
 import { formatLocalTime } from "../../core/time";
@@ -7,7 +10,7 @@ import type { NarrationPlace } from "../../radar/level3/narrate";
 import type { RadarStormsNow } from "../../radar/level3/service";
 import type { StormReport } from "../../radar/reports/stormReports";
 import {
-  PAST_PAGE, hailText, keepOrder, listStorms, oldScanText, pastText, resort, rotationText, sameStorm,
+  MOSAIC_HAIL_MI, PAST_PAGE, hailText, keepOrder, listStorms, oldScanText, pastText, resort, rotationText, sameStorm,
   stormBrief, stormCountText, stormDetail, stormName, stormTag, structureText, trendText, viewText,
   type ListedStorm, type StormListContext, type StormOrder
 } from "../../radar/level3/stormList";
@@ -69,6 +72,24 @@ export interface RadarStormList {
   handleKey(e: KeyboardEvent): void;
 }
 
+/** The storms' area, padded and rounded out to whole degrees, as a key; null with none. */
+function areaKey(coords: readonly LatLon[]): string | null {
+  if (!coords.length) return null;
+  const boxes = coords.map((c) => boxAround(c, MOSAIC_HAIL_MI + 1));
+  return JSON.stringify({
+    north: Math.ceil(Math.max(...boxes.map((b) => b.north))),
+    south: Math.floor(Math.min(...boxes.map((b) => b.south))),
+    east: Math.ceil(Math.max(...boxes.map((b) => b.east))),
+    west: Math.floor(Math.min(...boxes.map((b) => b.west)))
+  });
+}
+
+/** NOAA's hail size near a storm, from what's held. */
+function mosaicHailNear(mosaic: { fields: MrmsFields; at?: () => number | undefined }, coord: LatLon) {
+  const s = mosaic.fields.peek("hail", boxAround(coord, MOSAIC_HAIL_MI + 1), mosaic.at?.());
+  return s.state === "ready" ? { read: largestNear("hail", s.field, coord, MOSAIC_HAIL_MI), time: s.field.time } : null;
+}
+
 export function useRadarStormList({
   source = NOT_WATCHING,
   places = NO_PLACES,
@@ -79,7 +100,8 @@ export function useRadarStormList({
   panelRef,
   clock = () => new Date(),
   prefix,
-  quiet = false
+  quiet = false,
+  mosaic
 }: {
   source?: RadarStormSource;
   places?: () => NarrationPlace[];
@@ -96,6 +118,11 @@ export function useRadarStormList({
   prefix?: () => string;
   /** Says nothing of storms coming and going; a replay's narration does. */
   quiet?: boolean;
+  /**
+   * NOAA's mosaic, so H can say its hail size where it differs from the
+   * radar's; `at` is a replay's time, or undefined for the newest file.
+   */
+  mosaic?: { fields: MrmsFields; at?: () => number | undefined };
 }): RadarStormList {
   const [status, setStatus] = useState<RadarStormsNow>(() => source.storms());
   const [list, setList] = useState<ListedStorm[]>([]);
@@ -114,7 +141,8 @@ export function useRadarStormList({
     wording: settings.get().radarWording,
     places: places(),
     now: clock(),
-    radarName: (site) => source.radarName(site)
+    radarName: (site) => source.radarName(site),
+    ...(mosaic ? { mosaicHail: (coord: LatLon) => mosaicHailNear(mosaic, coord) } : {})
   });
 
   const put = (next: ListedStorm[], at: number) => {
@@ -125,6 +153,17 @@ export function useRadarStormList({
   };
 
   // Sorted afresh on entering the mode; held while in it.
+  // NOAA's hail field held for the listed storms' area, rounded out to
+  // whole degrees so a storm's move doesn't read a new window each scan.
+  const mosaicAt = mosaic?.at?.();
+  const stormArea = mosaic && inMode ? areaKey(list.filter((s) => !s.gone).map(latestCoord)) : null;
+  useEffect(() => {
+    if (!mosaic || !stormArea) return;
+    const box = JSON.parse(stormArea) as ReturnType<typeof boxAround>;
+    void (mosaicAt === undefined ? mosaic.fields.load("hail", box) : mosaic.fields.loadAt("hail", box, mosaicAt));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stormArea, mosaicAt]);
+
   useEffect(() => {
     if (!inMode) return;
     const first = source.storms();

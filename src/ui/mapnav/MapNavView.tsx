@@ -185,7 +185,8 @@ export function MapNavView({
   const [focusReq, setFocusReq] = useState<{ to: "panel" | "tab"; n: number }>({ to: "panel", n: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
   const radarStorms = useRadarStormList({
-    source: radar, places: radarPlaces, reports: recentReports, settings, announcer, inMode: active && mode === "storms", panelRef
+    source: radar, places: radarPlaces, reports: recentReports, settings, announcer, inMode: active && mode === "storms", panelRef,
+    ...(mosaic ? { mosaic: { fields: mosaic } } : {})
   });
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;
