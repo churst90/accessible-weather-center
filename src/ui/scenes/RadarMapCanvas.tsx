@@ -10,7 +10,8 @@ import { RepaintedTileCache } from "../../core/radar/RepaintedTileCache";
 import { radarKeyMode, radarRamp, type RadarRamp, type RadarRampId } from "../../core/radar/RadarRamp";
 import { fieldKey, palette as fieldPalette, type Swatch, type VelocityColors } from "../../radar/level3/fieldColors";
 import { paintField } from "../../radar/level3/paint";
-import { mapLayerDescription, mapLayerStamp, type MapLayer } from "../../radar/level3/mapLayer";
+import { isMosaicMap, mapLayerDescription, mapLayerStamp, mapLayerTime, type MapLayer } from "../../radar/level3/mapLayer";
+import { mosaicKey, mosaicPalette, paintMosaic } from "../../radar/mrms/mosaicColors";
 import {
   TILE_SIZE,
   lonToTileX,
@@ -97,6 +98,12 @@ interface Props {
    * Mayfield").
    */
   replay?: { stamp: string; description: string } | null;
+  /**
+   * A layer chosen that has nothing to draw, as a replay before NOAA's
+   * mosaic was kept: the map is left bare with these words, never with
+   * RainViewer's loop in its place.
+   */
+  missing?: { stamp: string; description: string } | null;
 }
 
 /** High contrast is a body attribute (App.tsx); the canvas reads it per frame. */
@@ -125,7 +132,8 @@ export function RadarMapCanvas({
   ramp: rampId = "weatherscan",
   layer = null,
   velocityColors = "red-green",
-  replay = null
+  replay = null,
+  missing = null
 }: Props) {
   const ramp = radarRamp(rampId);
   const paint = useMemo(() => new RepaintedTileCache(ramp), [ramp]);
@@ -149,8 +157,11 @@ export function RadarMapCanvas({
   colorsRef.current = velocityColors;
   const replayRef = useRef(replay);
   replayRef.current = replay;
+  const missingRef = useRef(missing);
+  missingRef.current = missing;
   /** Each scan as last painted, kept until the view or colours change: a loop's frames are painted once. */
-  const paintedRef = useRef(new WeakMap<MapLayer["field"], { key: string; image: HTMLCanvasElement }>());
+  /** Each scan's or mosaic file's painting, by its field. */
+  const paintedRef = useRef(new WeakMap<object, { key: string; image: HTMLCanvasElement }>());
   /** Bumped by each start of the loop, so an older one stops. */
   const loopGenRef = useRef(0);
 
@@ -245,7 +256,7 @@ export function RadarMapCanvas({
           ctx.drawImage(image, 0, 0, w, h);
           ctx.restore();
         }
-      } else if (manifest && !replayRef.current) {
+      } else if (manifest && !replayRef.current && !missingRef.current) {
         // A replay's scan not yet fetched leaves the map bare, never live.
         const frames = getFrames();
         const frame = frames[frameIdx];
@@ -313,11 +324,14 @@ export function RadarMapCanvas({
         drawFieldKey(ctx, h, shown, colorsRef.current, keyScale);
         if (shownReplay) {
           // Of the replay's own time: no age, and no date past the stamp's.
-          drawStamp(ctx, `${shownReplay.stamp}: ${mapLayerStamp(shown, shown.field.scanTime, timeZone).text}`, "#ffffff");
+          drawStamp(ctx, `${shownReplay.stamp}: ${mapLayerStamp(shown, mapLayerTime(shown), timeZone).text}`, "#ffffff");
         } else {
           const stamp = mapLayerStamp(shown, new Date(), timeZone);
           drawStamp(ctx, stamp.old ? `${stamp.text}, ${stamp.old}` : stamp.text, stamp.old ? "#ffcc00" : "#ffffff");
         }
+      } else if (missingRef.current) {
+        const text = missingRef.current.stamp;
+        drawStamp(ctx, shownReplay ? `${shownReplay.stamp}: ${text}` : text, "#ffcc00");
       } else if (shownReplay) {
         drawStamp(ctx, shownReplay.stamp, "#ffffff");
       } else if (ramp.id === "weatherscan") {
@@ -328,7 +342,7 @@ export function RadarMapCanvas({
         drawRadarKey(ctx, w, h, ramp, radarKeyMode(loopSnow), keyScale);
       }
 
-      if (manifest && !shown && !shownReplay) {
+      if (manifest && !shown && !shownReplay && !missingRef.current) {
         const frames = getFrames();
         const frame = frames[frameIdx];
         if (frame) {
@@ -346,16 +360,19 @@ export function RadarMapCanvas({
   function paintedLayer(shown: MapLayer, view: Parameters<typeof paintField>[1]): HTMLCanvasElement | null {
     const hc = highContrast();
     const key = `${shown.kind} ${colorsRef.current} ${hc} ${view.zoom} ${view.minTx} ${view.minTy} ${view.cols} ${view.rows} ${view.width} ${view.height}`;
-    const held = paintedRef.current.get(shown.field);
+    const field = isMosaicMap(shown) ? shown.mosaic : shown.field;
+    const held = paintedRef.current.get(field);
     if (held && held.key === key) return held.image;
     const image = document.createElement("canvas");
     image.width = view.width;
     image.height = view.height;
     const ictx = image.getContext("2d");
     if (!ictx) return null;
-    const px = paintField(shown.field, view, fieldPalette(shown.kind, colorsRef.current, hc));
+    const px = isMosaicMap(shown)
+      ? paintMosaic(shown.mosaic, view, mosaicPalette(shown.kind, hc))
+      : paintField(shown.field, view, fieldPalette(shown.kind, colorsRef.current, hc));
     ictx.putImageData(new ImageData(px, view.width, view.height), 0, 0);
-    paintedRef.current.set(shown.field, { key, image });
+    paintedRef.current.set(field, { key, image });
     return image;
   }
 
@@ -367,8 +384,9 @@ export function RadarMapCanvas({
     if (animTimerRef.current) clearTimeout(animTimerRef.current);
     animTimerRef.current = null;
     const gen = ++loopGenRef.current;
-    // One radar's picture is a single scan: drawn, and the loop stopped.
-    if (layerRef.current) {
+    // One radar's picture is a single scan: drawn, and the loop stopped;
+    // so is a layer with nothing to draw.
+    if (layerRef.current || missingRef.current) {
       void drawFrame(frameIndexRef.current);
       return;
     }
@@ -464,7 +482,7 @@ export function RadarMapCanvas({
       return;
     }
     animate();
-  }, [layer, animate]);
+  }, [layer, missing, animate]);
 
   // A layer's stamp says its age, so it's redrawn each minute while shown.
   useEffect(() => {
@@ -496,11 +514,12 @@ export function RadarMapCanvas({
       <p className="sr-only">
         {replay ? replay.description : "Radar map centered on your location"}, with rings at 50, 100 and {RADIUS_MI} miles.{" "}
         {layer
-          ? mapLayerDescription(layer, velocityColors, replay ? layer.field.scanTime : new Date(), timeZone)
+          ? mapLayerDescription(layer, velocityColors, replay ? mapLayerTime(layer) : new Date(), timeZone)
+          : missing ? missing.description
           : replay ? "The replay's scan is being fetched; nothing is drawn until it is." : ramp.sentence}{" "}
-        {replay ? "" : `${radarKeySentence()} `}
+        {replay || missing ? "" : `${radarKeySentence()} `}
         {replay ? "" : "Warning areas are outlined, solid for warnings, dashed for watches, dotted for advisories. "}
-        Map © OpenStreetMap contributors © CARTO, radar from {layer || replay ? "the National Weather Service" : "RainViewer"}.
+        Map © OpenStreetMap contributors © CARTO, radar from {(layer && isMosaicMap(layer)) || missing ? "NOAA's multi-radar mosaic" : layer || replay ? "the National Weather Service" : "RainViewer"}.
       </p>
     )}
     </>
@@ -557,7 +576,7 @@ function drawSwatch(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
  * values under them, and a note.
  */
 function drawFieldKey(ctx: CanvasRenderingContext2D, h: number, layer: MapLayer, colors: VelocityColors, scale: number): void {
-  const key = fieldKey(layer.kind, colors);
+  const key = isMosaicMap(layer) ? mosaicKey(layer.kind) : fieldKey(layer.kind, colors);
   const hc = highContrast();
   const font = Math.round(12 * scale);
   const size = Math.round(14 * scale);

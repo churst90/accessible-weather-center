@@ -81,7 +81,8 @@ export function mosaicWords(layer: MosaicLayer, read: NearRead, wording: RadarWo
   }
   if (read.kind === "none") return pick(wording, "No rotation in the last hour", "Rotation track none");
   const strength = Math.round(read.value);
-  const band = rotationBand("low", read.value);
+  // Banded on the strength said, as the map's colours are.
+  const band = rotationBand("low", strength);
   // The strength last, so the number is what's heard to compare.
   const plain = `${band ? capital(band) : "Very little"} rotation${opts.where ? ` ${opts.where}` : ""} in the last hour, strength ${strength}`;
   return pick(wording, plain, `Rotation track ${strength}${at}`);

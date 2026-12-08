@@ -36,8 +36,8 @@ import { RadarPictures } from "../../radar/level3/pictures";
 import { RadarHistory } from "../../radar/level3/history";
 import type { MrmsFields } from "../../radar/mrms/source";
 import { isMosaicLayer } from "../../radar/mrms/layerWords";
-import { GridLayerReader, type LayerRows, type ReadContext } from "./gridLayer";
-import { layerWord, type MapLayer } from "../../radar/level3/mapLayer";
+import { GridLayerReader, type LayerRows, type MapView, type ReadContext } from "./gridLayer";
+import { layerWord, mapLayerFrom, mapLayerTime, type RadarMapLayer } from "../../radar/level3/mapLayer";
 import {
   REPORTS_LOADING_TEXT, StormReportsPanel, reportsCountText, reportsEmptyText, reportsTroubleText
 } from "./StormReportsMode";
@@ -270,10 +270,19 @@ export function MapNavView({
   }, [replaySession]);
   /** The replay told as the Grid's own, once a replay: what L leaves out, and that live alerts still speak. */
   const replayGridToldRef = useRef<ReplaySession | null>(null);
+  /** Where the map is centered, and a replay's time: what the mosaic is read for. */
+  const mapView: MapView = { center: home.coord, name: home.name, ...(replaySession ? { time: replaySession.time } : {}) };
   /** The layer drawn on the map, in every mode: the reader's, as of this render. */
-  const mapLayer = reader.picture();
+  const mapLayer = reader.picture(mapView);
+  /** Why the map draws no mosaic layer, when it won't; kept the same object while its words are. */
+  const missingNow = mapLayer ? null : reader.pictureMissing();
+  const mapMissing = useMemo(
+    () => (missingNow ? { stamp: missingNow.stamp, description: missingNow.description } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [missingNow?.stamp, missingNow?.description]
+  );
   /** The map's loop of past scans, and the one it's showing; null when not looping. */
-  const [loop, setLoop] = useState<{ frames: MapLayer[]; at: number } | null>(null);
+  const [loop, setLoop] = useState<{ frames: RadarMapLayer[]; at: number } | null>(null);
   const loopRef = useRef(loop);
   loopRef.current = loop;
   const velocityColors = useSyncExternalStore(
@@ -1039,6 +1048,20 @@ export function MapNavView({
     return () => clearInterval(t);
   }, [active, showsLayer, replaySession]);
 
+  // A mosaic layer chosen is read for the map's whole area, which the
+  // grid's reads cover only while the cursor is in it.
+  const chosenLayer = reader.layer;
+  useEffect(() => {
+    if (!isMosaicLayer(chosenLayer)) return;
+    let live = true;
+    void readerRef.current.refresh()?.then(() => {
+      if (live) setPictureTick((n) => n + 1);
+    });
+    return () => {
+      live = false;
+    };
+  }, [chosenLayer, reader, home.coord.lat, home.coord.lon]);
+
   // A replay's scan on the map follows it, scan by scan, from wherever the
   // grid stepped back to; it ending puts the live rows back.
   const replayAt = replay.step?.index ?? 0;
@@ -1077,6 +1100,7 @@ export function MapNavView({
         describe
         className="ws-radar-map-nav"
         layer={loop ? loop.frames[loop.at] : mapLayer}
+        missing={loop ? null : mapMissing}
         velocityColors={velocityColors}
       />
 
@@ -1147,9 +1171,9 @@ export function MapNavView({
         {mode !== "grid" && mapLayer && (
           <p className="ws-map-nav-layer-note">
             {replaySession
-              ? `The map is showing the ${replaySession.event.short} replay's ${layerWord(mapLayer.kind)} from the ${mapLayer.siteName} radar, ` +
-                `${formatLocalTime(mapLayer.field.scanTime, replaySession.event.timeZone)}.`
-              : `The map is showing ${layerWord(mapLayer.kind)} from the ${mapLayer.siteName} radar.`}{" "}
+              ? `The map is showing the ${replaySession.event.short} replay's ${layerWord(mapLayer.kind)} from ${mapLayerFrom(mapLayer)}, ` +
+                `${formatLocalTime(mapLayerTime(mapLayer), replaySession.event.timeZone)}.`
+              : `The map is showing ${layerWord(mapLayer.kind)} from ${mapLayerFrom(mapLayer)}.`}{" "}
             L in the Grid Explorer changes it.
           </p>
         )}

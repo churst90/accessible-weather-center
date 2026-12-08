@@ -38,7 +38,7 @@ import type { RadarWording } from "../../radar/level3/narrate";
 import { PRODUCT, type PictureKind, type PictureState, type RadarPictures, type StormMotion } from "../../radar/level3/pictures";
 import { RadarHistory } from "../../radar/level3/history";
 import { boxWords, GRID_LAYERS, LAYER_NAME, mphWords, scanAgeWords, type GridLayer } from "../../radar/level3/layerWords";
-import type { MapLayer } from "../../radar/level3/mapLayer";
+import { PEAK_MI, type MapLayer, type MosaicMapLayer, type RadarMapLayer } from "../../radar/level3/mapLayer";
 import type { MosaicSource, MrmsState } from "../../radar/mrms/source";
 import { largestNear } from "../../radar/mrms/near";
 import {
@@ -55,6 +55,17 @@ export const SAME_SCAN_MS = 4 * 60_000;
 
 /** A mosaic window read for the cursor reaches this far, so moving on doesn't read the file again. */
 export const MOSAIC_WINDOW_MI = 40;
+/** The mosaic read for the map reaches this far from its center: past its 150 mile ring, to its corners. */
+export const MOSAIC_MAP_MI = 220;
+
+/** What the map shows: where it's centered, and a replay's time. */
+export interface MapView {
+  center: LatLon;
+  /** The place it's centered on, as distances are said from it: "Mayfield". */
+  name?: string;
+  /** A replay's; the newest file without. */
+  time?: Date;
+}
 
 export type TimeMove = "older" | "newer" | "oldest" | "newest";
 
@@ -161,6 +172,8 @@ export class GridLayerReader {
   rows: LayerRows = { layer: `${LAYER_NAME.rain}, from RainViewer`, value: null };
   /** The picture last handed to the map, handed again while it's the same. */
   private shown: MapLayer | null = null;
+  /** The map's view, as last given, for the mosaic it's read for. */
+  private mapView: MapView | null = null;
   private readonly replay: ReplayRead | null;
   /** The layers L steps through. */
   private readonly layers: readonly GridLayer[];
@@ -285,10 +298,16 @@ export class GridLayerReader {
     return this.chosen;
   }
 
-  /** What the map draws: the layer from the cursor's radar, once its scan is held. Null for the rain map and the mosaic. */
-  picture(): MapLayer | null {
+  /**
+   * What the map draws: the layer from the cursor's radar, once its scan is
+   * held, or the mosaic layer read for the map's area. Null for the rain map.
+   * `view` is the map's, kept for the calls without it.
+   */
+  picture(view?: MapView): MapLayer | null {
+    if (view) this.mapView = view;
     const kind = this.chosen;
-    if (kind === "rain" || isMosaicLayer(kind) || !this.site) return (this.shown = null);
+    if (isMosaicLayer(kind)) return (this.shown = this.mosaicPicture(kind));
+    if (kind === "rain" || !this.site) return (this.shown = null);
     const state = this.current(this.site, kind);
     if (state.state !== "ready") return (this.shown = null);
     const step = this.stepOf(this.site, kind, state.field);
@@ -297,10 +316,57 @@ export class GridLayerReader {
     return (this.shown = { kind, field: state.field, siteName: this.site.name, ...(step ? { step } : {}) });
   }
 
-  /** Asks for the newest scan of what the map shows; null when it shows the rain map or the mosaic. */
-  refresh(): Promise<unknown> | null {
+  private mapBox(view: MapView) {
+    return boxAround(view.center, MOSAIC_MAP_MI);
+  }
+
+  /** The mosaic layer for the map, once it's read for the map's area; its largest value worked out once a file. */
+  private mosaicPicture(layer: MosaicLayer): MosaicMapLayer | null {
+    const view = this.mapView;
+    if (!view || !this.mosaic) return null;
+    const state = this.mosaic.peek(MOSAIC_KIND[layer], this.mapBox(view), view.time?.getTime());
+    if (state.state !== "ready") return null;
+    const s = this.shown;
+    const around = view.name ?? "the map's center";
+    if (s && "mosaic" in s && s.kind === layer && s.mosaic === state.field && s.around === around) return s;
+    return { kind: layer, mosaic: state.field, around, peak: largestNear(MOSAIC_KIND[layer], state.field, view.center, PEAK_MI) };
+  }
+
+  /**
+   * Why the map has no mosaic layer to draw, once that's known: there's no
+   * file for its time, or it couldn't be loaded. Null while it's read, and
+   * for the radar's layers.
+   */
+  pictureMissing(): { stamp: string; description: string } | null {
     const kind = this.chosen;
-    return kind === "rain" || isMosaicLayer(kind) || !this.site ? null : this.loadCurrent(this.site, kind);
+    const v = this.mapView;
+    if (!isMosaicLayer(kind) || !v || !this.mosaic) return null;
+    const state = this.mosaic.peek(MOSAIC_KIND[kind], this.mapBox(v), v.time?.getTime());
+    if (state.state === "ready" || state.state === "loading") return null;
+    const name = LAYER_NAME[kind];
+    const why =
+      state.state === "failed" ? "NOAA's mosaic couldn't be loaded"
+      : !v.time ? "there's no current file from NOAA's mosaic"
+      : v.time.getTime() < MOSAIC_ARCHIVE_FROM ? "NOAA's mosaic is kept from October 2020 on"
+      : "there's no file from NOAA's mosaic at this time";
+    return {
+      stamp: `${name}, ${state.state === "failed" ? "couldn't be loaded" : "no mosaic file"}`,
+      description: `No ${name.toLowerCase()} is drawn: ${why}.`
+    };
+  }
+
+  /** Asks for the newest scan of what the map shows, or the mosaic for its area; null for the rain map. */
+  refresh(view?: MapView): Promise<unknown> | null {
+    if (view) this.mapView = view;
+    const kind = this.chosen;
+    if (isMosaicLayer(kind)) {
+      const v = this.mapView;
+      if (!v || !this.mosaic) return null;
+      const box = this.mapBox(v);
+      const k = MOSAIC_KIND[kind];
+      return v.time ? this.mosaic.loadAt(k, box, v.time.getTime()) : this.mosaic.load(k, box);
+    }
+    return kind === "rain" || !this.site ? null : this.loadCurrent(this.site, kind);
   }
 
   /**
@@ -308,7 +374,7 @@ export class GridLayerReader {
    * the cursor reads. Null for the mosaic or while they're fetched; `load`
    * fetches them.
    */
-  loopFrames(): MapLayer[] | null {
+  loopFrames(): RadarMapLayer[] | null {
     const site = this.site;
     const kind = this.chosen;
     if (kind === "rain" || isMosaicLayer(kind) || !site) return null;
@@ -561,7 +627,12 @@ export class GridLayerReader {
   /** The mosaic around `at`, fetched if need be: newer, if it's due. */
   private loadMosaic(layer: MosaicLayer, at: LatLon, ctx: ReadContext): Promise<MrmsState> {
     const box = boxAround(at, boxMi(ctx));
-    const wide = boxAround(at, Math.max(MOSAIC_WINDOW_MI, boxMi(ctx) + 10));
+    const map = this.mapView ? this.mapBox(this.mapView) : null;
+    // The map's window when the cursor's box is in it, so one read serves both.
+    const wide =
+      map && box.north <= map.north && box.south >= map.south && box.west >= map.west && box.east <= map.east
+        ? map
+        : boxAround(at, Math.max(MOSAIC_WINDOW_MI, boxMi(ctx) + 10));
     const t = this.mosaicTime(ctx);
     const kind = MOSAIC_KIND[layer];
     return t === undefined ? this.mosaic!.load(kind, box, wide) : this.mosaic!.loadAt(kind, box, t, wide);
