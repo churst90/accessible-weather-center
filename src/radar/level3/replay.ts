@@ -17,6 +17,11 @@
  * was said before isn't said again as new. The satellite's lightning near
  * the town, given `lightning`, is read and told the same way.
  *
+ * Each scan with a storm within STORMS_WITHIN_MI of the town is measured
+ * for rotation and debris from its own pictures (measure.ts), as live. The
+ * higher tilts' lists are fetched only when debris first shows. A scan's
+ * measure is kept, so a rebuild doesn't read its pictures again.
+ *
  * What it says is only ever returned as words. Nothing here can notify:
  * the replay's service is given no messages feed, and the news it hands
  * over keeps only what's spoken, never its notices or sound.
@@ -37,6 +42,12 @@ import type { NarrationPlace, RadarWording } from "./narrate";
 import { summarize, type Tier } from "./narrator";
 import { RadarPictures } from "./pictures";
 import { readLevel3, type Level3Product } from "./product";
+import { readRadial, type RadialField } from "./radial";
+import { stormCells } from "./detections";
+import { measureScan, type Measured } from "./measure";
+import type { Tilt } from "./couplets";
+import { haversineMiles } from "../../core/radar/TileMath";
+import { STORMS_WITHIN_MI } from "../glm/stormLightning";
 import { RadarNarrationService, speechOrder, type RadarStormsNow } from "./service";
 import type { MosaicCheck } from "../mrms/mosaicWatch";
 import type { LightningCheck } from "../glm/lightningWatch";
@@ -81,7 +92,7 @@ export const REPLAY_EVENTS: readonly ReplayEvent[] = [
     to: MS("2023-03-25T01:50:00Z"),
     place: { name: "Rolling Fork", coord: { lat: 32.9068, lon: -90.8782 }, timeZone: "America/Chicago" },
     timeZone: "America/Chicago",
-    lacks: "For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates. NOAA's mosaic still gives hail and rotation near Rolling Fork."
+    lacks: "For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates. The app still measures rotation and debris from the radar's pictures, and NOAA's mosaic gives hail and rotation near Rolling Fork."
   }
 ];
 
@@ -96,6 +107,12 @@ const PICTURE_FILES: Partial<Record<Level3Name, ArchiveProduct[]>> = {
   N0U: ["N0U", "N0G"],
   N0C: ["N0C"]
 };
+/** The next tilts up, by tilt, each as velocity, correlation coefficient and reflectivity, newer names last. */
+const HIGHER_FILES: ReadonlyArray<readonly [ArchiveProduct[], ArchiveProduct[], ArchiveProduct[]]> = [
+  [["N1U", "N1G"], ["N1C"], ["N1Q", "N1B"]],
+  [["N2U"], ["N2C"], ["N2Q", "N2B"]],
+  [["N3U"], ["N3C"], ["N3Q", "N3B"]]
+];
 const CACHE_FILES = 80;
 /** The pictures' own clock moves this much each step, past their refresh times. */
 const TICK_MS = 10 * 60_000;
@@ -132,6 +149,10 @@ export class ReplaySession {
   private readonly pictureFiles = new Map<Level3Name, ArchivedFile[]>();
   private readonly bytes = new Map<string, Promise<Uint8Array>>();
   private readonly products = new Map<string, Level3Product | null>();
+  /** Each scan's measure, by scan time. */
+  private readonly measures = new Map<number, Map<string, Measured> | null>();
+  /** The higher tilts' files, by tilt and by scan time; listed when debris first shows. */
+  private higherFiles: Promise<Array<Array<Map<number, string>>>> | null = null;
   private service: RadarNarrationService | null = null;
   private onScan: ((scan: Level3Scan) => void) | null = null;
   private flushNow: (() => void) | null = null;
@@ -299,14 +320,64 @@ export class ReplaySession {
       })
     ]);
     this.heard = [];
+    const scan: Level3Scan = { site: this.event.site.id.toUpperCase(), scanTime: new Date(time), products };
+    const measured = await this.measureAt(time, products.NST);
+    if (measured) scan.measured = measured;
     this.service?.tellPlaces([...(places ?? []), ...(lightning ?? [])]);
-    this.onScan?.({ site: this.event.site.id.toUpperCase(), scanTime: new Date(time), products });
+    this.onScan?.(scan);
     const flush = this.flushNow;
     this.flushNow = null;
     flush?.();
     const said = this.heard;
     this.heard = [];
     return loud ? said : [];
+  }
+
+  /** Scan `time`'s storms measured from its pictures, or null with no storm near the town or no velocity. */
+  private async measureAt(time: number, tracking: Level3Product | undefined): Promise<Map<string, Measured> | null> {
+    if (this.measures.has(time)) return this.measures.get(time)!;
+    let out: Map<string, Measured> | null = null;
+    const cells = tracking ? stormCells(tracking) : [];
+    if (cells.some((c) => haversineMiles(this.event.place.coord, c.position.coord) <= STORMS_WITHIN_MI)) {
+      const lowest = (product: Level3Name) => this.radialAt(this.pictureFiles.get(product)?.find((f) => f.time === time)?.key);
+      const [velocity, cc, reflectivity] = await Promise.all([lowest("N0U"), lowest("N0C"), lowest("N0Q")]);
+      if (velocity) out = await measureScan(cells, { lowest: { velocity, cc, reflectivity }, higher: () => this.higherAt(time) });
+    }
+    this.measures.set(time, out);
+    return out;
+  }
+
+  /** The next tilts up at scan `time`, up to the first without its correlation coefficient. */
+  private async higherAt(time: number): Promise<Tilt[]> {
+    this.higherFiles ??= this.listHigher();
+    const tilts: Tilt[] = [];
+    for (const files of await this.higherFiles) {
+      const [velocity, cc, reflectivity] = await Promise.all(files.map((byTime) => this.radialAt(byTime.get(time))));
+      if (!cc) break;
+      tilts.push({ velocity, cc, reflectivity });
+    }
+    return tilts;
+  }
+
+  private async listHigher(): Promise<Array<Array<Map<number, string>>>> {
+    const { site, from, to } = this.event;
+    const list = async (names: ArchiveProduct[]) => {
+      for (const name of names) {
+        const files = await listArchive(site.id, name, from, to, this.io).catch(() => []);
+        if (files.length) return new Map(files.map((f) => [f.time, f.key]));
+      }
+      return new Map<number, string>();
+    };
+    return Promise.all(HIGHER_FILES.map((tilt) => Promise.all(tilt.map(list))));
+  }
+
+  private async radialAt(key: string | undefined): Promise<RadialField | null> {
+    if (!key) return null;
+    try {
+      return readRadial(await this.file(key));
+    } catch {
+      return null;
+    }
   }
 
   /** What NOAA's mosaic shows near the town at `time`; nothing when it can't be read. */

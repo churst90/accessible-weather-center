@@ -215,3 +215,40 @@ test("the satellite's lightning near the town is read up to each new scan and to
   assert.equal(forgot, 1, "forgotten going back, with the rest");
   r.stop();
 });
+
+test("each scan with a storm near the town is measured from its own pictures, the higher tilts listed only once debris shows", async () => {
+  const io = bucket();
+  const r = new ReplaySession(MAYFIELD, { io, settings: () => ({ wording: "radar" as const, maxTier: 4 as const }) });
+  await r.load();
+  const listedHigher = () => io.asked.filter((u) => /prefix=PAH_N[123]/.test(u)).length;
+  assert.equal(listedHigher(), 0, "not at load");
+  const first = await r.step(1);
+  assert.match(first.spoken[0], /TDS, CC 0\.41, debris at 1,500 feet/, "the higher tilts aren't archived for this scan: the lowest alone");
+  assert.ok(listedHigher() > 0, "listed when debris showed");
+  const listed = listedHigher();
+  await r.step(2);
+  const w0 = r.storms().storms.find((s) => s.id === "W0")!;
+  assert.equal(w0.history.at(-1)!.measured?.debris?.tiltsRead, 4, "the next scan's higher tilts are archived");
+  assert.equal(listedHigher(), listed, "listed once");
+
+  const fetched = io.asked.filter((u) => !u.includes("?")).length;
+  await r.step(1);
+  await r.step(2);
+  assert.equal(io.asked.filter((u) => !u.includes("?")).length, fetched, "going back and forth reads no picture again");
+  r.stop();
+});
+
+test("Rolling Fork: strong rotation and no debris before the tornado, debris as it struck", async () => {
+  const ev: ReplayEvent = {
+    ...REPLAY_EVENTS.find((e) => e.id === "rolling-fork-2023")!,
+    from: Date.parse("2023-03-25T00:55:00Z"),
+    to: Date.parse("2023-03-25T01:10:00Z")
+  };
+  const r = new ReplaySession(ev, { io: bucket(), settings });
+  assert.deepEqual(await r.load(), { ok: true, scans: 2 });
+  assert.doesNotMatch((await r.step(1)).spoken.join(" "), /debris/);
+  const strike = (await r.step(2)).spoken[0];
+  assert.match(strike, /^The radar is seeing debris lofted by a likely tornado, about 5,500 feet up; rotation getting stronger, now very strong, and measured tight\./);
+  assert.match(strike, /Storm H4/);
+  r.stop();
+});

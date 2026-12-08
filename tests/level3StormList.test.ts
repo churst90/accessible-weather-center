@@ -6,6 +6,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readLevel3 } from "../src/radar/level3/product";
+import { readRadial } from "../src/radar/level3/radial";
+import { stormCells } from "../src/radar/level3/detections";
+import { measureScan } from "../src/radar/level3/measure";
 import { LEVEL3_PRODUCTS, type Level3Scan } from "../src/radar/level3/feed";
 import { StormTracker, type TrackedStorm } from "../src/radar/level3/storms";
 import type { NarrationPlace, RadarWording } from "../src/radar/level3/narrate";
@@ -163,4 +166,19 @@ test("H adds NOAA's mosaic hail size where it differs from the radar's by a quar
   assert.equal(hailText(under, near(19.05)), `${underOnly} NOAA's mosaic of all radars combined estimates hail up to 0.75 inches, penny size, within 10 miles of the storm.`);
   const none = list.find((s) => s.view.storm.history.at(-1)!.hail?.maxSizeIn === 0);
   if (none) assert.doesNotMatch(hailText(none, ctx("radar")), /under 0 inches/);
+});
+
+test("R adds our own measure of the rotation and debris after the radar's, when the scan was measured", async () => {
+  const field = (p: string) => readRadial(readFileSync(`tests/fixtures/level3/PAH_${p}_2021_12_11_03_29_39`))!;
+  const tilt = (n: number) => ({ velocity: field(`N${n}U`), cc: field(`N${n}C`), reflectivity: field(`N${n}Q`) });
+  const measured = await measureScan(stormCells(scan("03_29_39").products.NST!), { lowest: tilt(0), higher: async () => [tilt(1), tilt(2), tilt(3)] });
+  const w0 = byId("W0");
+  const storm = w0.view.storm;
+  const history = [...storm.history.slice(0, -1), { ...storm.history.at(-1)!, measured: measured.get("W0")! }];
+  const item: ListedStorm = { ...w0, view: { ...w0.view, storm: { ...storm, history } } };
+  assert.match(rotationText(item, ctx()),
+    /strongest at 3,000 feet\. Measured on the lowest scan: very strong rotation, about 1,500 feet up\. The radar is seeing debris lofted by a likely tornado, up to at least 6,500 feet\.$/);
+  assert.match(rotationText(item, ctx("radar")),
+    /knots\. Lowest tilt: inbound 117, outbound 97, Vrot 107 knots, 1\.2 miles across, at 1,500 feet\. TDS, CC 0\.52, debris to at least 6,500 feet\.$/);
+  assert.equal(rotationText(w0, ctx()).includes("Measured"), false, "unmeasured, nothing added");
 });

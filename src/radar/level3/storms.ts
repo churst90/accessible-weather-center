@@ -11,7 +11,8 @@
  * Each scan's mesocyclones, vortex signatures, hail and structure are joined
  * to their storm by name, so a storm's history says, scan by scan, what the
  * radar found in it: how its rotation strengthened, when a TVS appeared, how
- * its hail grew.
+ * its hail grew. Our own measure of its rotation and debris, when the scan
+ * brought one (measure.ts), is joined the same way.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import {
@@ -19,6 +20,7 @@ import {
   type HailEstimate, type Mesocyclone, type StormCell, type StormStructure, type VortexSignature
 } from "./detections";
 import type { Level3Scan } from "./feed";
+import type { Measured } from "./measure";
 
 export interface StormSnapshot {
   scanTime: Date;
@@ -28,6 +30,8 @@ export interface StormSnapshot {
   vortices: VortexSignature[];
   hail: HailEstimate | null;
   structure: StormStructure | null;
+  /** Our own measure of its rotation and debris (measure.ts); absent when the scan's velocity wasn't read. */
+  measured?: Measured;
 }
 
 export interface TrackedStorm {
@@ -113,6 +117,8 @@ export class StormTracker {
         hail: hail.get(cell.id)?.[0] ?? null,
         structure: structure.get(cell.id)?.[0] ?? null
       };
+      const measured = scan.measured?.get(cell.id);
+      if (measured) snapshot.measured = measured;
       const prev = this.current.get(cell.id);
       let storm: TrackedStorm;
       if (prev && this.continues(prev, snapshot)) {

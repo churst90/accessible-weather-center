@@ -20,6 +20,7 @@ import { compass16 } from "../../core/tropical/storm";
 import { stormFix, type StormMotion } from "../../core/alerts/warningMotion";
 import { formatLocalTime } from "../../core/time";
 import type { StormEvent } from "./stormEvents";
+import { coupletMeasuredWords, coupletRadarWords, debrisWords } from "./couplets";
 import type { StormSnapshot, TrackedStorm } from "./storms";
 
 export type RadarWording = "plain" | "radar" | "both";
@@ -52,7 +53,7 @@ const NM_TO_MI = 1.150779;
 /** Events about rotation, which say how low the radar can see. */
 const ROTATION = new Set<StormEvent["kind"]>([
   "tvs-appeared", "etvs-appeared", "rotation-appeared", "rotation-strengthened",
-  "rotation-near-ground", "tvs-ended", "rotation-weakened", "rotation-ended"
+  "rotation-near-ground", "tvs-ended", "rotation-weakened", "rotation-ended", "rotation-measured"
 ]);
 /** Closer than this to a place, routine news about a storm is worth a notification. */
 export const NEAR_MI = 30;
@@ -132,6 +133,13 @@ function eventWords(e: StormEvent): [string, string] {
         `the rotation is near the ground, ${height(e.baseKft, e.baseBelow)}`,
         `meso base ${height(e.baseKft, e.baseBelow)}`
       ];
+    case "debris":
+      return debrisWords(e.debris);
+    case "rotation-measured":
+      return [coupletMeasuredWords(e.couplet), coupletRadarWords(e.couplet)];
+    case "debris-ended":
+      // Debris leaves the beam's height or reach while a tornado goes on, so its end isn't the tornado's.
+      return ["the radar no longer sees debris, though a tornado can go on without it", "TDS no longer detected"];
     case "hail-size": {
       const name = hailName(e.maxSizeIn);
       return [
@@ -174,10 +182,37 @@ function eventWords(e: StormEvent): [string, string] {
 
 /** One event in the chosen wording, without a full stop. */
 export function eventText(e: StormEvent, wording: RadarWording): string {
-  const [plain, radar] = eventWords(e);
+  return worded(eventWords(e), wording);
+}
+
+function worded([plain, radar]: [string, string], wording: RadarWording): string {
   if (wording === "plain") return plain;
   if (wording === "radar") return radar;
   return `${plain} (${radar})`;
+}
+
+/**
+ * Each event's words, our measured rotation joined to the radar's own rotation news, so plain words
+ * don't give two strengths or the debris's height twice: "rotation getting stronger, now very strong,
+ * and measured tight". The radar's numbers stay whole.
+ */
+function clauses(events: readonly StormEvent[]): Array<[string, string]> {
+  const measured = events.find((e): e is Extract<StormEvent, { kind: "rotation-measured" }> => e.kind === "rotation-measured");
+  if (!measured) return events.map(eventWords);
+  const meso = events.find((e) => e.kind === "rotation-appeared" || e.kind === "rotation-strengthened");
+  const height = !events.some((e) => e.kind === "debris");
+  const out: Array<[string, string]> = [];
+  for (const e of events) {
+    if (e === measured) {
+      if (!meso) out.push([coupletMeasuredWords(measured.couplet, { height }), coupletRadarWords(measured.couplet)]);
+    } else if (e === meso) {
+      const [plain, radar] = eventWords(e);
+      out.push([`${plain}, and ${coupletMeasuredWords(measured.couplet, { strength: false, height })}`, `${radar}; ${coupletRadarWords(measured.couplet)}`]);
+    } else {
+      out.push(eventWords(e));
+    }
+  }
+  return out;
 }
 
 /** The storm's cell as a warning-style motion, so warningMotion can place it. */
@@ -281,7 +316,7 @@ export function announce(
   const said = sorted.filter((e) => !(formed && e.kind === "rotation-near-ground"));
   // What was found leads: a tornado signature mustn't wait behind which radar saw it.
   const parts = [
-    capital(said.map((e) => eventText(e, opts.wording)).join("; ")) + ".",
+    capital(clauses(said).map((w) => worded(w, opts.wording)).join("; ")) + ".",
     `${capital(name)}, ${opts.radarName} radar, ${scan} scan.`,
     whereText(snapshot, opts.places, opts.now)
   ];

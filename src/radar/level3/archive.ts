@@ -16,7 +16,8 @@ import type { Level3Name } from "./fetch";
 
 export const ARCHIVE_BASE = "https://unidata-nexrad-level3.s3.amazonaws.com";
 
-export type ArchiveProduct = Level3Name | "N0B" | "N0G";
+/** Super-resolution reflectivity (N0B to N3B) and velocity (N0G, N1G), kept from 2022 in place of N0Q to N3Q, N0U and N1U. */
+export type ArchiveProduct = Level3Name | "N0B" | "N1B" | "N2B" | "N3B" | "N0G" | "N1G";
 
 export interface ArchivedFile {
   key: string;

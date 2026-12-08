@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Level3Feed, LEVEL3_PRODUCTS, type Level3Scan } from "../src/radar/level3/feed";
+import { Level3Feed, LEVEL3_PRODUCTS, LOWEST_PICTURES, type Level3Scan } from "../src/radar/level3/feed";
 import { fetchLevel3, level3ProxyPath, type Level3FetchResult, type Level3Name } from "../src/radar/level3/fetch";
 import { level3Path } from "../electron/level3Gateway";
 
@@ -208,4 +208,67 @@ test("without a bridge, the fetch goes to our proxy with If-Modified-Since", asy
   assert.deepEqual(calls[1].headers, { "If-Modified-Since": "Sat, 11 Dec 2021 03:24:40 GMT" });
 
   assert.deepEqual(await fetchLevel3("KPAH", "NMD", null, undefined), { ok: false, error: "HTTP 503" });
+});
+
+const HIGHER: Level3Name[] = ["N1U", "N1C", "N1Q", "N2U", "N2C", "N2Q", "N3U", "N3C", "N3Q"];
+
+test("pictures: off, never asked for; on, the lowest tilt read with each scan, and its storms measured", async () => {
+  const gw = gateway();
+  gw.put(LEVEL3_PRODUCTS, SCAN_2);
+  gw.put(LOWEST_PICTURES, SCAN_2);
+  gw.put(HIGHER, SCAN_2);
+  const { f, scans } = feed(gw, { t: 0 });
+  await f.poll();
+  assert.ok(gw.requests.every((r) => LEVEL3_PRODUCTS.includes(r.product)), "off: only the detections");
+  assert.equal(scans[0].measured, undefined);
+
+  const on = feed(gw, { t: 0 });
+  on.f.setPictures(true);
+  gw.requests.length = 0;
+  await on.f.poll();
+  const w0 = on.scans[0].measured?.get("W0");
+  assert.ok(w0?.couplet && w0.debris);
+  assert.equal(Math.round(w0.couplet.vrotKt), 107);
+  assert.equal(w0.debris.tiltsRead, 4, "debris: the higher tilts fetched, all of this scan");
+  assert.equal(gw.requests.filter((r) => r.product === "N1C").length, 1, "once for the scan");
+
+  // Nothing new: the pictures are asked with what we have, and the higher tilts aren't asked again.
+  gw.requests.length = 0;
+  await on.f.poll();
+  assert.equal(on.scans.length, 1);
+  assert.deepEqual(gw.requests.filter((r) => LOWEST_PICTURES.includes(r.product)).map((r) => r.since), LOWEST_PICTURES.map(() => `modified ${SCAN_2}`));
+  assert.ok(gw.requests.every((r) => !HIGHER.includes(r.product)));
+
+  on.f.setPictures(false);
+  gw.requests.length = 0;
+  await on.f.poll();
+  assert.ok(gw.requests.every((r) => LEVEL3_PRODUCTS.includes(r.product)), "off again: only the detections");
+});
+
+test("higher tilts from a later scan aren't used, and pictures that can't be had are no error", async () => {
+  const gw = gateway();
+  gw.put(LEVEL3_PRODUCTS, SCAN_1);
+  gw.put(LOWEST_PICTURES, SCAN_1);
+  gw.put(HIGHER, SCAN_2);
+  const errors: string[] = [];
+  const { f, scans } = feed(gw, { t: 0 }, { errors });
+  f.setPictures(true);
+  await f.poll();
+  assert.equal(scans[0].measured?.get("W0")?.debris?.tiltsRead, 1, "the lowest tilt alone");
+
+  const none = gateway();
+  none.put(LEVEL3_PRODUCTS, SCAN_2);
+  const quiet = feed(none, { t: 0 }, { errors });
+  quiet.f.setPictures(true);
+  await quiet.f.poll();
+  assert.equal(quiet.scans.length, 1, "the scan still goes out");
+  assert.equal(quiet.scans[0].measured, undefined);
+  assert.deepEqual(errors, []);
+});
+
+test("the gateway paths for the next three tilts", () => {
+  assert.equal(level3Path("KPAH", "N1U"), "/DS.p99v1/SI.kpah/sn.last");
+  assert.equal(level3Path("KPAH", "N3C"), "/DS.161c3/SI.kpah/sn.last");
+  assert.equal(level3Path("KPAH", "N2Q"), "/DS.p94r2/SI.kpah/sn.last");
+  assert.equal(level3ProxyPath("KPAH", "N1C"), "/level3/DS.161c1/SI.kpah/sn.last");
 });

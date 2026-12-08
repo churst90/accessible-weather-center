@@ -29,7 +29,17 @@ export const LEVEL3_DIRS = {
   /** 99, velocity, lowest tilt. */
   N0U: "DS.p99v0",
   /** 161, correlation coefficient, lowest tilt. */
-  N0C: "DS.161c0"
+  N0C: "DS.161c0",
+  /** The next three tilts' reflectivity, velocity and correlation coefficient, for how high debris goes. */
+  N1Q: "DS.p94r1",
+  N2Q: "DS.p94r2",
+  N3Q: "DS.p94r3",
+  N1U: "DS.p99v1",
+  N2U: "DS.p99v2",
+  N3U: "DS.p99v3",
+  N1C: "DS.161c1",
+  N2C: "DS.161c2",
+  N3C: "DS.161c3"
 } as const;
 
 export type Level3Name = keyof typeof LEVEL3_DIRS;

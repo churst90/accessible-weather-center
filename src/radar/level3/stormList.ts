@@ -30,6 +30,7 @@ import { compass16 } from "../../core/tropical/storm";
 import { formatLocalTime } from "../../core/time";
 import { hailName, placing, rankWords, type NarrationPlace, type RadarWording } from "./narrate";
 import { TIER_TWO_HAIL_IN, TIER_TWO_RANK } from "./stormEvents";
+import { coupletPlainWords, coupletRadarWords, debrisWords } from "./couplets";
 import { reportsByStorm } from "../reports/stormLink";
 import { eventWords, sourceWords, type StormReport } from "../reports/stormReports";
 import type { RadarStormsNow } from "./service";
@@ -286,6 +287,10 @@ export function rotationText(item: ListedStorm, ctx: StormListContext): string {
       `${which}${rankWords(m.strengthRank)}${m.lowTopped ? ", shallow" : ""} rotation, reaching down ${below(m.baseKft, m.baseBelow)}, strongest ${at(m.maxRotationHeightKft, false)}`,
       `${i === 0 ? "mesocyclone" : "another mesocyclone"}, strength rank ${m.strengthRank}${m.lowTopped ? " low-topped" : ""}, base ${at(m.baseKft, m.baseBelow)}, depth ${m.depthAtLeast ? "at least " : ""}${feet(m.depthKft)}, max rotational velocity ${m.maxRotationKt} knots at ${feet(m.maxRotationHeightKft)}, low-level delta-V ${m.lowLevelDeltaKt} knots`)));
   });
+  // Our own measure, after the radar's: what its velocity and correlation show on the lowest scan.
+  const m = s.measured;
+  if (m?.couplet) parts.push(sentence(worded(ctx, `measured on the lowest scan: ${coupletPlainWords(m.couplet)}`, `lowest tilt: ${coupletRadarWords(m.couplet)}`)));
+  if (m?.debris) parts.push(sentence(worded(ctx, ...debrisWords(m.debris))));
   if (parts.length === 0) parts.push(sentence(worded(ctx, "no rotation seen", "no mesocyclone or TVS")));
   const caveat = beamCaveat(item);
   if (caveat) parts.push(caveat);

@@ -115,7 +115,7 @@ test("the past storms are listed, with why some aren't; nothing starts but by En
     const options = [...document.querySelectorAll('[role="option"]')].map((o) => o.getAttribute("aria-label"));
     assert.equal(options.length, 3);
     assert.equal(options[0], "Mayfield, Kentucky, December 10, 2021, from the Paducah radar.");
-    assert.match(options[1]!, /^Rolling Fork, Mississippi, March 24, 2023, from the Jackson radar\. For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates\. NOAA's mosaic still gives hail and rotation near Rolling Fork\.$/);
+    assert.match(options[1]!, /^Rolling Fork, Mississippi, March 24, 2023, from the Jackson radar\. For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates\. The app still measures rotation and debris from the radar's pictures, and NOAA's mosaic gives hail and rotation near Rolling Fork\.$/);
     assert.equal(options[2], NOT_ARCHIVED);
     said.length = 0;
     key("End");

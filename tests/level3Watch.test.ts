@@ -119,3 +119,24 @@ test("errors name their radar; stop stops every feed", () => {
   assert.deepEqual(watch.watching, []);
   assert.deepEqual(watch.storms(), []);
 });
+
+test("a radar's pictures are asked for while one of its storms is within reach of a place, and not otherwise", () => {
+  const pictures: boolean[] = [];
+  let opts: Level3FeedOptions | null = null;
+  const watch = new RadarWatch({
+    onStorms: () => {},
+    onError: () => {},
+    makeFeed: (o) => {
+      if (o.site === "KPAH") opts = o;
+      return { start: () => {}, stop: () => {}, setPictures: (on: boolean) => { if (o.site === "KPAH") pictures.push(on); } };
+    }
+  });
+  const nashville = { lat: 36.16, lon: -86.78 };
+  watch.watch(SITES, [nashville]);
+  assert.ok(opts, "KPAH covers Nashville");
+  opts!.onScan(scan("03_23_49"));
+  assert.deepEqual(pictures, [false], "Paducah's storms were all over 70 miles from Nashville");
+  watch.watch(SITES, [nashville, MAYFIELD]);
+  opts!.onScan(scan("03_29_39"));
+  assert.deepEqual(pictures, [false, true], "and the Mayfield storm is on Mayfield");
+});

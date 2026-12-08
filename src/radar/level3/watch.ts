@@ -8,8 +8,14 @@
  * without missing a scan, new ones start, and ones no longer needed stop
  * and forget their storms. Their storms aren't reported as ended, since
  * they didn't end; we stopped looking.
+ *
+ * A radar's pictures, for measuring rotation and debris, are fetched only
+ * while one of its storms is within STORMS_WITHIN_MI of a place: they're
+ * the biggest files, and far storms aren't measured anyway.
  */
 import type { LatLon } from "../../core/types";
+import { haversineMiles } from "../../core/radar/TileMath";
+import { STORMS_WITHIN_MI } from "../glm/stormLightning";
 import type { RadarSite } from "../../core/radar/beam";
 import { Level3Feed, type Level3FeedOptions, type Level3Scan } from "./feed";
 import type { Level3Name } from "./fetch";
@@ -20,6 +26,8 @@ import { StormTracker, type StormUpdate, type TrackedStorm } from "./storms";
 export interface FeedLike {
   start(): void;
   stop(): void;
+  /** Fetch the pictures each round, or not. */
+  setPictures?(on: boolean): void;
 }
 
 export interface RadarWatchOptions {
@@ -41,6 +49,7 @@ interface Watched {
 export class RadarWatch {
   private readonly opts: RadarWatchOptions;
   private readonly radars = new Map<string, Watched>();
+  private places: readonly LatLon[] = [];
 
   constructor(opts: RadarWatchOptions) {
     this.opts = opts;
@@ -48,6 +57,7 @@ export class RadarWatch {
 
   /** Choose the radars for these places and start or stop feeds to match. Returns the choice. */
   watch(sites: readonly RadarSite[], places: readonly LatLon[]): RadarChoice[] {
+    this.places = places;
     const chosen = radarsForPlaces(sites, places, { perPlace: this.opts.perPlace, max: this.opts.max });
     const keep = new Set(chosen.map((c) => c.site.id.toUpperCase()));
     for (const [id, w] of this.radars) {
@@ -69,7 +79,9 @@ export class RadarWatch {
         onScan: (scan) => {
           // A scan landing after its radar was dropped is ignored.
           if (this.radars.get(id)?.tracker !== tracker) return;
-          this.opts.onStorms(id, tracker.update(scan), scan);
+          const update = tracker.update(scan);
+          feed.setPictures?.(this.stormNear(tracker));
+          this.opts.onStorms(id, update, scan);
         },
         onError: (product, error) => this.opts.onError?.(id, product, error)
       });
@@ -84,6 +96,14 @@ export class RadarWatch {
       this.radars.set(id, w);
     }
     return chosen;
+  }
+
+  /** One of the radar's storms is within STORMS_WITHIN_MI of a place. */
+  private stormNear(tracker: StormTracker): boolean {
+    return tracker.storms.some((s) => {
+      const at = s.history[s.history.length - 1].cell.position.coord;
+      return this.places.some((p) => haversineMiles(p, at) <= STORMS_WITHIN_MI);
+    });
   }
 
   /** The radars being watched, in the order they were chosen. */

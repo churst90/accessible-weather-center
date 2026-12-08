@@ -28,11 +28,11 @@ const FT_PER_KM = 3280.84;
 /** Above this, shallow rain and snow can pass beneath the beam unseen. */
 export const BEAM_OVERSHOOT_FT = 6000;
 
-/** Height of the lowest beam's centre above the radar, in feet, `rangeMi` out. */
-export function beamHeightFt(rangeMi: number): number {
+/** Height of the beam's centre above the radar, in feet, `rangeMi` out: the lowest tilt's, or `tiltDeg`'s. */
+export function beamHeightFt(rangeMi: number, tiltDeg = LOWEST_TILT_DEG): number {
   const r = rangeMi * KM_PER_MI;
   const R = EFFECTIVE_EARTH_KM;
-  const h = Math.sqrt(r * r + R * R + 2 * r * R * Math.sin((LOWEST_TILT_DEG * Math.PI) / 180)) - R;
+  const h = Math.sqrt(r * r + R * R + 2 * r * R * Math.sin((tiltDeg * Math.PI) / 180)) - R;
   return h * FT_PER_KM;
 }
 

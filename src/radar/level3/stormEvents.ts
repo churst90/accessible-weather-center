@@ -5,12 +5,16 @@
  * record with the one before it, and with the oldest record no more than
  * twelve minutes older for slow trends, and names the differences: a TVS or
  * rotation that appeared, rotation that strengthened or weakened, hail that
- * reached a new size, a storm growing or collapsing quickly, a turn. The
+ * reached a new size, a storm growing or collapsing quickly, a turn; and
+ * from our own measure (measure.ts), debris that showed or went (gone after
+ * two measured scans without it), and tight
+ * rotation that reached strong or very strong. The
  * narration layer decides how each event is worded and spoken; here an event
  * carries only the storm and scan it came from, a priority tier and the
  * measurements that changed.
  */
 import type { StormSnapshot, TrackedStorm } from "./storms";
+import { STRONG_VROT_KT, VERY_STRONG_VROT_KT, type Couplet, type Debris } from "./couplets";
 
 export type StormEventTier = 1 | 2 | 3 | 4;
 
@@ -56,6 +60,27 @@ export interface RotationNearGroundEvent extends StormEventBase {
   tier: 1 | 2;
   baseKft: number;
   baseBelow: boolean;
+}
+
+/** Our own measure found debris on the storm's couplet (couplets.ts). */
+export interface DebrisEvent extends StormEventBase {
+  kind: "debris";
+  /** 1 when seen, 2 when possible. */
+  tier: 1 | 2;
+  debris: Debris;
+  couplet: Couplet;
+}
+
+/** Our own measure of the storm's tight rotation reached strong or very strong. */
+export interface RotationMeasuredEvent extends StormEventBase {
+  kind: "rotation-measured";
+  tier: 2;
+  couplet: Couplet;
+}
+
+export interface DebrisEndedEvent extends StormEventBase {
+  kind: "debris-ended";
+  tier: 3;
 }
 
 export interface HailSizeEvent extends StormEventBase {
@@ -121,15 +146,20 @@ export type StormEvent =
   | RotationAppearedEvent
   | RotationStrengthenedEvent
   | RotationNearGroundEvent
+  | DebrisEvent
+  | RotationMeasuredEvent
   | HailSizeEvent
   | RapidGrowthEvent
   | TurnedEvent
   | TvsEndedEvent
+  | DebrisEndedEvent
   | RotationWeakenedEvent
   | RotationEndedEvent
   | CollapsingEvent
   | NewStormEvent;
 
+/** Measured rotation this size or less, in miles, is told when it reaches strong. */
+export const MEASURED_ACROSS_MI = 1.5;
 /** Mesocyclone rank gain that counts as strengthening. */
 export const STRENGTHENED_RANK_GAIN = 2;
 /** Mesocyclone rank loss that counts as weakening. */
@@ -172,6 +202,13 @@ function largestDelta(snapshot: StormSnapshot, type: "TVS" | "ETVS"): number | n
 
 function strongestRotation(snapshot: StormSnapshot | null) {
   return snapshot?.mesocyclones[0] ?? null;
+}
+
+/** A measured couplet's band: 0, or 1 tight and strong, or 2 tight and very strong. */
+function measuredBand(snapshot: StormSnapshot): number {
+  const c = snapshot.measured?.couplet;
+  if (!c || c.acrossMi > MEASURED_ACROSS_MI) return 0;
+  return c.vrotKt >= VERY_STRONG_VROT_KT ? 2 : c.vrotKt >= STRONG_VROT_KT ? 1 : 0;
 }
 
 function hailInches(snapshot: StormSnapshot | null): number {
@@ -274,6 +311,31 @@ export function stormEvents(storm: TrackedStorm): StormEvent[] {
     });
   }
 
+  // Debris is held through one measured scan without it: far from the radar a TDS can drop
+  // out for a scan while the tornado goes on.
+  const measured = storm.history.filter((x) => x.measured);
+  const debrisAt = (back: number) => (now.measured ? measured[measured.length - 1 - back]?.measured?.debris ?? null : null);
+  const debrisNow = debrisAt(0);
+  const debrisHeld = debrisAt(1) ?? debrisAt(2);
+  if (debrisNow && now.measured?.couplet && (!debrisHeld || (debrisHeld.confidence === "possible" && debrisNow.confidence === "seen"))) {
+    events.push({
+      ...base,
+      kind: "debris",
+      tier: debrisNow.confidence === "seen" ? 1 : 2,
+      debris: debrisNow,
+      couplet: now.measured.couplet
+    });
+  }
+
+  // Against the strongest in the window, so rotation hovering at a band's edge is told once.
+  const band = measuredBand(now);
+  const recent = storm.history.slice(0, -1).filter((s) => s.scanTime.getTime() >= now.scanTime.getTime() - WINDOW_MS);
+  // The radar's own tornado signature or rotation reaching the ground says it already.
+  const told = events.some((e) => e.kind === "tvs-appeared" || e.kind === "etvs-appeared" || e.kind === "rotation-near-ground");
+  if (!told && band > 0 && now.measured?.couplet && band > Math.max(0, ...recent.map(measuredBand))) {
+    events.push({ ...base, kind: "rotation-measured", tier: 2, couplet: now.measured.couplet });
+  }
+
   const hailNow = hailInches(now);
   const hailBefore = hailInches(before);
   const hailStep = HAIL_STEPS.filter((step) => hailNow >= step && hailBefore < step).sort((a, b) => b - a)[0];
@@ -317,6 +379,11 @@ export function stormEvents(storm: TrackedStorm): StormEvent[] {
 
   if (tvsBefore && !tvsNow) {
     events.push({ ...base, kind: "tvs-ended", tier: 3 });
+  }
+
+  // Gone after two measured scans without it; only a measured scan can say so.
+  if (now.measured && !debrisNow && !debrisAt(1) && debrisAt(2)) {
+    events.push({ ...base, kind: "debris-ended", tier: 3 });
   }
 
   if (
