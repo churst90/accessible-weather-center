@@ -319,6 +319,8 @@ Starting it says *"Getting the archived scans for Mayfield, about 21 of them."*,
 - `↑` `↓`, `Home`, `End`, `Enter`, `R`, `H`, `S`, `T`, `P`, `V` and `O` — the replay's storms, as in [Storms mode](#storms-mode), at the replay's time. What they say starts *"Replay, 9:29 PM:"*.
 - `Escape` — end the replay: *"Replay ended. Back to live."*, and back to the list of past storms. What it hadn't said yet is dropped.
 
+While *Announce lightning near your places* is on, the replay starts by saying *"Lightning from the weather satellite is included."*, and each new scan tells lightning near the town up to then, as it would near your places live (see [Lightning near your places](#lightning-near-your-places)).
+
 Each new scan also tells what NOAA's mosaic of all radars combined showed near the storm's town at that time, as it would near your places live (see [Hail and rotation near your places](#hail-and-rotation-near-your-places)), naming the town: *"Replay, 9:30 PM. … Very strong rotation passed 2 miles southwest of Mayfield in the last hour, near the ground, strength 38. The radar sees spin, not a tornado. From all radars combined, NOAA's mosaic."* The mosaic's time is left out when the scan's heading already said it. Stepping back and forward again doesn't tell it again. The mosaic is kept from October 2020, so the Rolling Fork replay has it and older storms won't.
 
 At the end: *"End of the replay, 9:29 PM. Space or less than to run it again, Escape to go back to live."*
@@ -560,6 +562,20 @@ The app also reads NOAA's mosaic of all radars combined (MRMS) around home and y
 
 Where the hail or spin *is*, not where a storm may go: storms heading your way are the radar detections' news above. Hail of 2 inches or more and strong or very strong rotation are urgent; the rest are routine, and *How much to tell* chooses which you hear. Each plays the radar's usual ping, except the hail ending, which is quiet unless it was 2 inches or more, and each has a notification, so they reach you in the tray. They go with *Announce what the radars detect in storms*, in the same radar words. Like the rest, this is the radar's reading, not a warning.
 
+### Lightning near your places
+
+With Settings → What to tell me → *Announce lightning near your places* on (it's off at first), the app reads the lightning the GOES weather satellite sees, every minute, and tells you when there's lightning within 10 miles of home or a favorite. The satellite sees *flashes*, in cloud and to the ground alike, and places each one to within about 5 miles, so distances are "about":
+
+- **Lightning within 10 miles**, the nearest first: *"Lightning within 10 miles of you, the nearest about 6 miles northwest: 4 flashes in the last 5 minutes. Seen by a weather satellite."* The first time lightning is told after the app starts, it adds *"Flashes include in-cloud lightning."*
+- **Within 3 miles**, once more: *"Lightning within 3 miles of you, the nearest about 2 miles north: 3 flashes in the last 5 minutes. Seen by a weather satellite."*
+- **None for 30 minutes**: *"No lightning within 10 miles of you seen by the weather satellite for 30 minutes. The most was 24 flashes a minute, at 9:20 PM."* Said only when the satellite's files covered all 30 minutes: when some were missing, the 30 minutes start again after them, as a missing file is no lightning *seen*, not none there.
+
+When the newest flash is more than two minutes old, its time is said: *"…, the latest at 9:14 PM."* In radar terms: *"GLM: 4 flashes within 10 miles of you in the last 5 minutes, nearest about 6 miles northwest."*; with *Both*, the plain words with *(GOES GLM)* after the satellite. A favorite is told by name.
+
+Lightning within 10 miles and the 30 minutes without have a quiet notification; within 3 miles also plays the radar's ping. All three reach you in the tray, as notifications, like the radar's other news. This is what the satellite saw, not a warning or advice; *How much to tell* doesn't apply to it.
+
+The satellite's files are large, about 80 megabytes an hour, so they're read only while the radars track a storm within 50 miles of home or a favorite, or lightning told near one hasn't been said to have ended. That's why it has its own switch: on a metered connection, leave it off. While it's on, replays tell lightning near the storm's town too.
+
 ### Storm reports
 
 When spotters, emergency managers, police, the public and others tell the Weather Service what a storm did, the office sends it out as a local storm report. The app reads every office's reports, from the Iowa Environmental Mesonet, about once a minute, and tells you the ones near home and your favorites: a tornado, funnel cloud or waterspout within 50 miles, and hail a penny or larger, a thunderstorm wind gust of 50 miles an hour or more, thunderstorm wind damage, or flash flooding within 30 miles. Snow, rain and river floods are in the reports too, and aren't told.
@@ -763,7 +779,10 @@ Weather Service warnings are announced whatever these say.
 - *Radar words* — *Plain words*; *Radar terms (TVS, mesocyclone, delta-V)*; or *Both: plain words, then radar terms in brackets*, the default and the longest to listen to. Notification titles are always in plain words.
 - *How much to tell* — *Tornado signatures only*; *Strong rotation and large hail too*; *Routine changes too*, the default; or *Everything, including every new storm*. Each includes the ones above it.
 
-*Radar words* and *How much to tell* are available while *Announce what the radars detect in storms* is on.
+**Lightning**
+- *Announce lightning near your places* — off by default. Lightning flashes within 10 miles of home or a favorite, seen by the GOES weather satellite, and when none has been seen there for 30 minutes; within 3 miles also gets a sound. Uses about 80 megabytes an hour, only while the radars track a storm within 50 miles of one of your places. See [Lightning near your places](#lightning-near-your-places).
+
+*Radar words* is available while *Announce what the radars detect in storms* or *Announce lightning near your places* is on, and is the lightning's words too. *How much to tell* is available while *Announce what the radars detect in storms* is on.
 
 The two switches are for two sources, and one storm can be told by both: as heavy rain heading for home, and for the rotation in it. Turn either off to hear only the other. Anyone who had turned off the single switch these replaced finds both off.
 

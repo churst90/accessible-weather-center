@@ -35,6 +35,7 @@ import { radarLinkNow } from "../../radar/reports/radarLink";
 import { RadarPictures } from "../../radar/level3/pictures";
 import { RadarHistory } from "../../radar/level3/history";
 import type { MrmsFields } from "../../radar/mrms/source";
+import type { GlmSource } from "../../radar/glm/source";
 import { isMosaicLayer } from "../../radar/mrms/layerWords";
 import { GridLayerReader, type LayerRows, type MapView, type ReadContext } from "./gridLayer";
 import { layerWord, mapLayerFrom, mapLayerTime, type RadarMapLayer } from "../../radar/level3/mapLayer";
@@ -135,6 +136,8 @@ interface Props {
   history?: RadarHistory;
   /** NOAA's mosaic, for the Grid Explorer's hail and rotation layers; without it they aren't offered. */
   mosaic?: MrmsFields;
+  /** The satellite's lightning files, for replays while lightning near places is on. */
+  lightning?: GlmSource;
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
@@ -170,6 +173,7 @@ export function MapNavView({
   pictures,
   history,
   mosaic,
+  lightning,
   active,
   onModeChange,
   replayIO,
@@ -191,7 +195,7 @@ export function MapNavView({
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;
   const replay = useReplayMode({
-    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, mosaic, onBusy: onReplayBusy,
+    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, mosaic, lightning, onBusy: onReplayBusy,
     endNote: () => `The map is back on ${place.name}, and the Grid Explorer on ${LAYER_NAME[layerReaderRef.current!.layer]}.`
   });
   const replayRef = useRef(replay);

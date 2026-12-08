@@ -50,6 +50,7 @@ const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" }
 
 /** The detections' switch, also quoted by the groups that depend on it. */
 const DETECTIONS_LABEL = "Announce what the radars detect in storms";
+const LIGHTNING_LABEL = "Announce lightning near your places";
 
 /** The radar's own detections in plain words, radar terms, or both. */
 const RADAR_WORDINGS: ReadonlyArray<[Settings["radarWording"], string]> = [
@@ -642,7 +643,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 description when Tab lands in it; not on every radio, which
                 would repeat it at each arrow press. */}
             <fieldset
-              disabled={!settings.radarDetections}
+              disabled={!settings.radarDetections && !settings.lightningNearPlaces}
               aria-describedby="awc-radar-wording-help"
               style={{ border: "none", padding: 0, margin: "12px 0 0" }}
             >
@@ -661,7 +662,8 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 </label>
               ))}
               <p id="awc-radar-wording-help" style={HINT}>
-                Both is the longest to listen to. Available when &quot;{DETECTIONS_LABEL}&quot; is on.
+                Both is the longest to listen to. Lightning is told in these words too. Available when
+                &quot;{DETECTIONS_LABEL}&quot; or &quot;{LIGHTNING_LABEL}&quot; is on.
               </p>
             </fieldset>
 
@@ -688,6 +690,27 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 Each choice includes the ones above it. Available when &quot;{DETECTIONS_LABEL}&quot; is on.
               </p>
             </fieldset>
+          </fieldset>
+
+          {/* The satellite, not the radars: its own switch, and its own cost. */}
+          <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
+            <legend>Lightning</legend>
+            <label style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={settings.lightningNearPlaces}
+                onChange={(e) => store.update({ lightningNearPlaces: e.target.checked })}
+                aria-describedby="awc-lightning-help"
+              />{" "}
+              {LIGHTNING_LABEL}
+            </label>
+            <p id="awc-lightning-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+              Lightning flashes within 10 miles of home or a favorite, seen by the GOES weather satellite, and
+              when none has been seen there for 30 minutes. Each gets a desktop notification, also while the app
+              is in the tray; lightning within 3 miles also gets a sound. Uses about 80 megabytes an hour, only
+              while the radars track a storm within 50 miles of one of your places. Replays include lightning
+              while this is on.
+            </p>
           </fieldset>
 
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>

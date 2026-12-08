@@ -106,6 +106,10 @@ export interface Settings {
    *  tornado signatures, large hail (src/radar/level3). A second source,
    *  so a second switch: either can be heard without the other. */
   radarDetections: boolean;
+  /** Speak lightning near home and favorites, from the GOES satellite
+   *  (src/radar/glm). Its own switch: its files cost about 80 MB an hour
+   *  while read, which is only while a tracked storm is near a place. */
+  lightningNearPlaces: boolean;
   /** How the radar's own detections are told: plain words, radar terms
    *  (TVS, mesocyclone, delta-V), or both, radar terms in brackets. */
   radarWording: "plain" | "radar" | "both";
@@ -191,6 +195,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   sceneLength: oneOf(SCENE_LENGTH_PRESETS),
   radarNowcasts: isBool,
   radarDetections: isBool,
+  lightningNearPlaces: isBool,
   radarWording: oneOf(["plain", "radar", "both"]),
   radarMaxTier: oneOf([1, 2, 3, 4]),
   radarVelocityColors: oneOf(["red-green", "blue-orange"]),
@@ -272,6 +277,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sceneLength: 1,
   radarNowcasts: true,
   radarDetections: true,
+  lightningNearPlaces: false,
   radarWording: "both" as const,
   radarMaxTier: 3 as const,
   radarVelocityColors: "red-green" as const,

@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { ARCHIVE_BASE, archiveSite, keyTime, listArchive, parseKeys, type ArchiveIO } from "../src/radar/level3/archive";
 import { REPLAY_EVENTS, ReplaySession, type ReplayEvent } from "../src/radar/level3/replay";
 import type { MosaicCheck } from "../src/radar/mrms/mosaicWatch";
+import type { LightningCheck } from "../src/radar/glm/lightningWatch";
 
 const DIR = "tests/fixtures/level3";
 const FILES = readdirSync(DIR).filter((f) => /^[A-Z]{3}_[A-Z0-9]{3}_\d{4}(_\d{2}){5}$/.test(f));
@@ -190,4 +191,27 @@ test("a mosaic that can't be read leaves the scan's news as it is", async () => 
   const broken = new ReplaySession(MAYFIELD, { io: bucket(), settings, mosaic: { check: () => Promise.reject(new Error("down")), forget() {} } });
   await broken.load();
   assert.deepEqual((await broken.step(1)).spoken, (await plain.step(1)).spoken);
+});
+
+test("the satellite's lightning near the town is read up to each new scan and told with it", async () => {
+  const asked: number[] = [];
+  let forgot = 0;
+  const lightning: LightningCheck = {
+    busy: false,
+    async check(places, _wording, now, at) {
+      assert.equal(now, at, "the replay's time is its now");
+      asked.push(now);
+      return asked.length === 2 ? [{ kind: "lightning-close", place: places[0], tier: 2, text: "Lightning within 3 miles of Mayfield.", title: "Lightning", quiet: false }] : [];
+    },
+    forget: () => void forgot++
+  };
+  const r = new ReplaySession(MAYFIELD, { io: bucket(), settings, lightning });
+  await r.load();
+  await r.step(1);
+  assert.ok((await r.step(2)).spoken.includes("Lightning within 3 miles of Mayfield."));
+  assert.deepEqual(asked.map((t) => new Date(t).toISOString().slice(11, 19)), ["03:23:49", "03:29:39"]);
+  forgot = 0;
+  await r.step(1);
+  assert.equal(forgot, 1, "forgotten going back, with the rest");
+  r.stop();
 });

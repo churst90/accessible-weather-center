@@ -6,6 +6,8 @@ import { StormScanner } from "./core/radar/StormScanner";
 import { RadarNarrationService } from "./radar/level3/service";
 import { MrmsFields } from "./radar/mrms/source";
 import { MosaicWatch } from "./radar/mrms/mosaicWatch";
+import { LightningWatch } from "./radar/glm/lightningWatch";
+import { GlmSource } from "./radar/glm/source";
 import { RadarMessageWatcher } from "./radar/outages/RadarMessageWatcher";
 import { AlertWatcher } from "./core/alerts/AlertWatcher";
 import { FavoriteAlertWatcher } from "./core/alerts/FavoriteAlertWatcher";
@@ -121,14 +123,18 @@ export function buildServices() {
   const stormScanner = new StormScanner(rainviewer);
   // NOAA's multi-radar mosaic: hail size and rotation tracks.
   const mrms = new MrmsFields();
+  // The GOES satellites' lightning files.
+  const glm = new GlmSource();
   // The radars' own detections in the storms: rotation, tornado signatures,
   // hail. Alongside the storm scanner, which follows rain on the map.
   const radarNarration = new RadarNarrationService({
     messages: new RadarMessageWatcher(weather),
     mosaic: new MosaicWatch(mrms),
+    // The GOES satellite's lightning near the places, while switched on.
+    lightning: new LightningWatch(glm),
     settings: () => {
       const s = settings.get();
-      return { wording: s.radarWording, maxTier: s.radarMaxTier };
+      return { wording: s.radarWording, maxTier: s.radarMaxTier, lightning: s.lightningNearPlaces };
     }
   });
   const alertWatcher = new AlertWatcher(weather);
@@ -183,6 +189,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

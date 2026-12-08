@@ -22,7 +22,7 @@ import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLeve
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
-import { narrationPlaces, speechOrder } from "./radar/level3/service";
+import { heardNews, narrationPlaces, speechOrder } from "./radar/level3/service";
 import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast } from "./radar/reports/stormReports";
 import { radarLinkNow } from "./radar/reports/radarLink";
 import { getTheme, applyTheme, getSceneOrder, setSceneBackdrop, type ThemeId } from "./core/settings/themes";
@@ -576,9 +576,10 @@ export default function App() {
 
   // The radars' own detections in the storms near home and favorites:
   // rotation, tornado signatures, large hail (src/radar/level3). Watched
-  // while "Announce what the radars detect" is on, or while Map Navigation
-  // is open to list them; re-pointed as places change. Keeps running in the
-  // tray, like the alert watcher.
+  // while "Announce what the radars detect" or lightning near places is on
+  // (lightning is read only while the radars track a storm near a place),
+  // or while Map Navigation is open to list them; re-pointed as places
+  // change. Keeps running in the tray, like the alert watcher.
   const mapNavOpen = viewMode === "mapnav";
   const mapNavOpenRef = useRef(mapNavOpen);
   const radarSyncRef = useRef<(() => void) | null>(null);
@@ -589,7 +590,9 @@ export default function App() {
   }, [mapNavOpen]);
   useEffect(() => {
     if (needsSetup) return;
-    let on = services.settings.get().radarDetections;
+    const wanted = (s: { radarDetections: boolean; lightningNearPlaces: boolean }) => s.radarDetections || s.lightningNearPlaces;
+    let detections = services.settings.get().radarDetections;
+    let on = wanted(services.settings.get());
     let round = 0;
     let retry: ReturnType<typeof setTimeout> | null = null;
     const sync = () => {
@@ -614,12 +617,14 @@ export default function App() {
     radarSyncRef.current = sync;
     const offPlaces = services.places.subscribe(sync);
     const offSettings = services.settings.subscribe((s) => {
-      if (s.radarDetections === on) return;
-      on = s.radarDetections;
-      // Turned on while watching for Map Navigation: what's on the radar
-      // now is summed up at the next scans, as if just started. Nothing
-      // heard while it was off is caught up on.
-      if (on) services.radarNarration.restartNarration();
+      const was = detections;
+      detections = s.radarDetections;
+      if (wanted(s) === on && detections === was) return;
+      on = wanted(s);
+      // Turned on while watching for Map Navigation or lightning: what's on
+      // the radar now is summed up at the next scans, as if just started.
+      // Nothing heard while it was off is caught up on.
+      if (detections && !was) services.radarNarration.restartNarration();
       sync();
     });
     return () => {
@@ -638,8 +643,10 @@ export default function App() {
   // The same facts go to notifications, and one sound follows any alert
   // sound already playing. Nothing here raises or focuses the window.
   useEffect(() => {
-    return services.radarNarration.subscribe((news) => {
-      if (!services.settings.get().radarDetections) return;
+    return services.radarNarration.subscribe((all) => {
+      const s = services.settings.get();
+      const news = heardNews(all, { detections: s.radarDetections, lightning: s.lightningNearPlaces });
+      if (!news) return;
       for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
       for (const n of news.notices) void sendDesktopNotification({ ...n, silent: true });
       const cue = news.cue;
@@ -1891,6 +1898,7 @@ export default function App() {
             settings={services.settings}
             radar={services.radarNarration}
             mosaic={services.mrms}
+            lightning={services.glm}
             radarPlaces={() => narrationPlaces(services.places.list())}
             recentReports={() => services.stormReports.recentReports()}
             watchProbs={(n) => services.watchProbs.get(n)}

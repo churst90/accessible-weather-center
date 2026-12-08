@@ -34,6 +34,12 @@
  * Given `mosaic`, it also reads NOAA's multi-radar mosaic around the places
  * every MOSAIC_MS, and what's new there (hail near a place, rotation that
  * passed near one) goes out with the next batch, after tornado signatures.
+ *
+ * Given `lightning`, and while the settings ask for it, the GOES satellite's
+ * lightning near the places is read every LIGHTNING_MS and told the same
+ * way, but only while a storm the radars track is within LIGHTNING_STORM_MI
+ * of a place, or lightning told at one hasn't yet ended: its files are
+ * large. It isn't held to "How much to tell", having its own switch.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
@@ -47,7 +53,8 @@ import { RadarNarrator, type Tier } from "./narrator";
 import type { StormUpdate, TrackedStorm } from "./storms";
 import { RadarWatch, type FeedLike } from "./watch";
 import type { MosaicCheck } from "../mrms/mosaicWatch";
-import type { PlaceAnnouncement } from "../mrms/placeNews";
+import { isLightning, type PlaceAnnouncement } from "../mrms/placeNews";
+import type { LightningCheck } from "../glm/lightningWatch";
 
 /** Scans landing within this of the first are told together. */
 export const BATCH_MS = 3_000;
@@ -61,6 +68,10 @@ export const QUIET_MS = 25 * 60_000;
 const FRESH_MS = 15 * 60_000;
 /** The mosaic is read around the places this often; it's made every 2 minutes. */
 export const MOSAIC_MS = 2 * 60_000;
+/** The satellite's lightning is read this often; it sends a file every 20 seconds. */
+export const LIGHTNING_MS = 60_000;
+/** Lightning is read only while a tracked storm is this near a place. */
+export const LIGHTNING_STORM_MI = 50;
 
 export interface RadarNotice {
   title: string;
@@ -95,12 +106,14 @@ export interface RadarNarrationOptions {
   /** Each batch, as `subscribe` gives it. */
   onNews?(news: RadarNews): void;
   /** Read at each scan, so a changed setting applies from the next one. */
-  settings(): { wording: RadarWording; maxTier: Tier };
+  settings(): { wording: RadarWording; maxTier: Tier; lightning?: boolean };
   onError?(site: string, product: Level3Name, error: string): void;
   makeFeed?: (opts: Level3FeedOptions) => FeedLike;
   messages?: RadarMessageFeed;
   /** NOAA's mosaic around the places; none, and it isn't read. */
   mosaic?: MosaicCheck;
+  /** The satellite's lightning around the places; none, and it isn't read. */
+  lightning?: LightningCheck;
   clock?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -153,6 +166,7 @@ export class RadarNarrationService {
   private failed = false;
   private placeNews: PlaceAnnouncement[] = [];
   private mosaicTimer: unknown = null;
+  private lightningTimer: unknown = null;
   /** Counts restarts, so a mosaic read begun before one is dropped. */
   private generation = 0;
 
@@ -190,6 +204,37 @@ export class RadarNarrationService {
     for (const id of now) if (!this.watchedAt.has(id)) this.watchedAt.set(id, at);
     this.changed();
     if (this.opts.mosaic && places.length && this.mosaicTimer === null) void this.checkMosaic();
+    if (this.opts.lightning && places.length && this.lightningTimer === null) void this.checkLightning();
+  }
+
+  /**
+   * Reads the lightning around the places when asked for and worth it, then
+   * looks again in LIGHTNING_MS while watching.
+   */
+  private async checkLightning(): Promise<void> {
+    const lightning = this.opts.lightning!;
+    const gen = this.generation;
+    this.lightningTimer = true;
+    const { wording, lightning: on } = this.opts.settings();
+    if (on && (lightning.busy || this.stormNearPlaces())) {
+      let found: PlaceAnnouncement[] = [];
+      try {
+        found = await lightning.check(this.places, wording, (this.opts.clock ?? Date.now)());
+      } catch {
+        // Unread says nothing new; the next check tries again.
+      }
+      if (gen !== this.generation) return;
+      this.tellPlaces(found);
+    }
+    this.lightningTimer = this.places.length ? (this.opts.setTimer ?? setTimeout)(() => void this.checkLightning(), LIGHTNING_MS) : null;
+  }
+
+  /** A storm in a radar's newest scan within LIGHTNING_STORM_MI of a place. */
+  private stormNearPlaces(): boolean {
+    return this.storms().storms.some((s) => {
+      const at = s.history[s.history.length - 1].cell.position.coord;
+      return this.places.some((p) => haversineMiles(p.coord, at) <= LIGHTNING_STORM_MI);
+    });
   }
 
   /** Reads the mosaic around the places, then again in MOSAIC_MS while watching. */
@@ -214,15 +259,18 @@ export class RadarNarrationService {
    * told. The mosaic's own reads, and a replay's, read at its scan's time.
    */
   tellPlaces(found: readonly PlaceAnnouncement[]): void {
-    const told = found.filter((a) => a.tier <= this.opts.settings().maxTier);
+    const told = found.filter((a) => isLightning(a) || a.tier <= this.opts.settings().maxTier);
     if (!told.length) return;
     this.placeNews.push(...told);
     this.arm();
   }
 
   private stopMosaic(): void {
-    if (this.mosaicTimer !== null && this.mosaicTimer !== true) (this.opts.clearTimer ?? clearTimeout)(this.mosaicTimer as ReturnType<typeof setTimeout>);
+    for (const t of [this.mosaicTimer, this.lightningTimer]) {
+      if (t !== null && t !== true) (this.opts.clearTimer ?? clearTimeout)(t as ReturnType<typeof setTimeout>);
+    }
     this.mosaicTimer = null;
+    this.lightningTimer = null;
     this.generation++;
   }
 
@@ -262,10 +310,15 @@ export class RadarNarrationService {
     this.placeNews = [];
     this.narrator = new RadarNarrator();
     this.opts.mosaic?.forget();
+    this.opts.lightning?.forget();
     // A read under way is for the narration before; start one afresh.
-    if (this.mosaicTimer !== null) {
+    if (this.mosaicTimer !== null || this.lightningTimer !== null) {
+      const [mosaic, lightning] = [this.mosaicTimer !== null, this.lightningTimer !== null];
       this.stopMosaic();
-      if (this.places.length && this.watcher.watching.length) void this.checkMosaic();
+      if (this.places.length && this.watcher.watching.length) {
+        if (mosaic) void this.checkMosaic();
+        if (lightning) void this.checkLightning();
+      }
     }
   }
 
@@ -411,6 +464,25 @@ export function speechOrder(news: RadarNews): string[] {
   const rest = news.spoken.filter((a) => a.tier > 1).map((a) => a.text);
   const places = news.places.map((a) => a.text);
   return [...first, ...places, ...(news.summary ? [news.summary] : []), ...news.status, ...rest, ...(news.more ? [news.more] : [])];
+}
+
+/**
+ * The batch as the switches let it be heard: the radars' news only with
+ * `detections`, the satellite's lightning only with `lightning`. Null when
+ * nothing's left.
+ */
+export function heardNews(news: RadarNews, on: { detections: boolean; lightning: boolean }): RadarNews | null {
+  const drop = news.places.filter((a) => (isLightning(a) ? !on.lightning : !on.detections));
+  const places = news.places.filter((a) => !drop.includes(a));
+  const notices = news.notices.filter((n) => !drop.some((a) => a.title === n.title && a.text === n.body));
+  const kept: RadarNews = on.detections ? { ...news, places, notices } : { summary: null, spoken: [], more: null, status: [], places, notices, cue: null };
+  if (!on.detections) kept.cue = places.some((a) => !a.quiet) ? "radar" : null;
+  else if (news.cue === "radar" && drop.some((a) => !a.quiet) && !places.some((a) => !a.quiet)) {
+    // The radar's ping stays only for the storms' own notices.
+    const stormNotices = news.notices.length - news.status.length - news.places.length;
+    if (stormNotices === 0) kept.cue = null;
+  }
+  return speechOrder(kept).length || kept.notices.length ? kept : null;
 }
 
 /** Home first, then favorites, as the narration names them. */

@@ -5,6 +5,8 @@ import type { SettingsStore } from "../../core/settings/SettingsStore";
 import { formatLocalDateTime, formatLocalTime } from "../../core/time";
 import type { ArchiveIO } from "../../radar/level3/archive";
 import { MosaicWatch } from "../../radar/mrms/mosaicWatch";
+import { LightningWatch } from "../../radar/glm/lightningWatch";
+import { glmBucket, type GlmSource } from "../../radar/glm/source";
 import type { MrmsFields } from "../../radar/mrms/source";
 import { NOT_ARCHIVED, REPLAY_EVENTS, ReplaySession, type ReplayEvent, type ReplayStep } from "../../radar/level3/replay";
 import { RadarStormsPanel, useRadarStormList, type RadarStormList, type RadarStormSource } from "./RadarStormsMode";
@@ -113,6 +115,7 @@ export function useReplayMode({
   panelRef,
   io,
   mosaic,
+  lightning,
   onBusy,
   endNote
 }: {
@@ -127,6 +130,8 @@ export function useReplayMode({
   io?: ArchiveIO;
   /** NOAA's mosaic: what it showed near the town is told at each scan. */
   mosaic?: MrmsFields;
+  /** The satellite's lightning: told near the town while lightning near places is on. */
+  lightning?: GlmSource;
   /** Loading or replaying: Escape is the replay's then. */
   onBusy?: (busy: boolean) => void;
   /** Said after "Back to live.": what the map and the Grid Explorer are back on. */
@@ -255,10 +260,14 @@ export function useReplayMode({
     const still = setTimeout(() => {
       if (gen === genRef.current) say("Still getting them.");
     }, STILL_LOADING_MS);
+    // Lightning, read as the live one is, only while its switch is on: its files are large.
+    const withLightning = lightning && settings.get().lightningNearPlaces ? lightning : null;
+    const archived = glmBucket(ev.place.coord.lon, ev.from) !== null;
     const s = new ReplaySession(ev, {
       io,
       settings: () => ({ wording: settings.get().radarWording, maxTier: settings.get().radarMaxTier }),
-      ...(mosaic ? { mosaic: new MosaicWatch(mosaic) } : {})
+      ...(mosaic ? { mosaic: new MosaicWatch(mosaic) } : {}),
+      ...(withLightning ? { lightning: new LightningWatch(withLightning) } : {})
     });
     const loaded = await s.load();
     clearTimeout(still);
@@ -275,7 +284,9 @@ export function useReplayMode({
     setPhaseNow("ready");
     const intro =
       `Replay of ${ev.short}, ${replayDate(ev)}, from ${time(ev, s.time)}, ${loaded.scans} scans from the ${ev.site.name} radar.` +
-      `${ev.lacks ? ` ${ev.lacks}` : ""} Space pauses. `;
+      `${ev.lacks ? ` ${ev.lacks}` : ""}` +
+      `${withLightning ? (archived ? " Lightning from the weather satellite is included." : " The weather satellite's lightning isn't archived this far back.") : ""}` +
+      " Space pauses. ";
     // Left for another mode, or hidden, while it loaded: it waits, quiet,
     // for Space, and coming back says so (entryText).
     if (!inModeRef.current || document.visibilityState === "hidden") {

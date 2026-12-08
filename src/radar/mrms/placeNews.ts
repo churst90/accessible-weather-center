@@ -79,8 +79,13 @@ function worded(wording: RadarWording, plain: string, radar: string): string {
   return wording === "plain" ? plain : wording === "radar" ? radar : `${plain} (${radar})`;
 }
 
+/** What the satellite's lightning says near a place (src/radar/glm), told the same way. */
+export type LightningKind = "lightning-started" | "lightning-close" | "lightning-ended";
+
+export const isLightning = (a: { kind: string }) => a.kind.startsWith("lightning-");
+
 export interface PlaceAnnouncement {
-  kind: "hail-started" | "hail-grew" | "hail-ended" | "rotation-passed";
+  kind: "hail-started" | "hail-grew" | "hail-ended" | "rotation-passed" | LightningKind;
   place: NarrationPlace;
   /** 2 is urgent, 3 is routine. */
   tier: 2 | 3;

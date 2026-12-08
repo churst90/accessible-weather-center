@@ -57,12 +57,15 @@ test("two radio groups follow the switch, with both and routine changes chosen f
 test("each group is described, and says it's cumulative and when it's available", () => {
   const m = mount(<SettingsPanel store={new SettingsStore()} open onClose={() => {}} flavors={[]} />);
   try {
-    for (const [name, extra] of [["Radar words", /longest/], ["How much to tell", /includes the ones above it/]] as const) {
+    for (const [name, extra, when] of [
+      ["Radar words", /longest/, /Available when\s+"Announce what the radars detect in storms" or "Announce lightning near your places" is on\./],
+      ["How much to tell", /includes the ones above it/, /Available when "Announce what the radars detect in storms" is on\./]
+    ] as const) {
       const id = group(name).getAttribute("aria-describedby");
       assert.ok(id, `${name} is described`);
       const help = document.getElementById(id)!.textContent!;
       assert.match(help, extra);
-      assert.match(help, /Available when "Announce what the radars detect in storms" is on\./);
+      assert.match(help, when);
       assert.ok(!help.includes(name), "the help doesn't repeat the legend");
       const [first, ...others] = radios(name).map((r) => r.input);
       assert.equal(first.getAttribute("aria-describedby"), id, "heard when Tab lands in the group");
@@ -87,6 +90,26 @@ test("with the detections off, their groups stay, disabled; the rain and snow sw
     act(() => { (group("What the radars detect").querySelector("input[type=checkbox]") as HTMLInputElement).click(); });
     assert.equal(store.get().radarDetections, true);
     for (const name of ["Radar words", "How much to tell"]) assert.equal(group(name).disabled, false, name);
+  } finally {
+    m.unmount();
+  }
+});
+
+test("lightning is its own switch, off at first, described with its cost, and keeps the radar words available", () => {
+  const store = new SettingsStore();
+  store.update({ radarDetections: false });
+  const m = mount(<SettingsPanel store={store} open onClose={() => {}} flavors={[]} />);
+  try {
+    const box = group("Lightning").querySelector("input[type=checkbox]") as HTMLInputElement;
+    assert.equal(box.checked, false);
+    const help = document.getElementById(box.getAttribute("aria-describedby")!)!.textContent!;
+    assert.match(help, /80 megabytes an hour/);
+    assert.match(help, /in the tray/);
+    assert.equal(group("Radar words").disabled, true);
+    act(() => { box.click(); });
+    assert.equal(store.get().lightningNearPlaces, true);
+    assert.equal(group("Radar words").disabled, false, "lightning is told in them");
+    assert.equal(group("How much to tell").disabled, true, "lightning isn't held to it");
   } finally {
     m.unmount();
   }
