@@ -86,6 +86,8 @@ export interface ReplayMode {
 interface Running {
   session: ReplaySession;
   source: RadarStormSource;
+  /** The replay's lightning, while its switch was on at the start. */
+  lightning?: LightningWatch;
   notify(): void;
 }
 
@@ -172,7 +174,8 @@ export function useReplayMode({
     clock: () => session?.time ?? new Date(),
     prefix: () => (session ? `Replay, ${time(session.event, session.time)}: ` : ""),
     quiet: true,
-    ...(mosaic ? { mosaic: { fields: mosaic, at: () => session?.time.getTime() } } : {})
+    ...(mosaic ? { mosaic: { fields: mosaic, at: () => session?.time.getTime() } } : {}),
+    lightning: { check: () => running?.lightning ?? null, on: () => !!running?.lightning }
   });
 
   const say = (text: string) => void announcer.announce(text, "navigation");
@@ -263,11 +266,12 @@ export function useReplayMode({
     // Lightning, read as the live one is, only while its switch is on: its files are large.
     const withLightning = lightning && settings.get().lightningNearPlaces ? lightning : null;
     const archived = glmBucket(ev.place.coord.lon, ev.from) !== null;
+    const watch = withLightning ? new LightningWatch(withLightning) : null;
     const s = new ReplaySession(ev, {
       io,
       settings: () => ({ wording: settings.get().radarWording, maxTier: settings.get().radarMaxTier }),
       ...(mosaic ? { mosaic: new MosaicWatch(mosaic) } : {}),
-      ...(withLightning ? { lightning: new LightningWatch(withLightning) } : {})
+      ...(watch ? { lightning: watch } : {})
     });
     const loaded = await s.load();
     clearTimeout(still);
@@ -279,6 +283,7 @@ export function useReplayMode({
       return;
     }
     const r = runningFor(s);
+    if (watch) r.lightning = watch;
     runningRef.current = r;
     setRunning(r);
     setPhaseNow("ready");

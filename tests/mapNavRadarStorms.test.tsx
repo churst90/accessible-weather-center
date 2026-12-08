@@ -1,4 +1,5 @@
 // Import the DOM shim before anything that touches React or `document`.
+import type { LightningCheck } from "../src/radar/glm/lightningWatch";
 import { act, assertFocused, mount, React, settle } from "./dom";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,7 +61,7 @@ function source() {
   return { src, land, set };
 }
 
-function mapNav(radar: RadarStormSource, extra: { recentReports?: () => StormReport[]; reports?: () => Promise<ReportAt[]> } = {}) {
+function mapNav(radar: RadarStormSource, extra: { recentReports?: () => StormReport[]; reports?: () => Promise<ReportAt[]>; stormLightning?: LightningCheck } = {}) {
   const said: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); }, cancel() {} } as unknown as AnnouncementQueue;
   const scanner = {
@@ -162,9 +163,40 @@ test("the letters ask about the selected storm; P goes back three scans at a tim
     assert.match(ask("Enter"), / No new scan from the Paducah radar in 30 minutes\. No new scan from the Fort Campbell radar in 40 minutes\.$/);
     s.set({ ...s.src.storms(), quiet: [] });
     assert.match(ask("Enter"), /^Storm W0: possible tornado.*Seen from Paducah radar/);
+    assert.equal(ask("l"), "Lightning isn't read. Turn on Announce lightning near your places, in Settings, What to tell me.");
     const shifted = new KeyboardEvent("keydown", { key: "R", shiftKey: true, bubbles: true, cancelable: true });
     act(() => { listbox().dispatchEvent(shifted); });
     assert.equal(shifted.defaultPrevented, false, "Shift+letter is left alone");
+  } finally {
+    m.unmount();
+  }
+});
+
+test("L says the selected storm's lightning while lightning near places is on", async () => {
+  const s = source();
+  s.land(scan("03_29_39", 2));
+  const asked: string[] = [];
+  const rates: Array<ReturnType<NonNullable<LightningCheck["stormRate"]>>> = [
+    { now: 18, before: 6, minutesAgo: 10, covered: 14, lastFlashAt: Date.now() },
+    { now: 0, before: 3, minutesAgo: 10, covered: 14, lastFlashAt: Date.now() - 7 * 60_000 },
+    "far"
+  ];
+  const stormLightning: LightningCheck = {
+    busy: false,
+    check: async () => [],
+    forget() {},
+    stormRate: (storm) => (asked.push(storm.id), rates.shift() ?? null)
+  };
+  const { m, said, settings } = mapNav(s.src, { stormLightning });
+  try {
+    await settle();
+    settings.update({ lightningNearPlaces: true });
+    const ask = (k: string) => { said.length = 0; key(k, listbox()); return said.join(" "); };
+    assert.equal(ask("l"), "Lightning: 18 flashes a minute, up from 6 ten minutes ago.");
+    assert.equal(ask("l"), "No lightning seen in the last 5 minutes.");
+    assert.equal(ask("l"), "Lightning is read only for storms within 50 miles of home or a favorite.");
+    assert.equal(ask("l"), "No lightning read for this storm yet.");
+    assert.deepEqual(asked, ["W0", "W0", "W0", "W0"], "the selected storm");
   } finally {
     m.unmount();
   }

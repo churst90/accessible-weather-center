@@ -240,6 +240,7 @@ Walks the storms the Weather Service's radars see near home and your favorites (
 - `H` — hail: how big, and how likely. Where NOAA's mosaic of all radars combined (see [Hail and rotation near your places](#hail-and-rotation-near-your-places)) disagrees with the radar, `H` adds the mosaic's estimate after the radar's own: *"Hail up to 2 inches, hen egg size. A 100 percent chance of severe hail, 100 percent of any hail. NOAA's mosaic of all radars combined estimates hail up to 1 inch, quarter size, within 10 miles of the storm."* It's added only when the two differ by a quarter inch or more and either is penny size or larger, so you'll hear it for some storms and not others; neither estimate is the truth, so both are said. The radar's *"No large hail expected"* agrees with anything under three quarters of an inch. The mosaic's time is said only when it's more than two minutes from the scan's.
 - `S` — structure: how tall the storm is, its core, and how much rain and hail it holds. (Elsewhere in the app `S` is tonight's sky; here it means structure.)
 - `T` — trend: what changed over the last 20 minutes, such as tops falling or rotation strengthening
+- `L` — lightning: the weather satellite's flashes a minute within 6 miles of the storm's centre, and how that's changed in ten minutes: *"Lightning: 18 flashes a minute, up from 6 ten minutes ago."*, or *"No lightning seen in the last 5 minutes."* Only while *Announce lightning near your places* is on, and only for storms within 50 miles of home or a favorite, as it says otherwise. (In the Grid Explorer, `L` chooses the layer.)
 - `P` — past scans, newest first, three at a time; press again for earlier ones
 - `V` — view: which radar sees it, how old the scan is, and how high the radar's lowest beam is there
 - `O` — order: switch between most urgent first and nearest first. The choice is kept until the app closes.
@@ -570,9 +571,11 @@ With Settings → What to tell me → *Announce lightning near your places* on (
 - **Within 3 miles**, once more: *"Lightning within 3 miles of you, the nearest about 2 miles north: 3 flashes in the last 5 minutes. Seen by a weather satellite."*
 - **None for 30 minutes**: *"No lightning within 10 miles of you seen by the weather satellite for 30 minutes. The most was 24 flashes a minute, at 9:20 PM."* Said only when the satellite's files covered all 30 minutes: when some were missing, the 30 minutes start again after them, as a missing file is no lightning *seen*, not none there.
 
+- **A lightning jump in a storm**: a storm the radars track, within 50 miles of home or a favorite, whose flashes a minute suddenly rise well past how much they'd been changing over the ten minutes before, to 10 a minute or more: *"Lightning jumped in storm W0 on the Paducah radar: 24 flashes a minute, up from 6 four minutes ago. It is 12 miles west of you, moving east at 35 miles an hour, reaching you about 9:40 PM. Seen by a weather satellite."* A jump often comes before hail, damaging wind or a tornado, and often doesn't. It's said once a storm in 15 minutes, needs 14 minutes of the satellite's files without a gap, and is storm news: *How much to tell* at *Routine changes too* or more.
+
 When the newest flash is more than two minutes old, its time is said: *"…, the latest at 9:14 PM."* In radar terms: *"GLM: 4 flashes within 10 miles of you in the last 5 minutes, nearest about 6 miles northwest."*; with *Both*, the plain words with *(GOES GLM)* after the satellite. A favorite is told by name.
 
-Lightning within 10 miles and the 30 minutes without have a quiet notification; within 3 miles also plays the radar's ping. All three reach you in the tray, as notifications, like the radar's other news. This is what the satellite saw, not a warning or advice; *How much to tell* doesn't apply to it.
+Lightning within 10 miles, the 30 minutes without, and a jump have a quiet notification; within 3 miles also plays the radar's ping. All of them reach you in the tray, as notifications, like the radar's other news. This is what the satellite saw, not a warning or advice; *How much to tell* doesn't apply to lightning near your places.
 
 The satellite's files are large, about 80 megabytes an hour, so they're read only while the radars track a storm within 50 miles of home or a favorite, or lightning told near one hasn't been said to have ended. That's why it has its own switch: on a metered connection, leave it off. While it's on, replays tell lightning near the storm's town too.
 
@@ -780,7 +783,7 @@ Weather Service warnings are announced whatever these say.
 - *How much to tell* — *Tornado signatures only*; *Strong rotation and large hail too*; *Routine changes too*, the default; or *Everything, including every new storm*. Each includes the ones above it.
 
 **Lightning**
-- *Announce lightning near your places* — off by default. Lightning flashes within 10 miles of home or a favorite, seen by the GOES weather satellite, and when none has been seen there for 30 minutes; within 3 miles also gets a sound. Uses about 80 megabytes an hour, only while the radars track a storm within 50 miles of one of your places. See [Lightning near your places](#lightning-near-your-places).
+- *Announce lightning near your places* — off by default. Lightning flashes within 10 miles of home or a favorite, seen by a weather satellite (GOES), and when none has been seen there for 30 minutes; within 3 miles also gets a sound. Lightning jumps in a storm are told as storm news, under *How much to tell*. Uses about 80 megabytes an hour, only while the radars track a storm within 50 miles of one of your places. See [Lightning near your places](#lightning-near-your-places).
 
 *Radar words* is available while *Announce what the radars detect in storms* or *Announce lightning near your places* is on, and is the lightning's words too. *How much to tell* is available while *Announce what the radars detect in storms* is on.
 

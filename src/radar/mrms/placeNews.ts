@@ -80,7 +80,7 @@ function worded(wording: RadarWording, plain: string, radar: string): string {
 }
 
 /** What the satellite's lightning says near a place (src/radar/glm), told the same way. */
-export type LightningKind = "lightning-started" | "lightning-close" | "lightning-ended";
+export type LightningKind = "lightning-started" | "lightning-close" | "lightning-ended" | "lightning-jump";
 
 export const isLightning = (a: { kind: string }) => a.kind.startsWith("lightning-");
 

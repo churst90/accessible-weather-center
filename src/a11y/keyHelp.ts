@@ -61,6 +61,7 @@ export const RADAR_STORM_ROWS: KeyRow[] = [
   { keys: "H", does: "hail: how big, and how likely" },
   { keys: "S", does: "structure: how tall the storm is, its core, and how much rain and hail it holds" },
   { keys: "T", does: "trend: what changed over the last 20 minutes" },
+  { keys: "L", does: "lightning for the selected storm, as flashes a minute from the weather satellite and how that has changed, while lightning near your places is on. In the Grid Explorer, L chooses the layer instead" },
   { keys: "P", does: "past scans, three at a time; press again for earlier ones" },
   { keys: "V", does: "view: which radar sees it, how old the scan is, and how high the radar sees there" },
   { keys: "O", does: "order: most urgent first, or nearest first" }

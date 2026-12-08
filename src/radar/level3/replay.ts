@@ -325,7 +325,9 @@ export class ReplaySession {
     const l = this.opts.lightning;
     if (!l) return [];
     try {
-      return await l.check([this.event.place], this.opts.settings().wording, time, time);
+      // The storms of the scan before: the jump test moves each along its motion.
+      const storms = { list: this.service?.storms().storms ?? [], radarName: () => this.event.site.name };
+      return await l.check([this.event.place], this.opts.settings().wording, time, time, storms);
     } catch {
       return [];
     }

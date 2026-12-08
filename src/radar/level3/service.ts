@@ -39,7 +39,8 @@
  * lightning near the places is read every LIGHTNING_MS and told the same
  * way, but only while a storm the radars track is within LIGHTNING_STORM_MI
  * of a place, or lightning told at one hasn't yet ended: its files are
- * large. It isn't held to "How much to tell", having its own switch.
+ * large. It isn't held to "How much to tell", having its own switch;
+ * a lightning jump in one of the storms is, being storm news.
  */
 import { haversineMiles } from "../../core/radar/TileMath";
 import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
@@ -55,6 +56,7 @@ import { RadarWatch, type FeedLike } from "./watch";
 import type { MosaicCheck } from "../mrms/mosaicWatch";
 import { isLightning, type PlaceAnnouncement } from "../mrms/placeNews";
 import type { LightningCheck } from "../glm/lightningWatch";
+import { STORMS_WITHIN_MI } from "../glm/stormLightning";
 
 /** Scans landing within this of the first are told together. */
 export const BATCH_MS = 3_000;
@@ -71,7 +73,7 @@ export const MOSAIC_MS = 2 * 60_000;
 /** The satellite's lightning is read this often; it sends a file every 20 seconds. */
 export const LIGHTNING_MS = 60_000;
 /** Lightning is read only while a tracked storm is this near a place. */
-export const LIGHTNING_STORM_MI = 50;
+export const LIGHTNING_STORM_MI = STORMS_WITHIN_MI;
 
 export interface RadarNotice {
   title: string;
@@ -219,7 +221,8 @@ export class RadarNarrationService {
     if (on && (lightning.busy || this.stormNearPlaces())) {
       let found: PlaceAnnouncement[] = [];
       try {
-        found = await lightning.check(this.places, wording, (this.opts.clock ?? Date.now)());
+        const storms = { list: this.watcher.storms(), radarName: (site: string) => this.names.get(site) ?? site };
+        found = await lightning.check(this.places, wording, (this.opts.clock ?? Date.now)(), undefined, storms);
       } catch {
         // Unread says nothing new; the next check tries again.
       }
@@ -259,7 +262,8 @@ export class RadarNarrationService {
    * told. The mosaic's own reads, and a replay's, read at its scan's time.
    */
   tellPlaces(found: readonly PlaceAnnouncement[]): void {
-    const told = found.filter((a) => isLightning(a) || a.tier <= this.opts.settings().maxTier);
+    // Lightning near a place is told whatever the tier; a storm's lightning jump is storm news.
+    const told = found.filter((a) => (isLightning(a) && a.kind !== "lightning-jump") || a.tier <= this.opts.settings().maxTier);
     if (!told.length) return;
     this.placeNews.push(...told);
     this.arm();

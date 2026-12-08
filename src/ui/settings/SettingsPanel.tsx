@@ -705,11 +705,11 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               {LIGHTNING_LABEL}
             </label>
             <p id="awc-lightning-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
-              Lightning flashes within 10 miles of home or a favorite, seen by the GOES weather satellite, and
+              Lightning flashes within 10 miles of home or a favorite, seen by a weather satellite (GOES), and
               when none has been seen there for 30 minutes. Each gets a desktop notification, also while the app
-              is in the tray; lightning within 3 miles also gets a sound. Uses about 80 megabytes an hour, only
-              while the radars track a storm within 50 miles of one of your places. Replays include lightning
-              while this is on.
+              is in the tray; lightning within 3 miles also gets a sound. Lightning jumps in a storm are told as
+              storm news, under How much to tell. Uses about 80 megabytes an hour, only while the radars track a
+              storm within 50 miles of one of your places. Replays include lightning while this is on.
             </p>
           </fieldset>
 

@@ -10,8 +10,10 @@ import { readFileSync } from "node:fs";
 import { boxAround, destinationPoint } from "../src/core/radar/TileMath";
 import { readGlm, type Flash } from "../src/radar/glm/glmFile";
 import { CLEAR_MS, FORGET_MS, LightningNews } from "../src/radar/glm/lightningNews";
-import { LightningWatch, type LightningCheck } from "../src/radar/glm/lightningWatch";
+import { LightningWatch, type LightningCheck, type StormsNow } from "../src/radar/glm/lightningWatch";
 import { GlmSource, bucketUrl, glmBucket, glmKeyTime, type GlmRead } from "../src/radar/glm/source";
+import { StormLightning, jumpNews, rateText, stormAt } from "../src/radar/glm/stormLightning";
+import type { TrackedStorm } from "../src/radar/level3/storms";
 import type { NarrationPlace } from "../src/radar/level3/narrate";
 import { RadarNarrationService, heardNews, type RadarNews } from "../src/radar/level3/service";
 import type { PlaceAnnouncement } from "../src/radar/mrms/placeNews";
@@ -204,10 +206,14 @@ test("the service reads lightning only while switched on and worth it, and tells
   on.lightning = true;
   await off.run();
   assert.equal(checks, 0, "no storm tracked near a place");
-  const busy = service({ ...check, busy: true }, { lightning: true });
+  const jump: PlaceAnnouncement = { ...said, kind: "lightning-jump", text: "Lightning in storm W0 jumped." };
+  let storms: StormsNow | undefined;
+  const busy = service({ ...check, busy: true, check: async (_p, _w, _n, _at, s) => (checks++, (storms = s), [said, jump]) }, { lightning: true });
   await busy.run();
   assert.ok(checks > 0, "lightning told and not ended keeps it read");
   assert.ok(busy.news.some((n) => n.places.includes(said)), "tier 3 told though the tier is 1");
+  assert.ok(!busy.news.some((n) => n.places.includes(jump)), "a storm's jump is storm news, held to the tier");
+  assert.deepEqual([storms?.list, storms?.radarName("KPAH")], [[], "Paducah"], "the radars' storms, for the jumps");
   off.s.stop();
   busy.s.stop();
 });
@@ -232,4 +238,96 @@ test("each switch hears only its own news", () => {
   const radar = heardNews({ ...news, places: [place("hail-started", true), bolt], notices: [{ title: "hail-started", body: "hail-started", urgency: "normal" }, { title: "lightning-close", body: "lightning-close", urgency: "normal" }] }, { detections: true, lightning: false })!;
   assert.deepEqual([radar.places.map((a) => a.kind), radar.notices.length, radar.cue], [["hail-started"], 1, null], "no sound for lightning not heard");
   assert.equal(heardNews({ ...news, summary: null, places: [hail], notices: [] }, { detections: false, lightning: true }), null);
+});
+
+/** A storm on the Paducah radar at `coord`, moving `towardDeg` at `kt`, scanned at `t`. */
+function trackedStorm(id: string, coord: { lat: number; lon: number }, t: number, motion: { towardDeg: number; speedKt: number } | null = null): TrackedStorm {
+  return {
+    key: `KPAH ${id} ${t}`,
+    site: "KPAH",
+    id,
+    firstSeen: new Date(t),
+    history: [{
+      scanTime: new Date(t),
+      cell: { id, position: { azDeg: 0, rangeNm: 20, coord }, motion: motion && { fromDeg: (motion.towardDeg + 180) % 360, ...motion }, forecast: [], forecastErrorNm: null, meanErrorNm: null },
+      mesocyclones: [],
+      vortices: [],
+      hail: null,
+      structure: null
+    }]
+  };
+}
+
+/** `perMinute[i]` flashes in minute i from `t0`, each `mi` miles east of where `storm` is then. */
+function stormFlashes(storm: TrackedStorm, t0: number, perMinute: number[], mi = 2): Flash[] {
+  return perMinute.flatMap((n, i) => Array.from({ length: n }, (_, k) => {
+    const t = t0 + i * MIN + Math.floor(((k + 0.5) * MIN) / n);
+    return { ...destinationPoint(stormAt(storm, t), 90, mi), time: t };
+  }));
+}
+
+test("a storm's lightning jump: the rate's rise against the ten minutes before, at 10 flashes a minute or more", () => {
+  const t0 = T0;
+  const storm = trackedStorm("W0", destinationPoint(MAYFIELD.coord, 270, 20), t0 + 10 * MIN, { towardDeg: 60, speedKt: 40 });
+  const steady = [3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4];
+  const counts = [...steady, 9, 16, 24, 25];
+  const s = new StormLightning();
+  const flashes = stormFlashes(storm, t0, counts);
+  // Another storm's flashes, 10 miles from its path, aren't this one's.
+  flashes.push(...stormFlashes(trackedStorm("X1", destinationPoint(MAYFIELD.coord, 330, 18), t0), t0, counts.map(() => 30)));
+  // Read a minute at a time, as live.
+  let jumped: ReturnType<StormLightning["jumps"]> = [];
+  for (let m = 1; m <= counts.length; m++) {
+    const at = t0 + m * MIN;
+    s.add(read(at - MIN, at, flashes.filter((f) => f.time >= at - MIN && f.time < at)));
+    const j = s.jumps([storm], at + 5000);
+    if (j.length) {
+      assert.equal(jumped.length, 0, "said once");
+      jumped = j;
+      assert.equal(m, 14, "the minute it jumped, at the rate threshold");
+    }
+  }
+  assert.equal(jumped.length, 1);
+  assert.deepEqual([jumped[0].storm.id, jumped[0].rate, jumped[0].from, jumped[0].minutesAgo], ["W0", 12.5, 3.5, 3]);
+  const r = s.rate(storm, t0 + counts.length * MIN + 5000)!;
+  assert.deepEqual([r.now, r.before, r.minutesAgo, r.covered], [24.5, 3.5, 10, 16]);
+  assert.equal(rateText(r, t0 + counts.length * MIN), "Lightning: 25 flashes a minute, up from 4 ten minutes ago.");
+});
+
+test("no jump without fourteen minutes read, under 10 a minute, or from a rate always busy", () => {
+  const storm = trackedStorm("W0", MAYFIELD.coord, T0);
+  const check = (counts: number[], gapAt?: number) => {
+    const s = new StormLightning();
+    const flashes = stormFlashes(storm, T0, counts);
+    for (let m = 1; m <= counts.length; m++) {
+      const at = T0 + m * MIN;
+      if (m === gapAt) continue;
+      s.add(read(at - MIN, at, flashes.filter((f) => f.time >= at - MIN && f.time < at), m === (gapAt ?? 0) + 1));
+    }
+    return s.jumps([storm], T0 + counts.length * MIN + 5000);
+  };
+  assert.equal(check([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30]).length, 1, "from nothing");
+  assert.equal(check([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30]).length, 0, "twelve minutes");
+  assert.equal(check([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9]).length, 0, "under 10 a minute");
+  assert.equal(check([0, 30, 0, 30, 0, 30, 0, 30, 0, 30, 0, 30, 0, 30]).length, 0, "no more than it swings");
+  assert.equal(check([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30], 10).length, 0, "a file missing: fourteen minutes from after it");
+});
+
+test("a jump said from the place nearest the storm, in each wording; L's other answers", () => {
+  const t = T0;
+  const storm = trackedStorm("W0", destinationPoint(MAYFIELD.coord, 270, 12), t, { towardDeg: 90, speedKt: 30 });
+  const jump = { storm, rate: 24.4, from: 6, minutesAgo: 4 };
+  const names = () => "Paducah";
+  const plain = jumpNews(jump, [MAYFIELD, PADUCAH], "plain", t, names)!;
+  assert.deepEqual([plain.kind, plain.place.name, plain.tier, plain.quiet, plain.title], ["lightning-jump", "Mayfield", 3, true, "Lightning jumped in a storm near you"]);
+  assert.match(plain.text, /^Lightning jumped in storm W0 on the Paducah radar: 24 flashes a minute, up from 6 four minutes ago\. It is 12 miles west of you, moving east at 35 miles an hour, reaching you about 9:40 PM\. Seen by a weather satellite\.$/);
+  assert.match(jumpNews(jump, [MAYFIELD], "radar", t, names)!.text, /^GLM lightning jump, cell W0, Paducah radar: 24 flashes a minute, up from 6 in 4 minutes\. It is 12 miles west of you, .*\.$/);
+  assert.match(jumpNews(jump, [MAYFIELD], "both", t, names)!.text, /^Lightning jumped in storm W0 on the Paducah radar: 24 flashes .* Seen by a weather satellite \(GOES GLM\)\.$/);
+  const rate = (now: number, before: number | null, covered = 14, lastFlashAt: number | null = t - 30_000) => rateText({ now, before, minutesAgo: covered >= 12 ? 10 : covered - 2, covered, lastFlashAt }, t);
+  assert.equal(rate(8, 7), "Lightning: 8 flashes a minute, about the same as ten minutes ago.");
+  assert.equal(rate(3, 12), "Lightning: 3 flashes a minute, down from 12 ten minutes ago.");
+  assert.equal(rate(1, null, 3), "Lightning: 1 flash a minute.");
+  assert.equal(rate(0, 0, 3, null), "No lightning seen in the three minutes read so far.");
+  assert.equal(rate(0, 2, 14, t - 6 * MIN), "No lightning seen in the last 5 minutes.");
+  assert.equal(rateText("off", t), "Lightning isn't read. Turn on Announce lightning near your places, in Settings, What to tell me.");
 });

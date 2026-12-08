@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import type { LightningCheck } from "../../radar/glm/lightningWatch";
+import { rateText } from "../../radar/glm/stormLightning";
 import { boxAround } from "../../core/radar/TileMath";
 import type { LatLon } from "../../core/types";
 import { largestNear } from "../../radar/mrms/near";
@@ -101,7 +103,8 @@ export function useRadarStormList({
   clock = () => new Date(),
   prefix,
   quiet = false,
-  mosaic
+  mosaic,
+  lightning
 }: {
   source?: RadarStormSource;
   places?: () => NarrationPlace[];
@@ -123,6 +126,8 @@ export function useRadarStormList({
    * radar's; `at` is a replay's time, or undefined for the newest file.
    */
   mosaic?: { fields: MrmsFields; at?: () => number | undefined };
+  /** The satellite's lightning in the storms, for L; read only while `on`. */
+  lightning?: { check: () => LightningCheck | null; on: () => boolean };
 }): RadarStormList {
   const [status, setStatus] = useState<RadarStormsNow>(() => source.storms());
   const [list, setList] = useState<ListedStorm[]>([]);
@@ -221,7 +226,7 @@ export function useRadarStormList({
   const handleKey = (e: KeyboardEvent) => {
     const items = listRef.current;
     const nav = ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key);
-    const letter = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && /^[rhstpvo]$/i.test(e.key) ? e.key.toLowerCase() : null;
+    const letter = !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && /^[rhstlpvo]$/i.test(e.key) ? e.key.toLowerCase() : null;
     if (!nav && e.key !== "Enter" && !letter) return;
     if (nav && (e.ctrlKey || e.altKey || e.metaKey)) return;
     if (items.length === 0) {
@@ -276,6 +281,11 @@ export function useRadarStormList({
       case "h": return say(hailText(item, ctx));
       case "s": return say(structureText(item, ctx));
       case "t": return say(trendText(item, ctx));
+      case "l": {
+        const check = lightning?.on() ? lightning.check() : null;
+        const now = ctx.now.getTime();
+        return say(rateText(check ? check.stormRate?.(item.view.storm, now) ?? null : "off", now));
+      }
       case "v": {
         const old = oldScanText(source.storms().newest, ctx.now);
         return say((old ? `${viewText(item, ctx)} ${old}` : viewText(item, ctx)) + quiet());

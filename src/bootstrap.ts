@@ -125,13 +125,15 @@ export function buildServices() {
   const mrms = new MrmsFields();
   // The GOES satellites' lightning files.
   const glm = new GlmSource();
+  // Lightning near the places and in the storms, read while switched on.
+  const lightning = new LightningWatch(glm);
   // The radars' own detections in the storms: rotation, tornado signatures,
   // hail. Alongside the storm scanner, which follows rain on the map.
   const radarNarration = new RadarNarrationService({
     messages: new RadarMessageWatcher(weather),
     mosaic: new MosaicWatch(mrms),
     // The GOES satellite's lightning near the places, while switched on.
-    lightning: new LightningWatch(glm),
+    lightning,
     settings: () => {
       const s = settings.get();
       return { wording: s.radarWording, maxTier: s.radarMaxTier, lightning: s.lightningNearPlaces };
@@ -189,6 +191,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, lightning, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

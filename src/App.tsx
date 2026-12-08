@@ -1899,6 +1899,7 @@ export default function App() {
             radar={services.radarNarration}
             mosaic={services.mrms}
             lightning={services.glm}
+            stormLightning={services.lightning}
             radarPlaces={() => narrationPlaces(services.places.list())}
             recentReports={() => services.stormReports.recentReports()}
             watchProbs={(n) => services.watchProbs.get(n)}
