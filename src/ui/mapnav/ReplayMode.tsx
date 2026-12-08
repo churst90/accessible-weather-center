@@ -4,6 +4,8 @@ import { isActivatable } from "../../a11y/KeyboardRouter";
 import type { SettingsStore } from "../../core/settings/SettingsStore";
 import { formatLocalDateTime, formatLocalTime } from "../../core/time";
 import type { ArchiveIO } from "../../radar/level3/archive";
+import { MosaicWatch } from "../../radar/mrms/mosaicWatch";
+import type { MrmsFields } from "../../radar/mrms/source";
 import { NOT_ARCHIVED, REPLAY_EVENTS, ReplaySession, type ReplayEvent, type ReplayStep } from "../../radar/level3/replay";
 import { RadarStormsPanel, useRadarStormList, type RadarStormList, type RadarStormSource } from "./RadarStormsMode";
 
@@ -110,6 +112,7 @@ export function useReplayMode({
   inMode,
   panelRef,
   io,
+  mosaic,
   onBusy,
   endNote
 }: {
@@ -122,6 +125,8 @@ export function useReplayMode({
   panelRef: { current: HTMLElement | null };
   /** The archive, for tests. */
   io?: ArchiveIO;
+  /** NOAA's mosaic: what it showed near the town is told at each scan. */
+  mosaic?: MrmsFields;
   /** Loading or replaying: Escape is the replay's then. */
   onBusy?: (busy: boolean) => void;
   /** Said after "Back to live.": what the map and the Grid Explorer are back on. */
@@ -251,7 +256,8 @@ export function useReplayMode({
     }, STILL_LOADING_MS);
     const s = new ReplaySession(ev, {
       io,
-      settings: () => ({ wording: settings.get().radarWording, maxTier: settings.get().radarMaxTier })
+      settings: () => ({ wording: settings.get().radarWording, maxTier: settings.get().radarMaxTier }),
+      ...(mosaic ? { mosaic: new MosaicWatch(mosaic) } : {})
     });
     const loaded = await s.load();
     clearTimeout(still);

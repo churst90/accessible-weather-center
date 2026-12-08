@@ -11,6 +11,11 @@
  * its storms are as they were, and narration picks up past the furthest.
  * `restart` hears it all again from the first.
  *
+ * What NOAA's mosaic shows near the replay's town, hail and rotation that
+ * passed, is read at each new scan's time and told with that scan's news,
+ * as live. Rebuilding quietly reads it only at the scan landed on, so what
+ * was said before isn't said again as new.
+ *
  * What it says is only ever returned as words. Nothing here can notify:
  * the replay's service is given no messages feed, and the news it hands
  * over keeps only what's spoken, never its notices or sound.
@@ -32,6 +37,7 @@ import { summarize, type Tier } from "./narrator";
 import { RadarPictures } from "./pictures";
 import { readLevel3, type Level3Product } from "./product";
 import { RadarNarrationService, speechOrder, type RadarStormsNow } from "./service";
+import type { MosaicCheck } from "../mrms/mosaicWatch";
 
 export interface ReplayEvent {
   id: string;
@@ -96,6 +102,8 @@ export interface ReplaySessionOptions {
   io?: ArchiveIO;
   /** Read at each scan, as the live narration's are. */
   settings(): { wording: RadarWording; maxTier: Tier };
+  /** NOAA's mosaic, read at each scan's time; none, and it isn't. */
+  mosaic?: MosaicCheck;
 }
 
 export interface ReplayStep {
@@ -223,7 +231,7 @@ export class ReplaySession {
     while (this.at < target) {
       this.at++;
       const loud = this.at > this.furthest;
-      spoken.push(...(await this.deliver(this.at, loud)));
+      spoken.push(...(await this.deliver(this.at, loud, loud || this.at === target)));
       if (loud) this.furthest = this.at;
     }
     return { index: this.at + 1, count: this.volumes.length, time: this.time, spoken };
@@ -244,6 +252,7 @@ export class ReplaySession {
 
   private rebuild(): void {
     this.service?.stop();
+    this.opts.mosaic?.forget();
     this.onScan = null;
     this.flushNow = null;
     this.service = new RadarNarrationService({
@@ -268,17 +277,20 @@ export class ReplaySession {
     this.service.watch([this.event.site], [this.event.place]);
   }
 
-  private async deliver(i: number, loud: boolean): Promise<string[]> {
+  /** Hands scan `i` to the narration; `mosaic`, and NOAA's mosaic is read at its time too. */
+  private async deliver(i: number, loud: boolean, mosaic: boolean): Promise<string[]> {
     const time = this.volumes[i];
     const files = this.detections.get(time) ?? {};
     const products: Level3Scan["products"] = {};
-    await Promise.all(
-      (Object.entries(files) as Array<[Level3Name, string]>).map(async ([name, key]) => {
+    const [places] = await Promise.all([
+      mosaic ? this.mosaicAt(time) : [],
+      ...(Object.entries(files) as Array<[Level3Name, string]>).map(async ([name, key]) => {
         const p = await this.product(key);
         if (p) products[name] = p;
       })
-    );
+    ]);
     this.heard = [];
+    this.service?.tellPlaces(places ?? []);
     this.onScan?.({ site: this.event.site.id.toUpperCase(), scanTime: new Date(time), products });
     const flush = this.flushNow;
     this.flushNow = null;
@@ -286,6 +298,17 @@ export class ReplaySession {
     const said = this.heard;
     this.heard = [];
     return loud ? said : [];
+  }
+
+  /** What NOAA's mosaic shows near the town at `time`; nothing when it can't be read. */
+  private async mosaicAt(time: number) {
+    const m = this.opts.mosaic;
+    if (!m) return [];
+    try {
+      return await m.check([this.event.place], this.opts.settings().wording, time, time);
+    } catch {
+      return [];
+    }
   }
 
   private async product(key: string): Promise<Level3Product | null> {

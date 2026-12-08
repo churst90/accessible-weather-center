@@ -198,20 +198,26 @@ export class RadarNarrationService {
     const gen = this.generation;
     // Held while the read is under way, so watch() doesn't start another.
     this.mosaicTimer = true;
-    const { wording, maxTier } = this.opts.settings();
     let found: PlaceAnnouncement[] = [];
     try {
-      found = await mosaic.check(this.places, wording, (this.opts.clock ?? Date.now)());
+      found = await mosaic.check(this.places, this.opts.settings().wording, (this.opts.clock ?? Date.now)());
     } catch {
       // A mosaic that can't be read says nothing new; the next check tries again.
     }
     if (gen !== this.generation) return;
-    const told = found.filter((a) => a.tier <= maxTier);
-    if (told.length) {
-      this.placeNews.push(...told);
-      this.arm();
-    }
+    this.tellPlaces(found);
     this.mosaicTimer = this.places.length ? (this.opts.setTimer ?? setTimeout)(() => void this.checkMosaic(), MOSAIC_MS) : null;
+  }
+
+  /**
+   * News near the places, told with the next batch, at or under the tier
+   * told. The mosaic's own reads, and a replay's, read at its scan's time.
+   */
+  tellPlaces(found: readonly PlaceAnnouncement[]): void {
+    const told = found.filter((a) => a.tier <= this.opts.settings().maxTier);
+    if (!told.length) return;
+    this.placeNews.push(...told);
+    this.arm();
   }
 
   private stopMosaic(): void {

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { ARCHIVE_BASE, archiveSite, keyTime, listArchive, parseKeys, type ArchiveIO } from "../src/radar/level3/archive";
 import { REPLAY_EVENTS, ReplaySession, type ReplayEvent } from "../src/radar/level3/replay";
+import type { MosaicCheck } from "../src/radar/mrms/mosaicWatch";
 
 const DIR = "tests/fixtures/level3";
 const FILES = readdirSync(DIR).filter((f) => /^[A-Z]{3}_[A-Z0-9]{3}_\d{4}(_\d{2}){5}$/.test(f));
@@ -140,4 +141,40 @@ test("a span with nothing archived, or an archive that can't be reached, doesn't
   assert.deepEqual(await empty.load(), { ok: false, error: "the archive has no scans from this radar then" });
   const down: ArchiveIO = { text: async () => { throw new Error("offline"); }, bytes: async () => { throw new Error("offline"); } };
   assert.deepEqual(await new ReplaySession(MAYFIELD, { io: down, settings }).load(), { ok: false, error: "offline" });
+});
+
+test("what NOAA's mosaic showed near the town is told with each new scan, read at its time, and not again going back", async () => {
+  const asked: Array<{ now: number; at: number | undefined }> = [];
+  let forgot = 0;
+  const mosaic: MosaicCheck = {
+    async check(places, _wording, now, at) {
+      asked.push({ now, at });
+      // Hail is new at the second scan only, as PlaceNews would tell it.
+      if (now !== Date.parse("2021-12-11T03:29:39Z") || asked.length > 2) return [];
+      return [{ kind: "hail-started", place: places[0], tier: 2, text: "Hail up to 1 inch near Mayfield.", title: "Hail", quiet: false }];
+    },
+    forget: () => void forgot++
+  };
+  const r = new ReplaySession(MAYFIELD, { io: bucket(), settings, mosaic });
+  await r.load();
+  assert.ok(!(await r.step(1)).spoken.includes("Hail up to 1 inch near Mayfield."));
+  const second = (await r.step(2)).spoken;
+  assert.ok(second.includes("Hail up to 1 inch near Mayfield."), "told with its scan");
+  assert.deepEqual(asked.map((a) => new Date(a.at!).toISOString()), ["2021-12-11T03:23:49.000Z", "2021-12-11T03:29:39.000Z"]);
+  assert.ok(asked.every((a) => a.now === a.at), "the replay's time is its now");
+  // Back to the first and forward again: rebuilt quietly, read only where it lands.
+  forgot = 0;
+  await r.step(1);
+  assert.equal(forgot, 1, "the mosaic's news is forgotten with the rest");
+  assert.equal(asked.length, 3);
+  assert.deepEqual((await r.step(2)).spoken, []);
+  r.stop();
+});
+
+test("a mosaic that can't be read leaves the scan's news as it is", async () => {
+  const plain = new ReplaySession(MAYFIELD, { io: bucket(), settings });
+  await plain.load();
+  const broken = new ReplaySession(MAYFIELD, { io: bucket(), settings, mosaic: { check: () => Promise.reject(new Error("down")), forget() {} } });
+  await broken.load();
+  assert.deepEqual((await broken.step(1)).spoken, (await plain.step(1)).spoken);
 });

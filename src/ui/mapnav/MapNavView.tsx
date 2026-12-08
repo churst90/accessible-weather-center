@@ -190,7 +190,7 @@ export function MapNavView({
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;
   const replay = useReplayMode({
-    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, onBusy: onReplayBusy,
+    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, mosaic, onBusy: onReplayBusy,
     endNote: () => `The map is back on ${place.name}, and the Grid Explorer on ${LAYER_NAME[layerReaderRef.current!.layer]}.`
   });
   const replayRef = useRef(replay);
