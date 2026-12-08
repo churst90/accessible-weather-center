@@ -237,7 +237,7 @@ Walks the storms the Weather Service's radars see near home and your favorites (
 - `Home` / `End` — first / last storm
 - `Enter` — everything below, in one go, and the storm reports near its track, the newest three and how many more: *"Storm reports near its track: tornado at 9:26 PM near Mayfield, by an emergency manager."*
 - `R` — rotation: how strong, how tight, and how near the ground
-- `H` — hail: how big, and how likely
+- `H` — hail: how big, and how likely. Where NOAA's mosaic of all radars combined (see [Hail and rotation near your places](#hail-and-rotation-near-your-places)) disagrees with the radar, `H` adds the mosaic's estimate after the radar's own: *"Hail up to 2 inches, hen egg size. A 100 percent chance of severe hail, 100 percent of any hail. NOAA's mosaic of all radars combined estimates hail up to 1 inch, quarter size, within 10 miles of the storm."* It's added only when the two differ by a quarter inch or more and either is penny size or larger, so you'll hear it for some storms and not others; neither estimate is the truth, so both are said. The radar's *"No large hail expected"* agrees with anything under three quarters of an inch. The mosaic's time is said only when it's more than two minutes from the scan's.
 - `S` — structure: how tall the storm is, its core, and how much rain and hail it holds. (Elsewhere in the app `S` is tonight's sky; here it means structure.)
 - `T` — trend: what changed over the last 20 minutes, such as tops falling or rotation strengthening
 - `P` — past scans, newest first, three at a time; press again for earlier ones
@@ -306,7 +306,7 @@ Coming back to the mode fetches the list again and starts at the newest. With no
 
 Plays a past storm back from the Weather Service's radar archive, scan by scan, narrated as the radars are live: what the radar detected, how it changed, and where the storms were from the town it hit. It's for learning what a tornadic storm sounds like on the radar, or going over one again.
 
-It starts with a list of past storms, each with its date and radar: *"Mayfield, Kentucky, December 10, 2021, from the Paducah radar."* `↑` and `↓` choose one and `Enter` starts it; nothing starts until you press `Enter`. The archive begins in 2020, so the last row says why Joplin and Moore aren't there; they'll come with the radar's full-detail data. From 2022 the archive keeps a radar's mesocyclones and storm tracking but no tornado signatures or hail, and a storm from then says so in the list and when it starts.
+It starts with a list of past storms, each with its date and radar: *"Mayfield, Kentucky, December 10, 2021, from the Paducah radar."* `↑` and `↓` choose one and `Enter` starts it; nothing starts until you press `Enter`. The archive begins in 2020, so the last row says why Joplin and Moore aren't there; they'll come with the radar's full-detail data. From 2022 the archive keeps a radar's rotation and storm tracking but not its tornado signatures or hail estimates, and a storm from then says so in the list and when it starts: *"For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates. NOAA's mosaic still gives hail and rotation near Rolling Fork."*
 
 Starting it says *"Getting the archived scans for Mayfield, about 21 of them."*, and *"Still getting them."* if it takes a while; `Escape` cancels. Then it plays at once, from the first scan: *"Replay of Mayfield, December 10, 2021, from 9:23 PM, 21 scans from the Paducah radar. Space pauses. Replay, 9:23 PM. …"* Each scan after says its time first, *"Replay, 9:29 PM."*, then what's new, or *"nothing new"*. The next scan comes once the last has had time to be said: at least 8 seconds, longer when there's more to say. Focus goes to the replay's storms.
 
@@ -318,6 +318,8 @@ Starting it says *"Getting the archived scans for Mayfield, about 21 of them."*,
 - `W` — where the replay is: the storm, the scan, its time, whether it's playing, and the speed
 - `↑` `↓`, `Home`, `End`, `Enter`, `R`, `H`, `S`, `T`, `P`, `V` and `O` — the replay's storms, as in [Storms mode](#storms-mode), at the replay's time. What they say starts *"Replay, 9:29 PM:"*.
 - `Escape` — end the replay: *"Replay ended. Back to live."*, and back to the list of past storms. What it hadn't said yet is dropped.
+
+Each new scan also tells what NOAA's mosaic of all radars combined showed near the storm's town at that time, as it would near your places live (see [Hail and rotation near your places](#hail-and-rotation-near-your-places)), naming the town: *"Replay, 9:30 PM. … Very strong rotation passed 2 miles southwest of Mayfield in the last hour, near the ground, strength 38. The radar sees spin, not a tornado. From all radars combined, NOAA's mosaic."* The mosaic's time is left out when the scan's heading already said it. Stepping back and forward again doesn't tell it again. The mosaic is kept from October 2020, so the Rolling Fork replay has it and older storms won't.
 
 At the end: *"End of the replay, 9:29 PM. Space or less than to run it again, Escape to go back to live."*
 
@@ -346,14 +348,21 @@ The radar's lowest beam leaves the ground at half a degree, and the earth curves
 
 #### Layers
 
-The cursor reads *Rain and snow* to start with: the radar map the rest of Map Navigation reads. `L` steps through four more, `Shift+L` back, each from one Weather Service radar's lowest sweep, as the radar measured it:
+The cursor reads *Rain and snow* to start with: the radar map the rest of Map Navigation reads. `L` steps through six more, `Shift+L` back. The first four are from one Weather Service radar's lowest sweep, as the radar measured it:
 
 - *Reflectivity*: how much the radar's beam is sent back, in dBZ. *"42 dBZ, heavy precipitation."* Higher is heavier rain or hail; under about 5 is very faint.
 - *Velocity*: how fast the air is moving toward or away from the radar, in knots. *"48 knots toward the radar."* Only the part of the wind along the beam shows, so a wind straight across it reads near nothing. Under 3 knots is *nearly still*. A rotating storm shows as fast toward and fast away close together.
 - *Storm-relative velocity*: velocity less the storms' own motion, so the spin inside a storm stands out from its travel. The motion is the mean of the storms that radar is tracking, said when you choose the layer. With no storm moving on that radar, it is the velocity as measured, and says so.
 - *Correlation coefficient*: how alike the things in the beam are, from 0 to 1. *"Correlation 0.97, uniform, like rain or snow."* 0.85 up to 0.95 is mixed sizes, such as hail or melting snow; under 0.85 is very mixed: insects, birds, clutter or debris. The radar can't tell which.
 
-Choosing a layer says its name, where it is of the five, which radar and which scan, and the value under the cursor: *"Velocity, 3 of 5, the Paducah radar's 9:42 PM scan. Here: 48 knots toward the radar."* A scan not yet fetched says *"getting the Paducah radar's scan"*, and the value once it comes, unless you've pressed another key; then the next press has it. The first move after a change names the layer once.
+The last two are from NOAA's mosaic of all radars combined (MRMS), made every two minutes for the whole country. They aren't one radar's, so they have no radar, no beam height, and no past scans:
+
+- *Hail size*: the largest hail the radars estimate there, to the quarter inch. *"Hail up to 0.75 inches, penny size."* Choosing it says once that it's estimated. In radar terms it's MESH, the maximum estimated size of hail.
+- *Rotation track*: the strongest spin near the ground over the last hour, as a strength: weak from 10, moderate from 15, strong from 20, very strong from 30. *"Strong rotation in the last hour, strength 25."* The plain words say the radar sees spin, not a tornado.
+
+These read the largest value in a box around the cursor that grows with the step, so a 10-mile step doesn't jump over the hail; `Enter` says where in the box the largest is. A file 10 minutes old or more says its age. When NOAA has no current file, that's said, never that there's no hail.
+
+Choosing a layer says its name, where it is of the seven, which radar and which scan, and the value under the cursor: *"Velocity, 3 of 5, the Paducah radar's 9:42 PM scan. Here: 48 knots toward the radar."* A scan not yet fetched says *"getting the Paducah radar's scan"*, and the value once it comes, unless you've pressed another key; then the next press has it. The first move after a change names the layer once.
 
 With a radar layer, each arrow press says the value in place of the rain. The radar is the nearest to the cursor, and stays that radar until another is 10 miles nearer, so crossing between two radars doesn't keep switching; when it does switch, the press starts with *"Now from the St. Louis radar."* A scan 15 minutes old or more says so: *"Scan 40 minutes old."*, and in hours, then days, for a radar that has been off a long while. A scan that couldn't be fetched says so once, and isn't asked for again for a minute; one that hasn't come yet says *"isn't ready yet; press again in a moment."* Past the radar's reach it says so, and *"Range folded"* is where the radar can't tell how far away what it sees is.
 
@@ -382,6 +391,11 @@ The key, at the bottom left, has a word for every colour:
 - *Reflectivity*: the Weather Service's colours, from cyan and blue for light, at 5 dBZ, through green from 20, yellow and orange from 35, red from 50 (heavy), to magenta from 65 (extreme), then purple, then white. Nothing under 5 is drawn.
 - *Velocity* and *storm-relative velocity*: green toward the radar and red away, each lighter the faster, with 10, 30 and 50 knots marked. Toward is always the lighter of the two at the same speed, so the sides differ in lightness as well as colour, and a dark line is drawn where they meet. Grey is nearly still; range folded is purple and striped. *Velocity colours*, in Settings → General → Display, makes it blue toward and orange away instead, for colour-blind eyes.
 - *Correlation coefficient*: pink for uniform, 0.95 and over; teal for mixed, 0.85 to 0.95; violet for very mixed, under 0.85.
+
+- *Hail size*: from a quarter inch, green; from three quarters, yellow; from 1 inch, orange; from 1.75, red; from 2.5, magenta. Nothing under a quarter inch is drawn.
+- *Rotation track*: weak, 10 to 15, yellow; moderate, 15 to 20, orange; strong, 20 to 30, red; very strong, 30 and over, magenta. Nothing under 10 is drawn.
+
+The mosaic layers draw NOAA's file for 150 miles around home, always on the dark map. The corner says the layer, the file's time and the largest: *"Hail size, NOAA mosaic, 9:24 PM, largest 1 inch"*, and the description says where: *"The largest hail size estimated within 150 miles of Springfield is 1 inch, quarter size, 5 miles west of Springfield."* With no file to draw, the map is left bare and says why, never showing today's rain in its place. In a replay they draw the mosaic at the replay's time, or say it isn't kept that far back.
 
 With *High contrast* on, the layer is drawn solid, every reflectivity step the key names is outlined in black, and the key and time sit on black with a white border.
 
@@ -536,6 +550,15 @@ Both have a quiet notification, the radar's name first, and no sound of their ow
 A tornado signature gets its own sound, three quick pings and a quieter repeat, and an urgent desktop notification. Strong rotation and large hail get the radar's usual ping and a notification; routine news gets them only for a storm within 30 miles of one of your places, or passing that close within the hour. Notifications are short and in plain words: *"Possible tornado, 5 miles north-northeast of you."*
 
 These have their own switch, Settings → What to tell me → *Announce what the radars detect in storms*, so either kind can be heard without the other. Like the storms above, this is the radar's reading, not a warning. A tornado signature often comes before a tornado warning, and sometimes no tornado follows. It is told politely, never as an alert, and it never brings the window forward.
+
+### Hail and rotation near your places
+
+The app also reads NOAA's mosaic of all radars combined (MRMS) around home and your favorites every two minutes, and tells you when it shows, within 3 miles of one of them:
+
+- **Hail**, estimated three quarters of an inch or larger: *"Hail up to 1 inch, quarter size, estimated, 3 miles southwest of you. From all radars combined, NOAA's mosaic at 9:28 PM."* It's said again only when it reaches a larger named size, *"Hail near you getting larger: …"*, and once it has been under three quarters for 10 minutes, *"The hail near you has ended."*
+- **Rotation that passed**, moderate or stronger on the mosaic's track of spin near the ground over the last hour: *"Very strong rotation passed 2 miles southwest of you in the last hour, near the ground, strength 38. The radar sees spin, not a tornado."* It's said again only when it's a band stronger, and forgotten after an hour with none near.
+
+Where the hail or spin *is*, not where a storm may go: storms heading your way are the radar detections' news above. Hail of 2 inches or more and strong or very strong rotation are urgent; the rest are routine, and *How much to tell* chooses which you hear. Each plays the radar's usual ping, except the hail ending, which is quiet unless it was 2 inches or more, and each has a notification, so they reach you in the tray. They go with *Announce what the radars detect in storms*, in the same radar words. Like the rest, this is the radar's reading, not a warning.
 
 ### Storm reports
 
