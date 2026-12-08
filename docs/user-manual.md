@@ -346,8 +346,6 @@ While you're stepped back, everything reads that scan: the arrows, `Enter` (whic
 
 `Space` loops the scans on the map, oldest to newest, a little over half a second each and longer on the newest, and says what it's looping: *"Looping the last 12 velocity scans from the Paducah radar, 8:31 PM to 9:29 PM. Space stops."* The map's description says the same while it loops, and doesn't change with each scan. `Space` again stops it, as do the arrows, `Enter`, `Home`, `L`, `[` and `]`, `Escape`, leaving for another mode, or closing Map Navigation; the map goes back to the scan you were on. `,` or `.` stops it too, and steps from the scan it was showing, so you can pause on one. Shift and your screen reader's keys leave it running. With *Reduce motion* on, there's no loop: `Space` says so, and `,` and `.` step through the same scans.
 
-The web version can't fetch past scans until the server allows it, and says they couldn't be loaded.
-
 #### The layer on the map
 
 A radar layer is also drawn on Map Navigation's map, in place of the rain and snow, and stays there in every mode until you choose *Rain and snow* again. Leaving the Grid Explorer for another mode says it once: *"The map is showing velocity."*, and a note under that mode's list says the same, and that `L` in the Grid Explorer changes it. The map's description, for screen readers, says what's drawn: the layer, the radar, the scan's time and age, the colours, and how far the radar reaches. Nothing is drawn past that.
