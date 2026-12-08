@@ -183,7 +183,8 @@ export function readRadial(data: ArrayBuffer | Uint8Array): RadialField | null {
   };
 }
 
-function radialLookup(starts: Float32Array, widths: Float32Array): Int16Array {
+/** The radial under each tenth of a degree. */
+export function radialLookup(starts: Float32Array, widths: Float32Array): Int16Array {
   const lookup = new Int16Array(3600).fill(-1);
   for (let r = 0; r < starts.length; r++) {
     const from = Math.round(starts[r] * 10);
