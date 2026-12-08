@@ -183,6 +183,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

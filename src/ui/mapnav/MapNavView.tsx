@@ -34,6 +34,8 @@ import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } 
 import { radarLinkNow } from "../../radar/reports/radarLink";
 import { RadarPictures } from "../../radar/level3/pictures";
 import { RadarHistory } from "../../radar/level3/history";
+import type { MrmsFields } from "../../radar/mrms/source";
+import { isMosaicLayer } from "../../radar/mrms/layerWords";
 import { GridLayerReader, type LayerRows, type ReadContext } from "./gridLayer";
 import { layerWord, type MapLayer } from "../../radar/level3/mapLayer";
 import {
@@ -131,6 +133,8 @@ interface Props {
   pictures?: RadarPictures;
   /** The radar's past scans, for stepping back and the loop. One is made if not given. */
   history?: RadarHistory;
+  /** NOAA's mosaic, for the Grid Explorer's hail and rotation layers; without it they aren't offered. */
+  mosaic?: MrmsFields;
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
@@ -165,6 +169,7 @@ export function MapNavView({
   reports = NO_REPORTS,
   pictures,
   history,
+  mosaic,
   active,
   onModeChange,
   replayIO,
@@ -220,7 +225,7 @@ export function MapNavView({
   const [highlightCoord, setHighlightCoord] = useState<LatLon | null>(null);
   /** The layer the grid reads, kept while Map Navigation is mounted. */
   const layerReaderRef = useRef<GridLayerReader | null>(null);
-  layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures(), history ?? new RadarHistory());
+  layerReaderRef.current ??= new GridLayerReader(pictures ?? new RadarPictures(), history ?? new RadarHistory(), { mosaic });
   const [layerRows, setLayerRows] = useState<LayerRows>(() => layerReaderRef.current!.rows);
   /**
    * A replay loaded, playing or paused: the map and the Grid Explorer read
@@ -235,7 +240,8 @@ export function MapNavView({
       session: replaySession,
       reader: new GridLayerReader(replaySession.pictures, replaySession.history, {
         replay: { name: replaySession.event.short, site: replaySession.event.site },
-        layer: layerReaderRef.current.layer
+        layer: layerReaderRef.current.layer,
+        mosaic
       })
     };
   }
@@ -780,8 +786,8 @@ export function MapNavView({
       const rs = replayRef.current.session;
       const layerCtx = (): ReadContext =>
         rs
-          ? { sites: [rs.event.site], wording: settings.get().radarWording, now: rs.time, timeZone: rs.event.timeZone }
-          : { sites: radarSitesRef.current, wording: settings.get().radarWording, now: new Date(), timeZone: place.timeZone };
+          ? { sites: [rs.event.site], wording: settings.get().radarWording, now: rs.time, timeZone: rs.event.timeZone, stepMi: gridStepMi }
+          : { sites: radarSitesRef.current, wording: settings.get().radarWording, now: new Date(), timeZone: place.timeZone, stepMi: gridStepMi };
       const mark = rs ? "Replay: " : "";
       const marked = (later: Promise<string | null> | null) => (later && rs ? later.then((t) => (t ? mark + t : t)) : later);
       // A scan fetched for this press is said when it lands, unless a key
@@ -861,6 +867,10 @@ export function MapNavView({
         };
         if (reader.layer === "rain") {
           announcer.announce("The loop is of the radar's own layers; L chooses one.", "navigation");
+          return;
+        }
+        if (isMosaicLayer(reader.layer)) {
+          announcer.announce("The mosaic layers have no loop; L chooses another.", "navigation");
           return;
         }
         if (reader.loopFrames()) {

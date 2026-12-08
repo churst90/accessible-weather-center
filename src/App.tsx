@@ -1890,6 +1890,7 @@ export default function App() {
             announcer={services.announcer}
             settings={services.settings}
             radar={services.radarNarration}
+            mosaic={services.mrms}
             radarPlaces={() => narrationPlaces(services.places.list())}
             recentReports={() => services.stormReports.recentReports()}
             watchProbs={(n) => services.watchProbs.get(n)}

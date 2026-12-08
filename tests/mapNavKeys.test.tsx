@@ -261,7 +261,7 @@ test("L changes the grid's layer; a scan that lands after another key is said fo
     const hint = document.getElementById("mapnav-grid-hint")!.textContent;
     const row = (label: string) =>
       [...document.querySelectorAll("dt")].find((d) => d.textContent === label)?.nextElementSibling?.textContent;
-    assert.equal(row("Layer"), "Rain and snow, from the radar mosaic");
+    assert.equal(row("Layer"), "Rain and snow, from RainViewer");
 
     said.length = 0;
     const l = keyOn(group, "l");

@@ -15,10 +15,11 @@ import type { RadarWording } from "./narrate";
 import { ageWords } from "./stormList";
 import type { BoxValue } from "./radial";
 import type { PictureKind } from "./pictures";
+import type { MosaicLayer } from "../mrms/layerWords";
 
-export type GridLayer = "rain" | PictureKind;
+export type GridLayer = "rain" | PictureKind | MosaicLayer;
 
-/** In the order L steps through them. */
+/** In the order L steps through them; the mosaic's own follow, where it's read. */
 export const GRID_LAYERS: readonly GridLayer[] = ["rain", "reflectivity", "velocity", "srv", "cc"];
 
 export const LAYER_NAME: Record<GridLayer, string> = {
@@ -26,7 +27,9 @@ export const LAYER_NAME: Record<GridLayer, string> = {
   reflectivity: "Reflectivity",
   velocity: "Velocity",
   srv: "Storm-relative velocity",
-  cc: "Correlation coefficient"
+  cc: "Correlation coefficient",
+  hail: "Hail size",
+  rotation: "Rotation track"
 };
 
 /** Under this many knots either way, the air is said to be nearly still. */

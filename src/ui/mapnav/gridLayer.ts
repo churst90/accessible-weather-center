@@ -19,11 +19,17 @@
  *
  * A replay's reader reads the replay's pictures, from the event's radar
  * only, at the replay's time: its newest scan is the replay's latest so far,
- * and the mosaic, which isn't archived, isn't among its layers.
+ * and the rain map, which isn't archived, isn't among its layers.
+ *
+ * "Hail size" and "Rotation track" are NOAA's multi-radar mosaic, given
+ * one (`opts.mosaic`): all radars combined, so no radar is chosen. The
+ * cursor reads the largest value in its box, half a step each way, so a
+ * track a mile wide isn't stepped over. A replay reads the mosaic at its
+ * time. They have no past scans or loop here.
  */
 import type { LatLon } from "../../core/types";
 import { beamHeightFt, roundBeamFt, type RadarSite } from "../../core/radar/beam";
-import { haversineMiles } from "../../core/radar/TileMath";
+import { boxAround, haversineMiles } from "../../core/radar/TileMath";
 import { formatLocalTime } from "../../core/time";
 import * as said from "../../core/said";
 import { ageWords, OLD_SCAN_MS } from "../../radar/level3/stormList";
@@ -33,6 +39,12 @@ import { PRODUCT, type PictureKind, type PictureState, type RadarPictures, type 
 import { RadarHistory } from "../../radar/level3/history";
 import { boxWords, GRID_LAYERS, LAYER_NAME, mphWords, scanAgeWords, type GridLayer } from "../../radar/level3/layerWords";
 import type { MapLayer } from "../../radar/level3/mapLayer";
+import type { MosaicSource, MrmsState } from "../../radar/mrms/source";
+import { largestNear } from "../../radar/mrms/near";
+import {
+  boxWhereWords, isMosaicLayer, MOSAIC_ARCHIVE_FROM, MOSAIC_KIND, MOSAIC_LAYERS, mosaicExplainWords, mosaicFirstWords, mosaicWords, OLD_MOSAIC_MS,
+  type MosaicLayer
+} from "../../radar/mrms/layerWords";
 
 /** Another radar must be this much nearer before the cursor changes to it. */
 export const SWITCH_MARGIN_MI = 10;
@@ -40,6 +52,9 @@ export const SWITCH_MARGIN_MI = 10;
 export const REACH_MI = 186;
 /** Another layer's scan within this of the one stepped back to is the same moment. */
 export const SAME_SCAN_MS = 4 * 60_000;
+
+/** A mosaic window read for the cursor reaches this far, so moving on doesn't read the file again. */
+export const MOSAIC_WINDOW_MI = 40;
 
 export type TimeMove = "older" | "newer" | "oldest" | "newest";
 
@@ -49,6 +64,8 @@ export interface ReadContext {
   now: Date;
   /** The place's zone, for scan times. */
   timeZone: string | null | undefined;
+  /** How far a press moves the cursor: the mosaic's layers read half that each way. */
+  stepMi?: number;
 }
 
 /** What a replay's reader is of. */
@@ -103,6 +120,17 @@ function motionWords(motion: StormMotion | "none" | "unknown" | undefined): stri
   return ` The storms' motion is taken off: toward the ${said.compass(motion.towardDeg).speech} at ${Math.round(motion.kt)} knots.`;
 }
 
+/** Half a step each way, and never under half a mile. */
+const boxMi = (ctx: ReadContext) => Math.max(0.5, (ctx.stepMi ?? 1) / 2);
+
+/** "2.5 miles", "1 mile" */
+const milesWords = (mi: number) => (mi === 1 ? "1 mile" : `${mi} miles`);
+
+const capitalFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Sentences joined, leaving out the empty ones. */
+const sentences = (...parts: string[]) => parts.filter(Boolean).join(" ");
+
 /** The scan nearest `time`, within `SAME_SCAN_MS`, or -1. */
 function nearest(frames: readonly RadialField[], time: number): number {
   let best = -1;
@@ -130,18 +158,31 @@ export class GridLayerReader {
   private fresh = false;
   /** Counts the reads, so a scan landing for an earlier one leaves the rows alone. */
   private asked = 0;
-  rows: LayerRows = { layer: `${LAYER_NAME.rain}, from the radar mosaic`, value: null };
+  rows: LayerRows = { layer: `${LAYER_NAME.rain}, from RainViewer`, value: null };
   /** The picture last handed to the map, handed again while it's the same. */
   private shown: MapLayer | null = null;
   private readonly replay: ReplayRead | null;
   /** The layers L steps through. */
   private readonly layers: readonly GridLayer[];
+  private readonly mosaic: MosaicSource | null;
+  /** The mosaic layers chosen before: L to one again says less. */
+  private readonly mosaicTold = new Set<MosaicLayer>();
+  /** The next hail size says it's estimated: the first after L. */
+  private estimatedDue = false;
+  /** The old file's age last said on a move, so a walk doesn't say it at every press. */
+  private oldTold: { time: number; age: number } | null = null;
 
-  constructor(pictures: RadarPictures, history: RadarHistory = new RadarHistory(), opts: { replay?: ReplayRead; layer?: GridLayer } = {}) {
+  constructor(
+    pictures: RadarPictures,
+    history: RadarHistory = new RadarHistory(),
+    opts: { replay?: ReplayRead; layer?: GridLayer; mosaic?: MosaicSource } = {}
+  ) {
     this.pictures = pictures;
     this.history = history;
     this.replay = opts.replay ?? null;
-    this.layers = this.replay ? GRID_LAYERS.filter((l) => l !== "rain") : GRID_LAYERS;
+    this.mosaic = opts.mosaic ?? null;
+    const all = this.mosaic ? [...GRID_LAYERS, ...MOSAIC_LAYERS] : GRID_LAYERS;
+    this.layers = this.replay ? all.filter((l) => l !== "rain") : all;
     const layer = opts.layer ?? this.layers[0];
     this.chosen = this.layers.includes(layer) ? layer : this.layers[0];
     if (this.replay) {
@@ -168,7 +209,7 @@ export class GridLayerReader {
   /** Holds the scan `field` is of, as the one stepped to: the loop's frame, when a step pauses it. */
   hold(field: RadialField): void {
     const kind = this.chosen;
-    const frames = this.site && kind !== "rain" ? this.timeline(this.site, kind) : null;
+    const frames = this.site && kind !== "rain" && !isMosaicLayer(kind) ? this.timeline(this.site, kind) : null;
     if (!frames) return;
     const t = field.scanTime.getTime();
     this.back = t === frames[frames.length - 1].scanTime.getTime() ? null : t;
@@ -244,20 +285,22 @@ export class GridLayerReader {
     return this.chosen;
   }
 
-  /** What the map draws: the layer from the cursor's radar, once its scan is held. Null for the mosaic. */
+  /** What the map draws: the layer from the cursor's radar, once its scan is held. Null for the rain map and the mosaic. */
   picture(): MapLayer | null {
-    if (this.chosen === "rain" || !this.site) return (this.shown = null);
-    const state = this.current(this.site, this.chosen);
+    const kind = this.chosen;
+    if (kind === "rain" || isMosaicLayer(kind) || !this.site) return (this.shown = null);
+    const state = this.current(this.site, kind);
     if (state.state !== "ready") return (this.shown = null);
-    const step = this.stepOf(this.site, this.chosen, state.field);
+    const step = this.stepOf(this.site, kind, state.field);
     const s = this.shown;
-    if (s && s.kind === this.chosen && s.field === state.field && s.siteName === this.site.name && s.step?.index === step?.index && s.step?.count === step?.count) return s;
-    return (this.shown = { kind: this.chosen, field: state.field, siteName: this.site.name, ...(step ? { step } : {}) });
+    if (s && s.kind === kind && s.field === state.field && s.siteName === this.site.name && s.step?.index === step?.index && s.step?.count === step?.count) return s;
+    return (this.shown = { kind, field: state.field, siteName: this.site.name, ...(step ? { step } : {}) });
   }
 
-  /** Asks for the newest scan of what the map shows; null when it shows the mosaic. */
+  /** Asks for the newest scan of what the map shows; null when it shows the rain map or the mosaic. */
   refresh(): Promise<unknown> | null {
-    return this.chosen === "rain" || !this.site ? null : this.loadCurrent(this.site, this.chosen);
+    const kind = this.chosen;
+    return kind === "rain" || isMosaicLayer(kind) || !this.site ? null : this.loadCurrent(this.site, kind);
   }
 
   /**
@@ -268,7 +311,7 @@ export class GridLayerReader {
   loopFrames(): MapLayer[] | null {
     const site = this.site;
     const kind = this.chosen;
-    if (kind === "rain" || !site) return null;
+    if (kind === "rain" || isMosaicLayer(kind) || !site) return null;
     const frames = this.timeline(site, kind);
     if (!frames || frames.length < 2) return null;
     const live = kind === "srv" ? this.pictures.peek(site.id, "srv") : null;
@@ -289,7 +332,7 @@ export class GridLayerReader {
   loadLoop(): Promise<unknown> | null {
     const site = this.site;
     const kind = this.chosen;
-    if (kind === "rain" || !site) return null;
+    if (kind === "rain" || isMosaicLayer(kind) || !site) return null;
     return Promise.all([this.history.load(site.id, PRODUCT[kind]), this.pictures.load(site.id, kind)]);
   }
 
@@ -299,6 +342,7 @@ export class GridLayerReader {
     const asked = this.asked;
     const kind = this.chosen;
     if (kind === "rain") return { now: "Past scans are of the radar's own layers; L chooses one.", later: null };
+    if (isMosaicLayer(kind)) return { now: "Past scans aren't held for the mosaic layers; L chooses another.", later: null };
     if (move === "newest" && this.back == null) {
       return { now: `Already ${this.newestWords}.`, later: null };
     }
@@ -366,7 +410,7 @@ export class GridLayerReader {
 
   private setRows(kind: PictureKind | null, site: RadarSite | null, state: PictureState | null, value: string | null, ctx: ReadContext): void {
     if (!kind) {
-      this.rows = { layer: `${LAYER_NAME.rain}, from the radar mosaic`, value: null };
+      this.rows = { layer: `${LAYER_NAME.rain}, from RainViewer`, value: null };
       return;
     }
     const from = !site ? "no radar reaches here" : state?.state === "ready" ? this.scanOf(site, kind, state, ctx) : state?.state === "failed" ? `no scan from the ${site.name} radar` : `getting the ${site.name} radar's scan`;
@@ -396,11 +440,12 @@ export class GridLayerReader {
     const kind = this.chosen;
     if (kind === "rain") {
       this.site = null;
-      // The mosaic has no past here; another layer starts at the newest.
+      // The rain map has no past here; another layer starts at the newest.
       this.back = null;
       this.setRows(null, null, null, null, ctx);
-      return { now: `${name}, from the radar mosaic.`, later: null };
+      return { now: `${name}, from RainViewer.`, later: null };
     }
+    if (isMosaicLayer(kind)) return this.stepMosaic(kind, name, at, ctx);
     this.fresh = true;
     if (!this.replay && ctx.sites.length === 0) {
       this.setRows(kind, null, null, null, ctx);
@@ -431,11 +476,12 @@ export class GridLayerReader {
 
   /**
    * A move's words for the layer: `lead` before the position (the radar
-   * changed), `value` after it. Null for the mosaic, which the caller reads.
+   * changed), `value` after it. Null for the rain map, which the caller reads.
    */
   brief(at: LatLon, ctx: ReadContext): { lead: string; value: string; later: Promise<string | null> | null } | null {
     const kind = this.chosen;
     if (kind === "rain") return null;
+    if (isMosaicLayer(kind)) return this.briefMosaic(kind, at, ctx);
     this.asked += 1;
     const before = this.site;
     const site = (this.site = this.back != null && before ? before : this.radarFor(ctx.sites, at, before));
@@ -461,10 +507,11 @@ export class GridLayerReader {
     return { lead, value: `Getting the ${site.name} radar's scan.`, later: this.whenLoaded(kind, site, at, ctx, (_s, v) => named(v)) };
   }
 
-  /** Enter: the value first, then where it's from. Null for the mosaic. */
+  /** Enter: the value first, then where it's from. Null for the rain map. */
   full(at: LatLon, ctx: ReadContext): Readout | null {
     const kind = this.chosen;
     if (kind === "rain") return null;
+    if (isMosaicLayer(kind)) return this.fullMosaic(kind, at, ctx);
     this.asked += 1;
     const site = (this.site = this.back != null && this.site ? this.site : this.radarFor(ctx.sites, at, this.site));
     if (!site) return { now: `${LAYER_NAME[kind]}: no radar reaches here.`, later: null };
@@ -498,6 +545,178 @@ export class GridLayerReader {
       };
     }
     void this.loadCurrent(site, kind);
+    return { now: words(state), later: null };
+  }
+
+  /** When the mosaic is read: a replay's time, or the newest. */
+  private mosaicTime(ctx: ReadContext): number | undefined {
+    return this.replay ? ctx.now.getTime() : undefined;
+  }
+
+  /** The mosaic around `at`, from what's held. */
+  private peekMosaic(layer: MosaicLayer, at: LatLon, ctx: ReadContext): MrmsState {
+    return this.mosaic!.peek(MOSAIC_KIND[layer], boxAround(at, boxMi(ctx)), this.mosaicTime(ctx));
+  }
+
+  /** The mosaic around `at`, fetched if need be: newer, if it's due. */
+  private loadMosaic(layer: MosaicLayer, at: LatLon, ctx: ReadContext): Promise<MrmsState> {
+    const box = boxAround(at, boxMi(ctx));
+    const wide = boxAround(at, Math.max(MOSAIC_WINDOW_MI, boxMi(ctx) + 10));
+    const t = this.mosaicTime(ctx);
+    const kind = MOSAIC_KIND[layer];
+    return t === undefined ? this.mosaic!.load(kind, box, wide) : this.mosaic!.loadAt(kind, box, t, wide);
+  }
+
+  /** "all radars combined, NOAA's mosaic at 9:24 PM", in a replay "…, in the Mayfield replay". */
+  private mosaicOf(state: MrmsState & { state: "ready" }, ctx: ReadContext): string {
+    const time = formatLocalTime(new Date(state.field.time), ctx.timeZone);
+    return `all radars combined, NOAA's mosaic at ${time}${this.replay ? `, in the ${this.replay.name} replay` : ""}`;
+  }
+
+  /** Why there's no value: the mosaic not loaded, not current, or not archived for a replay's time. */
+  private mosaicMissing(state: MrmsState & { state: "failed" | "none" }, ctx: ReadContext): string {
+    if (state.state === "failed") return "NOAA's mosaic couldn't be loaded.";
+    if (!this.replay) return "No current file from NOAA's mosaic.";
+    return ctx.now.getTime() < MOSAIC_ARCHIVE_FROM ? "No mosaic: NOAA's is kept from October 2020 on." : "No file from NOAA's mosaic at this time.";
+  }
+
+  /**
+   * The value in the cursor's box as a sentence, or null while it's
+   * fetched. L and the arrows say where in the box the largest is when it
+   * isn't at the cursor, and the file's age when it's old: L always, an
+   * arrow once a file and again each 10 minutes older. Enter says neither,
+   * as it has sentences of its own for both.
+   */
+  private mosaicValue(layer: MosaicLayer, state: MrmsState, at: LatLon, ctx: ReadContext, how: "step" | "move" | "enter"): string | null {
+    if (state.state === "loading") return null;
+    if (state.state !== "ready") return this.mosaicMissing(state, ctx);
+    const read = largestNear(MOSAIC_KIND[layer], state.field, at, boxMi(ctx));
+    const where = how === "enter" ? null : boxWhereWords(read, 0.5);
+    const estimated = how !== "enter" && this.estimatedDue;
+    if (layer === "hail" && read.kind === "value" && how !== "enter") this.estimatedDue = false;
+    const words = mosaicWords(layer, read, ctx.wording, { estimated, ...(where ? { where } : {}) });
+    const age = ctx.now.getTime() - state.field.time;
+    let old = "";
+    if (how !== "enter" && !this.replay && age >= OLD_MOSAIC_MS) {
+      const told = this.oldTold;
+      if (how === "step" || !told || told.time !== state.field.time || age - told.age >= OLD_MOSAIC_MS) {
+        old = ` Mosaic ${ageWords(age)} old.`;
+        this.oldTold = { time: state.field.time, age };
+      }
+    }
+    return `${words}.${old}`;
+  }
+
+  private setMosaicRows(layer: MosaicLayer, state: MrmsState, value: string | null, ctx: ReadContext): void {
+    const time = state.state === "ready" ? formatLocalTime(new Date(state.field.time), ctx.timeZone) : "";
+    const from =
+      state.state === "ready" ? `NOAA mosaic at ${time}`
+      : state.state === "loading" ? "getting NOAA's mosaic"
+      : state.state === "failed" ? "NOAA's mosaic couldn't be loaded"
+      : "no mosaic file";
+    this.rows = { layer: `${LAYER_NAME[layer]}, ${from}${this.replay ? `, the ${this.replay.name} replay` : ""}`, value: value ?? "Not yet" };
+  }
+
+  /** The mosaic's words once it's loaded, said if nothing was pressed meanwhile. */
+  private whenMosaic(
+    layer: MosaicLayer,
+    at: LatLon,
+    ctx: ReadContext,
+    how: "step" | "move",
+    say: (state: MrmsState, value: string) => string
+  ): Promise<string | null> {
+    const asked = this.asked;
+    return this.loadMosaic(layer, at, ctx).then((state) => {
+      const value = this.mosaicValue(layer, state, at, ctx, how) ?? "NOAA's mosaic isn't ready yet; press again in a moment.";
+      if (asked === this.asked) this.setMosaicRows(layer, state, value, ctx);
+      return say(state, value);
+    });
+  }
+
+  /**
+   * L to a mosaic layer: its name, where it's from, and its value here. The
+   * first time in a session also says "all radars combined" and that hail
+   * is estimated; the rotation track's spin sentence is said every time.
+   */
+  private stepMosaic(layer: MosaicLayer, name: string, at: LatLon, ctx: ReadContext): Readout {
+    // All radars combined: none is chosen, and there's no past here.
+    this.site = null;
+    this.back = null;
+    this.fresh = true;
+    this.estimatedDue = true;
+    const before = this.mosaicTold.has(layer);
+    this.mosaicTold.add(layer);
+    const first = before && layer === "hail" ? "" : mosaicFirstWords(layer, ctx.wording);
+    const from = (s: MrmsState & { state: "ready" }) =>
+      before
+        ? `NOAA's mosaic at ${formatLocalTime(new Date(s.field.time), ctx.timeZone)}${this.replay ? `, in the ${this.replay.name} replay` : ""}`
+        : `from ${this.mosaicOf(s, ctx)}`;
+    const state = this.peekMosaic(layer, at, ctx);
+    const value = this.mosaicValue(layer, state, at, ctx, "step");
+    this.setMosaicRows(layer, state, value, ctx);
+    if (state.state === "ready") {
+      this.fresh = false;
+      void this.loadMosaic(layer, at, ctx);
+      return { now: sentences(`${name}, ${from(state)}.`, first, `Here: ${value}`), later: null };
+    }
+    if (value != null) return { now: `${name}. ${value}`, later: null };
+    return {
+      now: `${name}: getting NOAA's mosaic.`,
+      later: this.whenMosaic(layer, at, ctx, "step", (s, v) => {
+        if (s.state !== "ready") return v;
+        this.fresh = false;
+        return sentences(first, `Here: ${v} ${capitalFirst(from(s))}.`);
+      })
+    };
+  }
+
+  private briefMosaic(layer: MosaicLayer, at: LatLon, ctx: ReadContext): { lead: string; value: string; later: Promise<string | null> | null } {
+    this.asked += 1;
+    const named = (v: string) => {
+      if (!this.fresh) return v;
+      this.fresh = false;
+      return `${LAYER_NAME[layer]}: ${v}`;
+    };
+    const state = this.peekMosaic(layer, at, ctx);
+    const value = this.mosaicValue(layer, state, at, ctx, "move");
+    this.setMosaicRows(layer, state, value, ctx);
+    if (value != null) {
+      void this.loadMosaic(layer, at, ctx);
+      return { lead: "", value: state.state === "ready" ? named(value) : value, later: null };
+    }
+    return { lead: "", value: "Getting NOAA's mosaic.", later: this.whenMosaic(layer, at, ctx, "move", (s, v) => (s.state === "ready" ? named(v) : v)) };
+  }
+
+  /** Enter: the value, where in the box it is, what the layer is, and the file's time. */
+  private fullMosaic(layer: MosaicLayer, at: LatLon, ctx: ReadContext): Readout {
+    this.asked += 1;
+    const name = LAYER_NAME[layer];
+    const words = (state: MrmsState): string => {
+      if (state.state === "loading") return `${name}: NOAA's mosaic isn't ready yet; press again in a moment.`;
+      if (state.state !== "ready") return `${name}: ${this.mosaicMissing(state, ctx)}`;
+      const r = boxMi(ctx);
+      const read = largestNear(MOSAIC_KIND[layer], state.field, at, r);
+      let where = "";
+      if (read.kind === "value") {
+        const box = `The largest within ${milesWords(r)} of the cursor`;
+        const off = boxWhereWords(read);
+        where = off ? `${box} is ${off} of it.` : `${box} is at the cursor.`;
+      }
+      const time = formatLocalTime(new Date(state.field.time), ctx.timeZone);
+      // A replay's file is of its time, so it has no age.
+      const age = this.replay ? `, in the ${this.replay.name} replay` : `, ${scanAgeWords(new Date(state.field.time), ctx.now)}`;
+      return sentences(
+        `${name}: ${this.mosaicValue(layer, state, at, ctx, "enter")}`,
+        where,
+        mosaicExplainWords(layer, ctx.wording),
+        `From all radars combined, NOAA's mosaic at ${time}${age}.`
+      );
+    };
+    const state = this.peekMosaic(layer, at, ctx);
+    if (state.state === "loading") {
+      return { now: `${name}: getting NOAA's mosaic.`, later: this.loadMosaic(layer, at, ctx).then(words) };
+    }
+    void this.loadMosaic(layer, at, ctx);
     return { now: words(state), later: null };
   }
 }

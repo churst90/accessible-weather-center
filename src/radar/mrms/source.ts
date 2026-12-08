@@ -135,6 +135,9 @@ export interface MrmsFieldsOptions {
   now?: () => number;
 }
 
+/** What reads the mosaic needs of `MrmsFields`. */
+export type MosaicSource = Pick<MrmsFields, "peek" | "load" | "loadAt">;
+
 export class MrmsFields {
   private readonly io: ArchiveIO;
   private readonly now: () => number;
@@ -149,17 +152,21 @@ export class MrmsFields {
     this.now = opts.now ?? Date.now;
   }
 
-  /** The newest field, brought up to date if due, read for `box`. */
-  async load(kind: MrmsKind, box: LatLonBox): Promise<MrmsState> {
+  /**
+   * The newest field, brought up to date if due, covering `box`. A window
+   * not yet read is read for `readBox`, which holds `box`: a wider one, so
+   * moving on a little doesn't read the file again.
+   */
+  async load(kind: MrmsKind, box: LatLonBox, readBox: LatLonBox = box): Promise<MrmsState> {
     await this.refreshNewest(kind);
     const n = this.newest.get(kind)!;
     if (!n.file) return n.failedAt != null ? { state: "failed", error: n.error } : { state: "none" };
     if (this.now() - n.file.time > STALE_MS) return { state: "none" };
-    return this.read(n.file, box);
+    return this.read(n.file, box, readBox);
   }
 
-  /** The field at or before `time`, within `STALE_MS`, read for `box`: for replays. */
-  async loadAt(kind: MrmsKind, box: LatLonBox, time: number): Promise<MrmsState> {
+  /** The field at or before `time`, within `STALE_MS`, covering `box`: for replays. */
+  async loadAt(kind: MrmsKind, box: LatLonBox, time: number, readBox: LatLonBox = box): Promise<MrmsState> {
     let files: ArchivedFile[];
     try {
       files = [...(await this.hour(kind, time - HOUR_MS)), ...(await this.hour(kind, time))];
@@ -167,7 +174,31 @@ export class MrmsFields {
       return { state: "failed", error: err instanceof Error ? err.message : String(err) };
     }
     const file = files.filter((f) => f.time <= time && time - f.time <= STALE_MS).at(-1);
-    return file ? this.read(file, box) : { state: "none" };
+    return file ? this.read(file, box, readBox) : { state: "none" };
+  }
+
+  /**
+   * What `load` (or `loadAt`, given `time`) would give, from what's held,
+   * without fetching: loading when it would have to fetch or list.
+   */
+  peek(kind: MrmsKind, box: LatLonBox, time?: number): MrmsState {
+    let file: ArchivedFile | undefined;
+    if (time === undefined) {
+      const n = this.newest.get(kind);
+      if (!n || n.checkedAt === 0) return { state: "loading" };
+      if (!n.file) return n.failedAt != null ? { state: "failed", error: n.error } : { state: "none" };
+      if (this.now() - n.file.time > STALE_MS) return { state: "none" };
+      file = n.file;
+    } else {
+      const start = Math.floor(time / HOUR_MS) * HOUR_MS;
+      const before = this.hours.get(`${kind} ${start - HOUR_MS}`);
+      const during = this.hours.get(`${kind} ${start}`);
+      if (!before || !during) return { state: "loading" };
+      file = [...before, ...during].filter((f) => f.time <= time && time - f.time <= STALE_MS).at(-1);
+      if (!file) return { state: "none" };
+    }
+    const have = this.held.get(file.key)?.fields.find((f) => covers(f, box));
+    return have ? { state: "ready", field: have } : { state: "loading" };
   }
 
   private async hour(kind: MrmsKind, t: number): Promise<ArchivedFile[]> {
@@ -208,7 +239,7 @@ export class MrmsFields {
     return entry.loading;
   }
 
-  private async read(file: ArchivedFile, box: LatLonBox): Promise<MrmsState> {
+  private async read(file: ArchivedFile, box: LatLonBox, readBox: LatLonBox): Promise<MrmsState> {
     let held: Held;
     try {
       held = await this.fetch(file);
@@ -221,10 +252,10 @@ export class MrmsFields {
       held.fields.push(have);
       return { state: "ready", field: have };
     }
-    const k = `${box.north},${box.south},${box.west},${box.east}`;
+    const k = `${readBox.north},${readBox.south},${readBox.west},${readBox.east}`;
     let p = held.reading.get(k);
     if (!p) {
-      p = readGrib2(held.raw, box, true).then((field) => {
+      p = readGrib2(held.raw, readBox, true).then((field) => {
         if (field) {
           held.fields.push(field);
           if (held.fields.length > WINDOWS) held.fields.shift();

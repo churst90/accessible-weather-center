@@ -188,7 +188,7 @@ test("a radar that can't be fetched is said once, and choosing the mosaic says w
   r.step(1, TVS, ctx());
   r.step(1, TVS, ctx());
   const mosaic = r.step(1, TVS, ctx());
-  assert.equal(mosaic.now, "Rain and snow, 1 of 5, from the radar mosaic.");
+  assert.equal(mosaic.now, "Rain and snow, 1 of 5, from RainViewer.");
   assert.equal(r.brief(TVS, ctx()), null, "the mosaic's words are the explorer's own");
   assert.equal(r.step(-1, TVS, ctx()).now.split(/[,:]/)[0], "Correlation coefficient", "Shift+L wraps back");
 });
