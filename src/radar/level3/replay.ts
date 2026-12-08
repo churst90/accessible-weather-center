@@ -28,7 +28,7 @@ import { LEVEL3_PRODUCTS, type Level3FeedOptions, type Level3Scan } from "./feed
 import type { Level3FetchResult, Level3Name } from "./fetch";
 import { RadarHistory, type ListedScan } from "./history";
 import type { NarrationPlace, RadarWording } from "./narrate";
-import type { Tier } from "./narrator";
+import { summarize, type Tier } from "./narrator";
 import { RadarPictures } from "./pictures";
 import { readLevel3, type Level3Product } from "./product";
 import { RadarNarrationService, speechOrder, type RadarStormsNow } from "./service";
@@ -79,7 +79,7 @@ export const REPLAY_EVENTS: readonly ReplayEvent[] = [
 
 /** Why some storms aren't listed. */
 export const NOT_ARCHIVED =
-  "Joplin, 2011, and Moore, 2013, aren't here: the radar archive replays read begins in 2020. " +
+  "Joplin, 2011, and Moore, 2013, aren't here: the radar archive replays come from begins in 2020. " +
   "They'll come with the full-detail radar data.";
 
 /** The archive's pictures, the gateway's first and the super-resolution ones from 2022 after. */
@@ -190,6 +190,20 @@ export class ReplaySession {
 
   get atEnd(): boolean {
     return this.at >= this.volumes.length - 1;
+  }
+
+  /** The furthest scan narrated, 1-based; 0 before the first. */
+  get heardTo(): number {
+    return this.furthest + 1;
+  }
+
+  /** The scan shown in one line, as the first scan's summary says it. */
+  stateText(): string {
+    return summarize(this.storms().storms, {
+      radarName: this.event.site.name,
+      places: [this.event.place],
+      wording: this.opts.settings().wording
+    });
   }
 
   /** The storms in the scan shown. */

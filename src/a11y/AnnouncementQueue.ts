@@ -112,6 +112,7 @@ interface Queued {
   at: number;
   /** News: see `AnnounceOptions.keep`. */
   keep?: boolean;
+  group?: string;
 }
 
 export interface AnnounceOptions {
@@ -123,6 +124,9 @@ export interface AnnounceOptions {
    * for quiet, and Map Navigation re-reads it.
    */
   keep?: boolean;
+  /** Polite only. A name for `drop`: a radar replay's narration, dropped
+   *  when the replay ends, while the live news queued with it is kept. */
+  group?: string;
 }
 
 /** Polite backlog cap. Beyond this the OLDEST is dropped: during an outbreak
@@ -184,13 +188,18 @@ export class AnnouncementQueue {
         return;
 
       case "polite":
-        this.politeQueue.push({ text, at: now, keep: opts.keep === true });
+        this.politeQueue.push({ text, at: now, keep: opts.keep === true, group: opts.group });
         if (this.politeQueue.filter((q) => !q.keep).length > POLITE_MAX) {
           this.politeQueue.splice(this.politeQueue.findIndex((q) => !q.keep), 1);
         }
         this.schedulePolite();
         return;
     }
+  }
+
+  /** Drop what's queued from one group, not yet said; the rest is kept. */
+  drop(group: string): void {
+    this.politeQueue = this.politeQueue.filter((q) => q.group !== group);
   }
 
   /**

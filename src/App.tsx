@@ -169,6 +169,8 @@ export default function App() {
   const viewModeRef = useRef<ViewMode>(viewMode);
   /** Map Navigation's mode, for Shift+F1. */
   const mapNavModeRef = useRef<MapNavMode>("storms");
+  /** A radar replay is loading or running: Escape in Replay mode ends it. */
+  const replayBusyRef = useRef(false);
   viewModeRef.current = viewMode;
   /** Which scene is on screen, readable from service callbacks without
    *  re-subscribing them on every scene change. */
@@ -1475,7 +1477,7 @@ export default function App() {
         id: "open-settings", keys: ",", group: "Settings",
         description: "Open settings panel",
         // In the Grid Explorer, comma steps the radar back a scan; Ctrl+comma still opens Settings.
-        shouldHandle: () => !(viewModeRef.current === "mapnav" && mapNavModeRef.current === "grid"),
+        shouldHandle: () => !(viewModeRef.current === "mapnav" && (mapNavModeRef.current === "grid" || mapNavModeRef.current === "replay")),
         handler: () => setSettingsOpen(true)
       }),
       r.register({
@@ -1519,6 +1521,8 @@ export default function App() {
       r.register({
         id: "stop-speech", keys: "Escape", group: "Speech",
         description: "Exit Favorites, Map Nav, the forecast discussion or tonight's sky, otherwise silence current speech",
+        // A radar replay's Escape ends the replay first (MapNavView).
+        shouldHandle: () => !(viewModeRef.current === "mapnav" && mapNavModeRef.current === "replay" && replayBusyRef.current),
         handler: () => {
           // Priority 1: if we're in a non-scene view mode, Escape exits it.
           // This matches the announced contract ("N or Escape to exit")
@@ -1894,6 +1898,7 @@ export default function App() {
             reports={() => services.stormReports.list(narrationPlaces(services.places.list()))}
             active
             onModeChange={(m) => { mapNavModeRef.current = m; }}
+            onReplayBusy={(busy) => { replayBusyRef.current = busy; }}
           />
         ) : (
           <ErrorBoundary resetKey={`${event.scene?.id ?? "none"}:${event.index}`}>

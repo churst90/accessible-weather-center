@@ -8,7 +8,7 @@
  */
 
 /** Map Navigation's modes, in Page Down order. */
-export type MapNavMode = "storms" | "rain" | "alerts" | "discussions" | "quakes" | "reports" | "grid";
+export type MapNavMode = "storms" | "rain" | "alerts" | "discussions" | "quakes" | "reports" | "replay" | "grid";
 
 /** Where the keyboard is: the scenes, a view, or one of Map Navigation's modes. */
 export type KeyPlace = "scenes" | "places" | "reader" | "sky" | `mapnav-${MapNavMode}`;
@@ -41,7 +41,7 @@ export interface KeyList {
 }
 
 const MAPNAV_COMMON: KeyRow[] = [
-  { keys: "Page Down or Page Up", does: "go to the next or previous mode: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Storm reports, Grid Explorer" },
+  { keys: "Page Down or Page Up", does: "go to the next or previous mode: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Storm reports, Replay, Grid Explorer" },
   { keys: "Tab", does: "move between the mode tabs and the list" },
   { keys: "N or Escape", does: "go back to the scenes" },
   ...VIEW_ROWS
@@ -155,6 +155,26 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "Ctrl+Comma", does: "open Settings, as comma steps back a scan here" },
       ...MAPNAV_COMMON
     ]
+  },
+  "mapnav-replay": {
+    title: "Keys in Map Navigation, Replay mode",
+    rows: [
+      { keys: "Up or Down Arrow, before a replay", does: "choose a past storm" },
+      { keys: "Enter, before a replay", does: "start the storm's replay. It plays at once; Space pauses it" },
+      { keys: "Space", does: "play or pause the replay. Allowed under Reduce motion, as it paces speech, not motion" },
+      { keys: "Comma or period", does: "step back or forward one scan, and pause. Stepping back reads what was there, not what changed; so does stepping forward over scans already heard" },
+      { keys: "Less than", does: "start again from the first scan, and hear it all again" },
+      { keys: "Greater than", does: "go to the furthest scan heard" },
+      { keys: "Left bracket or right bracket", does: "slower or faster: the next scan after at least 15, 8 or 4 seconds, longer when there's more to say" },
+      { keys: "W", does: "say where the replay is: the scan, its time, and whether it's playing" },
+      { keys: "Up or Down Arrow, during a replay", does: "go through the replay's storms, as in Storms mode" },
+      ...RADAR_STORM_ROWS,
+      { keys: "Escape", does: "end the replay and go back to live, or cancel one loading. With no replay, back to the scenes" },
+      ...MAPNAV_COMMON.filter((r) => !r.keys.includes("Escape"))
+    ],
+    note: "A replay is never an alert: it makes no sound and sends no notification, and live alerts go on while it plays. " +
+      "Its files come from the radar archive and are kept only while the replay is open. " +
+      "Another mode pauses it; leaving Map Navigation ends it."
   },
   reader: {
     title: "Keys in the forecasters' discussion",

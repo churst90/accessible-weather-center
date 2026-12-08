@@ -26,6 +26,8 @@ import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warn
 import { watchProbsDetail, type WatchProbs } from "../../core/spc/watchProbs";
 import type { NarrationPlace } from "../../radar/level3/narrate";
 import { RadarStormsPanel, useRadarStormList, type RadarStormSource } from "./RadarStormsMode";
+import { ReplayPanel, useReplayMode } from "./ReplayMode";
+import type { ArchiveIO } from "../../radar/level3/archive";
 import { reportBrief, reportDetail, reportId, type ReportAt, type StormReport } from "../../radar/reports/stormReports";
 import { radarLinkNow } from "../../radar/reports/radarLink";
 import { RadarPictures } from "../../radar/level3/pictures";
@@ -62,7 +64,7 @@ import {
  */
 
 type NavMode = MapNavMode;
-const NAV_MODES: NavMode[] = ["storms", "rain", "alerts", "discussions", "quakes", "reports", "grid"];
+const NAV_MODES: NavMode[] = ["storms", "rain", "alerts", "discussions", "quakes", "reports", "replay", "grid"];
 const MODE_LABELS: Record<NavMode, string> = {
   storms: "Storms",
   rain: "Rain and snow",
@@ -70,7 +72,8 @@ const MODE_LABELS: Record<NavMode, string> = {
   discussions: "Discussions",
   quakes: "Earthquakes",
   reports: "Storm reports",
-  grid: "Grid Explorer"
+  grid: "Grid Explorer",
+  replay: "Replay"
 };
 
 function cycleMode(m: NavMode, dir: 1 | -1): NavMode {
@@ -129,6 +132,10 @@ interface Props {
   active: boolean;
   /** Told the mode on each change, for Shift+F1 to say that mode's keys. */
   onModeChange?: (mode: NavMode) => void;
+  /** The radar archive, for tests. */
+  replayIO?: ArchiveIO;
+  /** A replay is loading or running: Escape is Replay mode's then. */
+  onReplayBusy?: (busy: boolean) => void;
 }
 
 const NO_DISCUSSIONS = (): DiscussionNotice[] => [];
@@ -157,7 +164,9 @@ export function MapNavView({
   pictures,
   history,
   active,
-  onModeChange
+  onModeChange,
+  replayIO,
+  onReplayBusy
 }: Props) {
   const [mode, setMode] = useState<NavMode>("storms");
   useEffect(() => onModeChange?.(mode), [mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -173,6 +182,11 @@ export function MapNavView({
   });
   const radarStormsRef = useRef(radarStorms);
   radarStormsRef.current = radarStorms;
+  const replay = useReplayMode({
+    announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, onBusy: onReplayBusy
+  });
+  const replayRef = useRef(replay);
+  replayRef.current = replay;
   const [stormIdx, setStormIdx] = useState(0);
   const [alertIdx, setAlertIdx] = useState(0);
   const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
@@ -369,6 +383,8 @@ export function MapNavView({
     if (!active) return;
     if (mode === "storms") {
       setHighlightCoord(radarStorms.selectedCoord);
+    } else if (mode === "replay") {
+      setHighlightCoord(replay.storms.selectedCoord);
     } else if (mode === "rain" && storms[stormIdx]) {
       setHighlightCoord(storms[stormIdx].centroid);
     } else if (mode === "grid") {
@@ -386,7 +402,7 @@ export function MapNavView({
     } else {
       setHighlightCoord(null);
     }
-  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, reportIdx, gridCursor, storms, alerts, discussionList, quakeList, reportList, radarStorms.selectedCoord]);
+  }, [active, mode, stormIdx, alertIdx, discussionIdx, quakeIdx, reportIdx, gridCursor, storms, alerts, discussionList, quakeList, reportList, radarStorms.selectedCoord, replay.storms.selectedCoord]);
 
   /**
    * Probe the radar and check alert polygons at the current cursor.
@@ -473,6 +489,7 @@ export function MapNavView({
     const loading =
       next === "quakes" && quakeListRef.current === null ? ` ${QUAKES_LOADING_TEXT}`
       : next === "reports" && reportListRef.current === null ? ` ${REPORTS_LOADING_TEXT}`
+      : next === "replay" ? ` ${replayRef.current.entryText()}`
       : "";
     // Away from the grid, the map still shows the layer chosen there: said
     // once, the first mode after choosing it.
@@ -549,6 +566,12 @@ export function MapNavView({
         return;
       }
 
+      // A replay's Escape ends it, from the tabs too.
+      if (e.key === "Escape" && modeRef.current === "replay") {
+        replayRef.current.handleKey(e);
+        return;
+      }
+
       // On the tabs, arrows move between them; nothing else is theirs.
       if (target?.closest?.('[role="tablist"]')) {
         const to =
@@ -604,6 +627,9 @@ export function MapNavView({
         }
         case "grid":
           handleGridKeys(e);
+          break;
+        case "replay":
+          replayRef.current.handleKey(e);
           break;
       }
     };
@@ -934,7 +960,8 @@ export function MapNavView({
     (mode === "alerts" && alerts.length === 0) ||
     (mode === "discussions" && discussionList.length === 0) ||
     (mode === "quakes" && (quakeList ?? []).length === 0) ||
-    (mode === "reports" && (reportList ?? []).length === 0);
+    (mode === "reports" && (reportList ?? []).length === 0) ||
+    (mode === "replay" && replay.panelEmpty);
 
   return (
     <section aria-label={`Map navigation for ${place.name}`}>
@@ -1000,6 +1027,9 @@ export function MapNavView({
           )}
           {mode === "reports" && (
             <StormReportsPanel items={reportList} focusIdx={reportIdx} trouble={reportTrouble} emptyId={MAPNAV_EMPTY_ID} />
+          )}
+          {mode === "replay" && (
+            <ReplayPanel replay={replay} emptyId={MAPNAV_EMPTY_ID} />
           )}
           {mode === "grid" && (
             <GridNavPanel cursor={gridCursor} place={place} ctx={gridCtx} stepMi={gridStepMi} layerRows={layerRows} />

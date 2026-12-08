@@ -227,7 +227,7 @@ Your favourites also populate the Travel Cities scene.
 
 Press `N` to enter; `N` or `Escape` to leave. In the desktop app `Ctrl+1` does too, from anywhere. This is the deepest accessibility feature in the application, and the reason it was built.
 
-Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Seven modes: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Storm reports and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
+Radar within a 150-mile radius of your home — refreshed every couple of minutes — is converted from pixels into objects you can navigate. Eight modes: Storms, Rain and snow, Alerts, Discussions, Earthquakes, Storm reports, Replay and Grid Explorer; `Page Down` and `Page Up` (or `Ctrl+→` and `Ctrl+←`) cycle between them, and each switch is announced and takes you into the new mode. The modes are also tabs above the list: `Tab` reaches them, `←` and `→` switch between them, and `Home` and `End` go to the first and last.
 
 ### Storms mode
 
@@ -301,6 +301,27 @@ Walks the storm reports of the past 12 hours near home and your favorites, newes
 - `Enter` — the report in full: the county, the time on the clock, the radar's storm near it (as in the announcement), and what the report says
 
 Coming back to the mode fetches the list again and starts at the newest. With none, it says so, and how near it looked. When the Mesonet can't be reached, it says that instead, never that there were none; a list already shown stays, with how long ago it was loaded. The list is here whether *Announce storm reports near your places* is on or not.
+
+### Replay mode
+
+Plays a past storm back from the Weather Service's radar archive, scan by scan, narrated as the radars are live: what the radar detected, how it changed, and where the storms were from the town it hit. It's for learning what a tornadic storm sounds like on the radar, or going over one again.
+
+It starts with a list of past storms, each with its date and radar: *"Mayfield, Kentucky, December 10, 2021, from the Paducah radar."* `↑` and `↓` choose one and `Enter` starts it; nothing starts until you press `Enter`. The archive begins in 2020, so the last row says why Joplin and Moore aren't there; they'll come with the radar's full-detail data. From 2022 the archive keeps a radar's mesocyclones and storm tracking but no tornado signatures or hail, and a storm from then says so in the list and when it starts.
+
+Starting it says *"Getting the archived scans for Mayfield, about 21 of them."*, and *"Still getting them."* if it takes a while; `Escape` cancels. Then it plays at once, from the first scan: *"Replay of Mayfield, December 10, 2021, from 9:23 PM, 21 scans from the Paducah radar. Space pauses. Replay, 9:23 PM. …"* Each scan after says its time first, *"Replay, 9:29 PM."*, then what's new, or *"nothing new"*. The next scan comes once the last has had time to be said: at least 8 seconds, longer when there's more to say. Focus goes to the replay's storms.
+
+- `Space` — pause or play. At the end, plays it again from the start. Allowed with *Reduce motion* on, since it paces speech, not anything moving.
+- `,` / `.` — back or forward one scan, and pause. Stepping back says what was there then, not what changed: *"Replay, scan 1 of 21. Paducah radar, 9:23 PM scan: …"*. Stepping forward over scans already heard does the same; a scan not yet heard is narrated.
+- `<` — start again from the first scan and hear it all again
+- `>` — go to the furthest scan heard
+- `[` / `]` — slower or faster: the next scan after at least 15, 8 or 4 seconds. The speed is kept until the app closes.
+- `W` — where the replay is: the storm, the scan, its time, whether it's playing, and the speed
+- `↑` `↓`, `Home`, `End`, `Enter`, `R`, `H`, `S`, `T`, `P`, `V` and `O` — the replay's storms, as in [Storms mode](#storms-mode), at the replay's time. What they say starts *"Replay, 9:29 PM:"*.
+- `Escape` — end the replay: *"Replay ended. Back to live."*, and back to the list of past storms. What it hadn't said yet is dropped.
+
+At the end: *"End of the replay, 9:29 PM. Space or less than to run it again, Escape to go back to live."*
+
+A replay is never an alert. It makes no sound, sends no notification, and goes in the ordinary speech queue, so live alerts go on as they would and come first. Switching to another mode, or the window being minimized or hidden, pauses it, and one that finishes loading while you're away waits, quiet: coming back says *"Replay of Mayfield, ready: 21 scans from the Paducah radar. Space plays it."* Closing Map Navigation ends it. The map and the Grid Explorer still show the live radar. Its files come straight from the archive's public bucket on Amazon, not through the app's server, and are kept only while it's open. If the archive can't be reached: *"The Mayfield replay couldn't be loaded: …"*, and you're back on the list.
 
 ### Grid Explorer mode
 
@@ -784,7 +805,7 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `Ctrl+Plus` / `Ctrl+Minus` / `Ctrl+0` | Zoom in / out / back to 100% (Cmd on a Mac) |
 | `Space` / `Ctrl+Space` | Pause / resume the scene loop |
 | `R` | Say the current scene again |
-| `N` or `Ctrl+1` | Map Navigation — `Page Down` / `Page Up` switch Storms / Rain and snow / Alerts / Discussions / Earthquakes / Storm reports / Grid |
+| `N` or `Ctrl+1` | Map Navigation — `Page Down` / `Page Up` switch Storms / Rain and snow / Alerts / Discussions / Earthquakes / Storm reports / Replay / Grid |
 | `M` or `Ctrl+2` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `R` river floods on / off, `E` earthquakes on / off, `Delete` remove |
 | `S` or `Ctrl+3` | Tonight's sky — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next place |
 | `T` or `Ctrl+4` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |

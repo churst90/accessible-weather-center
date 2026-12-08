@@ -76,7 +76,10 @@ export function useRadarStormList({
   settings,
   announcer,
   inMode,
-  panelRef
+  panelRef,
+  clock = () => new Date(),
+  prefix,
+  quiet = false
 }: {
   source?: RadarStormSource;
   places?: () => NarrationPlace[];
@@ -87,6 +90,12 @@ export function useRadarStormList({
   /** Map Navigation is open, in this mode. */
   inMode: boolean;
   panelRef: { current: HTMLElement | null };
+  /** The time the scans are read against: a replay's, or now. */
+  clock?: () => Date;
+  /** Before each readout: "Replay, 7:58 PM: ". */
+  prefix?: () => string;
+  /** Says nothing of storms coming and going; a replay's narration does. */
+  quiet?: boolean;
 }): RadarStormList {
   const [status, setStatus] = useState<RadarStormsNow>(() => source.storms());
   const [list, setList] = useState<ListedStorm[]>([]);
@@ -104,7 +113,7 @@ export function useRadarStormList({
   const context = (): StormListContext => ({
     wording: settings.get().radarWording,
     places: places(),
-    now: new Date(),
+    now: clock(),
     radarName: (site) => source.radarName(site)
   });
 
@@ -138,7 +147,7 @@ export function useRadarStormList({
       if (newTornado && orderRef.current === "urgent") next = resort(next, "urgent", true);
       const at = selected ? next.findIndex((n) => sameStorm(n, selected)) : -1;
       put(next, Math.max(0, at));
-      if (selected && !selected.gone && next[at]?.gone) {
+      if (!quiet && selected && !selected.gone && next[at]?.gone) {
         void announcer.announce(`${stormName(selected.view.storm, context())} is no longer tracked.`, "ui");
       }
       if (held.length === 0 && next.length > 0) {
@@ -147,7 +156,7 @@ export function useRadarStormList({
         // and say how many: words changing on screen aren't read.
         // The list isn't drawn yet; focus moves after it is.
         focusListRef.current = !!panelRef.current && document.activeElement === panelRef.current;
-        void announcer.announce(stormCountText(now, next.length, new Date()), "ui");
+        if (!quiet) void announcer.announce(stormCountText(now, next.length, clock()), "ui");
       }
     });
     return () => {
@@ -168,7 +177,7 @@ export function useRadarStormList({
     if (panel && document.activeElement === panel) panel.querySelector<HTMLElement>('[role="listbox"]')?.focus();
   }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const say = (text: string) => void announcer.announce(text, "navigation");
+  const say = (text: string) => void announcer.announce(`${prefix?.() ?? ""}${text}`, "navigation");
 
   const handleKey = (e: KeyboardEvent) => {
     const items = listRef.current;
@@ -180,7 +189,7 @@ export function useRadarStormList({
       // Only for keys meant for the list: Enter on anything else is its own.
       if (!(e.target instanceof Node) || !panelRef.current?.contains(e.target)) return;
       e.preventDefault();
-      say(emptyText(source.storms()));
+      say(emptyText(source.storms(), clock()));
       return;
     }
     e.preventDefault();
@@ -218,7 +227,7 @@ export function useRadarStormList({
       const sorted = resort(items, to);
       const at = Math.max(0, sorted.findIndex((s) => sameStorm(s, item)));
       put(sorted, at);
-      if (sorted.length === 0) return say(`${ORDER_WORDS[to]}. ${emptyText(source.storms())}`);
+      if (sorted.length === 0) return say(`${ORDER_WORDS[to]}. ${emptyText(source.storms(), clock())}`);
       return say(`${ORDER_WORDS[to]}. ${stormName(sorted[at].view.storm, ctx)}, ${at + 1} of ${sorted.length}.`);
     }
     // A storm gone from the radar has nothing newer to say than its brief.
@@ -251,17 +260,17 @@ export function useRadarStormList({
     order,
     ctx: context(),
     selectedCoord: selected ? latestCoord(selected) : null,
-    emptyText: emptyText(status),
+    emptyText: emptyText(status, clock()),
     countText: () => {
       const now = source.storms();
-      return stormCountText(now, listStorms(now.storms, places(), "nearest").length, new Date());
+      return stormCountText(now, listStorms(now.storms, places(), "nearest").length, clock());
     },
     handleKey
   };
 }
 
-function emptyText(status: RadarStormsNow): string {
-  return stormCountText(status, 0, new Date());
+function emptyText(status: RadarStormsNow, now: Date): string {
+  return stormCountText(status, 0, now);
 }
 
 const radarOptionId = (item: ListedStorm) => `radar-opt-${item.keys[0].replace(/[^A-Za-z0-9_-]/g, "_")}`;
@@ -276,7 +285,7 @@ export function RadarStormsPanel({ storms, emptyId }: { storms: RadarStormList; 
     );
   }
   const active = list[Math.min(Math.max(idx, 0), list.length - 1)];
-  const old = oldScanText(status.newest, new Date());
+  const old = oldScanText(status.newest, ctx.now);
   const tracked = list.filter((s) => !s.gone).length;
   return (
     <>
@@ -287,7 +296,7 @@ export function RadarStormsPanel({ storms, emptyId }: { storms: RadarStormList; 
       {status.newest ? ` Newest scan ${formatLocalTime(status.newest, ctx.places[0]?.timeZone)}.` : ""}
       {old ? ` ${old}` : ""}
       {status.quiet?.length ? ` ${status.quiet.map((q) => q.text).join(" ")}` : ""}
-      {status.state === "unreachable" || status.state === "waiting" ? ` ${stormCountText(status, 0, new Date())}` : ""}{" "}
+      {status.state === "unreachable" || status.state === "waiting" ? ` ${stormCountText(status, 0, ctx.now)}` : ""}{" "}
       <span id="mapnav-radar-hint">{RADAR_STORMS_HINT}</span>
     </p>
     {/* No keydown handler here either; see MapNavView's StormNavPanel. */}

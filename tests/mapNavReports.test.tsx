@@ -56,21 +56,22 @@ function key(k: string): void {
 const tab = (name: string) =>
   [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name) as HTMLElement;
 
-/** Just before the grid: Page Up twice from Storms, round the end. */
+/** Before Replay and the grid: Page Up three times from Storms, round the end. */
 async function toReports(): Promise<void> {
   await settle();
+  key("PageUp");
   key("PageUp");
   key("PageUp");
   await settle();
   assert.equal(tab("Storm reports").getAttribute("aria-selected"), "true");
 }
 
-test("the sixth mode, just before the grid, lists the reports, each read as its brief", async () => {
+test("the sixth mode, before Replay and the grid, lists the reports, each read as its brief", async () => {
   const { m } = mapNav(async () => LIST);
   try {
     assert.deepEqual(
       [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent),
-      ["Storms", "Rain and snow", "Alerts", "Discussions", "Earthquakes", "Storm reports", "Grid Explorer"]
+      ["Storms", "Rain and snow", "Alerts", "Discussions", "Earthquakes", "Storm reports", "Replay", "Grid Explorer"]
     );
     await toReports();
     const list = document.querySelector('[role="listbox"]') as HTMLElement;
@@ -113,8 +114,9 @@ test("while fetching it says so; with none, it says how near it looked", async (
   const { m, said } = mapNav(() => new Promise((r) => { answer = r; }));
   try {
     await settle();
-    said.length = 0;
     key("PageUp");
+    key("PageUp");
+    said.length = 0;
     key("PageUp");
     assert.match(said.join(" "), /Storm reports mode\. Loading storm reports from the Iowa Environmental Mesonet\./);
     const panel = document.getElementById("mapnav-panel")!;

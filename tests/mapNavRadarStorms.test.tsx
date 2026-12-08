@@ -268,6 +268,7 @@ test("a tornado reported under a storm sorts it with the tornado signatures, end
 
     key("PageUp", listbox());
     key("PageUp");
+    key("PageUp");
     await settle();
     said.length = 0;
     key("Enter");
