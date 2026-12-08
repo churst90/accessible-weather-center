@@ -126,8 +126,12 @@ export class PlaceNews {
     this.states.clear();
   }
 
-  /** What's new at `place` since the last check. A read that's null (not had) changes nothing. */
-  check(place: NarrationPlace, reads: PlaceReads, now: number, wording: RadarWording): PlaceAnnouncement[] {
+  /**
+   * What's new at `place` since the last check. A read that's null (not had) changes nothing.
+   * `scanTime`, in a replay, is the scan already said before the news: a file within two
+   * minutes of it isn't given a time of its own.
+   */
+  check(place: NarrationPlace, reads: PlaceReads, now: number, wording: RadarWording, scanTime?: number): PlaceAnnouncement[] {
     const k = placeKey(place);
     let st = this.states.get(k);
     if (!st) {
@@ -137,7 +141,11 @@ export class PlaceNews {
     const out: PlaceAnnouncement[] = [];
     const who = place.isHome ? "you" : place.name;
     const time = (t: number) => formatLocalTime(new Date(t), place.timeZone);
-    const from = (t: number) => (wording === "radar" ? ` NOAA mosaic, ${time(t)}.` : ` From all radars combined, NOAA's mosaic at ${time(t)}.`);
+    const from = (t: number) => {
+      const same = scanTime !== undefined && Math.abs(t - scanTime) <= 2 * 60_000;
+      if (wording === "radar") return same ? " NOAA mosaic." : ` NOAA mosaic, ${time(t)}.`;
+      return same ? " From all radars combined, NOAA's mosaic." : ` From all radars combined, NOAA's mosaic at ${time(t)}.`;
+    };
 
     const hail = reads.hail;
     if (hail && hail.kind !== "outside") {

@@ -75,6 +75,8 @@ export interface StormListContext {
 export const MOSAIC_HAIL_MI = 10;
 /** Under this, neither estimate is worth another sentence: a penny. */
 const MOSAIC_HAIL_WORTH_IN = 0.75;
+/** A mosaic file this near the scan is said as the scan's, with no time of its own. */
+const SAME_TIME_MS = 2 * 60_000;
 /** A mosaic file further than this from the storm's scan isn't compared with it. */
 const MOSAIC_SKEW_MS = 6 * 60_000;
 
@@ -330,14 +332,16 @@ function mosaicHailText(snap: StormSnapshot, ctx: StormListContext): string | nu
   const radarIn = hailIn(snap);
   const differs = under !== null ? est >= under + 0.25 : Math.abs(est - radarIn) >= 0.25;
   if (!differs || Math.max(est, radarIn) < MOSAIC_HAIL_WORTH_IN) return null;
-  const when = formatLocalTime(new Date(m.time), ctx.places[0]?.timeZone);
-  const within = `within ${miles(MOSAIC_HAIL_MI)} of it`;
+  // The file's time only when it isn't the scan's: two times that differ by a minute only confuse.
+  const when = Math.abs(m.time - snap.scanTime.getTime()) > SAME_TIME_MS ? formatLocalTime(new Date(m.time), ctx.places[0]?.timeZone) : null;
+  const at = when ? `, at ${when}` : "";
+  const within = `within ${miles(MOSAIC_HAIL_MI)} of the storm`;
   const name = est ? hailName(est) : null;
   return sentence(worded(ctx,
     est
-      ? `NOAA's mosaic of all radars combined estimates hail up to ${inchWords(est)}${name ? `, ${name} size,` : ""} ${within}, at ${when}`
-      : `NOAA's mosaic of all radars combined estimates no hail of a quarter inch or more ${within}, at ${when}`,
-    `MRMS MESH ${est ? inchWords(est) : "under 0.25 inches"} within ${miles(MOSAIC_HAIL_MI)}, ${when}`));
+      ? `NOAA's mosaic of all radars combined estimates hail up to ${inchWords(est)}${name ? `, ${name} size,` : ""} ${within}${at}`
+      : `NOAA's mosaic of all radars combined estimates no hail of a quarter inch or more ${within}${at}`,
+    `MRMS MESH ${est ? inchWords(est) : "under 0.25 inches"} within ${miles(MOSAIC_HAIL_MI)}${when ? `, ${when}` : ""}`));
 }
 
 const vilWords = (vil: number) => (vil >= 50 ? "very heavy" : vil >= 35 ? "heavy" : vil >= 20 ? "moderate" : "light");

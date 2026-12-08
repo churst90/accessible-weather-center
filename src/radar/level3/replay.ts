@@ -79,7 +79,7 @@ export const REPLAY_EVENTS: readonly ReplayEvent[] = [
     to: MS("2023-03-25T01:50:00Z"),
     place: { name: "Rolling Fork", coord: { lat: 32.9068, lon: -90.8782 }, timeZone: "America/Chicago" },
     timeZone: "America/Chicago",
-    lacks: "The archive has mesocyclones and storm tracking for this one, but no tornado signatures or hail."
+    lacks: "For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates. NOAA's mosaic still gives hail and rotation near Rolling Fork."
   }
 ];
 
@@ -231,7 +231,10 @@ export class ReplaySession {
     while (this.at < target) {
       this.at++;
       const loud = this.at > this.furthest;
-      spoken.push(...(await this.deliver(this.at, loud, loud || this.at === target)));
+      // NOAA's mosaic is read at the scan stopped on, and at the furthest heard before going
+      // past it, so what was heard there isn't said again as new.
+      const mosaic = loud || this.at === target || (this.at === this.furthest && target > this.furthest);
+      spoken.push(...(await this.deliver(this.at, loud, mosaic)));
       if (loud) this.furthest = this.at;
     }
     return { index: this.at + 1, count: this.volumes.length, time: this.time, spoken };

@@ -126,7 +126,7 @@ export function RadarMapCanvas({
   className,
   highlightCoord,
   animate: shouldAnimate = true,
-  baseMap = "dark",
+  baseMap: askedBaseMap = "dark",
   timeZone,
   describe = false,
   ramp: rampId = "weatherscan",
@@ -136,6 +136,9 @@ export function RadarMapCanvas({
   missing = null
 }: Props) {
   const ramp = radarRamp(rampId);
+  // NOAA's mosaic layers are coloured for the dark map: their weakest band is
+  // yellow, which can't be told from the light map. They always draw on dark.
+  const baseMap: BaseMapStyle = layer && isMosaicMap(layer) ? "dark" : askedBaseMap;
   const paint = useMemo(() => new RepaintedTileCache(ramp), [ramp]);
   /** Snow pixels painted per frame path, for the key. */
   const snowByFrameRef = useRef(new Map<string, number>());

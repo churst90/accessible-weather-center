@@ -14,15 +14,19 @@ import type { MosaicCheck } from "../src/radar/mrms/mosaicWatch";
 const DIR = "tests/fixtures/level3";
 const FILES = readdirSync(DIR).filter((f) => /^[A-Z]{3}_[A-Z0-9]{3}_\d{4}(_\d{2}){5}$/.test(f));
 
-/** The bucket, from the fixtures: lists a prefix, serves a key. */
-function bucket(pageSize = 1000): ArchiveIO & { asked: string[] } {
+/**
+ * The bucket, from the fixtures: lists a prefix, serves a key. `copies` adds
+ * keys served as other fixtures' files, for more scans than there are.
+ */
+function bucket(pageSize = 1000, copies: Record<string, string> = {}): ArchiveIO & { asked: string[] } {
   const asked: string[] = [];
+  const all = [...FILES, ...Object.keys(copies)];
   return {
     asked,
     async text(url) {
       asked.push(url);
       const q = new URL(url).searchParams;
-      const keys = FILES.filter((f) => f.startsWith(q.get("prefix")!)).sort();
+      const keys = all.filter((f) => f.startsWith(q.get("prefix")!)).sort();
       const from = Number(q.get("continuation-token") ?? 0);
       const page = keys.slice(from, from + pageSize);
       const more = from + pageSize < keys.length;
@@ -31,7 +35,8 @@ function bucket(pageSize = 1000): ArchiveIO & { asked: string[] } {
     },
     async bytes(url) {
       asked.push(url);
-      return new Uint8Array(readFileSync(`${DIR}/${decodeURIComponent(url.slice(ARCHIVE_BASE.length + 1))}`));
+      const key = decodeURIComponent(url.slice(ARCHIVE_BASE.length + 1));
+      return new Uint8Array(readFileSync(`${DIR}/${copies[key] ?? key}`));
     }
   };
 }
@@ -155,7 +160,9 @@ test("what NOAA's mosaic showed near the town is told with each new scan, read a
     },
     forget: () => void forgot++
   };
-  const r = new ReplaySession(MAYFIELD, { io: bucket(), settings, mosaic });
+  // A third scan, the second's files again at 03:33:00.
+  const third = Object.fromEntries(FILES.filter((f) => f.startsWith("PAH_") && f.endsWith("03_29_39")).map((f) => [f.replace("03_29_39", "03_33_00"), f]));
+  const r = new ReplaySession(MAYFIELD, { io: bucket(1000, third), settings, mosaic });
   await r.load();
   assert.ok(!(await r.step(1)).spoken.includes("Hail up to 1 inch near Mayfield."));
   const second = (await r.step(2)).spoken;
@@ -168,6 +175,12 @@ test("what NOAA's mosaic showed near the town is told with each new scan, read a
   assert.equal(forgot, 1, "the mosaic's news is forgotten with the rest");
   assert.equal(asked.length, 3);
   assert.deepEqual((await r.step(2)).spoken, []);
+  // Back again and past the furthest heard in one step: the mosaic is read at the furthest
+  // heard first, so what was told there is known and not told again as new.
+  await r.step(1);
+  asked.length = 0;
+  await r.step(3);
+  assert.deepEqual(asked.map((a) => new Date(a.at!).toISOString().slice(11, 19)), ["03:29:39", "03:33:00"]);
   r.stop();
 });
 

@@ -32,6 +32,12 @@ test("the Mayfield hail file near Mayfield, in each wording", async () => {
   assert.equal(plain[0].text, "Hail up to 0.75 inches, penny size, estimated, 3 miles southwest of you. From all radars combined, NOAA's mosaic at 9:24 PM.");
   assert.equal(said("radar")[0].text, "MESH 0.75 inches, 3 miles southwest of you. NOAA mosaic, 9:24 PM.");
   assert.equal(said("both")[0].text, "Hail up to 0.75 inches, penny size, estimated (MESH 0.75 inches), 3 miles southwest of you. From all radars combined, NOAA's mosaic at 9:24 PM.");
+  // In a replay the scan's time is said first: a file within two minutes of it has no time of its own.
+  const replayed = (scan: number, w: "plain" | "radar" = "plain") =>
+    new PlaceNews().check(CAYCE, { hail: largestNear("hail", f, HOME.coord, 3), rotationLow: null, hailTime: f.time, rotationTime: f.time }, scan, w, scan)[0].text;
+  assert.equal(replayed(f.time + 90_000), "Hail up to 0.75 inches, penny size, estimated, 3 miles southwest of Mayfield. From all radars combined, NOAA's mosaic.".replace("Mayfield", "Cayce"));
+  assert.equal(replayed(f.time + 90_000, "radar"), "MESH 0.75 inches, 3 miles southwest of Cayce. NOAA mosaic.");
+  assert.match(replayed(f.time + 4 * 60_000), /NOAA's mosaic at 9:24 PM\.$/, "minutes apart, the file's time is said");
 });
 
 const at = (value: number, miles = 2, bearingDeg = 315): NearRead => ({ kind: "value", value, at: { lat: 0, lon: 0 }, miles, bearingDeg });

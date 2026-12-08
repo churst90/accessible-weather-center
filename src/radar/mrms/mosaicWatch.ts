@@ -40,7 +40,7 @@ export class MosaicWatch implements MosaicCheck {
       return { p, hail, rotationLow };
     }));
     return reads.flatMap(({ p, hail, rotationLow }) =>
-      this.news.check(p, { hail: hail?.near ?? null, rotationLow: rotationLow?.near ?? null, hailTime: hail?.time ?? now, rotationTime: rotationLow?.time ?? now }, now, wording)
+      this.news.check(p, { hail: hail?.near ?? null, rotationLow: rotationLow?.near ?? null, hailTime: hail?.time ?? now, rotationTime: rotationLow?.time ?? now }, now, wording, at)
     );
   }
 
