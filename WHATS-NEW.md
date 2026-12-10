@@ -38,7 +38,7 @@ The radar release: what the radars see inside storms, told as it happens. More f
 
 **The Local Radar scene says what the radars detect**, such as how many storms have tight rotation or large hail.
 
-**Simpler radar sounds.** The radar's sounds are now even beeps on one note: more beeps means more urgent, and a small tick at the end means it's the radar's own reading. Three buzzing beeps are signs of a tornado; one soft beep says something has ended or a radar is back. The Weather Service's alert sounds are unchanged.
+**Simpler radar sounds.** The radar's sounds are now even beeps on one note: more beeps means more urgent, and a small tick at the end means it's the radar's own reading. Three buzzing beeps are signs of a tornado; one soft beep says something has ended or a radar is back. The Weather Service's alert sounds are unchanged, apart from Special Marine Warnings below.
 
 **A short spoken line when the window is closed.** Once you've closed the window, an alert sound is followed by a second or two saying what it was: "Tornado warning.", "TVS, tornado signature detected. Near home." With the window open you hear the sound, then the narration and your screen reader, as before. The lines come with the media library's Sounds pack: Settings, Updates and media tab, will offer the update.
 
