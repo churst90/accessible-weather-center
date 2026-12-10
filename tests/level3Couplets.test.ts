@@ -302,8 +302,8 @@ test("rotation miles from its storm's centre is placed on its own", async () => 
   assert.equal(rotationWhere(near, home), "", "at the centre: the storm's place says it");
   const west = { lat: MAYFIELD.lat, lon: MAYFIELD.lon - 0.09 };
   const apart = { ...s, measured: { ...m2, couplet: { ...m2.couplet!, centre: west } } };
-  assert.equal(rotationWhere(apart, home), "The rotation is 5 miles west of Mayfield.");
-  assert.equal(rotationWhere({ ...apart, measured: { ...m2, couplet: { ...m2.couplet!, centre: MAYFIELD } } }, home), "The rotation is over Mayfield.");
+  assert.equal(rotationWhere(apart, home), "The strongest rotation is 5 miles west of Mayfield, away from the storm's centre.");
+  assert.equal(rotationWhere({ ...apart, measured: { ...m2, couplet: { ...m2.couplet!, centre: MAYFIELD } } }, home), "The strongest rotation is over Mayfield, away from the storm's centre.");
   assert.equal(rotationWhere({ ...s, measured: undefined }, home), "");
 });
 

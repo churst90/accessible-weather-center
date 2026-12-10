@@ -136,7 +136,8 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
   const hail = newest.filter((s) => (s.hail?.maxSizeIn ?? 0) >= 1).length;
 
   const plain = [count(newest.length, "storm", "storms")];
-  plain.push(rotating ? `${rotating} rotating` : "none rotating");
+  if (own) plain.push(rotating ? `${rotating} with strong rotation` : "none with strong rotation");
+  else plain.push(rotating ? `${rotating} rotating` : "none rotating");
   if (tvs) plain.push(`${tvs} with very tight rotation that could be a tornado`);
   if (hail) plain.push(`${hail} with hail an inch or larger`);
   if (debris) plain.push(`${debris} with debris`);
@@ -146,7 +147,7 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
   const radar = [count(newest.length, "cell", "cells"), own ? count(rotating, `couplet Vrot ${STRONG_VROT_KT} knots or more`, `couplets Vrot ${STRONG_VROT_KT} knots or more`) : count(mesos, "mesocyclone", "mesocyclones")];
   if (tvsCount) radar.push(count(tvsCount, "TVS", "TVSs"));
   if (hail) radar.push(`${hail} with max expected hail 1 inch or more`);
-  if (debris) radar.push(count(debris, "TDS", "TDSs"));
+  if (debris) radar.push(`${debris} TDS`);
 
   if (ctx.wording === "radar") return `${head}: ${radar.join(", ")}.`;
   if (ctx.wording === "plain") return `${head}: ${plain.join("; ")}.`;

@@ -76,8 +76,8 @@ test("Joplin and Moore are listed, from the full-detail data, with what they lac
   for (const id of ["joplin-2011", "moore-2013"]) {
     const ev = REPLAY_EVENTS.find((e) => e.id === id);
     assert.ok(ev?.level2, id);
-    assert.match(ev.lacks!, /full-detail data/);
-    assert.match(ev.lacks!, /megabytes as it plays/);
+    assert.match(ev.lacks!, /^This replay uses the radar's raw data, .* about \d+ megabytes as it plays\.$/);
+    assert.match(ev.brief!, /^Radar data only; the app finds the storms itself\. About \d+ megabytes\.$/, "the list's is short");
   }
 });
 
@@ -91,7 +91,7 @@ test("a Level II replay: its own storms and measure, each volume fetched once, n
   const first = await r.step(1);
   assert.equal(first.time.toISOString(), "2013-05-20T20:12:29.000Z", "the scan's time is the volume's name");
   // The storm with the tornado is told first, then the scan summed up, its own measure counted.
-  assert.match(first.spoken.at(-1)!, /^Oklahoma City radar, 3:12 PM scan: 1 storm; 1 rotating; 1 with debris\.$/);
+  assert.match(first.spoken.at(-1)!, /^Oklahoma City radar, 3:12 PM scan: 1 storm; 1 with strong rotation; 1 with debris\.$/);
   assert.match(first.spoken[0], /^The radar is seeing debris lofted by a likely tornado, .*; rotation measured very strong, tight\. Storm A0, Oklahoma City radar, 3:12 PM scan\. It is \d+ miles? [\w-]+ of Moore/);
   // The same volume again: the storm over Moore holds still, nothing new to tell.
   assert.deepEqual((await r.step(2)).spoken, []);

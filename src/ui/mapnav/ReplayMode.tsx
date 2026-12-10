@@ -56,7 +56,7 @@ export const replayDate = (ev: ReplayEvent): string =>
 const time = (ev: ReplayEvent, t: Date | number) => formatLocalTime(new Date(t), ev.timeZone);
 
 export const eventLabel = (ev: ReplayEvent): string =>
-  `${ev.name}, ${replayDate(ev)}, from the ${ev.site.name} radar.${ev.lacks ? ` ${ev.lacks}` : ""}`;
+  `${ev.name}, ${replayDate(ev)}, from the ${ev.site.name} radar.${(ev.brief ?? ev.lacks) ? ` ${ev.brief ?? ev.lacks}` : ""}`;
 
 /** The keys, in the list's description and the ready state's. */
 export const REPLAY_LIST_HINT = "Up and down arrows choose a storm; Enter starts its replay.";

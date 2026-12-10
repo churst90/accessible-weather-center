@@ -115,8 +115,8 @@ test("the past storms are listed, with what each lacks; nothing starts but by En
     assert.equal(options.length, 4);
     assert.equal(options[0], "Mayfield, Kentucky, December 10, 2021, from the Paducah radar.");
     assert.match(options[1]!, /^Rolling Fork, Mississippi, March 24, 2023, from the Jackson radar\. For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates\. The app still measures rotation and debris from the radar's pictures, and NOAA's mosaic gives hail and rotation near Rolling Fork\.$/);
-    assert.match(options[2]!, /^Joplin, Missouri, May 22, 2011, from the Springfield radar\. This one is from the radar's full-detail data, .* about 40 megabytes as it plays\.$/);
-    assert.match(options[3]!, /^Moore, Oklahoma, May 20, 2013, from the Oklahoma City radar\. .* about 120 megabytes as it plays\.$/);
+    assert.equal(options[2], "Joplin, Missouri, May 22, 2011, from the Springfield radar. Radar data only; the app finds the storms itself. About 40 megabytes.");
+    assert.equal(options[3], "Moore, Oklahoma, May 20, 2013, from the Oklahoma City radar. Radar data only; the app finds the storms itself. About 120 megabytes.");
     said.length = 0;
     key("End");
     assert.deepEqual(said, [], "the focused list reads its own option");

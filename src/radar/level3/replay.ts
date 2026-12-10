@@ -74,8 +74,10 @@ export interface ReplayEvent {
   /** Distances are said from here. */
   place: NarrationPlace;
   timeZone: string;
-  /** What the archive lacks for this one, said in the list and at the start. */
+  /** What the archive lacks for this one, said at the start, and in the list unless `brief` is. */
   lacks: string | null;
+  /** A shorter `lacks` for the list, so walking it stays quick. */
+  brief?: string;
   /** Replayed from Level II, the radar's full-detail data, for a storm before the Level III archive. */
   level2?: boolean;
 }
@@ -115,9 +117,11 @@ export const REPLAY_EVENTS: readonly ReplayEvent[] = [
     place: { name: "Joplin", coord: { lat: 37.084, lon: -94.513 }, timeZone: "America/Chicago" },
     timeZone: "America/Chicago",
     lacks:
-      "This one is from the radar's full-detail data, so the app finds and follows the storms itself and measures their rotation; " +
-      "there are none of the radar's own detections. The radar couldn't yet tell debris from rain, and NOAA's mosaic isn't archived this far back. " +
+      "This replay uses the radar's raw data, so the storm names, tracks and rotation come from the app, not from the radar's own detections. " +
+      "The app names a storm about five minutes after it first shows, so early scans can be quiet. " +
+      "This radar could not yet show debris. NOAA's mosaic isn't archived this far back, so there is no hail or rotation track from it. " +
       "It downloads about 40 megabytes as it plays.",
+    brief: "Radar data only; the app finds the storms itself. About 40 megabytes.",
     level2: true
   },
   {
@@ -130,9 +134,11 @@ export const REPLAY_EVENTS: readonly ReplayEvent[] = [
     place: { name: "Moore", coord: { lat: 35.339, lon: -97.487 }, timeZone: "America/Chicago" },
     timeZone: "America/Chicago",
     lacks:
-      "This one is from the radar's full-detail data, so the app finds and follows the storms itself and measures their rotation and debris; " +
-      "there are none of the radar's own detections, and NOAA's mosaic isn't archived this far back. " +
+      "This replay uses the radar's raw data, so the storm names, tracks and rotation come from the app, not from the radar's own detections. " +
+      "The app names a storm about five minutes after it first shows, so early scans can be quiet. The app also measures debris. " +
+      "NOAA's mosaic isn't archived this far back, so there is no hail or rotation track from it. " +
       "It downloads about 120 megabytes as it plays.",
+    brief: "Radar data only; the app finds the storms itself. About 120 megabytes.",
     level2: true
   }
 ];

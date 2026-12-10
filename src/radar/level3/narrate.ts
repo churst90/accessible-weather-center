@@ -255,9 +255,10 @@ export function rotationWhere(snapshot: StormSnapshot, places: readonly Narratio
   let place = places[0];
   if (!place) return "";
   for (const p of places) if (haversineMiles(p.coord, at) < haversineMiles(place.coord, at)) place = p;
-  const of = place.isHome ? "you" : place.name;
   const mi = haversineMiles(place.coord, at);
-  return mi < 1 ? `The rotation is over ${of}.` : `The rotation is ${miles(Math.round(mi))} ${compass16(bearingDeg(place.coord, at))} of ${of}.`;
+  if (mi < 1) return `The strongest rotation is over ${place.isHome ? "your location" : place.name}, away from the storm's centre.`;
+  const of = place.isHome ? "you" : place.name;
+  return `The strongest rotation is ${miles(Math.round(mi))} ${compass16(bearingDeg(place.coord, at))} of ${of}, away from the storm's centre.`;
 }
 
 /**
