@@ -6,7 +6,10 @@
  * A couplet belongs to the nearest storm whose centre is within ATTACH_MI:
  * a supercell's rotation sits in its hook, a few miles from the centre of
  * its rain, and in a big, fast one further (Mayfield's at 03:23 UTC was 8
- * miles behind it). One couplet per storm, its strongest. Debris is looked for on
+ * miles behind it). When storms merge, the couplet can be nearer the one
+ * feeding in; a couplet within CARRY_MI of where a storm's own was last scan
+ * stays that storm's while it's within reach, so the rotation isn't handed
+ * back and forth. One couplet per storm, its strongest. Debris is looked for on
  * the lowest tilt first; only when it's there are the higher tilts asked
  * for, to say how high it goes, so a quiet scan costs nothing more.
  */
@@ -27,10 +30,14 @@ export interface ScanPictures {
   lowest: Tilt;
   /** The next tilts up, from the same scan, as many as could be had; asked for only when debris shows. */
   higher?: () => Promise<Tilt[]>;
+  /** The scan before's measure, by storm, for keeping a couplet with the storm that had it. */
+  before?: ReadonlyMap<string, Measured>;
 }
 
 /** A couplet further than this from every storm's centre, in miles, isn't any storm's. */
 export const ATTACH_MI = 10;
+/** A couplet this near a storm's own from the scan before, in miles, is taken to be the same one. */
+export const CARRY_MI = 5;
 
 /** Each storm's measurement, by the radar's name for it ("W0"). Empty when the velocity is missing. */
 export async function measureScan(cells: readonly StormCell[], pictures: ScanPictures): Promise<Map<string, Measured>> {
@@ -45,6 +52,13 @@ export async function measureScan(cells: readonly StormCell[], pictures: ScanPic
     let owner: StormCell | null = null;
     let best = ATTACH_MI;
     for (const cell of cells) {
+      const had = pictures.before?.get(cell.id)?.couplet;
+      if (!owned.has(cell.id) && had && haversineMiles(had.centre, c.centre) <= CARRY_MI && haversineMiles(cell.position.coord, c.centre) <= ATTACH_MI) {
+        owner = cell;
+        break;
+      }
+    }
+    for (const cell of owner ? [] : cells) {
       const d = haversineMiles(cell.position.coord, c.centre);
       if (d <= best) {
         best = d;

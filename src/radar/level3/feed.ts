@@ -74,6 +74,8 @@ export class Level3Feed {
   /** The newest scan time seen, and when we first saw it. */
   private pending: { time: number; seenAt: number } | null = null;
   private lastSent = 0;
+  /** The last scan's measure, so a couplet stays with the storm that had it. */
+  private measured: Map<string, Measured> | null = null;
   private timer: unknown = null;
   private running = false;
   private polling: Promise<void> | null = null;
@@ -205,7 +207,8 @@ export class Level3Feed {
     this.pending = null;
     const scan: Level3Scan = { site: this.site, scanTime: new Date(newest), products };
     const pictures = this.picturesOn ? this.picturesFor(newest) : null;
-    if (pictures && products.NST) scan.measured = await measureScan(stormCells(products.NST), pictures);
+    if (pictures && products.NST) scan.measured = await measureScan(stormCells(products.NST), { ...pictures, before: this.measured ?? undefined });
+    this.measured = scan.measured ?? null;
     this.opts.onScan(scan);
   }
 }

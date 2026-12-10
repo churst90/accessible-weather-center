@@ -136,6 +136,19 @@ test("Mayfield at 03:23: the tornado trailing 8 miles behind its storm's centre 
   assert.equal(w0.debris.tiltsRead, 1, "the higher tilts couldn't be had: the lowest alone");
 });
 
+test("a storm merging in beside the tornado doesn't take its couplet from the storm that had it", async () => {
+  const cells = cellsOf(`PAH_NST_${PAH_2}`);
+  const first = await measureScan(cells, { lowest: pahTilt(0) });
+  const centre = first.get("W0")!.couplet!.centre;
+  // A storm feeding in, its centre right on the couplet: nearer than W0's.
+  const feeder: StormCell = { ...cells[0], id: "Z9", position: { ...cells[0].position, coord: centre } };
+  const fresh = await measureScan([...cells, feeder], { lowest: pahTilt(0) });
+  assert.equal(Math.round(fresh.get("Z9")!.couplet!.vrotKt), 107, "with nothing before, the nearest storm has it");
+  const kept = await measureScan([...cells, feeder], { lowest: pahTilt(0), before: first });
+  assert.equal(Math.round(kept.get("W0")!.couplet!.vrotKt), 107);
+  assert.notEqual(Math.round(kept.get("Z9")!.couplet?.vrotKt ?? 0), 107);
+});
+
 test("Rolling Fork: strong broad rotation without debris, then the tornado gate to gate with it", async () => {
   const before = await measured(cellsOf(`DGX_NST_${DGX_1}`), dgxLowest(DGX_1));
   const h4 = before.out.get("H4");

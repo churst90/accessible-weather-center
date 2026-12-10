@@ -116,6 +116,8 @@ const HIGHER_FILES: ReadonlyArray<readonly [ArchiveProduct[], ArchiveProduct[], 
 const CACHE_FILES = 80;
 /** The pictures' own clock moves this much each step, past their refresh times. */
 const TICK_MS = 10 * 60_000;
+/** A scan measured within this long before another counts as the one before it. */
+const BEFORE_MS = 12 * 60_000;
 
 export interface ReplaySessionOptions {
   io?: ArchiveIO;
@@ -341,10 +343,17 @@ export class ReplaySession {
     if (cells.some((c) => haversineMiles(this.event.place.coord, c.position.coord) <= STORMS_WITHIN_MI)) {
       const lowest = (product: Level3Name) => this.radialAt(this.pictureFiles.get(product)?.find((f) => f.time === time)?.key);
       const [velocity, cc, reflectivity] = await Promise.all([lowest("N0U"), lowest("N0C"), lowest("N0Q")]);
-      if (velocity) out = await measureScan(cells, { lowest: { velocity, cc, reflectivity }, higher: () => this.higherAt(time) });
+      if (velocity) out = await measureScan(cells, { lowest: { velocity, cc, reflectivity }, higher: () => this.higherAt(time), before: this.measuredBefore(time) });
     }
     this.measures.set(time, out);
     return out;
+  }
+
+  /** The measure of the scan just before `time`, if it's been measured, for keeping each couplet with its storm. */
+  private measuredBefore(time: number): Map<string, Measured> | undefined {
+    let at = -Infinity;
+    for (const t of this.measures.keys()) if (t < time && t > at) at = t;
+    return time - at <= BEFORE_MS ? (this.measures.get(at) ?? undefined) : undefined;
   }
 
   /** The next tilts up at scan `time`, up to the first without its correlation coefficient. */
