@@ -54,7 +54,9 @@ const ACT_NOW_EVENTS = new Set([
   "earthquake warning",
   "evacuation immediate",
   "shelter in place warning",
-  "civil danger warning"
+  "civil danger warning",
+  // A thunderstorm's gusts or waterspouts over water, for up to two hours.
+  "special marine warning"
 ]);
 
 /** NWS's own words for its highest tiers, across its hard line wraps. Never

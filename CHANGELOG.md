@@ -32,6 +32,7 @@ More from the tester using NVDA.
 
 ### Changed
 
+- **A Special Marine Warning is an act-now warning**, with four high-low beeps, as a severe thunderstorm warning is. It warns of a thunderstorm's gusts, hail or waterspouts over water, for up to two hours; it had the prepare sound, two steady low beeps.
 - **The app checks for updates every 10 minutes**, not every six hours. *How often to check*, in Settings → Updates and media, makes it every hour, every 6 hours or once a day. A new choice counts from the last check, so a shorter one can check straight away. A new version is still told once a run.
 
 ### Fixed

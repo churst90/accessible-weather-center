@@ -19,6 +19,7 @@ test("the event decides the level, not NWS's severity field", () => {
     ["Severe Thunderstorm Warning", "Severe", "actNow"],
     ["Flash Flood Warning", "Severe", "actNow"],
     ["Snow Squall Warning", "Severe", "actNow"],
+    ["Special Marine Warning", "Moderate", "actNow"],
     ["Winter Storm Warning", "Moderate", "prepare"],
     ["Flood Warning", "Moderate", "prepare"],
     ["Hurricane Warning", "Extreme", "prepare"],
