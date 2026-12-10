@@ -10,12 +10,16 @@
  * two measured scans without it), and tight
  * rotation that reached strong or very strong (any rotation, broad too, for
  * the storms the app found itself, which have no radar mesocyclones to tell
- * it; told again when it tightens). The
+ * it; told again when it tightens); and, from the same measure (lines.ts),
+ * a line of storms formed, told by the storm nearest its middle, and a bow
+ * with strong wind behind it, by the storm leading it, each held through one
+ * measured scan without it as debris is. The
  * narration layer decides how each event is worded and spoken; here an event
  * carries only the storm and scan it came from, a priority tier and the
  * measurements that changed.
  */
 import type { StormSnapshot, TrackedStorm } from "./storms";
+import type { Bow } from "./lines";
 import { MAX_ACROSS_MI, STRONG_VROT_KT, VERY_STRONG_VROT_KT, type Couplet, type Debris } from "./couplets";
 
 export type StormEventTier = 1 | 2 | 3 | 4;
@@ -78,6 +82,22 @@ export interface RotationMeasuredEvent extends StormEventBase {
   kind: "rotation-measured";
   tier: 2;
   couplet: Couplet;
+}
+
+/** A line of storms formed that this storm is in the middle of (lines.ts). */
+export interface LineFormedEvent extends StormEventBase {
+  kind: "line";
+  tier: 3;
+  lengthMi: number;
+}
+
+/** The storm leads a bow, with strong wind behind it (lines.ts). */
+export interface BowEvent extends StormEventBase {
+  kind: "bow";
+  tier: 2;
+  bow: Bow;
+  /** The line's length, or null for a lone bow echo. */
+  lengthMi: number | null;
 }
 
 export interface DebrisEndedEvent extends StormEventBase {
@@ -150,6 +170,8 @@ export type StormEvent =
   | RotationNearGroundEvent
   | DebrisEvent
   | RotationMeasuredEvent
+  | LineFormedEvent
+  | BowEvent
   | HailSizeEvent
   | RapidGrowthEvent
   | TurnedEvent
@@ -341,6 +363,16 @@ export function stormEvents(storm: TrackedStorm): StormEvent[] {
   const told = events.some((e) => e.kind === "tvs-appeared" || e.kind === "etvs-appeared" || e.kind === "rotation-near-ground");
   if (!told && band > 0 && now.measured?.couplet && band > Math.max(0, ...recent.map(measuredBand))) {
     events.push({ ...base, kind: "rotation-measured", tier: 2, couplet: now.measured.couplet });
+  }
+
+  // Lines and bows, as debris: held through one measured scan without, as the reflectivity's edge wavers.
+  const lineAt = (back: number) => (now.measured ? measured[measured.length - 1 - back]?.measured?.line ?? null : null);
+  const lineNow = lineAt(0);
+  if (lineNow?.middle && lineNow.formed && lineNow.lengthMi != null && lineAt(2)?.lengthMi == null) {
+    events.push({ ...base, kind: "line", tier: 3, lengthMi: lineNow.lengthMi });
+  }
+  if (lineNow?.bow && !lineAt(1)?.bow && !lineAt(2)?.bow) {
+    events.push({ ...base, kind: "bow", tier: 2, bow: lineNow.bow, lengthMi: lineNow.lengthMi });
   }
 
   const hailNow = hailInches(now);

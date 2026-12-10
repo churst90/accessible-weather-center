@@ -18,10 +18,21 @@
  * that can read as a tight, very strong couplet in one place scan after
  * scan (KTLX on 20 May 2013, 9 miles out, 0 dBZ). A tornado's is in its
  * hook or debris, 30 dBZ or more.
+ *
+ * The same reflectivity is read for lines of storms and their bows
+ * (lines.ts). A storm within ON_LINE_KM of a line's echo is on it; the one
+ * nearest its middle is the one the line is told by, and it's new when none
+ * of its storms were on a line the scan before, so a line isn't new again
+ * as its middle passes from storm to storm. A bow goes to the storm nearest
+ * its apex within BOW_REACH_MI, as the apex is on the line's leading edge,
+ * ahead of the storms' centres; or to the one that had it the scan before
+ * while that's within BOW_APART_MI, so it isn't handed along the line as
+ * the apex moves between storms.
  */
 import { destinationPoint, haversineMiles } from "../../core/radar/TileMath";
 import { debrisOn, findCouplets, type Couplet, type Debris, type Tilt } from "./couplets";
 import type { StormCell } from "./detections";
+import { BOW_APART_MI, findLines, type Bow } from "./lines";
 import { meanMotion } from "./pictures";
 import { sampleField, type RadialField } from "./radial";
 
@@ -30,6 +41,19 @@ export interface Measured {
   couplet: Couplet | null;
   /** Debris on that couplet, or null. */
   debris: Debris | null;
+  /** The line of storms it's on, or the bow it leads; absent when neither. */
+  line?: OnLine;
+}
+
+export interface OnLine {
+  /** The line's length, miles; null for a lone bow echo, not on a line. */
+  lengthMi: number | null;
+  /** The storm nearest the line's middle, which the line is told by. */
+  middle: boolean;
+  /** None of the line's storms were on a line the scan before. */
+  formed: boolean;
+  /** The bow this storm leads, or null. */
+  bow: Bow | null;
 }
 
 export interface ScanPictures {
@@ -48,6 +72,8 @@ export const CARRY_MI = 5;
 /** A couplet needs echo this strong, in dBZ, within ECHO_MI to be a storm's. */
 export const ECHO_DBZ = 30;
 export const ECHO_MI = 1;
+/** A bow's apex further than this from every storm's centre on its line, in miles, isn't any storm's. */
+export const BOW_REACH_MI = 20;
 
 /** Whether there's echo of ECHO_DBZ within ECHO_MI of a point: its centre, and rings every 20 degrees. */
 function inEcho(reflectivity: RadialField, at: Couplet["centre"]): boolean {
@@ -107,5 +133,33 @@ export async function measureScan(cells: readonly StormCell[], pictures: ScanPic
     }
     out.set(cell.id, { couplet, debris });
   }
+  if (reflectivity) {
+    for (const line of findLines(reflectivity, motion, vel)) {
+      const on = cells.filter((c) => line.near(c.position.coord));
+      const formed = !on.some((c) => pictures.before?.get(c.id)?.line?.lengthMi != null);
+      const set = (cell: StormCell, change: Partial<OnLine>) => {
+        const m = out.get(cell.id)!;
+        m.line = { ...(m.line ?? { lengthMi: line.line ? line.lengthMi : null, middle: false, formed: line.line && formed, bow: null }), ...change };
+      };
+      if (line.line && on.length) {
+        for (const c of on) set(c, {});
+        set(nearest(on, line.middle)!, { middle: true });
+      }
+      for (const bow of line.bows) {
+        const kept = on.find((c) => {
+          const had = pictures.before?.get(c.id)?.line?.bow;
+          return had && haversineMiles(had.apex, bow.apex) <= BOW_APART_MI && haversineMiles(c.position.coord, bow.apex) <= BOW_REACH_MI;
+        });
+        const owner = kept ?? nearest(on.filter((c) => haversineMiles(c.position.coord, bow.apex) <= BOW_REACH_MI), bow.apex);
+        if (owner && !out.get(owner.id)!.line?.bow) set(owner, { bow });
+      }
+    }
+  }
   return out;
+}
+
+function nearest(cells: readonly StormCell[], at: Couplet["centre"]): StormCell | null {
+  let best: StormCell | null = null;
+  for (const c of cells) if (!best || haversineMiles(c.position.coord, at) < haversineMiles(best.position.coord, at)) best = c;
+  return best;
 }

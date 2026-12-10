@@ -21,6 +21,7 @@ import { stormFix, type StormMotion } from "../../core/alerts/warningMotion";
 import { formatLocalTime } from "../../core/time";
 import type { StormEvent } from "./stormEvents";
 import { coupletMeasuredWords, coupletRadarWords, debrisWords } from "./couplets";
+import type { Bow } from "./lines";
 import type { StormSnapshot, TrackedStorm } from "./storms";
 
 export type RadarWording = "plain" | "radar" | "both";
@@ -137,6 +138,10 @@ function eventWords(e: StormEvent): [string, string] {
       return debrisWords(e.debris);
     case "rotation-measured":
       return [coupletMeasuredWords(e.couplet), coupletRadarWords(e.couplet)];
+    case "line":
+      return lineWords(e.lengthMi);
+    case "bow":
+      return bowWords(e.bow, e.lengthMi != null);
     case "debris-ended":
       // Debris leaves the beam's height or reach while a tornado goes on, so its end isn't the tornado's.
       return ["the radar no longer sees debris, though a tornado can go on without it", "TDS no longer detected"];
@@ -178,6 +183,35 @@ function eventWords(e: StormEvent): [string, string] {
     case "new-storm":
       return ["a new storm", "new cell"];
   }
+}
+
+/** A line's length said to the nearest 10 miles. */
+const lineMiles = (mi: number) => Math.round(mi / 10) * 10;
+
+/**
+ * A line of storms, [plain, radar]: "part of a line of storms about 120
+ * miles long". Only its shape: a line of supercells is one as much as a
+ * squall line is, so the radar words don't call it a QLCS.
+ */
+export function lineWords(lengthMi: number): [string, string] {
+  return [`part of a line of storms about ${lineMiles(lengthMi)} miles long`, `line of 40 dBZ echo, ${lineMiles(lengthMi)} miles long`];
+}
+
+/**
+ * A bow, [plain, radar]. The wind is what the radar's beam measured behind
+ * it, so at the beam's height there, and at least that, as only the part
+ * along the beam shows. No "here": in a notification it would be the
+ * listener's own place, so the words lead with the bow, the storm after.
+ */
+export function bowWords(bow: Bow, onLine: boolean): [string, string] {
+  const ahead = miles(Math.max(1, Math.round(bow.aheadMi)));
+  const ft = `${roundBeamFt(beamHeightFt(bow.rear.rangeMi)).toLocaleString("en-US")} feet`;
+  const mph = Math.round((bow.rear.kt * KT_TO_MPH) / 5) * 5;
+  return [
+    `${onLine ? `the leading edge of a bow in the line of storms, ${ahead} ahead of the line on either side` : `bowing out ${ahead} ahead of its sides`}, ` +
+      `with winds of at least ${mph} miles an hour behind it, about ${ft} up`,
+    `bow echo, apex ${ahead} ahead, rear inflow ${Math.round(bow.rear.kt)} knots at ${ft}`
+  ];
 }
 
 /** One event in the chosen wording, without a full stop. */

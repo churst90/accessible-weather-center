@@ -117,7 +117,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 
 /**
  * One radar's storms in one line: how many, how many rotating, tornado
- * signatures, big hail, debris. Rotating is the radar's mesocyclones, or for
+ * signatures, big hail, debris, lines of storms and bows. Rotating is the radar's mesocyclones, or for
  * the storms the app found itself (Level II), which have none, rotation it
  * measured strong or more.
  */
@@ -134,6 +134,10 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
   const debris = newest.filter((s) => s.measured?.debris).length;
   const tvs = newest.filter((s) => s.vortices.some((v) => v.type === "TVS")).length;
   const hail = newest.filter((s) => (s.hail?.maxSizeIn ?? 0) >= 1).length;
+  // Each line is told by the storm nearest its middle; the longest named.
+  const lines = newest.flatMap((s) => (s.measured?.line?.middle && s.measured.line.lengthMi != null ? [s.measured.line.lengthMi] : []));
+  const longest = Math.round(Math.max(0, ...lines) / 10) * 10;
+  const bows = newest.filter((s) => s.measured?.line?.bow).length;
 
   const plain = [count(newest.length, "storm", "storms")];
   if (own) plain.push(rotating ? `${rotating} with strong rotation` : "none with strong rotation");
@@ -141,6 +145,9 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
   if (tvs) plain.push(`${tvs} with very tight rotation that could be a tornado`);
   if (hail) plain.push(`${hail} with hail an inch or larger`);
   if (debris) plain.push(`${debris} with debris`);
+  if (lines.length === 1) plain.push(`a line of storms about ${longest} miles long`);
+  if (lines.length > 1) plain.push(`${lines.length} lines of storms, the longest about ${longest} miles`);
+  if (bows) plain.push(`${count(bows, "bow echo", "bow echoes")} with strong winds behind ${bows === 1 ? "it" : "them"}`);
   // Radar terms count the detections themselves: a storm can carry two mesocyclones.
   const mesos = newest.reduce((n, s) => n + s.mesocyclones.length, 0);
   const tvsCount = newest.reduce((n, s) => n + s.vortices.filter((v) => v.type === "TVS").length, 0);
@@ -148,6 +155,8 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
   if (tvsCount) radar.push(count(tvsCount, "TVS", "TVSs"));
   if (hail) radar.push(`${hail} with max expected hail 1 inch or more`);
   if (debris) radar.push(`${debris} TDS`);
+  if (lines.length) radar.push(`${count(lines.length, "line", "lines")} of 40 dBZ echo, longest ${longest} miles`);
+  if (bows) radar.push(count(bows, "bow echo", "bow echoes"));
 
   if (ctx.wording === "radar") return `${head}: ${radar.join(", ")}.`;
   if (ctx.wording === "plain") return `${head}: ${plain.join("; ")}.`;

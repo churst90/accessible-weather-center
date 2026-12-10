@@ -28,7 +28,7 @@ import { hailInches, inchWords } from "../mrms/placeNews";
 import { roundBeamFt } from "../../core/radar/beam";
 import { compass16 } from "../../core/tropical/storm";
 import { formatLocalTime } from "../../core/time";
-import { hailName, placing, rankWords, type NarrationPlace, type RadarWording } from "./narrate";
+import { bowWords, hailName, lineWords, placing, rankWords, type NarrationPlace, type RadarWording } from "./narrate";
 import { TIER_TWO_HAIL_IN, TIER_TWO_RANK } from "./stormEvents";
 import { coupletPlainWords, coupletRadarWords, debrisWords } from "./couplets";
 import { reportsByStorm } from "../reports/stormLink";
@@ -354,11 +354,19 @@ const coreWords = (dbz: number) => (dbz >= 65 ? "very intense" : dbz >= 55 ? "in
 
 /** S: how tall and how heavy. */
 export function structureText(item: ListedStorm, ctx: StormListContext): string {
-  const st = latest(item.view.storm).structure;
-  if (!st) return "No structure reading for this storm.";
-  return sentence(worded(ctx,
+  const snap = latest(item.view.storm);
+  const st = snap.structure;
+  // The line it's on and the bow it leads, from our own measure of the lowest scan.
+  const line = snap.measured?.line;
+  const shape = [
+    ...(line?.lengthMi != null ? [sentence(worded(ctx, ...lineWords(line.lengthMi)))] : []),
+    ...(line?.bow ? [sentence(worded(ctx, ...bowWords(line.bow, line.lengthMi != null))), sentence(worded(ctx, "measured aloft; gusts at the ground are usually lower", "velocity aloft, not surface gusts"))] : [])
+  ].join(" ");
+  if (!st) return shape || "No structure reading for this storm.";
+  const reading = sentence(worded(ctx,
     `tops ${st.topAbove ? "above" : "near"} ${feet(st.topKft)}; its core is ${coreWords(st.maxDbz)}, strongest about ${feet(st.maxDbzHeightKft)} up, with a ${vilWords(st.vil)} load of rain and hail`,
     `top ${st.topAbove ? "above " : ""}${feet(st.topKft)}, base ${at(st.baseKft, st.baseBelow)}, VIL ${st.vil}, max reflectivity ${st.maxDbz} dBZ at ${feet(st.maxDbzHeightKft)}`));
+  return shape ? `${reading} ${shape}` : reading;
 }
 
 /** The oldest snapshot within the trend's reach, other than the newest. */
