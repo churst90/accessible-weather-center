@@ -46,7 +46,6 @@ test("Joplin: the tornado's couplet is found in the city from the full-detail ve
   assert.ok(c);
   assert.ok(haversineMiles(c.centre, JOPLIN) < 1.5, `${c.centre.lat}, ${c.centre.lon}`);
   assert.ok(Math.abs(c.rangeMi - 62) < 1);
-  // Folded at the Nyquist velocity, 65 knots here, until it's dealiased: the real winds were stronger.
   assert.ok(c.vrotKt >= 60);
 });
 

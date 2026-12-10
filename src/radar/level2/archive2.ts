@@ -29,16 +29,24 @@
  * SAILS it sweeps the lowest again mid-volume. Sweeps are grouped by angle,
  * and each moment taken from the first sweep at that angle that has it.
  *
+ * Level II's velocity folds at the sweep's Nyquist velocity, read from the
+ * radial block ("RRAD"), where Level III's comes already unfolded; each
+ * tilt's is unfolded here (dealias.ts).
+ *
  * Nothing here throws on bad input: a file that can't be read is a null.
  */
 import { bunzip2 } from "../level3/bzip2";
+import { dealias } from "./dealias";
 import { CORRELATION, SR_REFLECTIVITY, SR_VELOCITY, radialLookup, type FieldKind, type RadialField } from "../level3/radial";
 
 export interface Level2Tilt {
   elevationDeg: number;
   reflectivity: RadialField | null;
+  /** Unfolded (dealias.ts), so it reads as Level III's does. */
   velocity: RadialField | null;
   cc: RadialField | null;
+  /** The velocity sweep's Nyquist velocity, the most it could tell before folding; null without velocity. */
+  nyquistKt: number | null;
 }
 
 export interface Level2Volume {
@@ -80,6 +88,8 @@ interface Radial {
   azimuth: number;
   width: number;
   moments: Map<string, Moment>;
+  /** From the radial block, m/s; 0 when it has none. */
+  nyquist: number;
 }
 
 interface Sweep {
@@ -180,6 +190,7 @@ function readRadialMessage(view: DataView, h: number, length: number) {
 
   const moments = new Map<string, Moment>();
   let radar: Level2Volume["radar"] | null = null;
+  let nyquist = 0;
   for (let i = 0; i < blocks; i++) {
     const at = view.getUint32(h + 32 + 4 * i);
     if (at < 32 || at + 28 > length) continue;
@@ -187,6 +198,10 @@ function readRadialMessage(view: DataView, h: number, length: number) {
     const id = name(p);
     if (id === "RVOL") {
       radar = { lat: view.getFloat32(p + 8), lon: view.getFloat32(p + 12), heightFt: Math.round((view.getInt16(p + 16) + view.getUint16(p + 18)) * FT_PER_M) };
+      continue;
+    }
+    if (id === "RRAD") {
+      nyquist = view.getUint16(p + 16) / 100;
       continue;
     }
     const moment = id.slice(1);
@@ -206,7 +221,7 @@ function readRadialMessage(view: DataView, h: number, length: number) {
     });
   }
   if (radar && !(Math.abs(radar.lat) <= 90 && Math.abs(radar.lon) <= 180)) radar = null;
-  return { site, number, elevationDeg, radar, radial: { azimuth, width, moments } };
+  return { site, number, elevationDeg, radar, radial: { azimuth, width, moments, nyquist } };
 }
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -226,7 +241,16 @@ function toTilts(sweeps: Sweep[], radar: Level2Volume["radar"], scanTime: Date):
         const sweep = t.sweeps.find((s) => s.radials.some((r) => r.moments.has(moment)));
         return sweep ? toField(sweep, moment, t.elevationDeg, radar, scanTime) : null;
       };
-      return { elevationDeg: Math.round(t.elevationDeg * 10) / 10, reflectivity: field("REF"), velocity: field("VEL"), cc: field("RHO") };
+      const velocity = field("VEL");
+      const sweep = t.sweeps.find((s) => s.radials.some((r) => r.moments.has("VEL")));
+      const nyquist = sweep ? median(sweep.radials.map((r) => r.nyquist)) * KT_PER_MS : 0;
+      return {
+        elevationDeg: Math.round(t.elevationDeg * 10) / 10,
+        reflectivity: field("REF"),
+        velocity: velocity && nyquist > 0 ? dealias(velocity, nyquist) : velocity,
+        cc: field("RHO"),
+        nyquistKt: velocity && nyquist > 0 ? nyquist : null
+      };
     });
 }
 
