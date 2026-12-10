@@ -2,9 +2,9 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
-## Next version
+## 0.20.0 — 10 December 2026
 
-More from a tester using NVDA.
+The radar release: what the radars see inside storms, told as it happens. More from a tester using NVDA.
 
 **What the radars see.** The app now listens to the Weather Service's radars near your places and tells you what they find inside storms: rotation, very tight rotation that can mean a tornado, and large hail. It's the radar's reading, not a warning.
 
@@ -23,6 +23,28 @@ More from a tester using NVDA.
 **Two radar switches.** Settings has one for rain and snow the app finds on the radar map, and one for what the radars detect, so you can hear either without the other.
 
 **Storms in Map Navigation.** The first mode, Storms, now lists those storms, most urgent first. Arrows walk them, and R, H, S, T, P and V tell you a storm's rotation, hail, structure, trend, past scans and which radar sees it; O sorts them nearest first. The rain and snow list that used to be Storms is now the second mode, Rain and snow.
+
+**The radar's own pictures.** In Map Navigation's Grid Explorer, L and Shift+L choose what the arrows read: rain and snow, or the nearest radar's reflectivity, velocity, storm-relative velocity or correlation coefficient. The map draws the same layer, with a word for every colour. Comma and period step back through the radar's last 12 scans, and Space loops them.
+
+**Rotation and debris, measured by the app.** The app reads the radar's lowest scans itself and says how strong, tight and high a storm's rotation is. If the radar sees debris lofted by a likely tornado, you hear that urgently, and how high it goes.
+
+**Lines of storms and bows.** A long line of storms is said once, and the part of it bowing out ahead with damaging wind behind it is said urgently.
+
+**NOAA's mosaic and storm model.** Hail and rotation from all radars combined near your places, and NOAA's storm model's chance of a tornado, large hail or damaging wind in the next hour. Both are estimates, not warnings, and say so.
+
+**Lightning near your places.** A new switch, off at first, tells you lightning within 10 miles that a weather satellite sees, and when it's been quiet for half an hour. With it on, a storm whose lightning suddenly jumps is said too.
+
+**Replay a past storm.** Map Navigation's Replay mode plays back the Mayfield, Kentucky, storm of 2021 and the Rolling Fork, Mississippi, storm of 2023, scan by scan, in the radar's words.
+
+**The Local Radar scene says what the radars detect**, such as how many storms have tight rotation or large hail.
+
+**Simpler radar sounds.** The radar's sounds are now even beeps on one note: more beeps means more urgent, and a small tick at the end means it's the radar's own reading. Three buzzing beeps are signs of a tornado; one soft beep says something has ended or a radar is back. The Weather Service's alert sounds are unchanged.
+
+**A short spoken line when the window is closed.** Once you've closed the window, an alert sound is followed by a second or two saying what it was: "Tornado warning.", "TVS, tornado signature detected. Near home." With the window open you hear the sound, then the narration and your screen reader, as before. The lines come with the media library's Sounds pack: Settings, Updates and media tab, will offer the update.
+
+**Fewer notifications on a busy day.** Past a few radar notices in ten minutes, the rest are gathered into one. A tornado signature or debris always has its own.
+
+**Special Marine Warnings** now have the act-now sound, as a severe thunderstorm warning does.
 
 **Updates sooner.** The app checks for a new version every 10 minutes now. To check less often, choose every hour, every 6 hours or once a day in Settings, on the Updates and media tab.
 

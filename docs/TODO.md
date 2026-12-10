@@ -7,7 +7,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - **L** — several sittings, or a design decision comes first.
 - **Waiting** — blocked on something code cannot supply: a capture, a recording, a certificate, a real screen reader, or a decision.
 
-## Next up (after 0.19.0)
+## Next up (after 0.20.0)
 
 In order. Each is described in full below or in its own section.
 

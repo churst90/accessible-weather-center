@@ -1,6 +1,6 @@
 {
   "name": "accessible-weather-center",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "private": true,
   "description": "Fully accessible, speech- and keyboard-driven weather application with a Weatherscan-style cycling display.",
   "license": "GPL-3.0-or-later",
