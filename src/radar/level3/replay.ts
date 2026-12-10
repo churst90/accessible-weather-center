@@ -32,6 +32,14 @@
  * still counts as due to look again.
  *
  * Files are fetched as asked for and kept while the replay is open.
+ *
+ * Storms from before the Level III archive begins, in 2020, are replayed
+ * from Level II, the radar's full-detail data (level2/volumes.ts). There
+ * the app finds and follows the storms itself, and measures them, reading
+ * each volume once and in order; the scans carry those storms in place of
+ * the radar's tracking, and the pictures are served from the volumes'
+ * lowest tilts. NOAA's mosaic and the satellite's lightning aren't archived
+ * that far back, so neither is read.
  */
 import type { RadarSite } from "../../core/radar/beam";
 import { archiveSite, fetchArchived, listArchive, type ArchiveIO, type ArchiveProduct, type ArchivedFile } from "./archive";
@@ -51,6 +59,7 @@ import { STORMS_WITHIN_MI } from "../glm/stormLightning";
 import { RadarNarrationService, speechOrder, type RadarStormsNow } from "./service";
 import type { MosaicCheck } from "../mrms/mosaicWatch";
 import type { LightningCheck } from "../glm/lightningWatch";
+import { Level2Volumes } from "../level2/volumes";
 
 export interface ReplayEvent {
   id: string;
@@ -67,6 +76,8 @@ export interface ReplayEvent {
   timeZone: string;
   /** What the archive lacks for this one, said in the list and at the start. */
   lacks: string | null;
+  /** Replayed from Level II, the radar's full-detail data, for a storm before the Level III archive. */
+  level2?: boolean;
 }
 
 const MS = (iso: string) => Date.parse(iso);
@@ -93,13 +104,38 @@ export const REPLAY_EVENTS: readonly ReplayEvent[] = [
     place: { name: "Rolling Fork", coord: { lat: 32.9068, lon: -90.8782 }, timeZone: "America/Chicago" },
     timeZone: "America/Chicago",
     lacks: "For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates. The app still measures rotation and debris from the radar's pictures, and NOAA's mosaic gives hail and rotation near Rolling Fork."
+  },
+  {
+    id: "joplin-2011",
+    name: "Joplin, Missouri",
+    short: "Joplin",
+    site: { id: "KSGF", name: "Springfield", coord: { lat: 37.2353, lon: -93.4003 } },
+    from: MS("2011-05-22T22:10:00Z"),
+    to: MS("2011-05-22T23:05:00Z"),
+    place: { name: "Joplin", coord: { lat: 37.084, lon: -94.513 }, timeZone: "America/Chicago" },
+    timeZone: "America/Chicago",
+    lacks:
+      "This one is from the radar's full-detail data, so the app finds and follows the storms itself and measures their rotation; " +
+      "there are none of the radar's own detections. The radar couldn't yet tell debris from rain, and NOAA's mosaic isn't archived this far back. " +
+      "It downloads about 40 megabytes as it plays.",
+    level2: true
+  },
+  {
+    id: "moore-2013",
+    name: "Moore, Oklahoma",
+    short: "Moore",
+    site: { id: "KTLX", name: "Oklahoma City", coord: { lat: 35.3331, lon: -97.2778 } },
+    from: MS("2013-05-20T19:45:00Z"),
+    to: MS("2013-05-20T20:40:00Z"),
+    place: { name: "Moore", coord: { lat: 35.339, lon: -97.487 }, timeZone: "America/Chicago" },
+    timeZone: "America/Chicago",
+    lacks:
+      "This one is from the radar's full-detail data, so the app finds and follows the storms itself and measures their rotation and debris; " +
+      "there are none of the radar's own detections, and NOAA's mosaic isn't archived this far back. " +
+      "It downloads about 120 megabytes as it plays.",
+    level2: true
   }
 ];
-
-/** Why some storms aren't listed. */
-export const NOT_ARCHIVED =
-  "Joplin, 2011, and Moore, 2013, aren't here: the radar archive replays come from begins in 2020. " +
-  "They'll come with the full-detail radar data.";
 
 /** The archive's pictures, the gateway's first and the super-resolution ones from 2022 after. */
 const PICTURE_FILES: Partial<Record<Level3Name, ArchiveProduct[]>> = {
@@ -155,6 +191,8 @@ export class ReplaySession {
   private readonly measures = new Map<number, Map<string, Measured> | null>();
   /** The higher tilts' files, by tilt and by scan time; listed when debris first shows. */
   private higherFiles: Promise<Array<Array<Map<number, string>>>> | null = null;
+  /** Level II only: the volumes, standing in for the detections and pictures. */
+  private readonly level2: Level2Volumes | null;
   private service: RadarNarrationService | null = null;
   private onScan: ((scan: Level3Scan) => void) | null = null;
   private flushNow: (() => void) | null = null;
@@ -170,6 +208,9 @@ export class ReplaySession {
     this.event = event;
     this.io = opts.io;
     this.opts = opts;
+    this.level2 = event.level2
+      ? new Level2Volumes({ site: event.site.id, radar: event.site.coord, near: event.place.coord, withinMi: STORMS_WITHIN_MI, io: opts.io })
+      : null;
     const clock = () => this.ticks * TICK_MS;
     this.pictures = new RadarPictures({ fetch: (site, product, since) => this.servePicture(site, product, since), now: clock });
     this.history = new RadarHistory({
@@ -182,6 +223,15 @@ export class ReplaySession {
   /** Finds the replay's files. Nothing is fetched but the archive's lists. */
   async load(): Promise<ReplayLoad> {
     const { site, from, to } = this.event;
+    if (this.level2) {
+      try {
+        this.volumes = await this.level2.list(from, to);
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+      if (this.volumes.length === 0) return { ok: false, error: "the archive has no scans from this radar then" };
+      return { ok: true, scans: this.volumes.length };
+    }
     try {
       const det = await Promise.all(LEVEL3_PRODUCTS.map(async (p) => [p, await listArchive(site.id, p, from, to, this.io)] as const));
       for (const [product, files] of det) {
@@ -313,9 +363,11 @@ export class ReplaySession {
     const time = this.volumes[i];
     const files = this.detections.get(time) ?? {};
     const products: Level3Scan["products"] = {};
-    const [places, lightning] = await Promise.all([
-      mosaic ? this.mosaicAt(time) : [],
-      mosaic ? this.lightningAt(time) : [],
+    const archived = mosaic && !this.level2;
+    const [places, lightning, level2] = await Promise.all([
+      archived ? this.mosaicAt(time) : [],
+      archived ? this.lightningAt(time) : [],
+      this.level2?.scan(i) ?? null,
       ...(Object.entries(files) as Array<[Level3Name, string]>).map(async ([name, key]) => {
         const p = await this.product(key);
         if (p) products[name] = p;
@@ -323,7 +375,8 @@ export class ReplaySession {
     ]);
     this.heard = [];
     const scan: Level3Scan = { site: this.event.site.id.toUpperCase(), scanTime: new Date(time), products };
-    const measured = await this.measureAt(time, products.NST);
+    if (level2?.cells) scan.cells = level2.cells;
+    const measured = level2 ? level2.measured : await this.measureAt(time, products.NST);
     if (measured) scan.measured = measured;
     this.service?.tellPlaces([...(places ?? []), ...(lightning ?? [])]);
     this.onScan?.(scan);
@@ -461,6 +514,7 @@ export class ReplaySession {
 
   private async servePicture(site: string, product: Level3Name, since: string | null): Promise<Level3FetchResult> {
     if (archiveSite(site) !== archiveSite(this.event.site.id)) return { ok: false, error: "not this replay's radar" };
+    if (this.level2) return this.serveLevel2(product, Math.max(this.at, 0), since);
     const f = this.fileAt(product);
     if (!f) return { ok: false, error: "the archive has no such scan then" };
     if (f.key === since) return { ok: true, changed: false };
@@ -474,6 +528,11 @@ export class ReplaySession {
   /** Past scans at the replay's time, named by their place in the archive's list. */
   private listHistory(site: string, product: Level3Name): ListedScan[] | null {
     if (archiveSite(site) !== archiveSite(this.event.site.id)) return null;
+    if (this.level2) {
+      const out: ListedScan[] = [];
+      for (let i = Math.max(this.at, 0); i >= 0; i--) out.push({ file: `sn.${String(i).padStart(4, "0")}`, time: this.volumes[i] });
+      return out;
+    }
     const t = this.shownTime();
     const files = this.pictureFiles.get(product) ?? [];
     const out: ListedScan[] = [];
@@ -485,6 +544,10 @@ export class ReplaySession {
 
   private async serveHistory(site: string, product: Level3Name, file: string): Promise<Level3FetchResult> {
     const i = /^sn\.(\d{4})$/.exec(file);
+    if (this.level2) {
+      if (!i || archiveSite(site) !== archiveSite(this.event.site.id)) return { ok: false, error: "the archive has no such scan" };
+      return this.serveLevel2(product, +i[1], null);
+    }
     const f = i ? this.pictureFiles.get(product)?.[+i[1]] : undefined;
     if (!f || archiveSite(site) !== archiveSite(this.event.site.id)) return { ok: false, error: "the archive has no such scan" };
     try {
@@ -492,5 +555,23 @@ export class ReplaySession {
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
+  }
+
+  /** Volume `i`'s picture, from its lowest tilt, or for NST its storms; unchanged when it's the volume `since` names. */
+  private async serveLevel2(product: Level3Name, i: number, since: string | null): Promise<Level3FetchResult> {
+    const key = this.level2!.key(i);
+    if (!key) return { ok: false, error: "the archive has no such scan" };
+    if (key === since) return { ok: true, changed: false };
+    const empty = new Uint8Array(0);
+    if (product === "NST") {
+      const { cells } = await this.level2!.scan(i);
+      if (!cells) return { ok: false, error: "the archive's scan couldn't be read" };
+      return { ok: true, changed: true, bytes: empty, lastModified: key, cells };
+    }
+    const tilt = await this.level2!.lowest(i);
+    if (!tilt) return { ok: false, error: "the archive's scan couldn't be read" };
+    const field = product === "N0Q" ? tilt.reflectivity : product === "N0U" ? tilt.velocity : product === "N0C" ? tilt.cc : null;
+    if (!field) return { ok: false, error: product === "N0C" ? "the radar couldn't measure correlation coefficient yet" : "the radar has no such picture" };
+    return { ok: true, changed: true, bytes: empty, lastModified: key, field };
   }
 }

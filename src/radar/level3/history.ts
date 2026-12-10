@@ -166,7 +166,7 @@ export class RadarHistory {
         wanted.slice(i, i + AT_ONCE).map(async (c) => {
           try {
             const r = await this.fetcher(site, product, c.file);
-            const field = r.ok && r.changed ? readRadial(r.bytes) : null;
+            const field = r.ok && r.changed ? (r.field ?? readRadial(r.bytes)) : null;
             if (field) s.fields.set(`${c.file} ${c.time}`, field);
           } catch {
             // A scan that can't be had or read is left out; the rest still step.

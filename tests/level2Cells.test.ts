@@ -132,20 +132,43 @@ test("a wobble in one scan barely moves the motion", () => {
   assert.ok(Math.abs(last[0].motion!.speedKt - 26) <= 6, String(last[0].motion!.speedKt));
 });
 
-test("new storms get the next names; one gone a scan keeps its name, gone two it's forgotten", () => {
+const ids = (cells: ReturnType<CellTracker["update"]>) => cells.map((c) => c.id);
+
+test("new storms get the next names once seen twice; one gone a scan keeps its name, gone two it's forgotten", () => {
   const tracker = new CellTracker(RADAR);
-  const ids = (cells: ReturnType<CellTracker["update"]>) => cells.map((c) => c.id);
-  assert.deepEqual(ids(tracker.update(0, [cellAt(40, 40), cellAt(-60, 0)])), ["A0", "B0"]);
-  assert.deepEqual(ids(tracker.update(5 * MIN, [cellAt(42, 40), cellAt(-58, 0), cellAt(0, -90)])), ["A0", "B0", "C0"]);
+  assert.deepEqual(ids(tracker.update(0, [cellAt(40, 40), cellAt(-60, 0)])), ["A0", "B0"], "the first scan's are all named");
+  assert.deepEqual(ids(tracker.update(5 * MIN, [cellAt(42, 40), cellAt(-58, 0), cellAt(0, -90)])), ["A0", "B0"], "a new one waits for a second look");
   // B0 dips under 40 dBZ for a scan, then comes back where its motion took it.
-  assert.deepEqual(ids(tracker.update(10 * MIN, [cellAt(44, 40), cellAt(2, -90)])), ["A0", "C0"]);
+  const seen = tracker.update(10 * MIN, [cellAt(44, 40), cellAt(2, -90)]);
+  assert.deepEqual(ids(seen), ["A0", "C0"]);
+  assert.ok(seen[1].motion, "told with its motion");
   assert.deepEqual(ids(tracker.update(15 * MIN, [cellAt(46, 40), cellAt(-54, 0), cellAt(4, -90)])), ["A0", "B0", "C0"]);
   // C0 gone two scans: a storm turning up there is new.
   tracker.update(20 * MIN, [cellAt(48, 40), cellAt(-52, 0)]);
   tracker.update(25 * MIN, [cellAt(50, 40), cellAt(-50, 0)]);
-  const back = tracker.update(30 * MIN, [cellAt(52, 40), cellAt(-48, 0), cellAt(12, -90)]);
-  assert.deepEqual(ids(back), ["A0", "B0", "D0"]);
-  assert.equal(back[2].motion, null);
+  assert.deepEqual(ids(tracker.update(30 * MIN, [cellAt(52, 40), cellAt(-48, 0), cellAt(12, -90)])), ["A0", "B0"]);
+  assert.deepEqual(ids(tracker.update(35 * MIN, [cellAt(54, 40), cellAt(-46, 0), cellAt(14, -90)])), ["A0", "B0", "D0"]);
+});
+
+test("a blip seen for one scan is never named", () => {
+  const tracker = new CellTracker(RADAR);
+  tracker.update(0, [cellAt(40, 40)]);
+  assert.deepEqual(ids(tracker.update(5 * MIN, [cellAt(42, 40), cellAt(-60, 0)])), ["A0"]);
+  assert.deepEqual(ids(tracker.update(10 * MIN, [cellAt(44, 40)])), ["A0"]);
+  assert.deepEqual(ids(tracker.update(15 * MIN, [cellAt(46, 40), cellAt(0, -90)])), ["A0"]);
+  assert.deepEqual(ids(tracker.update(20 * MIN, [cellAt(48, 40), cellAt(2, -90)])), ["A0", "B0"], "B0 is free: the blip never had it");
+});
+
+test("a storm new beside others is first told moving their way", () => {
+  const tracker = new CellTracker(RADAR);
+  // Three storms 4 km east every 5 minutes, followed long enough to be sure.
+  for (let scan = 0; scan <= 3; scan++) tracker.update(scan * 5 * MIN, [cellAt(40 + 4 * scan, 40), cellAt(4 * scan, -40), cellAt(-60 + 4 * scan, 0)]);
+  // A new one, its centre jumping north as it grows: on its own, 26 knots north.
+  tracker.update(20 * MIN, [cellAt(56, 40), cellAt(16, -40), cellAt(-44, 0), cellAt(0, 60)]);
+  const told = tracker.update(25 * MIN, [cellAt(60, 40), cellAt(20, -40), cellAt(-40, 0), cellAt(0, 64)]);
+  const d = told.find((c) => c.id === "D0")!;
+  assert.ok(d.motion);
+  assert.ok(d.motion.towardDeg > 20 && d.motion.towardDeg < 70, `half its own, half theirs: ${d.motion.towardDeg}`);
 });
 
 test("a storm too far to have got there is new, not the old one jumped", () => {
@@ -153,8 +176,8 @@ test("a storm too far to have got there is new, not the old one jumped", () => {
   tracker.update(0, [cellAt(40, 40)]);
   tracker.update(5 * MIN, [cellAt(44, 40)]);
   // 40 km in 5 minutes is 260 knots.
-  const [c] = tracker.update(10 * MIN, [cellAt(84, 40)]);
-  assert.equal(c.id, "B0");
+  assert.deepEqual(ids(tracker.update(10 * MIN, [cellAt(84, 40)])), []);
+  assert.deepEqual(ids(tracker.update(15 * MIN, [cellAt(88, 40)])), ["B0"]);
 });
 
 test("when two storms merge, the bigger keeps its name", () => {

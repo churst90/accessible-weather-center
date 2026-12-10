@@ -22,7 +22,7 @@
 import { readLevel3, type Level3Product } from "./product";
 import { fetchLevel3, type Level3FetchResult, type Level3Name } from "./fetch";
 import { readRadial, type RadialField } from "./radial";
-import { stormCells } from "./detections";
+import { stormCells, type StormCell } from "./detections";
 import { measureScan, type Measured, type ScanPictures } from "./measure";
 import type { Tilt } from "./couplets";
 
@@ -45,6 +45,8 @@ export interface Level3Scan {
   products: Partial<Record<Level3Name, Level3Product>>;
   /** Our own measure of each storm's rotation and debris, by the radar's name for it, when the pictures were read. */
   measured?: Map<string, Measured>;
+  /** The storms the app found itself, from Level II, used in place of the radar's tracking (NST), which Level II hasn't got. */
+  cells?: StormCell[];
 }
 
 export interface Level3FeedOptions {

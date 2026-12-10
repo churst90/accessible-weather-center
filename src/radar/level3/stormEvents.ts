@@ -8,13 +8,15 @@
  * reached a new size, a storm growing or collapsing quickly, a turn; and
  * from our own measure (measure.ts), debris that showed or went (gone after
  * two measured scans without it), and tight
- * rotation that reached strong or very strong. The
+ * rotation that reached strong or very strong (any rotation, broad too, for
+ * the storms the app found itself, which have no radar mesocyclones to tell
+ * it; told again when it tightens). The
  * narration layer decides how each event is worded and spoken; here an event
  * carries only the storm and scan it came from, a priority tier and the
  * measurements that changed.
  */
 import type { StormSnapshot, TrackedStorm } from "./storms";
-import { STRONG_VROT_KT, VERY_STRONG_VROT_KT, type Couplet, type Debris } from "./couplets";
+import { MAX_ACROSS_MI, STRONG_VROT_KT, VERY_STRONG_VROT_KT, type Couplet, type Debris } from "./couplets";
 
 export type StormEventTier = 1 | 2 | 3 | 4;
 
@@ -204,11 +206,16 @@ function strongestRotation(snapshot: StormSnapshot | null) {
   return snapshot?.mesocyclones[0] ?? null;
 }
 
-/** A measured couplet's band: 0, or 1 tight and strong, or 2 tight and very strong. */
+/**
+ * A measured couplet's band: 0, or 1 broad and strong, 2 broad and very
+ * strong, 3 tight and strong, 4 tight and very strong. Broad counts only for
+ * the app's own storms: the radar's mesocyclones tell broad rotation.
+ */
 function measuredBand(snapshot: StormSnapshot): number {
   const c = snapshot.measured?.couplet;
-  if (!c || c.acrossMi > MEASURED_ACROSS_MI) return 0;
-  return c.vrotKt >= VERY_STRONG_VROT_KT ? 2 : c.vrotKt >= STRONG_VROT_KT ? 1 : 0;
+  if (!c || c.acrossMi > (snapshot.own ? MAX_ACROSS_MI : MEASURED_ACROSS_MI)) return 0;
+  const strength = c.vrotKt >= VERY_STRONG_VROT_KT ? 2 : c.vrotKt >= STRONG_VROT_KT ? 1 : 0;
+  return strength === 0 ? 0 : strength + (c.acrossMi <= MEASURED_ACROSS_MI ? 2 : 0);
 }
 
 function hailInches(snapshot: StormSnapshot | null): number {

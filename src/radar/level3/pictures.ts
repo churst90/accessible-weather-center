@@ -150,12 +150,13 @@ export class RadarPictures {
       // A reader that throws on a damaged file is a failure said once, not a wait forever.
       try {
         if (product === "NST") {
-          const p = readLevel3(res.bytes);
-          if (!p) return this.fail(entry, "the storm tracking couldn't be read");
-          entry.motion = meanMotion(stormCells(p).flatMap((c) => (c.motion ? [{ towardDeg: c.motion.towardDeg, kt: c.motion.speedKt }] : [])));
+          const p = res.cells ? null : readLevel3(res.bytes);
+          if (!res.cells && !p) return this.fail(entry, "the storm tracking couldn't be read");
+          const cells = res.cells ?? stormCells(p!);
+          entry.motion = meanMotion(cells.flatMap((c) => (c.motion ? [{ towardDeg: c.motion.towardDeg, kt: c.motion.speedKt }] : [])));
           entry.motionRead = true;
         } else {
-          const field = readRadial(res.bytes);
+          const field = res.field ?? readRadial(res.bytes);
           if (!field) return this.fail(entry, "the scan couldn't be read");
           entry.field = field;
         }

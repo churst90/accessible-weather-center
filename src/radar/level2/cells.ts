@@ -18,10 +18,16 @@
  * matched to the nearest new cell within reach, nearest pairs first. A
  * match gives the motion, the straight line through its last PATH_SCANS
  * places, so a core growing or raining out moves its centre less than it
- * seems to. When two cells merge, the bigger keeps its name, as the radar's
- * does. A new cell has no motion, as the radar's table says NEW. A cell not
- * matched is kept for MISSED_SCANS more, moved along its motion, in case it
- * dips under 40 dBZ for a scan. The name goes free once it's gone.
+ * seems to. Until a cell's been seen SURE_SCANS, its motion leans half on
+ * the mean of the storms followed longer, and before it has one it's
+ * looked for along that mean. When two cells merge, the bigger keeps its
+ * name, as the radar's does.
+ *
+ * A cell is named and told only once it's been seen a second time (or was
+ * there at the first scan), so a blip for one scan never shows; it shows
+ * with its motion. A cell not matched is kept for MISSED_SCANS more, moved
+ * along its motion, in case it dips under 40 dBZ for a scan. The name goes
+ * free once it's gone.
  */
 import { bearingDeg, destinationPoint, haversineMiles } from "../../core/radar/TileMath";
 import type { LatLon } from "../../core/types";
@@ -46,12 +52,20 @@ const WANDER_KM = 3;
 const WANDER_KM_PER_MIN = 1;
 /** A cell's motion is the straight line through this many of its last places. */
 const PATH_SCANS = 5;
+/** Until it's been seen this many scans, a cell's motion leans on the storms' mean. */
+const SURE_SCANS = 3;
 /** When cells merge, the bigger keeps its name: a track under half the biggest in reach has to be this much nearer, km. */
 const SMALLER_KM = 4;
 
 const KM_PER_MI = 1.609344;
 const KM_PER_NM = 1.852;
 const KT_TO_KM_PER_MIN = KM_PER_NM / 60;
+
+/** Km a minute, east and north. */
+interface Motion {
+  east: number;
+  north: number;
+}
 
 export interface FoundCell {
   coord: LatLon;
@@ -167,11 +181,12 @@ export function findCells(field: RadialField): FoundCell[] {
 }
 
 interface Track {
-  id: string;
+  /** Null until it's been seen twice, or was there at the first scan. */
+  id: string | null;
   coord: LatLon;
   time: number;
-  /** Km a minute, east and north; null until it's been matched once. */
-  motion: { east: number; north: number } | null;
+  /** Its own, through its path; null until it's been matched once. */
+  motion: Motion | null;
   /** Where it was seen, oldest first, up to PATH_SCANS. */
   path: Array<{ time: number; coord: LatLon }>;
   missed: number;
@@ -183,6 +198,7 @@ export class CellTracker {
   private readonly radar: LatLon;
   private tracks: Track[] = [];
   private nextName = 0;
+  private scans = 0;
 
   constructor(radar: LatLon) {
     this.radar = radar;
@@ -190,11 +206,13 @@ export class CellTracker {
 
   /** This scan's cells, named and with their motion, the biggest first. */
   update(time: number, found: readonly FoundCell[]): StormCell[] {
+    const first = this.scans++ === 0;
+    const steering = this.steering();
     const pairs: Array<{ track: Track; cell: number; km: number }> = [];
     for (const track of this.tracks) {
       const minutes = (time - track.time) / 60_000;
       if (minutes <= 0) continue;
-      const guess = this.moved(track, minutes);
+      const guess = this.moved(track, minutes, steering);
       // A moving cell is looked for near where its motion takes it, or near where it was if it slowed; a new one
       // anywhere a storm could get to.
       const reach = WANDER_KM + (track.motion ? WANDER_KM_PER_MIN : FIRST_KT * KT_TO_KM_PER_MIN) * minutes;
@@ -224,32 +242,51 @@ export class CellTracker {
       let track: Track;
       if (old) {
         const path = [...old.path, { time, coord: f.coord }].slice(-PATH_SCANS);
-        track = { id: old.id, coord: f.coord, time, motion: fit(path), path, missed: 0, areaKm2: f.areaKm2 };
+        track = { id: old.id ?? this.name(next), coord: f.coord, time, motion: fit(path), path, missed: 0, areaKm2: f.areaKm2 };
       } else {
-        track = { id: this.name(), coord: f.coord, time, motion: null, path: [{ time, coord: f.coord }], missed: 0, areaKm2: f.areaKm2 };
+        track = { id: first ? this.name(next) : null, coord: f.coord, time, motion: null, path: [{ time, coord: f.coord }], missed: 0, areaKm2: f.areaKm2 };
       }
       next.push(track);
-      out.push(this.cell(track));
+      if (track.id) out.push(this.cell(track, steering));
     });
     for (const track of this.tracks) {
-      if (matched.has(track) || track.missed >= MISSED_SCANS) continue;
+      // One seen once and then not is let go: a blip.
+      if (matched.has(track) || track.missed >= MISSED_SCANS || !track.id) continue;
       const minutes = (time - track.time) / 60_000;
-      next.push({ ...track, coord: minutes > 0 ? this.moved(track, minutes) : track.coord, time, missed: track.missed + 1 });
+      next.push({ ...track, coord: minutes > 0 ? this.moved(track, minutes, steering) : track.coord, time, missed: track.missed + 1 });
     }
     this.tracks = next;
     return out;
   }
 
-  private moved(track: Track, minutes: number): LatLon {
-    if (!track.motion) return track.coord;
-    const km = Math.hypot(track.motion.east, track.motion.north) * minutes;
-    const toward = (Math.atan2(track.motion.east, track.motion.north) * 180) / Math.PI;
+  /** The mean motion of the storms followed SURE_SCANS or more, km a minute; null with none. */
+  private steering(): Motion | null {
+    const sure = this.tracks.filter((t) => t.motion && t.path.length >= SURE_SCANS);
+    if (sure.length === 0) return null;
+    return {
+      east: sure.reduce((s, t) => s + t.motion!.east, 0) / sure.length,
+      north: sure.reduce((s, t) => s + t.motion!.north, 0) / sure.length
+    };
+  }
+
+  /** A track's motion: its own, leaning half on the storms' mean until it's been followed SURE_SCANS; the mean before it has one. */
+  private motionOf(track: Track, steering: Motion | null): Motion | null {
+    if (!track.motion) return steering;
+    if (!steering || track.path.length >= SURE_SCANS) return track.motion;
+    return { east: (track.motion.east + steering.east) / 2, north: (track.motion.north + steering.north) / 2 };
+  }
+
+  private moved(track: Track, minutes: number, steering: Motion | null): LatLon {
+    const motion = this.motionOf(track, steering);
+    if (!motion) return track.coord;
+    const km = Math.hypot(motion.east, motion.north) * minutes;
+    const toward = (Math.atan2(motion.east, motion.north) * 180) / Math.PI;
     return km > 0 ? destinationPoint(track.coord, (toward + 360) % 360, km / KM_PER_MI) : track.coord;
   }
 
   /** A0, B0 … Z0, A1 …, skipping names in use. */
-  private name(): string {
-    const used = new Set(this.tracks.map((t) => t.id));
+  private name(named: readonly Track[]): string {
+    const used = new Set([...this.tracks, ...named].map((t) => t.id));
     for (let tries = 0; tries < 260; tries++) {
       const n = this.nextName++ % 260;
       const id = `${String.fromCharCode(65 + (n % 26))}${Math.floor(n / 26)}`;
@@ -262,21 +299,22 @@ export class CellTracker {
     return { azDeg: bearingDeg(this.radar, coord), rangeNm: (haversineMiles(this.radar, coord) * KM_PER_MI) / KM_PER_NM, coord };
   }
 
-  private cell(track: Track): StormCell {
+  private cell(track: Track, steering: Motion | null): StormCell {
     let motion: TableMotion | null = null;
     const forecast: StormCell["forecast"] = [];
-    if (track.motion) {
-      const speedKt = Math.hypot(track.motion.east, track.motion.north) / KT_TO_KM_PER_MIN;
-      const towardDeg = ((Math.atan2(track.motion.east, track.motion.north) * 180) / Math.PI + 360) % 360;
+    const m = track.motion ? this.motionOf(track, steering) : null;
+    if (m) {
+      const speedKt = Math.hypot(m.east, m.north) / KT_TO_KM_PER_MIN;
+      const towardDeg = ((Math.atan2(m.east, m.north) * 180) / Math.PI + 360) % 360;
       motion = { fromDeg: (towardDeg + 180) % 360, towardDeg, speedKt: Math.round(speedKt) };
-      for (const minutes of [15, 30, 45, 60] as const) forecast.push({ minutes, position: this.position(this.moved(track, minutes)) });
+      for (const minutes of [15, 30, 45, 60] as const) forecast.push({ minutes, position: this.position(this.moved(track, minutes, steering)) });
     }
-    return { id: track.id, position: this.position(track.coord), motion, forecast, forecastErrorNm: null, meanErrorNm: null };
+    return { id: track.id!, position: this.position(track.coord), motion, forecast, forecastErrorNm: null, meanErrorNm: null };
   }
 }
 
 /** The motion of a path, by least squares: km a minute, east and north. */
-function fit(path: ReadonlyArray<{ time: number; coord: LatLon }>): { east: number; north: number } {
+function fit(path: ReadonlyArray<{ time: number; coord: LatLon }>): Motion {
   const origin = path[0].coord;
   const t0 = path[0].time;
   const points = path.map((p) => {

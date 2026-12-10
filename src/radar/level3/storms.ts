@@ -32,6 +32,8 @@ export interface StormSnapshot {
   structure: StormStructure | null;
   /** Our own measure of its rotation and debris (measure.ts); absent when the scan's velocity wasn't read. */
   measured?: Measured;
+  /** The app found the storm itself (Level II): there are none of the radar's detections, mesocyclones among them. */
+  own?: boolean;
 }
 
 export interface TrackedStorm {
@@ -94,11 +96,13 @@ export class StormTracker {
   /**
    * Take in a scan. A scan without storm tracking, or older than one already
    * taken, changes nothing: without positions the detections can't be placed.
+   * The app's own storms, from Level II, stand in for the radar's tracking.
    */
   update(scan: Level3Scan): StormUpdate {
     const time = scan.scanTime.getTime();
     const tracking = scan.products.NST;
-    if (!tracking || time <= this.lastScan) return { active: [], ended: [] };
+    const cells = scan.cells ?? (tracking ? stormCells(tracking) : null);
+    if (!cells || time <= this.lastScan) return { active: [], ended: [] };
     this.lastScan = time;
 
     const mesos = byName(scan.products.NMD ? mesocyclones(scan.products.NMD) : []);
@@ -108,7 +112,7 @@ export class StormTracker {
 
     const active: TrackedStorm[] = [];
     const ended: TrackedStorm[] = [];
-    for (const cell of stormCells(tracking)) {
+    for (const cell of cells) {
       const snapshot: StormSnapshot = {
         scanTime: scan.scanTime,
         cell,
@@ -119,6 +123,7 @@ export class StormTracker {
       };
       const measured = scan.measured?.get(cell.id);
       if (measured) snapshot.measured = measured;
+      if (scan.cells) snapshot.own = true;
       const prev = this.current.get(cell.id);
       let storm: TrackedStorm;
       if (prev && this.continues(prev, snapshot)) {

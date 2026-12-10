@@ -240,6 +240,26 @@ export function placing(snapshot: StormSnapshot, places: readonly NarrationPlace
   return { place, of: place.isHome ? "you" : place.name, motion, fix: stormFix(motion, place.coord, now) };
 }
 
+/** Measured rotation this far, in miles, from its storm's centre is placed on its own. */
+export const ROTATION_APART_MI = 2;
+
+/**
+ * Where the storm's measured rotation is, from the place nearest it, when
+ * it's ROTATION_APART_MI or more from the storm's centre: a supercell's
+ * tornado is in its hook, miles from the centre of its rain, and on the
+ * other side of a town from it. Empty otherwise.
+ */
+export function rotationWhere(snapshot: StormSnapshot, places: readonly NarrationPlace[]): string {
+  const at = snapshot.measured?.couplet?.centre;
+  if (!at || haversineMiles(at, snapshot.cell.position.coord) < ROTATION_APART_MI) return "";
+  let place = places[0];
+  if (!place) return "";
+  for (const p of places) if (haversineMiles(p.coord, at) < haversineMiles(place.coord, at)) place = p;
+  const of = place.isHome ? "you" : place.name;
+  const mi = haversineMiles(place.coord, at);
+  return mi < 1 ? `The rotation is over ${of}.` : `The rotation is ${miles(Math.round(mi))} ${compass16(bearingDeg(place.coord, at))} of ${of}.`;
+}
+
 /**
  * Where the storm is and where it's going, from the place nearest it, as of
  * `now`. Positions are the scan's, moved along the storm's motion.
@@ -318,7 +338,8 @@ export function announce(
   const parts = [
     capital(clauses(said).map((w) => worded(w, opts.wording)).join("; ")) + ".",
     `${capital(name)}, ${opts.radarName} radar, ${scan} scan.`,
-    whereText(snapshot, opts.places, opts.now)
+    whereText(snapshot, opts.places, opts.now),
+    sorted.some((e) => e.kind === "rotation-measured" || e.kind === "debris") ? rotationWhere(snapshot, opts.places) : ""
   ];
   const beamFt = beamHeightFt(snapshot.cell.position.rangeNm * NM_TO_MI);
   if (sorted.some((e) => ROTATION.has(e.kind)) && beamFt > BEAM_CAVEAT_FT) {

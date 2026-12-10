@@ -19,7 +19,7 @@ import {
 import { measureScan, type Measured } from "../src/radar/level3/measure";
 import { StormTracker, type StormSnapshot, type TrackedStorm } from "../src/radar/level3/storms";
 import { stormEvents, type StormEvent } from "../src/radar/level3/stormEvents";
-import { announce, eventText } from "../src/radar/level3/narrate";
+import { announce, eventText, rotationWhere } from "../src/radar/level3/narrate";
 import { LEVEL3_PRODUCTS, type Level3Scan } from "../src/radar/level3/feed";
 import { haversineMiles } from "../src/core/radar/TileMath";
 
@@ -170,6 +170,19 @@ test("Rolling Fork: strong broad rotation without debris, then the tornado gate 
   assert.equal(now.debris.minCc.toFixed(2), "0.70");
 });
 
+test("a couplet with no storm echo near it is no storm's: shear in clear air isn't a tornado", async () => {
+  const cells = cellsOf(`PAH_NST_${PAH_2}`);
+  const lowest = pahTilt(0);
+  // The same scan, its reflectivity under 30 dBZ everywhere: the velocity alone.
+  const refl = lowest.reflectivity!;
+  const weak = refl.values.findIndex((v) => v >= 20 && v < 30);
+  const clear: RadialField = { ...refl, levels: refl.levels.map((l) => (refl.values[l] >= 30 ? weak : l)) };
+  const { out } = await measured(cells, { ...lowest, reflectivity: clear });
+  assert.ok([...out.values()].every((m) => m.couplet === null));
+  const { out: real } = await measured(cells, lowest);
+  assert.equal(Math.round(real.get("W0")!.couplet!.vrotKt), 107, "in its storm's echo, kept");
+});
+
 test("no velocity, or no storms, measures nothing; a couplet far from every storm is no storm's", async () => {
   const lowest = pahTilt(0);
   assert.equal((await measureScan(cellsOf(`PAH_NST_${PAH_2}`), { lowest: { ...lowest, velocity: null } })).size, 0);
@@ -270,6 +283,28 @@ test("measured rotation is told when tight rotation first reaches strong, and ve
   assert.deepEqual(kinds(run(at(30), at(50), at(65))), ["rotation-measured"], "very strong: told");
   assert.deepEqual(kinds(run(at(50), at(44), at(50))), [], "dipping under and back within the window: once");
   assert.deepEqual(kinds(run(at(30), at(70, 1.8))), [], "too broad to tell");
+
+  // The app's own storms have no radar mesocyclones to tell broad rotation: it's told, then again as it tightens.
+  const own = (...m: Measured[]) => stormEvents(withHistory(storm, m.map((x, i) => ({ ...later(base, i * 5, x), own: true }))));
+  const broad = own(at(30), at(70, 2.2)).find((e) => e.kind === "rotation-measured");
+  assert.ok(broad?.kind === "rotation-measured");
+  assert.equal(eventText(broad, "plain"), "rotation measured very strong, broad, about 1,500 feet up");
+  assert.deepEqual(kinds(own(at(30), at(70, 2.2), at(65, 2.1))), [], "still broad and very strong: not again");
+  assert.deepEqual(kinds(own(at(30), at(70, 2.2), at(65, 0.6))), ["rotation-measured"], "tightened: told");
+  assert.deepEqual(kinds(own(at(30), at(65, 0.6), at(70, 2.2))), [], "broadening isn't news");
+});
+
+test("rotation miles from its storm's centre is placed on its own", async () => {
+  const { storm, m2 } = await mayfieldW0();
+  const s = storm.history[1];
+  const home = [{ name: "Mayfield", coord: MAYFIELD, timeZone: "America/Chicago" }];
+  const near = { ...s, measured: { ...m2, couplet: { ...m2.couplet!, centre: s.cell.position.coord } } };
+  assert.equal(rotationWhere(near, home), "", "at the centre: the storm's place says it");
+  const west = { lat: MAYFIELD.lat, lon: MAYFIELD.lon - 0.09 };
+  const apart = { ...s, measured: { ...m2, couplet: { ...m2.couplet!, centre: west } } };
+  assert.equal(rotationWhere(apart, home), "The rotation is 5 miles west of Mayfield.");
+  assert.equal(rotationWhere({ ...apart, measured: { ...m2, couplet: { ...m2.couplet!, centre: MAYFIELD } } }, home), "The rotation is over Mayfield.");
+  assert.equal(rotationWhere({ ...s, measured: undefined }, home), "");
 });
 
 test("plain words join the measured rotation to the radar's own, and leave the height to the debris", async () => {

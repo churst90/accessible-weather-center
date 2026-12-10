@@ -8,7 +8,7 @@ import { MosaicWatch } from "../../radar/mrms/mosaicWatch";
 import { LightningWatch } from "../../radar/glm/lightningWatch";
 import { glmBucket, type GlmSource } from "../../radar/glm/source";
 import type { MrmsFields } from "../../radar/mrms/source";
-import { NOT_ARCHIVED, REPLAY_EVENTS, ReplaySession, type ReplayEvent, type ReplayStep } from "../../radar/level3/replay";
+import { REPLAY_EVENTS, ReplaySession, type ReplayEvent, type ReplayStep } from "../../radar/level3/replay";
 import { RadarStormsPanel, useRadarStormList, type RadarStormList, type RadarStormSource } from "./RadarStormsMode";
 
 /**
@@ -318,15 +318,14 @@ export function useReplayMode({
       return;
     }
     if (p === "idle") {
-      const rows = REPLAY_EVENTS.length + 1;
+      const rows = REPLAY_EVENTS.length;
       const nav = ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key);
       if (!nav && e.key !== "Enter") return;
       e.preventDefault();
       const cur = Math.min(Math.max(idxRef.current, 0), rows - 1);
       if (e.key === "Enter") {
         const ev = REPLAY_EVENTS[cur];
-        if (!ev) return say(NOT_ARCHIVED);
-        void start(ev);
+        if (ev) void start(ev);
         return;
       }
       const next =
@@ -339,8 +338,7 @@ export function useReplayMode({
       // See MapNavView's walkList: a focused list reads its own option.
       const listFocused = (e.target as HTMLElement | null)?.getAttribute?.("role") === "listbox";
       if (listFocused && next !== cur) return;
-      const ev = REPLAY_EVENTS[next];
-      say(`${ev ? eventLabel(ev) : NOT_ARCHIVED} ${next + 1} of ${rows}.`);
+      say(`${eventLabel(REPLAY_EVENTS[next])} ${next + 1} of ${rows}.`);
       return;
     }
 
@@ -503,7 +501,7 @@ export function ReplayPanel({ replay, emptyId }: { replay: ReplayMode; emptyId: 
       </>
     );
   }
-  const rows = [...REPLAY_EVENTS.map(eventLabel), NOT_ARCHIVED];
+  const rows = REPLAY_EVENTS.map(eventLabel);
   const at = Math.min(Math.max(idx, 0), rows.length - 1);
   return (
     <>
@@ -531,10 +529,10 @@ export function ReplayPanel({ replay, emptyId }: { replay: ReplayMode; emptyId: 
             aria-label={label}
           >
             <span className="ws-map-nav-item-primary" aria-hidden="true">
-              {REPLAY_EVENTS[i]?.name ?? "Why Joplin and Moore aren't here"}
+              {REPLAY_EVENTS[i].name}
             </span>
             <span className="ws-map-nav-item-secondary" aria-hidden="true">
-              {REPLAY_EVENTS[i] ? `${replayDate(REPLAY_EVENTS[i])}, ${REPLAY_EVENTS[i].site.name} radar` : ""}
+              {`${replayDate(REPLAY_EVENTS[i])}, ${REPLAY_EVENTS[i].site.name} radar`}
             </span>
           </div>
         ))}

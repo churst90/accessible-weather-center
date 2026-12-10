@@ -21,7 +21,8 @@ import { haversineMiles } from "../../core/radar/TileMath";
 import { formatLocalTime } from "../../core/time";
 import { announce, type NarrationPlace, type RadarWording, type StormAnnouncement } from "./narrate";
 import { stormEvents, type StormEvent } from "./stormEvents";
-import type { StormUpdate, TrackedStorm } from "./storms";
+import type { StormSnapshot, StormUpdate, TrackedStorm } from "./storms";
+import { STRONG_VROT_KT } from "./couplets";
 import { stormViews } from "./views";
 
 export type Tier = StormEvent["tier"];
@@ -114,7 +115,12 @@ export class RadarNarrator {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** One radar's storms in one line: how many, how many rotating, tornado signatures, big hail. */
+/**
+ * One radar's storms in one line: how many, how many rotating, tornado
+ * signatures, big hail, debris. Rotating is the radar's mesocyclones, or for
+ * the storms the app found itself (Level II), which have none, rotation it
+ * measured strong or more.
+ */
 export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationContext, "radarName" | "places" | "wording">): string {
   const newest = storms.map((s) => s.history[s.history.length - 1]);
   const scanTime = newest[0]?.scanTime;
@@ -122,7 +128,10 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
     ? `${ctx.radarName} radar, ${formatLocalTime(scanTime, ctx.places[0]?.timeZone)} scan`
     : `${ctx.radarName} radar`;
   if (newest.length === 0) return `${head}: no storms.`;
-  const rotating = newest.filter((s) => s.mesocyclones.length > 0).length;
+  const own = newest.some((s) => s.own);
+  const measuredStrong = (s: StormSnapshot) => (s.measured?.couplet?.vrotKt ?? 0) >= STRONG_VROT_KT;
+  const rotating = newest.filter((s) => (own ? measuredStrong(s) : s.mesocyclones.length > 0)).length;
+  const debris = newest.filter((s) => s.measured?.debris).length;
   const tvs = newest.filter((s) => s.vortices.some((v) => v.type === "TVS")).length;
   const hail = newest.filter((s) => (s.hail?.maxSizeIn ?? 0) >= 1).length;
 
@@ -130,12 +139,14 @@ export function summarize(storms: readonly TrackedStorm[], ctx: Pick<NarrationCo
   plain.push(rotating ? `${rotating} rotating` : "none rotating");
   if (tvs) plain.push(`${tvs} with very tight rotation that could be a tornado`);
   if (hail) plain.push(`${hail} with hail an inch or larger`);
+  if (debris) plain.push(`${debris} with debris`);
   // Radar terms count the detections themselves: a storm can carry two mesocyclones.
   const mesos = newest.reduce((n, s) => n + s.mesocyclones.length, 0);
   const tvsCount = newest.reduce((n, s) => n + s.vortices.filter((v) => v.type === "TVS").length, 0);
-  const radar = [count(newest.length, "cell", "cells"), count(mesos, "mesocyclone", "mesocyclones")];
+  const radar = [count(newest.length, "cell", "cells"), own ? count(rotating, `couplet Vrot ${STRONG_VROT_KT} knots or more`, `couplets Vrot ${STRONG_VROT_KT} knots or more`) : count(mesos, "mesocyclone", "mesocyclones")];
   if (tvsCount) radar.push(count(tvsCount, "TVS", "TVSs"));
   if (hail) radar.push(`${hail} with max expected hail 1 inch or more`);
+  if (debris) radar.push(count(debris, "TDS", "TDSs"));
 
   if (ctx.wording === "radar") return `${head}: ${radar.join(", ")}.`;
   if (ctx.wording === "plain") return `${head}: ${plain.join("; ")}.`;

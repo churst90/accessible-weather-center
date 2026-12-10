@@ -12,6 +12,8 @@
  *
  * electron/level3Gateway.ts has the twin of the product list below.
  */
+import type { StormCell } from "./detections";
+import type { RadialField } from "./radial";
 
 export const LEVEL3_DIRS = {
   NST: "DS.58sti",
@@ -37,7 +39,15 @@ export type Level3Name = keyof typeof LEVEL3_DIRS;
 
 export type Level3FetchResult =
   | { ok: true; changed: false }
-  | { ok: true; changed: true; bytes: Uint8Array; lastModified: string | null }
+  | {
+      ok: true;
+      changed: true;
+      bytes: Uint8Array;
+      lastModified: string | null;
+      /** Already read, from a source that holds its scans decoded (a Level II replay): the picture, or for NST the storms. Then `bytes` is empty. */
+      field?: RadialField;
+      cells?: StormCell[];
+    }
   | { ok: false; error: string };
 
 /** window.awc.radar. Mirrors electron/preload.ts. */

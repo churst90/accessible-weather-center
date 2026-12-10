@@ -6,7 +6,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { MapNavView } from "../src/ui/mapnav/MapNavView";
 import { REPLAY_GROUP, replayWaitMs } from "../src/ui/mapnav/ReplayMode";
 import { ARCHIVE_BASE, type ArchiveIO } from "../src/radar/level3/archive";
-import { NOT_ARCHIVED } from "../src/radar/level3/replay";
 import { SettingsStore } from "../src/core/settings/SettingsStore";
 import { KEY_LISTS } from "../src/a11y/keyHelp";
 import type { AnnouncementQueue } from "../src/a11y/AnnouncementQueue";
@@ -106,22 +105,21 @@ async function intoReplay(io: ArchiveIO, opts: { live?: boolean } = {}) {
   return r;
 }
 
-test("the past storms are listed, with why some aren't; nothing starts but by Enter", async () => {
+test("the past storms are listed, with what each lacks; nothing starts but by Enter", async () => {
   const { m, said, busy } = await intoReplay(bucket);
   try {
     assert.deepEqual(said.map((s) => s.text), ["Map navigation: Replay mode. No replay running."]);
     assertFocused(listbox());
     assert.equal(listbox().getAttribute("aria-label"), "Past storms");
     const options = [...document.querySelectorAll('[role="option"]')].map((o) => o.getAttribute("aria-label"));
-    assert.equal(options.length, 3);
+    assert.equal(options.length, 4);
     assert.equal(options[0], "Mayfield, Kentucky, December 10, 2021, from the Paducah radar.");
     assert.match(options[1]!, /^Rolling Fork, Mississippi, March 24, 2023, from the Jackson radar\. For this storm the archive has the radar's rotation and storm tracking, but not its tornado signatures or hail estimates\. The app still measures rotation and debris from the radar's pictures, and NOAA's mosaic gives hail and rotation near Rolling Fork\.$/);
-    assert.equal(options[2], NOT_ARCHIVED);
+    assert.match(options[2]!, /^Joplin, Missouri, May 22, 2011, from the Springfield radar\. This one is from the radar's full-detail data, .* about 40 megabytes as it plays\.$/);
+    assert.match(options[3]!, /^Moore, Oklahoma, May 20, 2013, from the Oklahoma City radar\. .* about 120 megabytes as it plays\.$/);
     said.length = 0;
     key("End");
     assert.deepEqual(said, [], "the focused list reads its own option");
-    key("Enter");
-    assert.deepEqual(said.map((s) => s.text), [NOT_ARCHIVED]);
     assert.ok(busy.every((b) => !b), "nothing loading");
   } finally {
     m.unmount();
