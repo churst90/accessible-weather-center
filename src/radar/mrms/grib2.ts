@@ -187,9 +187,15 @@ export async function readGrib2(file: Uint8Array, box?: LatLonBox, gzipped = fal
   }
 }
 
+/** A stream that won't inflate is a bad file. Chromium says so with a
+ *  TypeError, Node 20 with zlib's own Error. */
 async function inflate(data: Uint8Array, format: "gzip" | "deflate"): Promise<Uint8Array> {
   const out = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream(format));
-  return new Uint8Array(await new Response(out).arrayBuffer());
+  try {
+    return new Uint8Array(await new Response(out).arrayBuffer());
+  } catch {
+    throw new Bad();
+  }
 }
 
 /** The chunks of the PNG, its header checked against the grid and packing. */
@@ -254,7 +260,9 @@ async function readPng(
   const reader = new Blob(idat as BlobPart[]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
   try {
     while (row <= lastRow) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(() => {
+        throw new Bad();
+      });
       if (done) break;
       let i = 0;
       while (i < value.length && row <= lastRow) {

@@ -247,7 +247,7 @@ test("L changes the grid's layer; a scan that lands after another key is said fo
       })
   });
   const paducah: RadarSite = { id: "KPAH", name: "Paducah", coord: { lat: 37.068, lon: -88.772 } };
-  const mayfield: Place = { ...PLACE, coord: destinationPoint(paducah.coord, 152, 22) };
+  const mayfield: Place = { ...PLACE, coord: destinationPoint(paducah.coord, 152, 22), timeZone: "America/Chicago" };
   const { m, said } = mapNav({ place: mayfield, pictures, sites: [paducah] });
   const land = async () => {
     while (pending.length) pending.shift()!();
@@ -322,7 +322,7 @@ test("comma steps the layer back a scan, the map shows it, and Space loops the m
       ? { ok: true, changed: true, lastModified: null, bytes: listing }
       : { ok: true, changed: true, lastModified: null, bytes: new Uint8Array(readFileSync(`tests/fixtures/level3/PAH_${product}_${at[file]}`)) };
   const paducah: RadarSite = { id: "KPAH", name: "Paducah", coord: { lat: 37.068, lon: -88.772 } };
-  const mayfield: Place = { ...PLACE, coord: destinationPoint(paducah.coord, 152, 22) };
+  const mayfield: Place = { ...PLACE, coord: destinationPoint(paducah.coord, 152, 22), timeZone: "America/Chicago" };
   const { m, said } = mapNav({
     place: mayfield, sites: [paducah],
     pictures: new RadarPictures({ fetch: (site, product) => fetch(site, product) }),
