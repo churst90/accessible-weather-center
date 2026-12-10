@@ -75,7 +75,7 @@ test("scans landing together are told as one batch: summaries in one line, the t
   assert.equal(kinds(n).filter((k) => k === "tvs-appeared").length, 1, "two radars see it; it's said once");
   assert.ok(n.spoken.every((a) => a.tier <= 2), "a first scan says only urgent news");
   assert.equal(n.more, null);
-  assert.equal(n.cue, "radarRotation");
+  assert.deepEqual(n.cue, { level: "radarCritical", voice: ["radar-tvs", "where-home"] }, "three buzzing beeps, then what was found and where");
   assert.deepEqual(n.notices[0], { title: "Possible tornado, 5 miles north-northeast of you", body: n.spoken[0].body, urgency: "critical" });
   const said = speechOrder(n);
   assert.match(said[0], /^Possible tornado, /, "the tornado signature before the summary");
@@ -102,7 +102,7 @@ test("routine news is capped and counted; urgent news never is", () => {
   assert.equal(tiers.filter((t) => t > 2).length, SPOKEN_ROUTINE);
   assert.equal(n.more, "8 more storms with news in this scan.");
   assert.equal(speechOrder(n).at(-1), n.more, "the count last, once");
-  assert.equal(n.cue, "radar");
+  assert.deepEqual(n.cue, { level: "radarUrgent", voice: ["radar-rotation-strong"] }, "the urgent news's sound, not the routine one");
   for (const a of n.spoken.filter((x) => x.tier > 2 && !x.near)) {
     assert.ok(!n.notices.some((x) => x.title === a.title), `far routine news about ${a.storm.id} is only said`);
   }
@@ -222,7 +222,7 @@ test("a radar that stops sending is told once as quiet, with the radar that sees
   ]);
   const told = h.news.at(-1)!;
   assert.deepEqual(told.notices.at(-1), { title: "Paducah radar: no new scans", body: told.status[0], urgency: "normal" });
-  assert.equal(told.cue, null, "no sound of its own");
+  assert.deepEqual(told.cue, { level: "radarOffline", voice: ["radar-offline"] }, "two soft beeps: its silence isn't safety");
   assert.ok(speechOrder(told).includes(told.status[0]));
   assert.deepEqual(h.service.storms().quiet, [{ site: "KPAH", text: "No new scan from the Paducah radar in 30 minutes." }]);
   h.clock.t += 5 * 60_000;
@@ -231,6 +231,7 @@ test("a radar that stops sending is told once as quiet, with the radar that sees
   h.land("KPAH", blank("KPAH", h.clock.t));
   h.flush();
   assert.equal(statusOf(h).at(-1), "The Paducah radar is sending scans again.");
+  assert.deepEqual(h.news.at(-1)!.cue, { level: "radarUpdate", voice: ["radar-online"] });
   assert.deepEqual(h.service.storms().quiet, []);
 });
 

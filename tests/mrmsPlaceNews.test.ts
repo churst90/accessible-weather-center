@@ -168,7 +168,7 @@ test("the mosaic's news goes out with a batch, notified with the radar's sound, 
   assert.equal(h.news.length, 1);
   assert.deepEqual(speechOrder(h.news[0]), ["Hail up to 1 inch."]);
   assert.deepEqual(h.news[0].notices, [{ title: "Hail near you", body: "Hail up to 1 inch.", urgency: "normal" }]);
-  assert.equal(h.news[0].cue, "radar");
+  assert.deepEqual(h.news[0].cue, { level: "radar", voice: [] });
   assert.equal(h.calls(), 1);
   await h.fire(MOSAIC_MS);
   assert.equal(h.calls(), 2, "read again");

@@ -28,7 +28,7 @@ import type { FreshChange } from "./AlertWatcher";
  * which are not alerts either.
  */
 
-export type AlertLevel = Exclude<CueLevel, "allClear" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarRotation" | "stormReport" | "tornadoReport" | "update">;
+export type AlertLevel = Extract<CueLevel, "emergency" | "actNow" | "prepare" | "watch" | "advisory">;
 
 /** The level as a word, for speech and beside the shape on screen. The same
  *  names as the sounds (CUE_GUIDE in alertCues.ts). */
@@ -40,7 +40,7 @@ export const LEVEL_WORD: Record<AlertLevel, string> = {
   advisory: "Advisory"
 };
 
-const RANK: Record<CueLevel, number> = { discussion: 0, forecastDiscussion: 0, outlook: 0, tropical: 0, river: 0, earthquake: 0, aurora: 0, radar: 0, radarRotation: 0, stormReport: 0, tornadoReport: 0, update: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
+const RANK: Record<CueLevel, number> = { radarCritical: 0, radarUrgent: 0, radarEstimate: 0, radarUpdate: 0, radarOffline: 0, discussion: 0, forecastDiscussion: 0, outlook: 0, tropical: 0, river: 0, earthquake: 0, aurora: 0, radar: 0, stormReport: 0, tornadoReport: 0, update: 0, allClear: 1, advisory: 2, watch: 3, prepare: 4, actNow: 5, emergency: 6 };
 
 /** Seconds to minutes of warning: the threat is already happening or about to. */
 const ACT_NOW_EVENTS = new Set([
@@ -66,6 +66,24 @@ const PDS_TEXT = /\bparticularly\s+dangerous\s+situation\b/i;
 
 function textOf(a: WeatherAlert): string {
   return `${a.headline}\n${a.description}`;
+}
+
+/**
+ * Which of the highest tiers an alert is in, or null for none: a Tornado or
+ * Flash Flood Emergency, a destructive severe thunderstorm warning, or a
+ * particularly dangerous situation (a PDS warning, or a PDS watch).
+ */
+export function emergencyKind(a: WeatherAlert): "tornadoEmergency" | "flashFloodEmergency" | "destructive" | "pds" | null {
+  const event = a.event.trim().toLowerCase();
+  const t = a.threatTags ?? {};
+  const said = EMERGENCY_TEXT.exec(textOf(a));
+  const sayable = event === "tornado warning" || event === "flash flood warning";
+  if (t.tornadoDamageThreat === "CATASTROPHIC" || (sayable && said && /tornado/i.test(said[1]))) return "tornadoEmergency";
+  if (t.flashFloodDamageThreat === "CATASTROPHIC" || (sayable && said)) return "flashFloodEmergency";
+  if (t.thunderstormDamageThreat === "DESTRUCTIVE") return "destructive";
+  if (t.tornadoDamageThreat === "CONSIDERABLE") return "pds";
+  if ((sayable || /\bwatch$/.test(event)) && PDS_TEXT.test(textOf(a))) return "pds";
+  return null;
 }
 
 function isEmergency(a: WeatherAlert, event: string): boolean {

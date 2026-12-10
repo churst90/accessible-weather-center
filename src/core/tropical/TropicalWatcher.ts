@@ -2,6 +2,7 @@ import type { Place } from "../types";
 import type { Settings } from "../settings/SettingsStore";
 import { placesText } from "../alerts/FavoriteAlertWatcher";
 import { BANDS_MI, bandOf, nearestText, parseStorm, stormAt, stormSubject, stormTitle, whereText, type Storm, type StormAt } from "./storm";
+import type { VoiceLine } from "../../audio/voiceLines";
 
 /**
  * Hurricanes, tropical storms and depressions near the user's places.
@@ -262,4 +263,11 @@ export class WebTropicalSource implements TropicalSource {
       complete: !read.includes("failed")
     };
   }
+}
+
+/** The line after a round's sound: "Hurricane update." or "Tropical storm update.", or none for a depression or a storm no longer tropical. */
+export function tropicalVoice(round: readonly TropicalNotice[]): VoiceLine[] {
+  if (round.some((n) => n.storm.category > 0 || /^(HU|MH)/.test(n.storm.type))) return ["tropical-hurricane"];
+  if (round.some((n) => /^TS/.test(n.storm.type))) return ["tropical-storm"];
+  return [];
 }

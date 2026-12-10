@@ -16,15 +16,16 @@
  *   - Under two seconds, and never looped, so the narrator follows quickly.
  *   - Odd harmonics with a rolloff, rather than a pure sine, so the cue cuts
  *     through speech and survives a laptop speaker. Built from a few
- *     partials, so nothing aliases.
+ *     partials, so nothing aliases. The radar's sounds are the exception:
+ *     plain sine, triangle and sawtooth waves, cut short of aliasing.
  *
  * Pure: returns samples. AlertTones plays them, and
  * scripts/render-alert-cues.mjs writes them to WAV files for listening.
  */
 
-export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarRotation" | "stormReport" | "tornadoReport" | "update" | "allClear";
+export type CueLevel = "emergency" | "actNow" | "prepare" | "watch" | "advisory" | "discussion" | "forecastDiscussion" | "outlook" | "tropical" | "river" | "earthquake" | "aurora" | "radar" | "radarCritical" | "radarUrgent" | "radarEstimate" | "radarUpdate" | "radarOffline" | "stormReport" | "tornadoReport" | "update" | "allClear";
 
-export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "radarRotation", "stormReport", "tornadoReport", "update", "allClear"];
+export const CUE_LEVELS: readonly CueLevel[] = ["emergency", "actNow", "prepare", "watch", "advisory", "discussion", "forecastDiscussion", "outlook", "tropical", "river", "earthquake", "aurora", "radar", "radarCritical", "radarUrgent", "radarEstimate", "radarUpdate", "radarOffline", "stormReport", "tornadoReport", "update", "allClear"];
 
 /** What each sound is and means, for Settings' samples and for Help. */
 export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: string; meaning: string }> = [
@@ -52,10 +53,18 @@ export const CUE_GUIDE: ReadonlyArray<{ level: CueLevel; name: string; sound: st
     meaning: "An earthquake has happened near one of your places. Told after it, so not a warning of shaking" },
   { level: "aurora", name: "Northern lights", sound: "One soft chime that rises slowly",
     meaning: "The northern lights may be visible from home now: the sky is dark and mostly clear" },
-  { level: "radar", name: "Radar", sound: "A soft ping, then a quieter repeat",
+  { level: "radar", name: "Radar", sound: "One smooth beep, then a tick",
     meaning: "The app's radar sees a storm heading for home, a new one, or one that has grown stronger. Its own reading of the radar, not a warning" },
-  { level: "radarRotation", name: "Radar tornado signature", sound: "Three quick pings, then a quieter repeat",
-    meaning: "A radar's own detections show very tight rotation in a storm, a sign of a possible tornado. The radar's reading, not a warning: a tornado warning comes as an alert" },
+  { level: "radarCritical", name: "Radar: tornado signs", sound: "Three buzzing beeps, then a tick",
+    meaning: "A radar sees debris, a tornado signature, or rotation down to its lowest scan: signs of a possible tornado. The radar's reading, not a warning: a tornado warning comes as an alert" },
+  { level: "radarUrgent", name: "Radar: urgent", sound: "Two buzzing beeps, then a tick",
+    meaning: "A radar sees strong rotation, rotation growing stronger, a tornado signature high in a storm, a bow echo with strong winds, or large hail" },
+  { level: "radarEstimate", name: "NOAA estimate: urgent", sound: "Two buzzing beeps, with no tick",
+    meaning: "NOAA's radar mosaic estimates giant hail or tracked strong rotation near one of your places, NOAA's storm model gives a storm a high chance of a tornado, or the weather satellite sees lightning within about 3 miles. Without the tick: NOAA's estimate, not one radar's reading" },
+  { level: "radarUpdate", name: "Radar: update", sound: "One soft hollow beep",
+    meaning: "A tornado signature or debris the radar told you about is no longer seen, a radar is sending again, or several of the radar's notices were gathered into one on a busy day" },
+  { level: "radarOffline", name: "Radar: stopped", sound: "Two soft hollow beeps",
+    meaning: "One of the radars you rely on has stopped sending scans. Its silence doesn't mean the storms have gone" },
   { level: "stormReport", name: "Storm report", sound: "Two quick knocks",
     meaning: "Someone reported a funnel cloud, a waterspout, hail, damaging wind, flash flooding or a debris flow to the Weather Service near one of your places. It has already happened: a report, not a warning" },
   { level: "tornadoReport", name: "Tornado report", sound: "Two quick knocks, twice, a little louder",
@@ -77,9 +86,14 @@ export interface Note {
   gain: number;
   /** Relative strengths of harmonics 1, 3, 5, 7. */
   partials: readonly number[];
-  /** "beep": held, then released. "bell": struck, then decays. */
-  shape: "beep" | "bell";
+  /** "beep": held, then released. "bell": struck, then decays. "tick": a
+   *  bell too short to ring. */
+  shape: "beep" | "bell" | "tick";
+  /** A plain waveform in place of `partials`, as the radar's sounds use. */
+  wave?: Wave;
 }
+
+type Wave = "sine" | "triangle" | "saw";
 
 const BRIGHT = [1, 0.33, 0.15, 0.07];
 const MELLOW = [1, 0.18, 0.05];
@@ -90,6 +104,26 @@ function beeps(start: number, pitches: readonly number[], on: number, gap: numbe
 }
 
 const ACT_NOW_PITCHES = [1175, 784, 1175, 784];
+
+/** The radar's beep: C sharp, as its old ping was: clear of the NWR tone a
+ *  semitone below, and of every warning's and report's note. */
+const RADAR_HZ = 1109;
+
+/**
+ * The radar's sounds are one pattern: `count` even beeps on one note, as
+ * the EAS's attention signal is a plain repeated beep. The count is how
+ * urgent: one routine, two urgent, three for a tornado's signs. The
+ * waveform is the kind: a smooth sine for routine news, a buzzing sawtooth
+ * for urgent news, a soft hollow triangle for the radar's own updates. A
+ * short tick after the beeps marks the radar's own reading; NOAA's mosaic,
+ * its storm model and the satellite have none.
+ */
+function radarBeeps(count: number, wave: Wave, tick: boolean): Note[] {
+  const gain = { sine: 0.4, saw: 0.45, triangle: 0.4 }[wave];
+  const out: Note[] = Array.from({ length: count }, (_, i) => ({ at: i * 0.26, dur: 0.16, hz: RADAR_HZ, gain, partials: [], wave, shape: "beep" as const }));
+  if (tick) out.push({ at: count * 0.26 + 0.1, dur: 0.05, hz: 1661, gain: 0.3, partials: [], wave: "sine", shape: "tick" });
+  return out;
+}
 
 /** The notes of each cue. */
 export function cueNotes(level: CueLevel): Note[] {
@@ -148,25 +182,18 @@ export function cueNotes(level: CueLevel): Note[] {
     // and followed by eight beeps.
     case "aurora":
       return [{ at: 0, dur: 1.2, hz: 587, to: 784, gain: 0.45, partials: SOFT, shape: "bell" }];
-    // A ping and its echo, as radar is drawn: the echo half as strong, so
-    // one note to the ear, no more urgent than an advisory, yet not lost
-    // under music; the echo is what tells it from the advisory. C sharp,
-    // clear of the NWR tone a semitone below, and told from the
-    // advisory's higher chime by the echo.
     case "radar":
-      return [
-        { at: 0, dur: 0.4, hz: 1109, gain: 0.45, partials: SOFT, shape: "bell" },
-        { at: 0.42, dur: 0.4, hz: 1109, gain: 0.22, partials: SOFT, shape: "bell" }
-      ];
-    // The radar's ping, three times and quick, then the echo: the radar's
-    // own, so kin to its ping, and told from it by the count. Brighter than
-    // the ping and a little louder, still under a warning's beeps, which
-    // are held, not struck.
-    case "radarRotation":
-      return [
-        ...[0, 0.14, 0.28].map((at) => ({ at, dur: 0.4, hz: 1109, gain: 0.55, partials: MELLOW, shape: "bell" as const })),
-        { at: 0.6, dur: 0.4, hz: 1109, gain: 0.25, partials: SOFT, shape: "bell" }
-      ];
+      return radarBeeps(1, "sine", true);
+    case "radarCritical":
+      return radarBeeps(3, "saw", true);
+    case "radarUrgent":
+      return radarBeeps(2, "saw", true);
+    case "radarEstimate":
+      return radarBeeps(2, "saw", false);
+    case "radarUpdate":
+      return radarBeeps(1, "triangle", false);
+    case "radarOffline":
+      return radarBeeps(2, "triangle", false);
     // People on the ground, not the radar or a forecaster: a knock at the
     // door, a pair of quick strikes. A tornado report knocks twice, so the
     // rhythm tells it, not the pitch alone: unlike the radar's even triple
@@ -202,8 +229,26 @@ const RELEASE = 0.02;
 function envelope(n: Note, t: number): number {
   if (t < 0 || t > n.dur) return 0;
   const attack = Math.min(1, t / ATTACK);
-  if (n.shape === "bell") return attack * Math.exp((-5 * t) / n.dur);
+  if (n.shape === "bell" || n.shape === "tick") return attack * Math.exp((-5 * t) / n.dur);
   return attack * Math.min(1, (n.dur - t) / RELEASE);
+}
+
+/** A waveform's harmonics, at most, so the sawtooth buzzes without hiss;
+ *  fewer where they'd pass half the sample rate. */
+const WAVE_HARMONICS = 8;
+
+/** Each harmonic's number and strength for a waveform, scaled to a peak of 1. */
+function series(wave: Wave, hz: number, sampleRate: number): Array<[number, number]> {
+  const top = Math.min(WAVE_HARMONICS, Math.floor((0.45 * sampleRate) / hz));
+  const out: Array<[number, number]> = [];
+  for (let k = 1; k <= top; k++) {
+    if (wave === "sine" && k > 1) break;
+    if (wave === "saw") out.push([k, 1 / k]);
+    else if (k % 2 === 1) out.push([k, wave === "triangle" ? (k % 4 === 1 ? 1 : -1) / (k * k) : 1]);
+  }
+  let peak = 0;
+  for (let i = 0; i < 360; i++) peak = Math.max(peak, Math.abs(out.reduce((v, [k, a]) => v + a * Math.sin((k * i * Math.PI) / 180), 0)));
+  return out.map(([k, a]) => [k, a / peak]);
 }
 
 /** Mono samples of one cue at `sampleRate`, peak below 1. */
@@ -211,7 +256,9 @@ export function renderCue(level: CueLevel, sampleRate: number): Float32Array {
   const notes = cueNotes(level);
   const out = new Float32Array(Math.ceil(cueDuration(level) * sampleRate) + 1);
   for (const n of notes) {
-    const norm = n.partials.reduce((a, b) => a + b, 0);
+    const harmonics: Array<[number, number]> = n.wave
+      ? series(n.wave, Math.max(n.hz, n.to ?? n.hz), sampleRate)
+      : n.partials.map((a, k) => [2 * k + 1, a / n.partials.reduce((x, y) => x + y, 0)]);
     const first = Math.floor(n.at * sampleRate);
     const count = Math.ceil(n.dur * sampleRate);
     let phase = 0;
@@ -220,8 +267,8 @@ export function renderCue(level: CueLevel, sampleRate: number): Float32Array {
       const hz = n.to ? n.hz + (n.to - n.hz) * (t / n.dur) : n.hz;
       phase += (2 * Math.PI * hz) / sampleRate;
       let v = 0;
-      for (let k = 0; k < n.partials.length; k++) v += n.partials[k] * Math.sin((2 * k + 1) * phase);
-      out[first + i] += (n.gain * envelope(n, t) * v) / norm;
+      for (const [k, a] of harmonics) v += a * Math.sin(k * phase);
+      out[first + i] += n.gain * envelope(n, t) * v;
     }
   }
   let peak = 0;

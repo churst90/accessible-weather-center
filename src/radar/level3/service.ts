@@ -14,8 +14,8 @@
  *   Routine news (tiers 3 and 4) up to SPOKEN_ROUTINE storms, the rest
  *   counted in one sentence. Most urgent first, then nearest a place.
  * - A notification for urgent news, and for routine news near a place.
- * - One sound for the whole batch: the tornado-signature cue if any storm
- *   has one, otherwise the radar's ping if anything is notified.
+ * - One sound for the whole batch, the most pressing, and the recorded line
+ *   that says what it's for (`radarCue`).
  *
  * What the app does with the batch (speech, notifications, the sound) is
  * up to it; nothing here touches the window.
@@ -62,6 +62,8 @@ import { isLightning, isProbSevere, type PlaceAnnouncement } from "../mrms/place
 import type { LightningCheck } from "../glm/lightningWatch";
 import { STORMS_WITHIN_MI } from "../glm/stormLightning";
 import type { ProbSevereCheck } from "../probsevere/chances";
+import type { CueLevel } from "../../audio/alertCues";
+import { whereLine, type VoiceLine } from "../../audio/voiceLines";
 
 /** Scans landing within this of the first are told together. */
 export const BATCH_MS = 3_000;
@@ -96,13 +98,26 @@ export interface RadarNews {
   /** "2 more storms with news in this scan.", for routine news past the cap; otherwise null. */
   more: string | null;
   notices: RadarNotice[];
-  /** One sound for the batch, or null for none. */
-  cue: "radar" | "radarRotation" | null;
+  /** One sound for the batch, and its line, or null for none. */
+  cue: RadarCue | null;
   /** Radars gone quiet or back, and the Weather Service's notices about them. */
   status: string[];
+  /** What each of `status` is. */
+  statusKinds?: RadarStatusKind[];
   /** What NOAA's mosaic shows near the places: hail, and rotation that passed. */
   places: PlaceAnnouncement[];
 }
+
+export type RadarCueLevel = Extract<CueLevel, "radar" | "radarCritical" | "radarUrgent" | "radarEstimate" | "radarUpdate" | "radarOffline">;
+
+/** A batch's sound, and the recorded line after it (voiceLines.ts). */
+export interface RadarCue {
+  level: RadarCueLevel;
+  voice: VoiceLine[];
+}
+
+/** A radar gone quiet, one sending again, or its office's notice. */
+export type RadarStatusKind = "stopped" | "back" | "message";
 
 /** The Weather Service's notices about the radars (RadarMessageWatcher). */
 export interface RadarMessageFeed {
@@ -173,7 +188,7 @@ export class RadarNarrationService {
    *  first radar back isn't proof the others stopped. */
   private heardAt = -Infinity;
   private heardSince = -Infinity;
-  private status: Array<{ text: string; notice: RadarNotice }> = [];
+  private status: Array<{ text: string; notice: RadarNotice; kind: RadarStatusKind }> = [];
   private failed = false;
   private placeNews: PlaceAnnouncement[] = [];
   private mosaicTimer: unknown = null;
@@ -412,8 +427,8 @@ export class RadarNarrationService {
     if (this.timer === null) this.timer = (this.opts.setTimer ?? setTimeout)(() => this.flush(), BATCH_MS);
   }
 
-  private tellStatus(text: string, title: string): void {
-    this.status.push({ text, notice: { title, body: text, urgency: "normal" } });
+  private tellStatus(text: string, title: string, kind: RadarStatusKind): void {
+    this.status.push({ text, notice: { title, body: text, urgency: "normal" }, kind });
     this.arm();
   }
 
@@ -431,12 +446,12 @@ export class RadarNarrationService {
       if (this.quiet.has(id)) {
         if (last !== undefined && now - last <= QUIET_MS) {
           this.quiet.delete(id);
-          this.tellStatus(`The ${name} radar is sending scans again.`, `${name} radar: scans again`);
+          this.tellStatus(`The ${name} radar is sending scans again.`, `${name} radar: scans again`, "back");
         }
       } else if (fresh && waited > QUIET_MS) {
         this.quiet.add(id);
         const instead = this.coverage(id);
-        this.tellStatus([`${quietText(name, last, since, now)} It may be down.`, instead].filter(Boolean).join(" "), `${name} radar: no new scans`);
+        this.tellStatus([`${quietText(name, last, since, now)} It may be down.`, instead].filter(Boolean).join(" "), `${name} radar: no new scans`, "stopped");
       }
     }
     const messages = this.opts.messages;
@@ -449,7 +464,7 @@ export class RadarNarrationService {
       for (const { site, message } of messages.news(watched)) {
         const name = this.radarName(site);
         const toast = messageToast(message, name, zone, at);
-        this.status.push({ text: messageAnnouncement(message, name, zone, at), notice: toast });
+        this.status.push({ text: messageAnnouncement(message, name, zone, at), notice: toast, kind: "message" });
         this.arm();
       }
     });
@@ -485,10 +500,11 @@ export class RadarNarrationService {
     if (batch.length === 0 && status.length === 0 && places.length === 0) return;
     const news = tell(batch);
     news.status = status.map((s) => s.text);
+    news.statusKinds = status.map((s) => s.kind);
     news.notices.push(...status.map((s) => s.notice));
     news.places = places;
     news.notices.push(...places.map((a): RadarNotice => ({ title: a.title, body: a.text, urgency: "normal" })));
-    if (!news.cue && places.some((a) => !a.quiet)) news.cue = "radar";
+    news.cue = radarCue(news);
     this.opts.onNews?.(news);
     for (const fn of this.listeners) fn(news);
   }
@@ -514,13 +530,8 @@ export function heardNews(news: RadarNews, on: { detections: boolean; lightning:
   const drop = news.places.filter((a) => (isLightning(a) ? !on.lightning : isProbSevere(a) ? !on.probSevere : !on.detections));
   const places = news.places.filter((a) => !drop.includes(a));
   const notices = news.notices.filter((n) => !drop.some((a) => a.title === n.title && a.text === n.body));
-  const kept: RadarNews = on.detections ? { ...news, places, notices } : { summary: null, spoken: [], more: null, status: [], places, notices, cue: null };
-  if (!on.detections) kept.cue = places.some((a) => !a.quiet) ? "radar" : null;
-  else if (news.cue === "radar" && drop.some((a) => !a.quiet) && !places.some((a) => !a.quiet)) {
-    // The radar's ping stays only for the storms' own notices.
-    const stormNotices = news.notices.length - news.status.length - news.places.length;
-    if (stormNotices === 0) kept.cue = null;
-  }
+  const kept: RadarNews = on.detections ? { ...news, places, notices } : { summary: null, spoken: [], more: null, status: [], statusKinds: [], places, notices, cue: null };
+  kept.cue = radarCue(kept);
   return speechOrder(kept).length || kept.notices.length ? kept : null;
 }
 
@@ -556,8 +567,75 @@ function tell(batch: readonly Landed[]): RadarNews {
   const notices = spoken
     .filter((a) => a.tier <= 2 || a.near)
     .map((a): RadarNotice => ({ title: a.title, body: a.body, urgency: a.tier === 1 ? "critical" : "normal" }));
-  const cue = spoken.some((a) => a.tier === 1) ? "radarRotation" : notices.length ? "radar" : null;
-  return { summary, spoken, more, notices, cue, status: [], places: [] };
+  const news: RadarNews = { summary, spoken, more, notices, cue: null, status: [], places: [] };
+  news.cue = radarCue(news);
+  return news;
+}
+
+/** The sounds from most to least pressing. */
+const PRESSING: readonly RadarCueLevel[] = ["radarCritical", "radarUrgent", "radarEstimate", "radarOffline", "radarUpdate", "radar"];
+
+type Heard = { level: RadarCueLevel; line: VoiceLine };
+
+/** The sound and line a storm's event has, or null for the radar's routine sound or none. */
+function eventSound(e: StormAnnouncement["events"][number]): Heard | null {
+  switch (e.kind) {
+    case "debris": return { level: "radarCritical", line: e.tier === 1 ? "radar-debris" : "radar-debris-possible" };
+    case "tvs-appeared": return { level: "radarCritical", line: "radar-tvs" };
+    case "rotation-near-ground": return { level: "radarCritical", line: "radar-rotation-ground" };
+    case "etvs-appeared": return { level: "radarUrgent", line: "radar-tvs-aloft" };
+    case "rotation-appeared": return e.tier === 2 ? { level: "radarUrgent", line: "radar-rotation-strong" } : null;
+    case "rotation-measured": return { level: "radarUrgent", line: "radar-rotation-strong" };
+    case "rotation-strengthened": return { level: "radarUrgent", line: "radar-rotation-stronger" };
+    case "bow": return { level: "radarUrgent", line: "radar-bow" };
+    case "hail-size": return e.tier === 2 ? { level: "radarUrgent", line: "radar-hail" } : null;
+    case "debris-ended": return { level: "radarUpdate", line: "radar-debris-ended" };
+    case "tvs-ended": return { level: "radarUpdate", line: "radar-tvs-ended" };
+    default: return null;
+  }
+}
+
+/** The sound and line news near a place has: NOAA's estimates and the satellite's lightning. */
+function placeSound(a: PlaceAnnouncement): Heard | null {
+  if (a.quiet || a.tier !== 2) return null;
+  switch (a.kind) {
+    case "hail-started": case "hail-grew": return { level: "radarEstimate", line: "mosaic-giant-hail" };
+    case "rotation-passed": return { level: "radarEstimate", line: "mosaic-rotation-track" };
+    case "probsevere": return { level: "radarEstimate", line: "model-tornado" };
+    case "lightning-close": return { level: "radarEstimate", line: "lightning-close" };
+    default: return null;
+  }
+}
+
+/**
+ * One sound for a batch, the most pressing, and the line for what it's
+ * for, with where when it's near a place: "Strong rotation detected." "Near
+ * home." The count of beeps is how urgent, the waveform which kind
+ * (CUE_GUIDE). Routine news has the radar's plain sound and no line, and
+ * only when it has a notification. The Weather Service's notices about a
+ * radar have none.
+ */
+export function radarCue(news: RadarNews): RadarCue | null {
+  const heard: Array<Heard & { where: VoiceLine[] }> = [];
+  for (const a of news.spoken) {
+    const where = whereLine(a.near ? { isHome: a.nearHome === true } : null);
+    for (const e of a.events) {
+      const h = eventSound(e);
+      if (h) heard.push({ ...h, where });
+    }
+  }
+  for (const a of news.places) {
+    const h = placeSound(a);
+    if (h) heard.push({ ...h, where: whereLine(a.place) });
+  }
+  for (const k of news.statusKinds ?? []) {
+    if (k === "stopped") heard.push({ level: "radarOffline", line: "radar-offline", where: [] });
+    if (k === "back") heard.push({ level: "radarUpdate", line: "radar-online", where: [] });
+  }
+  const best = PRESSING.map((l) => heard.find((h) => h.level === l)).find(Boolean);
+  if (best) return { level: best.level, voice: [best.line, ...best.where] };
+  const notified = news.spoken.some((a) => a.tier <= 2 || a.near) || news.places.some((a) => !a.quiet);
+  return notified ? { level: "radar", voice: [] } : null;
 }
 
 /** "No new scan from the Paducah radar in 25 minutes." */

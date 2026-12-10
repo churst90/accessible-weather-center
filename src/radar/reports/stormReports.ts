@@ -6,6 +6,7 @@ import { isStateCode, stateName } from "../../core/states";
 import { whenText } from "../../core/quakes/quake";
 import { hailName } from "../level3/narrate";
 import type { NarrationPlace } from "../level3/narrate";
+import type { VoiceLine } from "../../audio/voiceLines";
 
 /**
  * Local Storm Reports: what people on the ground told the Weather Service
@@ -428,4 +429,16 @@ export function moreReportsToast(more: readonly ReportAt[]): ReportToast {
 export function reportCue(round: readonly ReportAt[]): "tornadoReport" | "stormReport" | null {
   if (round.length === 0) return null;
   return round.some((a) => a.report.kind === "tornado") ? "tornadoReport" : "stormReport";
+}
+
+const REPORT_LINE: Record<ReportKind, VoiceLine> = {
+  tornado: "report-tornado", funnel: "report-funnel", waterspout: "report-waterspout", hail: "report-hail",
+  gust: "report-gust", damage: "report-damage", flashFlood: "report-flash-flood", debrisFlow: "report-debris-flow"
+};
+
+/** The line after a round's sound: a tornado's if there is one, else the one report's, or "Several storm reports nearby." */
+export function reportVoice(round: readonly ReportAt[]): VoiceLine[] {
+  if (round.length === 0) return [];
+  if (round.some((a) => a.report.kind === "tornado")) return ["report-tornado"];
+  return [round.length > 1 ? "report-several" : REPORT_LINE[round[0].report.kind]];
 }

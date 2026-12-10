@@ -45,7 +45,7 @@ test("a forecast discussion's tick sits between the discussion's and the advisor
   assert.ok(f.hz / d.hz >= 1.3 && a.hz / f.hz >= 1.5, "a fourth or more from each");
   for (const level of CUE_LEVELS) {
     if (level === "forecastDiscussion") continue;
-    // By its loudest note: radar's echo is part of its ping.
+    // By its loudest note: the radar's tick is part of its sound.
     assert.ok(Math.max(...cueNotes(level).map((n) => n.gain)) >= f.gain, `${level} is quieter`);
     for (const n of cueNotes(level)) {
       if (n.shape === "bell") assert.ok(n.dur >= 1.5 * f.dur, `${level} stops as quickly`);
@@ -75,24 +75,48 @@ test("the northern lights' chime is one soft note rising slowly, unlike the emer
   assert.ok(a.gain <= 0.5 && e.gain > 0.8, "and far softer");
 });
 
-test("radar's ping is one note and its quieter echo, so no more urgent than an advisory", () => {
-  const [ping, echo] = cueNotes("radar");
-  assert.equal(cueNotes("radar").length, 2);
-  assert.equal(echo.hz, ping.hz, "an echo of the same note");
-  assert.ok(echo.gain >= ping.gain * 0.4 && echo.gain <= ping.gain * 0.6, "about half as strong: quieter, but not lost under music");
-  assert.ok(echo.at >= ping.dur, "heard after the ping, not over it");
-  assert.notEqual(ping.hz, cueNotes("advisory")[0].hz, "told from the advisory by pitch, too");
+const RADAR = ["radar", "radarCritical", "radarUrgent", "radarEstimate", "radarUpdate", "radarOffline"] as const;
+const beepsOf = (level: (typeof RADAR)[number]) => cueNotes(level).filter((n) => n.shape === "beep");
+const ticked = (level: (typeof RADAR)[number]) => cueNotes(level).some((n) => n.shape === "tick");
+
+test("the radar's sounds are one pattern: even beeps on one note, nothing else but a tick", () => {
+  const [first] = beepsOf("radar");
+  for (const level of RADAR) {
+    const beeps = beepsOf(level);
+    assert.ok(beeps.every((n) => n.hz === first.hz && n.dur === first.dur && n.to === undefined), `${level}: one note, one length`);
+    const gaps = beeps.slice(1).map((n, i) => n.at - beeps[i].at);
+    assert.ok(gaps.every((g) => g === gaps[0]), `${level}: evenly paced`);
+    assert.equal(cueNotes(level).length - beeps.length, ticked(level) ? 1 : 0, `${level}: no other sound`);
+  }
 });
 
-test("radar's tornado-signature cue is its ping three times, then the echo: kin to radar, told by the count, under a warning", () => {
-  const notes = cueNotes("radarRotation");
-  const [ping] = cueNotes("radar");
-  assert.equal(notes.length, 4);
-  assert.ok(notes.every((n) => n.hz === ping.hz && n.shape === "bell"), "the radar's own note, struck");
-  const echo = notes[3];
-  assert.ok(echo.gain < notes[0].gain * 0.6, "the last is the quieter echo");
-  assert.ok(notes[0].gain > ping.gain, "louder than the routine ping");
-  assert.ok(Math.max(...notes.map((n) => n.gain)) < cueNotes("actNow")[0].gain, "softer than a warning's beeps");
+test("the count of beeps is how urgent: one routine, two urgent, three for a tornado's signs", () => {
+  assert.equal(beepsOf("radar").length, 1);
+  assert.equal(beepsOf("radarUpdate").length, 1);
+  assert.equal(beepsOf("radarUrgent").length, 2);
+  assert.equal(beepsOf("radarEstimate").length, 2);
+  assert.equal(beepsOf("radarOffline").length, 2);
+  assert.equal(beepsOf("radarCritical").length, 3);
+});
+
+test("the waveform is the kind: sine for routine, sawtooth for urgent, triangle for the radar's updates", () => {
+  const wave = (level: (typeof RADAR)[number]) => new Set(beepsOf(level).map((n) => n.wave));
+  assert.deepEqual(wave("radar"), new Set(["sine"]));
+  for (const level of ["radarCritical", "radarUrgent", "radarEstimate"] as const) assert.deepEqual(wave(level), new Set(["saw"]), level);
+  for (const level of ["radarUpdate", "radarOffline"] as const) assert.deepEqual(wave(level), new Set(["triangle"]), level);
+});
+
+test("the tick after the beeps is the radar's own reading: NOAA's estimates and the updates have none", () => {
+  for (const level of ["radar", "radarCritical", "radarUrgent"] as const) assert.ok(ticked(level), level);
+  for (const level of ["radarEstimate", "radarUpdate", "radarOffline"] as const) assert.ok(!ticked(level), level);
+  const notes = cueNotes("radarCritical");
+  const tick = notes[notes.length - 1];
+  assert.ok(tick.at > Math.max(...beepsOf("radarCritical").map((n) => n.at + n.dur)), "after the beeps");
+  assert.ok(tick.gain < beepsOf("radarCritical")[0].gain && tick.dur < 0.1, "short and quieter");
+});
+
+test("the radar's beeps are softer than a warning's, and never its high-low pattern", () => {
+  for (const level of RADAR) assert.ok(Math.max(...cueNotes(level).map((n) => n.gain)) < cueNotes("actNow")[0].gain, level);
 });
 
 test("a storm outlook's chord is struck once, so no more urgent than an advisory, and is the only chord", () => {
@@ -150,7 +174,7 @@ test("a storm report knocks twice, a tornado report two pairs: told by rhythm fr
   assert.ok([...knock, ...tornado].every((n) => n.shape === "bell" && n.hz === knock[0].hz), "struck, one note");
   const gaps = tornado.slice(1).map((n, i) => n.at - tornado[i].at);
   assert.ok(gaps[1] > 2 * gaps[0] && gaps[1] > 2 * gaps[2], "two pairs, with a pause between");
-  assert.notEqual(knock[0].hz, cueNotes("radar")[0].hz, "not the radar's ping");
+  assert.notEqual(knock[0].hz, cueNotes("radar")[0].hz, "not the radar's beep");
   assert.ok(tornado[0].gain > knock[0].gain, "a tornado report a little louder");
   assert.ok(tornado[0].gain < cueNotes("actNow")[0].gain, "still under a warning");
 });

@@ -238,7 +238,7 @@ function service(maxTier: 1 | 2 | 3) {
   return { s, news, run: () => timers.splice(0).forEach((fn) => fn()) };
 }
 
-test("the model's news is storm news: held to the tier, and never more than the radar's ping", () => {
+test("the model's news is storm news: held to the tier, and never more than NOAA's estimate sound", () => {
   const tor: PlaceAnnouncement = { kind: "probsevere", place: MAYFIELD, tier: 2, text: "NOAA's storm model, an estimate and not a warning, gives …", title: "Storm model: tornado chance 52 percent near you", quiet: false };
   const hail: PlaceAnnouncement = { ...tor, tier: 3, quiet: true, title: "Storm model: hail chance 40 percent near you" };
   const told = service(3);
@@ -246,9 +246,9 @@ test("the model's news is storm news: held to the tier, and never more than the 
   told.run();
   const [n] = told.news;
   assert.deepEqual(n.places, [tor, hail]);
-  // Never the warning sound or the alert channel: a normal notice, and the radar's ping.
+  // Never the warning sound or the alert channel: a normal notice, and NOAA's estimate sound.
   assert.deepEqual(n.notices.map((x) => x.urgency), ["normal", "normal"]);
-  assert.equal(n.cue, "radar");
+  assert.deepEqual(n.cue, { level: "radarEstimate", voice: ["model-tornado", "where-home"] });
   const quiet = service(3);
   quiet.s.tellPlaces([hail]);
   quiet.run();

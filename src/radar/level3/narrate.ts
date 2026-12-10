@@ -47,6 +47,8 @@ export interface StormAnnouncement {
   body: string;
   /** Within NEAR_MI of a place, or passing within it in the next NEAR_MINUTES. */
   near: boolean;
+  /** Near home by the same rule, rather than only a favorite. */
+  nearHome?: boolean;
 }
 
 const KT_TO_MPH = 1.150779;
@@ -324,10 +326,11 @@ function shortWhere(snapshot: StormSnapshot, places: readonly NarrationPlace[], 
 }
 
 /** Within NEAR_MI of any place, or passing within it in the next NEAR_MINUTES. */
-function isNear(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date): boolean {
+/** The places the storm is near, by NEAR_MI and NEAR_MINUTES. */
+function nearPlaces(snapshot: StormSnapshot, places: readonly NarrationPlace[], now: Date): NarrationPlace[] {
   const motion = motionOf(snapshot);
   const moving = snapshot.cell.motion !== null && motion.speedKt >= 5;
-  return places.some((p) => {
+  return places.filter((p) => {
     const fix = stormFix(motion, p.coord, now);
     if (fix.distanceMi <= NEAR_MI) return true;
     return moving && fix.minutesToClosest !== null && fix.minutesToClosest <= NEAR_MINUTES && fix.closestApproachMi <= NEAR_MI;
@@ -384,5 +387,6 @@ export function announce(
   const lead = eventWords(sorted[0])[0].split(",")[0];
   const where = shortWhere(snapshot, opts.places, opts.now);
   const title = capital(where ? `${lead}, ${where}` : lead);
-  return { storm, tier, events: sorted, text, title, body: fitSentences(text, BODY_CHARS), near: isNear(snapshot, opts.places, opts.now) };
+  const near = nearPlaces(snapshot, opts.places, opts.now);
+  return { storm, tier, events: sorted, text, title, body: fitSentences(text, BODY_CHARS), near: near.length > 0, nearHome: near.some((p) => p.isHome) };
 }

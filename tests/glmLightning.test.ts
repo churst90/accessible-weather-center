@@ -229,12 +229,12 @@ test("each switch hears only its own news", () => {
     status: [],
     places: [hail, bolt],
     notices: [hail, bolt].map((a) => ({ title: a.title, body: a.text, urgency: "normal" as const })),
-    cue: "radar"
+    cue: { level: "radar", voice: [] }
   };
   const both = heardNews(news, { detections: true, lightning: true })!;
   assert.deepEqual(both.places, [hail, bolt]);
   const lightning = heardNews(news, { detections: false, lightning: true })!;
-  assert.deepEqual([lightning.places, lightning.summary, lightning.notices.map((n) => n.title), lightning.cue], [[bolt], null, ["lightning-close"], "radar"]);
+  assert.deepEqual([lightning.places, lightning.summary, lightning.notices.map((n) => n.title), lightning.cue], [[bolt], null, ["lightning-close"], { level: "radar", voice: [] }]);
   const radar = heardNews({ ...news, places: [place("hail-started", true), bolt], notices: [{ title: "hail-started", body: "hail-started", urgency: "normal" }, { title: "lightning-close", body: "lightning-close", urgency: "normal" }] }, { detections: true, lightning: false })!;
   assert.deepEqual([radar.places.map((a) => a.kind), radar.notices.length, radar.cue], [["hail-started"], 1, null], "no sound for lightning not heard");
   assert.equal(heardNews({ ...news, summary: null, places: [hail], notices: [] }, { detections: false, lightning: true }), null);

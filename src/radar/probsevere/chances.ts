@@ -13,8 +13,8 @@
  * It's a model's estimate, not a warning or an observation, and the words
  * say so before the numbers: every time for a tornado, and for hail and
  * wind the first time it's said. A tornado chance of 50 percent or more
- * is urgent storm news (tier 2), which is the radar's ping at most: never
- * the warning sound, and never the window raised.
+ * is urgent storm news (tier 2), which is NOAA's estimate sound at most:
+ * never a warning's sound, and never the window raised.
  */
 import { haversineMiles, pointInPolygon } from "../../core/radar/TileMath";
 import { stormAt, minutesAgoWords, STORMS_WITHIN_MI } from "../glm/stormLightning";

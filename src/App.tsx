@@ -12,19 +12,21 @@ import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from
 import { discussionAnnouncement, discussionPrefs, discussionToast } from "./core/discussions/DiscussionWatcher";
 import { outlookAnnouncement, outlookPrefs, outlookToast } from "./core/spc/OutlookWatcher";
 import { fireAnnouncement, firePrefs, fireToast } from "./core/spc/FireWatcher";
-import { tropicalAnnouncement, tropicalPrefs, tropicalToast } from "./core/tropical/TropicalWatcher";
+import { tropicalAnnouncement, tropicalPrefs, tropicalToast, tropicalVoice } from "./core/tropical/TropicalWatcher";
 import { riverPrefs } from "./core/rivers/RiverWatcher";
 import { RIVER_NOTICES_SPOKEN, riverAnnouncement, riverSummary, riverSummaryToast, riverToast } from "./core/rivers/gauge";
 import { QUAKE_NOTICES_SPOKEN, quakeAnnouncement, quakePrefs, quakeSummary, quakeSummaryToast, quakeToast } from "./core/quakes/QuakeWatcher";
 import { auroraAnnouncement, auroraToast } from "./core/sky/SkyService";
 import { afdAnnouncement, afdToast } from "./core/afd/AfdWatcher";
 import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLevel";
+import { alertVoice } from "./core/alerts/alertVoice";
+import type { VoiceLine } from "./audio/voiceLines";
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
 import { NoticeGate } from "./radar/level3/notices";
 import { heardNews, narrationPlaces, speechOrder } from "./radar/level3/service";
-import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast } from "./radar/reports/stormReports";
+import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast, reportVoice } from "./radar/reports/stormReports";
 import { radarLinkNow } from "./radar/reports/radarLink";
 import { getTheme, applyTheme, getSceneOrder, setSceneBackdrop, type ThemeId } from "./core/settings/themes";
 import { getSceneBackground, pickBackground } from "./core/settings/backgroundCatalog";
@@ -652,14 +654,17 @@ export default function App() {
       const news = heardNews(all, { detections: s.radarDetections, lightning: s.lightningNearPlaces, probSevere: s.probSevere });
       if (!news) return;
       for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
-      for (const n of gate.pass(news.notices, Date.now())) void sendDesktopNotification({ ...n, silent: true });
-      const cue = news.cue;
+      const sent = gate.pass(news.notices, Date.now());
+      for (const n of sent) void sendDesktopNotification({ ...n, silent: true });
+      // Routine news gathered into one notification says so, and where to find it all.
+      const gathered = sent.length < news.notices.length;
+      const cue = gathered && news.cue?.level === "radar" ? { level: "radarUpdate" as const, voice: ["radar-several" as const] } : news.cue;
       if (!cue) return;
       const before = cueChainRef.current;
       cueChainRef.current = (async () => {
         await before.catch(() => {});
         await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-        await playAlertCue(services, cue).catch(() => {});
+        await playAlertCue(services, cue.level, cue.voice).catch(() => {});
       })();
     });
   }, [services]);
@@ -858,7 +863,7 @@ export default function App() {
       cueChainRef.current = (async () => {
         await before.catch(() => {});
         await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-        await playAlertCue(services, "update").catch(() => {});
+        await playAlertCue(services, "update", ["app-update"]).catch(() => {});
       })();
     }
   }), [services]);
@@ -979,9 +984,13 @@ export default function App() {
       const cue = loudest([freshCue, endedWarnings.length > 0 ? "allClear" : null]);
       const takeover = interrupts(freshCue);
       if (cue) {
+        const voice = alertVoice([
+          ...u.fresh.map((a) => ({ alert: a, change: u.changes.get(a.id) ?? { kind: "new" as const } })),
+          ...endedWarnings.map((a) => ({ alert: a, change: { kind: "ended" as const } }))
+        ], cue);
         cueChainRef.current = (async () => {
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, cue).catch(() => {});
+          await playAlertCue(services, cue, voice).catch(() => {});
           if (takeover && !services.scheduler.isInterrupted()) void services.scheduler.interrupt("alerts");
         })();
       }
@@ -1022,7 +1031,7 @@ export default function App() {
           cueChainRef.current = (async () => {
             await before.catch(() => {});
             await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-            await playAlertCue(services, favCue).catch(() => {});
+            await playAlertCue(services, favCue, alertVoice(round, favCue)).catch(() => {});
           })();
         }
       }).catch(() => { /* a failed round is retried with the next home update */ });
@@ -1055,7 +1064,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "discussion").catch(() => {});
+          await playAlertCue(services, "discussion", ["discussion"]).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1075,7 +1084,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "outlook").catch(() => {});
+          await playAlertCue(services, "outlook", ["outlook-storm"]).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1095,7 +1104,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "outlook").catch(() => {});
+          await playAlertCue(services, "outlook", ["outlook-fire"]).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1116,7 +1125,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "tropical").catch(() => {});
+          await playAlertCue(services, "tropical", tropicalVoice(round)).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1147,7 +1156,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "river").catch(() => {});
+          await playAlertCue(services, "river", ["river"]).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1168,7 +1177,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "earthquake").catch(() => {});
+          await playAlertCue(services, "earthquake", ["earthquake"]).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1203,7 +1212,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, cue).catch(() => {});
+          await playAlertCue(services, cue, reportVoice(round)).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1219,7 +1228,7 @@ export default function App() {
         cueChainRef.current = (async () => {
           await before.catch(() => {});
           await new Promise((r) => setTimeout(r, CUE_DELAY_MS));
-          await playAlertCue(services, "aurora").catch(() => {});
+          await playAlertCue(services, "aurora", ["aurora"]).catch(() => {});
         })();
       }).catch(() => { /* retried with the next home update */ });
 
@@ -1982,11 +1991,12 @@ function systemWantsContrast(): boolean {
 const CUE_DELAY_MS = 250;
 
 /** Play an alert sound: the machine's own recorded beep when the user asked
- *  for it and the machine's voice recorded one, else the synthesized one. */
-function playAlertCue(services: ReturnType<typeof buildServices>, level: CueLevel): Promise<void> {
+ *  for it and the machine's voice recorded one, else the synthesized one.
+ *  Then `voice`, the recorded line that says what it's for (voiceLines.ts). */
+function playAlertCue(services: ReturnType<typeof buildServices>, level: CueLevel, voice: readonly VoiceLine[] = []): Promise<void> {
   const s = services.settings.get();
   const machineSrc = s.machineAlertBeeps ? machineBeepSrc(getDevice(s.theme).voice, level) : null;
-  return services.alertTones.playCue(level, { machineSrc });
+  return services.alertTones.playCue(level, { machineSrc, voice });
 }
 
 /** Apply a delta to the music or NWR volume and announce the new level.
