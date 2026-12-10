@@ -1594,8 +1594,12 @@ export default function App() {
       if (on) {
         backgroundRef.current = true;
         setInBackground(true);
+        services.alertTones.setLines(true);
         return;
       }
+      // Open again, the scenes' narration says the alerts: the sounds'
+      // recorded lines would only talk over it, so one playing stops now.
+      services.alertTones.setLines(false);
       back = setTimeout(() => {
         back = null;
         backgroundRef.current = false;
@@ -1606,7 +1610,7 @@ export default function App() {
       if (back) clearTimeout(back);
       off?.();
     };
-  }, []);
+  }, [services]);
   useEffect(() => {
     if (inBackground) {
       services.sequencer.stop();

@@ -6,6 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { VOICE_LINES, voiceSrc } from "../src/audio/voiceLines";
+import { AlertTones, LINE_GAP_S, VOICE_GAP_S } from "../src/audio/AlertTones";
+import type { AudioMixer } from "../src/audio/AudioMixer";
 import { alertVoice, eventLine, type AlertHeard } from "../src/core/alerts/alertVoice";
 import { radarCue, type RadarNews, type RadarStatusKind } from "../src/radar/level3/service";
 import type { StormAnnouncement } from "../src/radar/level3/narrate";
@@ -167,4 +169,64 @@ test("a hurricane or tropical storm says which; a depression has no line", () =>
 test("every line has its file in the media library", { skip: !existsSync("assets/shared/sounds/voice") && "no media library" }, () => {
   const missing = VOICE_LINES.filter((id) => !existsSync(`.${voiceSrc(id)}`));
   assert.deepEqual(missing, []);
+});
+
+/** An alert player on a fake context: which files it fetched, and when each part started. */
+function player() {
+  const fetched: string[] = [];
+  const starts: number[] = [];
+  const buffer = (duration: number) => ({ duration, getChannelData: () => new Float32Array(Math.ceil(duration * 8000)) });
+  const ctx = {
+    state: "running", currentTime: 0, sampleRate: 8000,
+    createBuffer: (_c: number, n: number, rate: number) => buffer(n / rate),
+    decodeAudioData: async () => buffer(1),
+    createBufferSource: () => {
+      const src = {
+        buffer: null as { duration: number } | null, onended: null as (() => void) | null,
+        connect() {}, disconnect() {}, stop() {},
+        start(at: number) { starts.push(at); setTimeout(() => src.onended?.(), 0); }
+      };
+      return src;
+    }
+  };
+  const mixer = { context: () => ctx, alertBus: () => ({}), holdForAlert() {}, releaseAlert() {} } as unknown as AudioMixer;
+  globalThis.fetch = (async (url: string) => {
+    fetched.push(url);
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+  }) as unknown as typeof fetch;
+  return { tones: new AlertTones(mixer), fetched, starts };
+}
+
+test("the lines are said only while the window is closed", async () => {
+  const { tones, fetched, starts } = player();
+  await tones.playCue("actNow", { voice: ["alert-tornado-warning"] });
+  assert.deepEqual(fetched, [], "open: the scenes' narration says it");
+  assert.equal(starts.length, 1, "the sound alone");
+
+  tones.setLines(true);
+  starts.length = 0;
+  await tones.playCue("allClear", { voice: ["alert-tornado-warning", "change-ended"] });
+  assert.deepEqual(fetched, [voiceSrc("alert-tornado-warning"), voiceSrc("change-ended")]);
+  assert.equal(starts.length, 3, "the sound, then both lines");
+  const sound = starts[1] - VOICE_GAP_S;
+  assert.ok(sound > 0, "the line after the sound");
+  assert.ok(Math.abs(starts[2] - (starts[1] + 1 + LINE_GAP_S)) < 1e-9, "the second line after the first");
+
+  tones.setLines(false);
+  fetched.length = 0;
+  await tones.playCue("radarCritical", { voice: ["radar-tvs", "where-home"] });
+  assert.deepEqual(fetched, [], "open again: none");
+});
+
+test("opening the window stops a line that's playing, not the sound", async () => {
+  const { tones } = player();
+  tones.setLines(true);
+  const stopped: number[] = [];
+  const real = (tones as unknown as { playing: { stop(): void }[] });
+  const playing = tones.playCue("actNow", { voice: ["alert-tornado-warning"] });
+  await new Promise((r) => setImmediate(r));
+  real.playing.forEach((src, i) => { src.stop = () => stopped.push(i); });
+  tones.setLines(false);
+  assert.deepEqual(stopped, [1]);
+  await playing;
 });

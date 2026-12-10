@@ -68,6 +68,10 @@ export const CLEAN_RULES = [
     test: /^shared\/logos\/awc\//,
     why: "This application's own branding.",
   },
+  {
+    test: /^shared\/sounds\/voice\//,
+    why: "The alert sounds' short spoken lines, made for this app with an AI-generated voice. No real person's voice or recording.",
+  },
 ];
 
 /**

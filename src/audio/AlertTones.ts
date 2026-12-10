@@ -14,8 +14,10 @@ import { voiceSrc, type VoiceLine } from "./voiceLines";
  *
  * After the sound, its recorded line (voiceLines.ts): VOICE_GAP_S after it,
  * and LINE_GAP_S between the lines when there are two, as "Tornado
- * warning." "Has ended." A line that won't load is left out, and the sound
- * plays alone.
+ * warning." "Has ended." Only while the window is closed (setLines): open,
+ * the scenes' narration and the screen reader say it, and the line would
+ * talk over them, so opening it stops one that's playing. A line that won't load is left out, and
+ * the sound plays alone.
  *
  * We never play the EAS Attention Signal (47 CFR §11.45) or NOAA Weather
  * Radio's 1050 Hz alarm, and the synthesized sounds keep clear of both.
@@ -59,8 +61,19 @@ export class AlertTones {
   private recorded = new Map<string, Promise<AudioBuffer | null>>();
   /** The sound playing now, and its lines. A new one cuts them off rather than playing over them. */
   private playing: AudioBufferSourceNode[] = [];
+  /** Whether the lines are said: only while the window is closed. */
+  private lines = false;
 
   constructor(private readonly mixer: AudioMixer) {}
+
+  /** Say the lines after the sounds from now on, or not. Not: the lines playing stop too. */
+  setLines(on: boolean): void {
+    this.lines = on;
+    if (on) return;
+    for (const src of this.playing.slice(1)) {
+      try { src.stop(); } catch { /* never started */ }
+    }
+  }
 
   /**
    * Play one alert sound. Resolves when it has finished, or a little after
@@ -74,7 +87,7 @@ export class AlertTones {
     if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     const [machine, ...lines] = await Promise.all([
       opts.machineSrc ? this.load(opts.machineSrc) : Promise.resolve(null),
-      ...(opts.voice ?? []).map((id) => this.load(voiceSrc(id)))
+      ...(this.lines ? opts.voice ?? [] : []).map((id) => this.load(voiceSrc(id)))
     ]);
     const parts = [machine || this.synthesized(ctx, level), ...lines.filter((b): b is AudioBuffer => b !== null)];
     for (const src of this.playing) {
