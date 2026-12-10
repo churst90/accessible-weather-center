@@ -161,7 +161,12 @@ export function buildServices() {
   const sceneList: Scene[] = [
     new CurrentConditionsScene(),
     new LocalForecastScene(),
-    new LocalRadarScene(stormScanner),
+    new LocalRadarScene(stormScanner, () => {
+      const s = settings.get();
+      if (!s.radarDetections) return null;
+      const now = radarNarration.storms();
+      return now.state === "ready" ? { storms: now.storms, wording: s.radarWording } : null;
+    }),
     new ExtendedForecastScene(),
     new HourlyForecastScene(),
     new TravelCitiesScene(() => places.list()),

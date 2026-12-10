@@ -22,6 +22,7 @@ import { alertLevel, cueFor, interrupts, loudest } from "./core/alerts/alertLeve
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
 import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
+import { NoticeGate } from "./radar/level3/notices";
 import { heardNews, narrationPlaces, speechOrder } from "./radar/level3/service";
 import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast } from "./radar/reports/stormReports";
 import { radarLinkNow } from "./radar/reports/radarLink";
@@ -642,14 +643,16 @@ export default function App() {
   // assertive, which is the Weather Service's warnings' alone. A tornado
   // signature first, then what newly watched radars see, then the rest.
   // The same facts go to notifications, and one sound follows any alert
-  // sound already playing. Nothing here raises or focuses the window.
+  // sound already playing. Nothing here raises or focuses the window. On an
+  // outbreak day the notifications past a few are gathered (notices.ts).
   useEffect(() => {
+    const gate = new NoticeGate();
     return services.radarNarration.subscribe((all) => {
       const s = services.settings.get();
       const news = heardNews(all, { detections: s.radarDetections, lightning: s.lightningNearPlaces, probSevere: s.probSevere });
       if (!news) return;
       for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
-      for (const n of news.notices) void sendDesktopNotification({ ...n, silent: true });
+      for (const n of gate.pass(news.notices, Date.now())) void sendDesktopNotification({ ...n, silent: true });
       const cue = news.cue;
       if (!cue) return;
       const before = cueChainRef.current;
