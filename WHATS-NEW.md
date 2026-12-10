@@ -34,7 +34,7 @@ The radar release: what the radars see inside storms, told as it happens. More f
 
 **Lightning near your places.** A new switch, off at first, tells you lightning within 10 miles that a weather satellite sees, and when it's been quiet for half an hour. With it on, a storm whose lightning suddenly jumps is said too.
 
-**Replay a past storm.** Map Navigation's Replay mode plays back the Mayfield, Kentucky, storm of 2021 and the Rolling Fork, Mississippi, storm of 2023, scan by scan, in the radar's words.
+**Replay a past storm.** Map Navigation's Replay mode plays back the tornadic storms at Mayfield, Rolling Fork, Joplin and Moore, scan by scan, in the radar's words.
 
 **The Local Radar scene says what the radars detect**, such as how many storms have tight rotation or large hail.
 
