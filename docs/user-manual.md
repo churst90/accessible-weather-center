@@ -964,7 +964,7 @@ The easiest way: open Settings with `,` (comma) and go to the **Updates and medi
 3. Your screen reader tells you as each pack starts and at each quarter of the way. You can close Settings and carry on; the download goes on. **Stop download** stops it, and the next **Download and install** carries on where it stopped.
 4. When it's done, choose **Restart now**, or quit and open the app again. The packs go in place as it starts.
 
-Each pack is checked against its published checksum before it's unpacked, so a damaged download is never installed. When a pack is updated on the website, Settings says *"update available"* beside it. If you've chosen a theme whose own pack isn't installed, the theme menu says so.
+Each pack is checked against its published checksum before it's unpacked, so a damaged download is never installed. When a pack you have is updated on the website, Settings says *"update available"* beside it, and about a minute after the app starts it tells you once, through your screen reader and a silent notification: *"A media update is available: Station sounds. To get it, open Settings with comma and go to the Updates and media tab."* Nothing downloads until you choose to. Packs you never installed aren't mentioned, and with *Check for updates automatically* off the app doesn't look. If you've chosen a theme whose own pack isn't installed, the theme menu says so.
 
 This works in the installed app. The web version gets the library from the website as it goes and needs nothing installed.
 

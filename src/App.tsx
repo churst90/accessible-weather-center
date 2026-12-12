@@ -67,6 +67,8 @@ import { setSceneRepeat } from "./a11y/sceneRepeat";
 import { VIEW_KEYS, letterApplies, viewAfterKey, type View, type ViewMode } from "./a11y/viewKeys";
 import { WhatsNewDialog } from "./ui/semantic/WhatsNewDialog";
 import { UpdateService, availableText } from "./core/update/UpdateService";
+import { MEDIA_CHECK_MS, MEDIA_UPDATE_HOW, mediaUpdateText } from "./core/media/mediaNotice";
+import { packLabel } from "./ui/settings/MediaLibrarySection";
 import { showWhatsNew, whatsNewFor } from "./core/update/whatsNew";
 import { FirstRunSetup } from "./ui/semantic/FirstRunSetup";
 import { StartupSplash } from "./ui/semantic/StartupSplash";
@@ -880,6 +882,28 @@ export default function App() {
     });
     return () => { off(); stop(); };
   }, [updates, services]);
+  // A media pack with a newer copy on the website (core/media/mediaNotice.ts):
+  // looked for once a run, told politely and in a silent toast for the tray.
+  // No chime and nothing downloaded; Settings does that when asked.
+  useEffect(() => {
+    const media = window.awc?.media;
+    if (!media) return;
+    const timer = setTimeout(() => {
+      if (!services.settings.get().checkForUpdates) return;
+      void media.status().then((status) => {
+        const text = mediaUpdateText(status, packLabel);
+        if (!text) return;
+        void services.announcer.announce(`${text} ${MEDIA_UPDATE_HOW}`, "polite", { keep: true });
+        void sendDesktopNotification({
+          title: "Accessible Weather Center media update",
+          body: `${text} Update from Settings, on the Updates and media tab.`,
+          urgency: "normal",
+          silent: true
+        });
+      }).catch(() => {});
+    }, MEDIA_CHECK_MS);
+    return () => clearTimeout(timer);
+  }, [services]);
   useEffect(() => {
     return services.alertWatcher.subscribe((u: AlertUpdate) => {
       for (const a of u.alerts) homeSeenRef.current.add(a.id);

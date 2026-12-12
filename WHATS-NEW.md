@@ -2,6 +2,10 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## Next version
+
+**Told when a media pack has an update.** About a minute after the app starts, if a pack you have has a newer copy on the website, you hear which one and where to get it: Settings, Updates and media tab. Nothing downloads until you choose to, and packs you never installed aren't mentioned.
+
 ## 0.20.0 — 10 December 2026
 
 The radar release: what the radars see inside storms, told as it happens. More from a tester using NVDA.

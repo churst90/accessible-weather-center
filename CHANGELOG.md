@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- A media pack you have with a newer copy on the website is now told once at start, about a minute in, politely and in a silent notification, naming the pack and where to get it. Nothing downloads by itself; packs never installed aren't mentioned; it follows Check for updates (`core/media/mediaNotice.ts`).
+
 ## [0.20.0] — 2026-12-10
 
 The radar release: what the Weather Service's radars detect inside storms, read and measured by the app, with NOAA's mosaic and storm model, lightning from the satellite, storm reports, and simpler radar sounds. More from the tester using NVDA.
