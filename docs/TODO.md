@@ -282,6 +282,12 @@ Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `We
 ### L9. Clip verifier UI
 - [ ] **About 70% of `clipSchema.ts` entries are guesses.** Build a one-key confirm/wrong walker that writes a sidecar file.
 
+### L10. Wake phrase (Cody's item)
+"Hey Weather Center, are we under a tornado warning?" answered without opening the app. Raised by Scott Berry on issue #1, 2026-12-12.
+- [ ] **Recognition stays on the device.** No audio leaves the machine, and listening is off by default. That means a local wake-word engine and a small recognizer for a short list of questions: alerts in effect, now, today, tonight. Check the licences: some pretrained wake-word models are non-commercial, so they can't ship under the GPL.
+- [ ] **Speaking the answer with the window hidden.** A hidden window has no accessibility tree, so the screen reader can't say it. The answer needs its own speech path, and that changes the rule that the tray plays alerts only.
+- [ ] **One answer layer.** A question turns into a text and speech answer from `core/`, and a wake phrase, a hotkey or another program asking all use that same layer.
+
 ### Later
 - [ ] **Mobile:** Capacitor wrap, notifications, touch equivalents.
 - [ ] **Spanish mode.** The hardware had it; 27 icons exist.
