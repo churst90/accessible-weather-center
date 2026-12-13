@@ -495,7 +495,29 @@ export function pickSceneIntro(
       .filter((c) => !saysYourOnly(narratorId) || !SAYS_OUR.test(c.text))
       .filter((c) => !exclude || !exclude.test(c.text));
     if (pool.length === 0) continue;
-    return pool[Math.floor(Math.random() * pool.length)];
+    return pickFresh(`${narratorId}|${candidate.toLowerCase()}`, pool);
   }
   return null;
+}
+
+/**
+ * Each scene's intros picked lately, newest last, by narrator and scene. A
+ * pure random pick said the same of three intros twice running a third of
+ * the time; a clip now waits until half its pool has played since.
+ */
+const recentIntros = new Map<string, string[]>();
+const RECENT_KEPT = 32;
+
+function pickFresh(key: string, pool: readonly NarratorClipDef[]): NarratorClipDef {
+  const recent = recentIntros.get(key) ?? [];
+  const resting = new Set(recent.filter((f) => pool.some((c) => c.file === f)).slice(-Math.floor(pool.length / 2)));
+  const fresh = pool.length > resting.size ? pool.filter((c) => !resting.has(c.file)) : pool;
+  const pick = fresh[Math.floor(Math.random() * fresh.length)];
+  recentIntros.set(key, [...recent.filter((f) => f !== pick.file), pick.file].slice(-RECENT_KEPT));
+  return pick;
+}
+
+/** Forget which intros were picked lately: for tests. */
+export function forgetRecentIntros(): void {
+  recentIntros.clear();
 }

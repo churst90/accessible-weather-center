@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 - **Rotation on a line of storms now says so.** Rotation, a tornado signature or debris on a storm in a line adds *"on a line of storms"* (radar terms: *"line-embedded"*) after the storm's name, as rotation in a line can form and reach the ground quickly. Not when the same notice tells of the line or its bow, as that says it already.
 - **Narration without pauses between clips.** The narrator's clips are decoded ahead and played on the audio clock, each one the same 80 milliseconds after the last, where before each clip loaded as the one before it ended, so a slow disk or a busy machine stretched the gaps. Clips used again, as intros and numbers are, are kept decoded.
 - **Music tracks fade into each other.** The last three seconds of a track cross with the first three of the next, where before one stopped and the next started. Skipping a track still changes it at once.
+- **The narrator doesn't open a screen the same way twice running.** Where he has several ways to introduce a screen, one he's just used waits until half the others have had a turn.
 
 ## [0.20.0] — 2026-12-10
 

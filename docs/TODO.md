@@ -156,7 +156,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [ ] **Allergy/pollen scene,** for Amy's one unused clip.
 - [x] **Gapless clip playback** (decode to `AudioBuffer`), done 2026-12-12: started on the audio clock, 80 ms apart as before, decoded clips cached.
 - [x] **Crossfade between music tracks**, done 2026-12-12: 3 seconds, equal-power, at natural ends only.
-- [ ] **Recency-weighted clip choice.**
+- [x] **Recency-weighted clip choice**, done 2026-12-12: a scene intro rests until half its pool has played since.
 - [ ] **Widen Chandler's pools.** 104 of his 202 clips are unused.
 
 ### M8. NWR
