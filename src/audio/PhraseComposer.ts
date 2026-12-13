@@ -62,7 +62,7 @@ function pickSceneIntroClip(narratorId: NarratorId, sceneId: string, era?: "5-da
  * Wind, humidity, pressure clips aren't in the library — those are appended
  * as a single TTS segment.
  */
-export function composeCurrentConditions(obs: Observation, placeName: string, narrator: NarratorId = "allan-jackson", coord?: LatLon | null): PhraseScript {
+export function composeCurrentConditions(obs: Observation, placeName: string, narrator: NarratorId = "allan-jackson", coord?: LatLon | null, radarLater = false): PhraseScript {
   const script: PhraseScript = [];
   const def = getNarrator(narrator);
   const useClips = def.hasTemps && def.hasConditions;
@@ -80,7 +80,10 @@ export function composeCurrentConditions(obs: Observation, placeName: string, na
   // number. Every other scene announces itself first, and the broadcast units
   // did too, so current conditions now does the same: title first, lead-in
   // second, both when they're available.
-  const sceneTitleClip = useClips ? pickSceneIntroClip(narrator, "current") : null;
+  // With the radar later in this pass, a narrator who has them may say
+  // "Coming up, a look at your local radar, but first the current conditions".
+  const pickTitle = () => (radarLater ? pickSceneIntroClip(narrator, "currentBeforeRadar") : null) ?? pickSceneIntroClip(narrator, "current");
+  const sceneTitleClip = useClips ? pickTitle() : null;
 
   // The `current` pool mixes two kinds of clip, and they compose differently:
   //
@@ -107,7 +110,7 @@ export function composeCurrentConditions(obs: Observation, placeName: string, na
   // the narrator.
   if (!titleIsLeadIn) {
     script.push({
-      clip: leadInClip ?? (sceneTitleClip ? null : pickSceneIntroClip(narrator, "current")),
+      clip: leadInClip ?? (sceneTitleClip ? null : pickTitle()),
       fallbackText: sceneTitleClip
         ? "Currently, the temperature is"
         : `Currently in ${placeName}, the temperature is`
@@ -931,13 +934,14 @@ function windDirTextToDeg(text: string): number | null {
  * Compose narration for the local forecast scene. Reads each period's
  * name, temperature, and short forecast using clips where available.
  */
-export function composeLocalForecast(periods: ForecastPeriod[], placeName: string, narrator: NarratorId = "allan-jackson"): PhraseScript {
+export function composeLocalForecast(periods: ForecastPeriod[], placeName: string, narrator: NarratorId = "allan-jackson", radarLater = false): PhraseScript {
   const script: PhraseScript = [];
   const def = getNarrator(narrator);
   const useClips = def.hasTemps && def.hasConditions;
 
   script.push({
-    clip: pickSceneIntroClip(narrator, "localForecast") ?? pickSceneIntroClip(narrator, "hourly"),
+    clip: (radarLater ? pickSceneIntroClip(narrator, "localForecastBeforeRadar") : null) ??
+      pickSceneIntroClip(narrator, "localForecast") ?? pickSceneIntroClip(narrator, "hourly"),
     fallbackText: `Local forecast for ${placeName}.`
   });
 

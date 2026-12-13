@@ -841,3 +841,38 @@ test("narration for a scene already left can't hold up the next", async (t) => {
   assert.deepEqual(entries, ["0 a", "100 b"]);
   sched.stop();
 });
+
+test("comesLater: a scene after the one on air, before the pass starts again, while the loop runs", async (t) => {
+  const ids = ["current", "localforecast", "extended", "radar", "almanac"];
+  const { sched } = loop(t, ids);
+  await sched.start();
+  assert.equal(sched.comesLater("radar"), true);
+  assert.equal(sched.comesLater("current"), false, "the one on air");
+  await sched.jump(3);
+  assert.equal(sched.comesLater("radar"), false, "the radar itself");
+  await sched.jump(4);
+  assert.equal(sched.comesLater("radar"), false, "the next pass is not this one");
+  await sched.jump(1);
+  sched.setAutoCycle(false);
+  assert.equal(sched.comesLater("radar"), false, "stepping by hand, nothing is coming");
+  sched.stop();
+});
+
+test("comesLater: not a scene that's switched off, or came up empty last time", async (t) => {
+  const off = loop(t, ["current", "radar"], (id) => id !== "radar");
+  await off.sched.start();
+  assert.equal(off.sched.comesLater("radar"), false);
+  off.sched.stop();
+  t.mock.timers.reset();
+
+  const empty = (id: string): Scene => ({
+    id, title: id, defaultHoldMs: 50,
+    async prepare() { return { id, title: id, data: {}, speech: "", holdMs: 50, empty: id === "radar" }; }
+  });
+  const { sched } = loop(t, ["current", "radar"], undefined, empty);
+  await sched.start();
+  await sched.jump(1);
+  await sched.jump(0);
+  assert.equal(sched.comesLater("radar"), false);
+  sched.stop();
+});

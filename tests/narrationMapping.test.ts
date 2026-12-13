@@ -72,6 +72,7 @@ const SCENE_VOCABULARY: Record<string, RegExp> = {
 const KNOWN_MISTRANSCRIPTIONS: Record<string, string> = {
   "Vocal Local/Headline_Event_Phrases/WC_W.mp3": "A wind chill warning is in effect (transcribed 'windshield')",
   "Vocal Local/Headline_Event_Phrases/WC_A.mp3": "A wind chill watch is in effect (transcribed 'windshield')",
+  "al/al_14_special-regional-info.mp3": "Special regional information (transcribed 'Regital'; the library's own index.txt has it right)",
 };
 
 function transcriptionFor(narrator: NarratorId, file: string): string | null {

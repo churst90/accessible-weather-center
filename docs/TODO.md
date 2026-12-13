@@ -158,7 +158,7 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [x] **Crossfade between music tracks**, done 2026-12-12: 3 seconds, equal-power, at natural ends only.
 - [x] **Recency-weighted clip choice**, done 2026-12-12: a scene intro rests until half its pool has played since.
 - [x] **Widen Chandler's pools.** Done 2026-12-12, by the library's own transcription (`Chandler/index.txt`): 153 of 202 in use, up from 98. The rest are out on purpose (narratorSchema.ts says why).
-- [ ] **Chandler's "Coming up, a look at your local radar, but first…" lines** (26 clips: the current conditions or the 36-hour forecast, then radar). Usable only where radar really is next. Also for Cody: whether his "Today's regional forecast" (before March 1994) should mix in with "The regional forecast" on the 1992–95 4000, and whether the radar lines about movement fit the app's loop.
+- [x] **Chandler's "Coming up, a look at your local radar, but first…" lines.** Done 2026-12-12: the 26 clips open the current conditions or the 36-hour forecast, half the time, only when the radar comes later in the same pass with the loop running (`SceneScheduler.comesLater`), and on one of the two scenes a pass. Left out: his radar lines about the precipitation's movement (lr 2, 10, 11), as the radar can show one still scan and the loop isn't 90 minutes; and "Today's regional forecast", which waits for a Regional Forecast scene (above).
 
 ### M8. NWR
 - [ ] **No on-screen indicator of which station is playing.**

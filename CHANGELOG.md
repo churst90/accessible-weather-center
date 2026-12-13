@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - **Music tracks fade into each other.** The last three seconds of a track cross with the first three of the next, where before one stopped and the next started. Skipping a track still changes it at once.
 - **The narrator doesn't open a screen the same way twice running.** Where he has several ways to introduce a screen, one he's just used waits until half the others have had a turn.
 - **More of Dan Chandler's recordings are used:** 153 of his 202, up from 98, chosen by what each one says. The radar screen now has his longer lines about the color code.
+- **Dan Chandler tells you the radar is coming.** On the current conditions or the 36-hour forecast he sometimes opens with *"Coming up, a look at your local radar, but first…"*, once a pass, and only when the radar really is coming later in it: not when it's switched off, came up empty last time, or you're stepping through screens yourself.
 - **The website's weather panel can play the narrator.** A "Hear it" button by the temperature plays Allan Jackson's current conditions, built from the app's own narration code (`scripts/build-site-hear.mjs`). It plays only when pressed.
 
 ## [0.20.0] — 2026-12-10

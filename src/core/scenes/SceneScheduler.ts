@@ -269,6 +269,20 @@ export class SceneScheduler {
     return out;
   }
 
+  /**
+   * Whether the scene `id` comes on later in this pass: after the one on
+   * air and before the rotation starts again from the top, with the loop
+   * moving on by itself. A scene that's switched off, or came up empty last
+   * time, won't. So a scene can say what's "coming up" only when it is.
+   */
+  comesLater(id: string): boolean {
+    if (!this.autoCycle || this.interrupted) return false;
+    for (let idx = this.findNextEnabled(this.index, +1); idx > this.index; idx = this.findNextEnabled(idx, +1)) {
+      if (this.scenes[idx].id === id) return !this.lastEmpty.has(id);
+    }
+    return false;
+  }
+
   /** The context a scene is prepared with: the shared one, plus what follows it. */
   private sceneCtx(): SceneContext {
     return { ...this.ctx, upcoming: (count) => this.following(count) };

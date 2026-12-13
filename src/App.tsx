@@ -729,6 +729,9 @@ export default function App() {
   // this effect on those would cut off the narration mid-sentence and start
   // it over once a minute, forever.
   const lastNarratedToken = useRef(-1);
+  // Whether "Coming up, a look at your local radar" has been said since the
+  // radar was last on: once a pass, on one scene, as the 4000's track did.
+  const radarTeased = useRef(false);
   useEffect(() => {
     if (!event.scene) return;
     if (event.sceneToken === lastNarratedToken.current) return;
@@ -771,6 +774,9 @@ export default function App() {
       // title, or stay quiet (devices/types.ts). The announcement above has
       // already given the screen reader the whole scene either way.
       const mode = narrationOf(settings.theme, scene.id);
+      // Half the time, when the radar really is coming up later in this pass
+      // and hasn't been promised yet; only Chandler has the lines.
+      const teaseRadar = () => !radarTeased.current && services.scheduler.comesLater("radar") && Math.random() < 0.5;
 
       if (mode === "none") {
         script = null;
@@ -782,7 +788,7 @@ export default function App() {
       } else if (scene.id === "current") {
         const data = scene.data as CurrentConditionsData;
         if (data.observation) {
-          script = composeCurrentConditions(data.observation, data.place.name, narrator, data.place.coord);
+          script = composeCurrentConditions(data.observation, data.place.name, narrator, data.place.coord, teaseRadar());
           // Update the LDL section icon so it tracks the local condition.
           setLdlIconName(chooseIcon(data.observation.conditionText, true));
         }
@@ -802,6 +808,7 @@ export default function App() {
           script = composeHourlyForecast(data.hours, data.place.name, narrator, data.place.timeZone);
         }
       } else if (scene.id === "radar") {
+        radarTeased.current = false;
         script = composeRadar(narrator);
       } else if (scene.id === "alerts") {
         const data = scene.data as AlertsData;
@@ -809,7 +816,7 @@ export default function App() {
       } else if (scene.id === "localforecast") {
         const data = scene.data as LocalForecastData;
         if (data.periods.length > 0) {
-          script = composeLocalForecast(data.periods, data.place.name, narrator);
+          script = composeLocalForecast(data.periods, data.place.name, narrator, teaseRadar());
         }
       } else if (scene.id === "overnight") {
         const data = scene.data as OvernightForecastData;
@@ -824,6 +831,7 @@ export default function App() {
         script = composeSceneIntro(scene.id, narrator);
       }
 
+      if (script?.some((s) => /^coming up\b/i.test(s.clip?.text ?? ""))) radarTeased.current = true;
       return script ? services.sequencer.play(script, settings.clipConfidence) : null;
     };
     // Every entry answers, "nothing" included: the scheduler waits for this

@@ -315,12 +315,12 @@ export const NARRATORS: NarratorDef[] = [
     hasWind: false,
     // What each clip says is from the library's own transcription,
     // Chandler/index.txt (tests/chandlerTranscript.test.ts holds it to that).
-    // Left out besides the two above: the "Coming up, a look at your local
-    // radar, but first…" lines (cc 1-15, 23-24, hr 7-14, lr 1), which need
-    // the radar to come next; "Today's regional forecast" and "Today's
-    // forecast for cities nationwide" (rf 22-32, tf 11-13), the wording
-    // before March 1994; and lr 2, 10 and 11, which speak of the
-    // precipitation's movement, one "during the past 90 minutes".
+    // Left out besides the two above: "Today's regional forecast" and
+    // "Today's forecast for cities nationwide" (rf 22-32, tf 11-13), the
+    // wording before March 1994; and lr 2, 10 and 11, which speak of the
+    // precipitation's movement, one "during the past 90 minutes": the radar
+    // can show one still scan instead of the loop, and the loop isn't 90
+    // minutes.
     sceneIntros: {
       current: chandlerClips("cc", [
         [16, "current-conditions", "The current conditions"],
@@ -332,6 +332,13 @@ export const NARRATORS: NarratorDef[] = [
         [22, "current-conditions", "The current conditions"],
         [25, "current-local-conditions", "The current local conditions"],
       ]),
+      // "Coming up, a look at your local radar, but first…": said in place of
+      // the title only when the radar comes later in the same pass, and on
+      // one scene a pass (App.tsx).
+      currentBeforeRadar: [
+        ...chandlerRange("cc", "coming-up-radar-first-local-conditions", "Coming up, a look at your local radar, but first the current local conditions", 1, 15),
+        ...chandlerRange("cc", "current-conditions", "Coming up, a look at your local radar, but first the current conditions", 23, 24),
+      ],
       radar: [
         ch("cr", 1, "current-radar-local-precip", `The current radar, showing any local precipitation in your area. ${INTENSITY}`),
         ch("cr", 2, "current-radar-precip", "The current radar, showing any precipitation in your area"),
@@ -345,6 +352,11 @@ export const NARRATORS: NarratorDef[] = [
         ...chandlerRange("hr", "local-36hr-forecast-nws", "Your local 36 hour forecast from the National Weather Service", 28, 31),
       ],
       localForecast: chandlerRange("hr", "36hr-forecast", "The 36 hour forecast", 1, 6),
+      localForecastBeforeRadar: [
+        ...chandlerRange("hr", "coming-up-radar-first-36hr", "Coming up, a look at your local radar, but first the 36 hour forecast", 7, 11),
+        ...chandlerRange("hr", "coming-up-radar-first-36hr-nws", "Coming up, a look at your local radar, but first the 36 hour forecast from the National Weather Service", 12, 14),
+        ch("lr", 1, "coming-up-local-radar-first-36hr", "Coming up, a look at your local radar, but first the 36 hour forecast"),
+      ],
       // Alerts
       alerts: chandlerRange("al", "special-regional-info", "Special regional information", 1, 22),
       // Regional forecast
