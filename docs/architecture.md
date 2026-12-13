@@ -288,8 +288,8 @@ AlertTones (buffers) ──────────▶ alertGain (alertVolume) �
 **PhraseComposer → PhraseSequencer:** For scenes with narrator voice enabled:
 1. `PhraseComposer` builds a `PhraseScript` — an ordered array of `{ clip, fallbackText }` segments
 2. `PhraseSequencer` plays them in order through the voice bus
-3. Each segment: if clip exists and meets the confidence threshold → play audio; else → TTS fallback
-4. 80 ms inter-segment gap; abortable via `abort()`
+3. Each segment: if its clip exists and meets the confidence threshold, it plays; else it's skipped (there is no TTS; the screen reader reads the scene's text)
+4. Gapless: every clip is fetched and decoded to an `AudioBuffer` at once and started on the audio clock 80 ms after the one before ends, so no clip waits on a load. Decoded clips are cached, least recently played dropped past 64 MB. A clip that won't decode, or a suspended context, plays through the one shared media element instead. Stopped with `stop()`
 
 **AlertTones:** `playCue(level)` plays one of six sounds rendered by `alertCues.ts` into a cached `AudioBuffer`, as a buffer source on the alert bus, outside the PhraseSequencer so entering the Alerts scene cannot cut it off. Every held note is 500–2000 Hz, clear of the EAS two-tone and NWR's 1050 Hz; neither is ever synthesized. With "machine's own alert beeps" on, `machineBeepSrc()` substitutes the narrator's recording (AJ's `warning_beep`, JC's 4/2/1 crawl beeps) where one exists. A new sound stops the one playing. To preview them: `node scripts/render-alert-cues.mjs` writes WAVs to `inbox/alert-cues`.
 

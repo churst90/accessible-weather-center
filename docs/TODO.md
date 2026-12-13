@@ -154,7 +154,8 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [ ] **Paginate the Local Forecast,** one period per page across three to four pages.
 - [ ] **Regional Forecast scene.** Chandler has 32 clips waiting; Amy has one.
 - [ ] **Allergy/pollen scene,** for Amy's one unused clip.
-- [ ] **Gapless clip playback** (decode to `AudioBuffer`), crossfade between music tracks, and recency-weighted clip choice.
+- [x] **Gapless clip playback** (decode to `AudioBuffer`), done 2026-12-12: started on the audio clock, 80 ms apart as before, decoded clips cached.
+- [ ] **Crossfade between music tracks**, and recency-weighted clip choice.
 - [ ] **Widen Chandler's pools.** 104 of his 202 clips are unused.
 
 ### M8. NWR

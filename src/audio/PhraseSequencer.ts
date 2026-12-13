@@ -9,6 +9,14 @@ import { shouldUseClip } from "./PhraseComposer";
  *
  * Segments without clips are skipped. Only one script at a time.
  *
+ * Gapless: each clip is fetched and decoded to an AudioBuffer, all of a
+ * script's at once, and started on the audio clock GAP_S after the one
+ * before ends, so there's no load between them. Decoded clips are kept, the
+ * least recently played dropped past CACHE_BYTES, as scenes reuse intros
+ * and numbers. A clip that won't fetch or decode, or a context that isn't
+ * running (autoplay refused), plays through the shared media element below
+ * as before.
+ *
  * Concurrency safety: each play() call captures a generation number.
  * stop() bumps the generation, so stale loops see a mismatch and bail.
  * This prevents the classic "old finally unducks after new duck" race
@@ -27,6 +35,12 @@ export class PhraseSequencer {
    *  handler knows the event is its own. */
   private clipToken = 0;
 
+  /** Clips started on the audio clock and not yet ended, to stop them. */
+  private scheduled = new Set<AudioBufferSourceNode>();
+  /** Decoded clips by src, least recently played first; null when one wouldn't load. */
+  private buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private bufferBytes = new Map<string, number>();
+
   constructor(private readonly mixer: AudioMixer) {}
 
   async play(script: PhraseScript, confidenceThreshold: "confirmed" | "likely" | "guess" = "likely"): Promise<void> {
@@ -35,7 +49,10 @@ export class PhraseSequencer {
 
     const playable = script.filter((seg) => shouldUseClip(seg, confidenceThreshold));
     if (playable.length === 0) return;
+    await this.run(playable);
+  }
 
+  private async run(playable: PhraseSegment[]): Promise<void> {
     // Capture this invocation's generation. stop() increments it,
     // so if another play()/stop() fires while we're awaiting,
     // our generation will be stale and we bail.
@@ -43,14 +60,34 @@ export class PhraseSequencer {
     this.playing = true;
     this.mixer.duck();
     try {
-      for (const seg of playable) {
+      // Every clip's load starts now, so each is ready before the one before it ends.
+      const loads = playable.map((seg) => (seg.clip ? this.buffer(seg.clip.src) : Promise.resolve(null)));
+      const ctx = this.mixer.context();
+      // When the last clip started on the audio clock ends; 0 for none.
+      let endsAt = 0;
+      for (let i = 0; i < playable.length; i++) {
+        const buffer = await loads[i];
         if (this.generation !== gen) break;
-        await this.playClip(seg);
-        if (this.generation !== gen) break;
-        if (playable.indexOf(seg) < playable.length - 1) {
-          await sleep(80);
+        if (buffer && ctx.state === "running") {
+          const node = ctx.createBufferSource();
+          node.buffer = buffer;
+          node.connect(this.mixer.voiceBus());
+          const at = Math.max(endsAt ? endsAt + GAP_S : 0, ctx.currentTime + START_AHEAD_S);
+          node.onended = () => this.scheduled.delete(node);
+          this.scheduled.add(node);
+          node.start(at);
+          endsAt = at + buffer.duration;
+          continue;
         }
+        // Through the element, after what's started has ended.
+        if (endsAt) await this.until(endsAt, gen);
+        endsAt = 0;
+        if (this.generation !== gen) break;
+        if (i > 0) await sleep(GAP_S * 1000);
+        if (this.generation !== gen) break;
+        await this.playClip(playable[i]);
       }
+      if (endsAt && this.generation === gen) await this.until(endsAt, gen);
     } finally {
       // Only unduck if this is still the active generation.
       if (this.generation === gen) {
@@ -67,17 +104,72 @@ export class PhraseSequencer {
    */
   async playOne(src: string): Promise<void> {
     this.stop();
-    const gen = this.generation;
-    this.playing = true;
-    this.mixer.duck();
-    try {
-      await this.playClip({ clip: { src, text: "", confidence: "confirmed" }, fallbackText: "" });
-    } finally {
-      if (this.generation === gen) {
-        this.playing = false;
-        this.mixer.unduck();
-      }
+    await this.run([{ clip: { src, text: "", confidence: "confirmed" }, fallbackText: "" }]);
+  }
+
+  /** A clip decoded, from the cache or fetched; null when it won't fetch or decode, or there's no decoder. */
+  private buffer(src: string): Promise<AudioBuffer | null> {
+    const had = this.buffers.get(src);
+    if (had) {
+      // Most recently played last.
+      this.buffers.delete(src);
+      this.buffers.set(src, had);
+      return had;
     }
+    const ctx = this.mixer.context();
+    if (typeof ctx.decodeAudioData !== "function" || typeof fetch !== "function") return Promise.resolve(null);
+    let load: Promise<AudioBuffer | null> = Promise.resolve(null);
+    load = (async () => {
+      try {
+        const res = await fetch(src);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+        this.bufferBytes.set(src, buffer.length * buffer.numberOfChannels * 4);
+        this.trim();
+        return buffer;
+      } catch (err) {
+        if (narrationDebug()) console.warn("[narration] couldn't decode, playing it as media", src, (err as Error)?.message ?? err);
+        // Not kept, so a clip that failed once (a library mid-install) is tried again next time.
+        if (this.buffers.get(src) === load) this.buffers.delete(src);
+        return null;
+      }
+    })();
+    this.buffers.set(src, load);
+    return load;
+  }
+
+  /** Drop the least recently played decoded clips past CACHE_BYTES. */
+  private trim(): void {
+    let total = 0;
+    for (const bytes of this.bufferBytes.values()) total += bytes;
+    for (const src of this.buffers.keys()) {
+      if (total <= CACHE_BYTES) break;
+      const bytes = this.bufferBytes.get(src);
+      if (bytes === undefined) continue; // still loading
+      total -= bytes;
+      this.buffers.delete(src);
+      this.bufferBytes.delete(src);
+    }
+  }
+
+  /**
+   * Wait until the audio clock reaches `t`, or stop(). By a timer, not the
+   * last node's ended event: a context suspended mid-clip never sends it.
+   */
+  private until(t: number, gen: number): Promise<void> {
+    if (this.generation !== gen) return Promise.resolve();
+    const ms = Math.max(0, (t - this.mixer.context().currentTime) * 1000);
+    return new Promise<void>((resolve) => {
+      const timer = setTimeout(done, ms);
+      // Superseded and left alone: stop() resolves the newest wait only.
+      this.abortResolve = done;
+      function done() {
+        clearTimeout(timer);
+        resolve();
+      }
+    }).then(() => {
+      if (this.generation === gen) this.abortResolve = null;
+    });
   }
 
   /** Stop playback immediately and unduck music. */
@@ -109,6 +201,16 @@ export class PhraseSequencer {
     }
     // Any in-flight clip's token is now stale, so its late events no-op.
     this.clipToken++;
+    for (const node of this.scheduled) {
+      node.onended = null;
+      try {
+        node.stop();
+      } catch {
+        /* not started yet in some engines; disconnecting is enough */
+      }
+      node.disconnect();
+    }
+    this.scheduled.clear();
     if (this.playing) {
       this.playing = false;
       this.mixer.unduck();
@@ -247,8 +349,17 @@ export class PhraseSequencer {
     }
     this.voiceNode = null;
     this.voiceEl = null;
+    this.buffers.clear();
+    this.bufferBytes.clear();
   }
 }
+
+/** The pause between clips, seconds: as the clips were played before they were gapless. */
+const GAP_S = 0.08;
+/** How far ahead of the clock a clip is started, seconds, so the first isn't clipped. */
+const START_AHEAD_S = 0.02;
+/** Decoded clips kept, in bytes of samples: about six minutes of mono at 44.1 kHz. */
+const CACHE_BYTES = 64 * 1024 * 1024;
 
 /**
  * Verbose narration logging, opt-in so normal use stays quiet. Enable with
