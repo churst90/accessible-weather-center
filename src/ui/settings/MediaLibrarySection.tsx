@@ -239,7 +239,7 @@ export function useMediaLibrary(open: boolean, theme: string, announce: (text: s
 const BOX = { border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 } as const;
 const GROUP = { border: "none", padding: 0, margin: "8px 0 0" } as const;
 const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as const;
-const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
+const HINT = { margin: "2px 0 10px", fontSize: "0.75rem", color: "var(--ws-text-dim)" } as const;
 
 const PHASE: Record<MediaProgress["phase"], string> = { download: "Downloading", check: "Checking", unpack: "Unpacking" };
 
@@ -327,7 +327,7 @@ export function MediaLibrarySection({ m, theme }: { m: MediaLibrary; theme: stri
           {PHASE[m.progress.phase]} {packLabel(m.progress.category)}, {m.progress.index} of {m.progress.count}. {percent} percent done overall.
         </p>
       )}
-      {m.note && <p style={{ marginBottom: 0, fontSize: 12 }}>{m.note}</p>}
+      {m.note && <p style={{ marginBottom: 0, fontSize: "0.75rem" }}>{m.note}</p>}
       {staged.length > 0 && !m.busy && (
         <p style={{ marginBottom: 0 }}>
           <button type="button" aria-describedby="awc-media-restart-desc" onClick={m.restart}>Restart now</button>

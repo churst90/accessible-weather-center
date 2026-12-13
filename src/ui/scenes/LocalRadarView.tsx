@@ -81,8 +81,8 @@ export function LocalRadarView({
       <div style={{ display: "flex", alignItems: "center", gap: 24, marginBottom: 16 }}>
         <WeatherIcon name={icon} size={96} />
         <div>
-          <p style={{ margin: 0, fontSize: 24, color: "var(--ws-text)" }}>{data.summary}</p>
-          <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--ws-text-dim)" }}>
+          <p style={{ margin: 0, fontSize: "1.5rem", color: "var(--ws-text)" }}>{data.summary}</p>
+          <p style={{ margin: "6px 0 0", fontSize: "0.8125rem", color: "var(--ws-text-dim)" }}>
             {capturedText}
             {data.error ? ` · last error: ${data.error}` : ""}
           </p>
@@ -90,7 +90,7 @@ export function LocalRadarView({
       </div>
 
       {data.storms.length === 0 ? (
-        <p style={{ color: "var(--ws-text-dim)", fontSize: 18, marginTop: 24 }}>
+        <p style={{ color: "var(--ws-text-dim)", fontSize: "1.125rem", marginTop: 24 }}>
           No precipitation within 150 miles. All clear.
         </p>
       ) : (

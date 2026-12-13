@@ -4,7 +4,7 @@ import { availableText } from "../../core/update/UpdateService";
 import { UPDATE_CHECK_PRESETS_MIN } from "../../core/settings/SettingsStore";
 
 const BOX = { border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 } as const;
-const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
+const HINT = { margin: "2px 0 10px", fontSize: "0.75rem", color: "var(--ws-text-dim)" } as const;
 
 interface Props {
   updates: UpdateService;
@@ -132,7 +132,7 @@ export function UpdatesSection({ updates, version, checkForUpdates, onCheckForUp
           {percent !== null && <span aria-hidden="true">{percent} percent downloaded.</span>}
         </p>
       )}
-      {s.note && <p style={{ marginBottom: 0, fontSize: 12 }}>{s.note}</p>}
+      {s.note && <p style={{ marginBottom: 0, fontSize: "0.75rem" }}>{s.note}</p>}
     </fieldset>
   );
 }

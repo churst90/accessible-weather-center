@@ -302,7 +302,7 @@ body[data-contrast="high"] .ws-frame {
 }
 
 .ws-title {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-shadow: var(--ws-shadow);
@@ -311,7 +311,7 @@ body[data-contrast="high"] .ws-frame {
 
 .ws-clock {
   font-family: var(--ws-font-led);
-  font-size: 22px;
+  font-size: 1.375rem;
   color: var(--ws-led);
   text-shadow: 0 0 6px rgba(255, 210, 77, 0.5);
 }
@@ -363,7 +363,7 @@ body[data-contrast="high"] .ws-frame {
 .ws-scene-title {
   /* Room for the corner bug, so a long title wraps before reaching it. */
   padding-inline-end: 140px;
-  font-size: 36px;
+  font-size: 2.25rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-shadow: var(--ws-shadow);
@@ -381,7 +381,7 @@ body[data-contrast="high"] .ws-frame {
   border: 1px solid var(--ws-accent);
   border-radius: 6px;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ws-text-dim);
@@ -396,7 +396,7 @@ body[data-contrast="high"] .ws-frame {
 
 .ws-readout-table thead th {
   font-family: var(--ws-font-display);
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   text-align: left;
@@ -416,7 +416,7 @@ body[data-contrast="high"] .ws-frame {
 .ws-readout-label {
   font-family: var(--ws-font-display);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ws-text);
@@ -424,7 +424,7 @@ body[data-contrast="high"] .ws-frame {
 }
 
 .ws-readout-value {
-  font-size: 28px;
+  font-size: 1.75rem;
   color: var(--ws-led);
 }
 
@@ -486,7 +486,7 @@ body[data-theme] .ws-list-row[data-focused="true"] {
 
 .ws-list-row-detail {
   color: var(--ws-text-dim);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .ws-status-bar {
@@ -496,7 +496,7 @@ body[data-theme] .ws-list-row[data-focused="true"] {
   padding: 10px 24px;
   background: rgba(0, 0, 0, 0.45);
   border-top: 1px solid var(--ws-accent);
-  font-size: 13px;
+  font-size: 0.8125rem;
   letter-spacing: 0.05em;
   /* Narrow or zoomed, the hints wrap between themselves, never inside one:
      "Tab" on one line and "scenes" on the next reads as two hints. */
@@ -648,7 +648,7 @@ body[data-contrast="high"] .ws-extended-lo { color: #ffffff !important; }
 .ws-frame.ws-severe .ws-alert-banner {
   background: #ff3300;
   color: #fff;
-  font-size: 18px;
+  font-size: 1.125rem;
   letter-spacing: 0.15em;
   animation: ws-severe-pulse 2s ease-in-out infinite;
 }
@@ -704,7 +704,7 @@ body[data-motion="reduce"] :is(.ws-trend-bar-fill, .ws-map-nav-item, .ws-extende
   padding: 10px 0;
   border-top: 2px solid #ff6600;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-family: var(--ws-font-display);
@@ -817,7 +817,7 @@ body[data-theme="intellistar2"] .ws-ticker {
   bottom: 0;
   left: 0;
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1.4;
   color: #ccc;
   background: rgba(0, 0, 0, 0.55);
@@ -863,7 +863,7 @@ body[data-theme="intellistar2"] .ws-ticker {
 
 .ws-map-nav-tab {
   padding: 6px 16px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -901,7 +901,7 @@ button.ws-map-nav-tab-active {
 /* Which radar picture the map shows, under a mode's own panel. */
 .ws-map-nav-layer-note {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ws-text);
 }
 
@@ -924,14 +924,14 @@ button.ws-map-nav-tab-active {
 }
 
 .ws-map-nav-code {
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .ws-map-nav-empty {
   color: var(--ws-text-dim);
-  font-size: 16px;
+  font-size: 1rem;
   padding: 16px 0;
 }
 
@@ -960,14 +960,14 @@ button.ws-map-nav-tab-active {
 
 .ws-map-nav-item-primary {
   font-weight: 700;
-  font-size: 15px;
+  font-size: 0.9375rem;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .ws-map-nav-item-secondary {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ws-text-dim);
   padding-left: 18px;
 }
@@ -1006,7 +1006,7 @@ button.ws-map-nav-tab-active {
 }
 
 .ws-map-nav-grid-label {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--ws-text-dim);
@@ -1016,12 +1016,12 @@ button.ws-map-nav-tab-active {
 
 .ws-map-nav-grid-value {
   font-family: var(--ws-font-led);
-  font-size: 20px;
+  font-size: 1.25rem;
   color: var(--ws-led);
 }
 
 .ws-map-nav-grid-value-sm {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 /* Visible focus indicator everywhere by default — accessibility-first. */
@@ -1135,7 +1135,7 @@ body[data-theme="weatherstarxl"] .ws-radar-map {
 
 .ws-unavailable-title {
   margin: 0 0 16px;
-  font-size: 28px;
+  font-size: 1.75rem;
   color: var(--ws-accent);
   font-family: var(--ws-font-display);
 }
@@ -1143,7 +1143,7 @@ body[data-theme="weatherstarxl"] .ws-radar-map {
 .ws-unavailable-reason {
   margin: 0;
   color: var(--ws-text-dim);
-  font-size: 18px;
+  font-size: 1.125rem;
   max-width: 480px;
   line-height: 1.4;
 }
@@ -1162,12 +1162,12 @@ body[data-theme="weatherstarxl"] .ws-radar-map {
 
 .ws-extended-hint {
   color: var(--ws-text-dim);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 0 0 12px;
 }
 .ws-hourly-summary {
   color: var(--ws-text);
-  font-size: 16px;
+  font-size: 1rem;
   margin: 0 0 6px;
 }
 
@@ -1229,7 +1229,7 @@ body[data-theme] .ws-extended-cell[data-focused="true"] {
 .ws-extended-day {
   font-family: var(--ws-font-display);
   color: var(--ws-accent-warm);
-  font-size: 20px;
+  font-size: 1.25rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 8px;
@@ -1246,7 +1246,7 @@ body[data-theme] .ws-extended-cell[data-focused="true"] {
 .ws-extended-cond {
   font-family: var(--ws-font-small);
   color: var(--ws-text);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.2;
   margin-bottom: 10px;
   min-height: 2.4em;
@@ -1263,18 +1263,18 @@ body[data-theme] .ws-extended-cell[data-focused="true"] {
 
 .ws-extended-hi {
   color: var(--ws-accent-warm);
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 700;
 }
 
 .ws-extended-lo {
   color: var(--ws-accent);
-  font-size: 26px;
+  font-size: 1.625rem;
   font-weight: 700;
 }
 
 .ws-extended-precip {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ws-accent);
   font-family: var(--ws-font-small);
 }
@@ -1289,7 +1289,7 @@ body[data-theme="ws3000"] .ws-extended-day {
   color: var(--ws-text);
 }
 body[data-theme="ws3000"] .ws-extended-cond {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ws-text);
   min-height: 3em;
 }
@@ -1310,14 +1310,14 @@ body[data-theme="ws4000-v2"] .ws-extended-day,
 body[data-theme="wsjr"] .ws-extended-day {
   color: var(--ws-accent-warm);
   font-family: var(--ws-font-led);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 body[data-theme="ws4000-v1"] .ws-extended-cond,
 body[data-theme="ws4000-v2"] .ws-extended-cond,
 body[data-theme="wsjr"] .ws-extended-cond {
   color: var(--ws-text);
   font-family: var(--ws-font-display);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 body[data-theme="ws4000-v1"] .ws-extended-hi,
 body[data-theme="ws4000-v2"] .ws-extended-hi,
@@ -1361,7 +1361,7 @@ body[data-theme="weatherstarxl"] .ws-extended-day {
   font-family: var(--ws-font-display);
   letter-spacing: 0.04em;
   text-shadow: 2px 2px 0 #000;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 body[data-theme="weatherstarxl"] .ws-extended-cond {
   text-shadow: 2px 2px 0 #000;
@@ -1387,7 +1387,7 @@ body[data-theme="weatherscan-v2"] .ws-extended-day {
   color: var(--ws-accent);
   font-family: var(--ws-font-display);
   font-weight: 700;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 body[data-theme="weatherscan-local"] .ws-extended-cond,
 body[data-theme="weatherscan-local"] .ws-extended-hi,
@@ -1415,7 +1415,7 @@ body[data-theme="intellistar1"] .ws-extended-day {
   color: var(--ws-text);
   font-family: var(--ws-font-display);
   font-weight: 700;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 body[data-theme="intellistar1"] .ws-extended-hi {
   color: var(--ws-accent-warm);
@@ -1440,7 +1440,7 @@ body[data-theme="intellistar2"] .ws-extended-day {
   color: #ffffff;
   font-family: var(--ws-font-display);
   font-weight: 300;
-  font-size: 22px;
+  font-size: 1.375rem;
   letter-spacing: 0.04em;
 }
 body[data-theme="intellistar2"] .ws-extended-cond {
@@ -1451,13 +1451,13 @@ body[data-theme="intellistar2"] .ws-extended-hi {
   color: #ffffff;
   font-family: var(--ws-font-display);
   font-weight: 300;
-  font-size: 32px;
+  font-size: 2rem;
 }
 body[data-theme="intellistar2"] .ws-extended-lo {
   color: #a6ccff;
   font-family: var(--ws-font-display);
   font-weight: 300;
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 /* ─── Current Conditions hero (all eras) ─── */
@@ -1485,29 +1485,29 @@ body[data-theme="intellistar2"] .ws-extended-lo {
 .ws-cc-temp {
   font-family: var(--ws-font-led);
   color: var(--ws-accent-warm);
-  font-size: 120px;
+  font-size: 7.5rem;
   line-height: 1;
   font-weight: 700;
 }
 .ws-cc-deg {
-  font-size: 80px;
+  font-size: 5rem;
   vertical-align: top;
   margin-left: 4px;
 }
 .ws-cc-cond {
   font-family: var(--ws-font-display);
   color: var(--ws-text);
-  font-size: 32px;
+  font-size: 2rem;
 }
 .ws-cc-place {
   color: var(--ws-text-dim);
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .ws-cc-hint {
   color: var(--ws-text-dim);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 0;
 }
 .ws-cc-grid {
@@ -1530,14 +1530,14 @@ body[data-theme] .ws-cc-cell[data-focused="true"] {
 }
 .ws-cc-cell-label {
   color: var(--ws-text-dim);
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .ws-cc-cell-value {
   font-family: var(--ws-font-led);
   color: var(--ws-text);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 /* WS3000 text-only: keep a tighter/cooler palette */
@@ -1610,7 +1610,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-hero-period {
   font-family: var(--ws-font-display);
   color: var(--ws-accent-warm);
-  font-size: 22px;
+  font-size: 1.375rem;
   letter-spacing: 0.12em;
 }
 .ws-hero-body {
@@ -1625,12 +1625,12 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-hero-temp {
   font-family: var(--ws-font-led);
   color: var(--ws-accent);
-  font-size: 100px;
+  font-size: 6.25rem;
   line-height: 1;
 }
 .ws-hero-cond {
   color: var(--ws-text);
-  font-size: 22px;
+  font-size: 1.375rem;
   margin-top: 4px;
 }
 .ws-hero-stats {
@@ -1653,7 +1653,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 }
 .ws-hero-stat-label {
   color: var(--ws-text-dim);
-  font-size: 11px;
+  font-size: 0.6875rem;
   /* Its own line, whatever the hero above set: at 1 the Star4000 value
      rose into the label. */
   line-height: 1.4;
@@ -1665,12 +1665,12 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   line-height: 1.2;
   font-family: var(--ws-font-led);
   color: var(--ws-text);
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .ws-hero-narrative {
   margin: 4px 0 0;
   color: var(--ws-text);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.5;
   padding: 10px 14px;
   background: rgba(0, 0, 0, 0.25);
@@ -1680,7 +1680,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 
 /* ─── Feels Like split panels ─── */
 .ws-feels { display: flex; flex-direction: column; gap: 16px; }
-.ws-feels-hint { color: var(--ws-text-dim); font-size: 13px; margin: 0; }
+.ws-feels-hint { color: var(--ws-text-dim); font-size: 0.8125rem; margin: 0; }
 .ws-feels-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1704,13 +1704,13 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 }
 .ws-feels-label {
   color: var(--ws-text-dim);
-  font-size: 14px;
+  font-size: 0.875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .ws-feels-value {
   font-family: var(--ws-font-led);
-  font-size: 96px;
+  font-size: 6rem;
   line-height: 1;
   color: var(--ws-accent-warm);
 }
@@ -1724,14 +1724,14 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   margin: 0;
   color: var(--ws-accent-warm);
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* ─── Temperature Trend ─── */
 .ws-trend { display: flex; flex-direction: column; gap: 14px; height: 100%; }
 .ws-trend-summary {
   color: var(--ws-text);
-  font-size: 16px;
+  font-size: 1rem;
   margin: 0;
 }
 .ws-trend-readouts {
@@ -1748,14 +1748,14 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 }
 .ws-trend-label {
   color: var(--ws-text-dim);
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 4px;
 }
 .ws-trend-value {
   font-family: var(--ws-font-led);
-  font-size: 32px;
+  font-size: 2rem;
 }
 .ws-trend-readout[data-tone="led"] .ws-trend-value { color: var(--ws-led); }
 .ws-trend-readout[data-tone="warm"] .ws-trend-value { color: var(--ws-accent-warm); }
@@ -1786,7 +1786,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 }
 .ws-trend-bar-hour {
   color: var(--ws-text-dim);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .ws-trend-bar-track {
   flex: 1;
@@ -1805,7 +1805,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 }
 .ws-trend-bar-temp {
   font-family: var(--ws-font-led);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ws-text);
 }
 
@@ -1836,19 +1836,19 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-almanac-moon { border-left-color: var(--ws-accent); }
 .ws-almanac-label {
   color: var(--ws-text-dim);
-  font-size: 12px;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .ws-almanac-value {
   font-family: var(--ws-font-led);
   color: var(--ws-text);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 /* ─── Up Next ─── */
-.ws-upnext-title { font-size: 26px; color: var(--ws-text); }
+.ws-upnext-title { font-size: 1.625rem; color: var(--ws-text); }
 
-.ws-almanac-detail { color: var(--ws-text-dim); font-size: 14px; }
+.ws-almanac-detail { color: var(--ws-text-dim); font-size: 0.875rem; }
 .ws-almanac-phase { align-items: center; text-align: center; }
 .ws-almanac-moon-icon {
   width: 72px;
@@ -1872,7 +1872,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.5);
   color: var(--ws-accent-warm);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: normal;
   text-align: left;
   letter-spacing: 0.08em;
@@ -1896,10 +1896,10 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 }
 .ws-travel-temp { display: flex; align-items: center; gap: 10px; }
 .ws-travel-name { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.ws-travel-city { color: var(--ws-text); font-size: 16px; }
-.ws-travel-state { color: var(--ws-text-dim); font-size: 12px; }
-.ws-travel-deg { font-family: var(--ws-font-led); color: var(--ws-accent-warm); font-size: 20px; }
-.ws-travel-cond { color: var(--ws-text); font-size: 14px; }
+.ws-travel-city { color: var(--ws-text); font-size: 1rem; }
+.ws-travel-state { color: var(--ws-text-dim); font-size: 0.75rem; }
+.ws-travel-deg { font-family: var(--ws-font-led); color: var(--ws-accent-warm); font-size: 1.25rem; }
+.ws-travel-cond { color: var(--ws-text); font-size: 0.875rem; }
 
 /* ─── Local Forecast large-text narrative ─── */
 .ws-narrative {
@@ -1912,7 +1912,7 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-narrative-period {
   font-family: var(--ws-font-display);
   color: var(--ws-accent-warm);
-  font-size: 28px;
+  font-size: 1.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: center;
@@ -1920,14 +1920,14 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-narrative-temp {
   font-family: var(--ws-font-led);
   color: var(--ws-accent);
-  font-size: 42px;
+  font-size: 2.625rem;
   text-align: center;
   margin: 0;
 }
 .ws-narrative-text {
   font-family: var(--ws-font-display);
   color: var(--ws-text);
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1.45;
   margin: 0;
   padding: 16px 20px;
@@ -1940,14 +1940,14 @@ body[data-theme="intellistar2"] .ws-cc-temp {
 .ws-narrative-zone {
   font-family: var(--ws-font-display);
   color: var(--ws-text);
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.4;
   text-align: center;
   margin: 0;
 }
 .ws-narrative-pager {
   color: var(--ws-text-dim);
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
   margin: 0;
 }
@@ -2012,7 +2012,7 @@ body[data-theme="intellistar2"] .ws-twc-logo {
   background: rgba(255, 255, 255, 0.06);
   border-left: 3px solid var(--ws-accent);
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ws-text-dim);
 }
 .ws-noaa-logo {
@@ -2131,7 +2131,7 @@ body[data-theme="intellistar2"] .ws-bug {
   border-top: 1px solid rgba(63, 169, 255, 0.4);
   color: var(--ws-text);
   font-family: var(--ws-font-small);
-  font-size: 14px;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
   overflow: hidden;
   position: relative;
@@ -2148,7 +2148,7 @@ body[data-theme="intellistar2"] .ws-bug {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .ws-ldl-icon {
@@ -2357,7 +2357,7 @@ body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
 .ws-lbar-logo {
   font-family: var(--ws-font-display);
   font-weight: 800;
-  font-size: clamp(11px, 1.5vw, 17px);
+  font-size: clamp(0.6875rem, 1.5vw, 1.0625rem);
   letter-spacing: 0.14em;
   color: var(--ws-accent);
   text-align: center;
@@ -2367,7 +2367,7 @@ body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
 
 .ws-lbar-place {
   margin: 0 0 2px;
-  font-size: clamp(11px, 1.15vw, 15px);
+  font-size: clamp(0.6875rem, 1.15vw, 0.9375rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--ws-text);
@@ -2380,12 +2380,12 @@ body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
   color: var(--ws-led);
 }
 
-.ws-lbar-temp-num { font-size: clamp(34px, 5.2vw, 68px); font-weight: 700; }
-.ws-lbar-temp-deg { font-size: clamp(20px, 2.6vw, 34px); vertical-align: super; }
+.ws-lbar-temp-num { font-size: clamp(2.125rem, 5.2vw, 4.25rem); font-weight: 700; }
+.ws-lbar-temp-deg { font-size: clamp(1.25rem, 2.6vw, 2.125rem); vertical-align: super; }
 
 .ws-lbar-cond {
   margin: 2px 0 6px;
-  font-size: clamp(11px, 1.1vw, 15px);
+  font-size: clamp(0.6875rem, 1.1vw, 0.9375rem);
   color: var(--ws-text);
 }
 
@@ -2394,7 +2394,7 @@ body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
   grid-template-columns: auto 1fr;
   gap: 2px 8px;
   margin: 0;
-  font-size: clamp(10px, 0.95vw, 13px);
+  font-size: clamp(0.625rem, 0.95vw, 0.8125rem);
 }
 
 .ws-lbar-facts dt { color: var(--ws-text-dim); }
@@ -2419,7 +2419,7 @@ body[data-motion="reduce"] .ws-startup-splash-mark { animation: none; }
    column width by a single text line. Kept proportional rather than pinned. */
 .ws-lbar-radar-note {
   margin: 0;
-  font-size: clamp(9px, 0.85vw, 12px);
+  font-size: clamp(0.5625rem, 0.85vw, 0.75rem);
   line-height: 1.3;
   color: var(--ws-text-dim);
 }
@@ -2638,7 +2638,14 @@ body[data-contrast="high"] :is(.lot8s-bar, .lot8s-rundown) {
 .lot8s-rundown {
   flex: 0 0 auto;
   display: flex;
-  gap: 1.4vw;
+  /* One line on air; a narrow window or a large default font wraps it
+     rather than cutting off what's coming up, and past half the window it
+     scrolls, as the content below does, so the scene keeps its half. */
+  flex-wrap: wrap;
+  column-gap: 1.4vw;
+  row-gap: 0.15em;
+  max-height: 50%;
+  overflow-y: auto;
   align-items: baseline;
   padding: 0.6vh 0 0.4vh 1.613%;   /* 10px of the 620-wide window */
   color: rgb(235, 235, 235);
@@ -2721,7 +2728,7 @@ body[data-theme="intellistar2"] .ws-frame.ws-windowed > .ws-ldl {
   gap: 0.6vw;
   margin-bottom: 12px;
   font-family: var(--ws-font-display);
-  font-size: clamp(12px, 1.5vw, 20px);
+  font-size: clamp(0.75rem, 1.5vw, 1.25rem);
   color: var(--ws-led, #ffd24d);
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
 }
@@ -2876,7 +2883,7 @@ body[data-theme="ws4000-v2"] .ws-header .ws4000-precip {
   background: rgb(20, 20, 20);
   color: #ffffff;
   font-weight: 700;
-  font-size: clamp(10px, 1.1vw, 15px);
+  font-size: clamp(0.625rem, 1.1vw, 0.9375rem);
   letter-spacing: 0.08em;
   white-space: nowrap;
   flex: 0 0 auto;
@@ -2903,7 +2910,7 @@ body[data-theme="ws4000-v2"] .ws-header .ws4000-precip {
 .ws-city-ticker-stop {
   padding: 0 1.6vw;
   color: #f0f0f0;
-  font-size: clamp(10px, 1.1vw, 15px);
+  font-size: clamp(0.625rem, 1.1vw, 0.9375rem);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -2938,13 +2945,13 @@ body[data-motion="reduce"] .ws-city-ticker-stop:nth-child(n + 4) { display: none
 
 .ws-lbar-date {
   margin-top: 4px;
-  font-size: clamp(9px, 0.95vw, 13px);
+  font-size: clamp(0.5625rem, 0.95vw, 0.8125rem);
   color: var(--ws-text-dim);
   font-weight: 600;
 }
 
 .ws-lbar-clock {
-  font-size: clamp(12px, 1.35vw, 19px);
+  font-size: clamp(0.75rem, 1.35vw, 1.1875rem);
   color: var(--ws-led);
   font-weight: 700;
 }
@@ -2955,7 +2962,7 @@ body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
 
 .ws-afd {
   max-width: 72ch;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.55;
 }
 .ws-afd:focus { outline: none; }
@@ -2970,7 +2977,7 @@ body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
 .ws-afd-period,
 .ws-afd-carried {
   color: var(--ws-text-dim);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .ws-afd-hint { margin: 0 0 12px; }
 .ws-afd-meta { margin: 2px 0; }
@@ -2979,7 +2986,7 @@ body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
   font-weight: 700;
 }
 .ws-afd-title {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin: 0 0 4px;
 }
 .ws-afd-head { margin-bottom: 16px; }
@@ -2994,15 +3001,15 @@ body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  font-size: 18px;
+  font-size: 1.125rem;
   margin: 0 0 8px;
 }
 .ws-afd-subheading {
-  font-size: 16px;
+  font-size: 1rem;
   margin: 12px 0 4px;
 }
 .ws-afd-badge {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3038,12 +3045,12 @@ body[data-theme="weatherscan-v2"] .ws-header .ws-clock { display: none; }
 }
 .ws-afd-table {
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ws-afd-table caption {
   text-align: left;
   color: var(--ws-text-dim);
-  font-size: 14px;
+  font-size: 0.875rem;
   padding-bottom: 4px;
 }
 .ws-afd-table th,

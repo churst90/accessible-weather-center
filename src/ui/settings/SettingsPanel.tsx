@@ -46,7 +46,7 @@ interface Props {
 const GROUP = { border: "none", padding: 0, margin: "8px 0 0" } as const;
 const GROUP_LEGEND = { padding: 0, marginBottom: 4, fontWeight: "bold" } as const;
 
-const HINT = { margin: "2px 0 10px", fontSize: 12, color: "var(--ws-text-dim)" } as const;
+const HINT = { margin: "2px 0 10px", fontSize: "0.75rem", color: "var(--ws-text-dim)" } as const;
 
 /** The detections' switch, also quoted by the groups that depend on it. */
 const DETECTIONS_LABEL = "Announce what the radars detect in storms";
@@ -228,7 +228,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         <div {...panelProps("general")}>
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
             <legend>Accessibility</legend>
-            <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p style={{ marginTop: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Everything is said by your screen reader; the app&apos;s only voices of its own are the recorded narrators.
             </p>
             <label style={{ display: "block", marginTop: 8 }}>
@@ -240,7 +240,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               Single-key shortcuts (M, N, R, Space, digits, comma, question mark)
             </label>
-            <p id="awc-single-key-help" style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-single-key-help" style={{ marginTop: 4, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Turn off if you use speech recognition or press keys by accident. Keys with Ctrl, the arrows,
               Page Up and Page Down, and Escape keep working: Ctrl+comma opens settings, Ctrl+slash opens help,
               Ctrl+Space pauses.
@@ -256,7 +256,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 ))}
               </select>
             </label>
-            <p style={{ marginTop: 4, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p style={{ marginTop: 4, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               How far the cursor moves per arrow press in Map Navigation's grid explorer (N, then Page Down to
               Grid Explorer). You can also change it live with the left and right bracket keys.
             </p>
@@ -294,7 +294,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               High contrast theme
             </label>
-            <p id="awc-contrast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-contrast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Also on whenever your system asks for more contrast, such as Windows High Contrast.
             </p>
             <label style={{ display: "block", marginTop: 12 }}>
@@ -306,7 +306,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               Reduce motion
             </label>
-            <p id="awc-motion-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-motion-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Weather and alert icons stand still, the radar shows its latest picture instead of a loop, the crawls stop, and the WeatherStar 4000's conditions bar shows every reading at once instead of rotating.
               Also on whenever your system asks for reduced motion.
             </p>
@@ -348,7 +348,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 Starts in the background with no window and no music, only alerts. Open it from the tray
                 or the taskbar when you want it.
               </p>
-              <p role="status" style={{ marginBottom: 0, fontSize: 12 }}>{loginNote}</p>
+              <p role="status" style={{ marginBottom: 0, fontSize: "0.75rem" }}>{loginNote}</p>
             </fieldset>
           )}
         </div>
@@ -464,7 +464,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
 
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
             <legend>Alert sounds</legend>
-            <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p style={{ marginTop: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Which notices you&apos;re told is on the What to tell me tab.
             </p>
             <label style={{ display: "block" }}>
@@ -547,7 +547,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
 
           <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
             <legend>NOAA Weather Radio</legend>
-            <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p style={{ marginTop: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Live NWR transmitter stream from weatherUSA. Plays in the background regardless of the active scene.
               May contain EAS Attention Signals — pass-through only, this app is not an EAS originator.
             </p>
@@ -573,7 +573,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 one person it matters to, at the moment it matters. */}
             <p
               id="awc-nwr-list-note"
-              style={{ marginTop: 0, marginBottom: 8, fontSize: 12, color: stationFetchError ? "var(--ws-text)" : "var(--ws-text-dim)" }}
+              style={{ marginTop: 0, marginBottom: 8, fontSize: "0.75rem", color: stationFetchError ? "var(--ws-text)" : "var(--ws-text-dim)" }}
             >
               {stationFetchError
                 ? `Couldn't refresh the live station list (${stationFetchError}), so this is the list that came with the app. Some of these stations may be off the air.`
@@ -597,7 +597,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
         </div>
 
         <div {...panelProps("tell")}>
-          <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+          <p style={{ marginTop: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
             What you&apos;re told about, at home and at favorites. Weather Service warnings are always announced
             and aren&apos;t affected by these settings. How each one sounds is on the Sound tab, under Alert sounds.
           </p>
@@ -613,7 +613,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               Announce rain and snow found on the radar map
             </label>
-            <p id="awc-nowcast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-nowcast-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               New, approaching and strengthening rain and snow the app finds in the radar picture. One heading
               for home or within {STORM_NEAR_MI} miles also gets a soft ping and a desktop notification.
             </p>
@@ -632,7 +632,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               {DETECTIONS_LABEL}
             </label>
-            <p id="awc-detections-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-detections-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Rotation, tornado signatures and large hail, from the Weather Service radars near your places. A
               tornado signature, strong rotation or large hail also gets a sound and a desktop notification. Map
               Navigation&apos;s Storms mode lists these storms whether this is on or not.
@@ -709,7 +709,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               {LIGHTNING_LABEL}
             </label>
-            <p id="awc-lightning-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-lightning-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Lightning flashes within 10 miles of home or a favorite, seen by a weather satellite (GOES), and
               when none has been seen there for 30 minutes. Each gets a desktop notification, also while the app
               is in the tray; lightning within 3 miles also gets a sound. Lightning jumps in a storm are told as
@@ -730,7 +730,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               {PROBSEVERE_LABEL}
             </label>
-            <p id="awc-probsevere-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-probsevere-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               NOAA&apos;s computer estimate of each storm&apos;s chance of a tornado, hail an inch or larger, or wind
               of 58 miles an hour or more in the next hour, for storms within 50 miles of home or a favorite. Told
               when a chance reaches 30, 50 or 70 percent, as storm news under How much to tell. It speaks and
@@ -750,7 +750,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               />{" "}
               Announce storm reports near your places
             </label>
-            <p id="awc-reports-help" style={{ marginTop: 4, marginBottom: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-reports-help" style={{ marginTop: 4, marginBottom: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Tornadoes, hail, damaging wind and flash flooding reported to the Weather Service by spotters,
               emergency managers and others. Told with a sound and a desktop notification when within{" "}
               {REPORT_MI} miles of home or a favorite, or {FUNNEL_MI} for a tornado or funnel cloud. Warnings are told
@@ -965,7 +965,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
           {canNotify() && (
             <fieldset style={{ border: "1px solid var(--ws-accent)", padding: 12, marginBottom: 16 }}>
               <legend>Notifications</legend>
-              <p style={{ marginTop: 0, fontSize: 12, color: "var(--ws-text-dim)" }}>
+              <p style={{ marginTop: 0, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
                 New and upgraded alerts appear as desktop notifications, so they reach you while the window is hidden in the tray.
               </p>
               {/* aria-disabled rather than disabled, so focus stays on the
@@ -973,7 +973,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               <button type="button" aria-disabled={testing} onClick={() => { if (!testing) void sendTest(); }}>
                 Send test notification
               </button>
-              <p role="status" style={{ marginBottom: 0, fontSize: 12 }}>{testResult}</p>
+              <p role="status" style={{ marginBottom: 0, fontSize: "0.75rem" }}>{testResult}</p>
             </fieldset>
           )}
         </div>
@@ -1001,7 +1001,7 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
                 ))}
               </select>
             </label>
-            <p id="awc-scene-length-help" style={{ marginTop: 0, marginBottom: 8, fontSize: 12, color: "var(--ws-text-dim)" }}>
+            <p id="awc-scene-length-help" style={{ marginTop: 0, marginBottom: 8, fontSize: "0.75rem", color: "var(--ws-text-dim)" }}>
               Each scene stays up at least long enough for its text to be read at a steady screen reader pace,
               even when set shorter. Arrowing through a scene restarts its time, and R (a single-key shortcut)
               says it again.
