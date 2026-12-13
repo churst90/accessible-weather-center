@@ -56,6 +56,8 @@ const AJ_NARRATION = "/assets/shared/narration/Alan Jackson";
 const JC_NARRATION = "/assets/shared/narration/Jim Cantore";
 const AB_NARRATION = "/assets/shared/narration/Amy Bargeron";
 const CH_NARRATION = "/assets/shared/narration/Chandler";
+/** The end of most of Chandler's radar lines. */
+const INTENSITY = "Intensity is indicated by the color code at the top of the screen";
 
 /** Per-narrator asset root. Paths in clipReferenceTable.json are relative
  * to these roots — join with `/` to get the full src path. */
@@ -311,8 +313,15 @@ export const NARRATORS: NarratorDef[] = [
     hasTemps: false,
     hasConditions: false,
     hasWind: false,
+    // What each clip says is from the library's own transcription,
+    // Chandler/index.txt (tests/chandlerTranscript.test.ts holds it to that).
+    // Left out besides the two above: the "Coming up, a look at your local
+    // radar, but first…" lines (cc 1-15, 23-24, hr 7-14, lr 1), which need
+    // the radar to come next; "Today's regional forecast" and "Today's
+    // forecast for cities nationwide" (rf 22-32, tf 11-13), the wording
+    // before March 1994; and lr 2, 10 and 11, which speak of the
+    // precipitation's movement, one "during the past 90 minutes".
     sceneIntros: {
-      // Current conditions — only use the simple "The current conditions" clips (16-22, 25)
       current: chandlerClips("cc", [
         [16, "current-conditions", "The current conditions"],
         [17, "current-conditions", "The current conditions"],
@@ -323,40 +332,30 @@ export const NARRATORS: NarratorDef[] = [
         [22, "current-conditions", "The current conditions"],
         [25, "current-local-conditions", "The current local conditions"],
       ]),
-      // Radar — current radar with intensity description
-      radar: chandlerClips("cr", [
-        [3, "current-radar-precip-intensity", "The current radar"],
-        [4, "current-radar-precip-intensity", "The current radar"],
-        [5, "current-radar-precip-intensity", "The current radar"],
-        [6, "current-radar-precip-intensity", "The current radar"],
-        [7, "current-radar-precip-intensity", "The current radar"],
-        [8, "current-radar-precip-intensity", "The current radar"],
-      ]),
+      radar: [
+        ch("cr", 1, "current-radar-local-precip", `The current radar, showing any local precipitation in your area. ${INTENSITY}`),
+        ch("cr", 2, "current-radar-precip", "The current radar, showing any precipitation in your area"),
+        ...chandlerRange("cr", "current-radar-precip-intensity", `The current radar, showing any precipitation in your area. ${INTENSITY}`, 3, 28),
+        ...chandlerRange("lr", "local-radar-precip-intensity", `The current local radar, showing any precipitation in your area. ${INTENSITY}`, 3, 9),
+      ],
       // Extended forecast
       extended: chandlerRange("ex", "extended-forecast", "The extended forecast", 1, 19),
-      // 36-hour / hourly forecast — use "Your local 36 hour forecast" clips
-      hourly: chandlerClips("hr", [
-        [15, "local-36hr-forecast", "Your local 36 hour forecast"],
-        [16, "local-36hr-forecast", "Your local 36 hour forecast"],
-        [17, "local-36hr-forecast", "Your local 36 hour forecast"],
-        [18, "local-36hr-forecast", "Your local 36 hour forecast"],
-        [19, "local-36hr-forecast", "Your local 36 hour forecast"],
-        [20, "local-36hr-forecast", "Your local 36 hour forecast"],
-      ]),
-      // Local forecast — use the simple 36hr clips
-      localForecast: chandlerClips("hr", [
-        [1, "36hr-forecast", "The 36 hour forecast"],
-        [2, "36hr-forecast", "The 36 hour forecast"],
-        [3, "36hr-forecast", "The 36 hour forecast"],
-      ]),
+      hourly: [
+        ...chandlerRange("hr", "local-36hr-forecast", "Your local 36 hour forecast", 15, 27),
+        ...chandlerRange("hr", "local-36hr-forecast-nws", "Your local 36 hour forecast from the National Weather Service", 28, 31),
+      ],
+      localForecast: chandlerRange("hr", "36hr-forecast", "The 36 hour forecast", 1, 6),
       // Alerts
-      alerts: chandlerRange("al", "special-regional-info", "Special regional information", 1, 10),
+      alerts: chandlerRange("al", "special-regional-info", "Special regional information", 1, 22),
       // Regional forecast
       regional: chandlerRange("rf", "regional-forecast", "The regional forecast", 1, 21),
       // Outlook
       outlook: chandlerRange("ol", "long-range-outlook", "Your region's long range outlook", 1, 7),
       // Regional conditions
-      regionalConditions: chandlerRange("rc", "current-regional-conditions", "Current regional conditions", 1, 6),
+      regionalConditions: [
+        ...chandlerRange("rc", "current-regional-conditions", "Current regional conditions", 1, 6),
+        ...chandlerRange("rc", "regional-conditions", "Regional conditions", 7, 8),
+      ],
       // Travel / cities
       travelForecast: chandlerRange("tf", "forecast-cities-nationwide", "The forecast for cities nationwide", 1, 10),
       // No localUpdate: the Local Update began in April 1995 as his narration

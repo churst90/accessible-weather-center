@@ -157,7 +157,8 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [x] **Gapless clip playback** (decode to `AudioBuffer`), done 2026-12-12: started on the audio clock, 80 ms apart as before, decoded clips cached.
 - [x] **Crossfade between music tracks**, done 2026-12-12: 3 seconds, equal-power, at natural ends only.
 - [x] **Recency-weighted clip choice**, done 2026-12-12: a scene intro rests until half its pool has played since.
-- [ ] **Widen Chandler's pools.** 104 of his 202 clips are unused.
+- [x] **Widen Chandler's pools.** Done 2026-12-12, by the library's own transcription (`Chandler/index.txt`): 153 of 202 in use, up from 98. The rest are out on purpose (narratorSchema.ts says why).
+- [ ] **Chandler's "Coming up, a look at your local radar, but first…" lines** (26 clips: the current conditions or the 36-hour forecast, then radar). Usable only where radar really is next. Also for Cody: whether his "Today's regional forecast" (before March 1994) should mix in with "The regional forecast" on the 1992–95 4000, and whether the radar lines about movement fit the app's loop.
 
 ### M8. NWR
 - [ ] **No on-screen indicator of which station is playing.**
