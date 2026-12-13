@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { PhraseSequencer } from "../src/audio/PhraseSequencer";
-import { MusicPlayer } from "../src/audio/MusicPlayer";
+import { MusicPlayer, XFADE_S } from "../src/audio/MusicPlayer";
 import type { AudioMixer } from "../src/audio/AudioMixer";
 import type { PhraseScript } from "../src/audio/PhraseComposer";
 
@@ -89,10 +89,15 @@ function makeMixer(): AudioMixer {
   const node = { connect: () => {}, disconnect: () => {} };
   const ctx = {
     state: "running",
+    currentTime: 0,
     createMediaElementSource: () => {
       counts.sourceNodes++;
       return node;
-    }
+    },
+    createGain: () => ({
+      ...node,
+      gain: { value: 1, cancelScheduledValues: () => {}, setValueAtTime: () => {}, setValueCurveAtTime: () => {} }
+    })
   };
   return {
     context: () => ctx,
@@ -147,12 +152,12 @@ test("stop() does not discard the shared node", async () => {
   assert.equal(counts.sourceNodes, 1, "stop() must not force a rebuild");
 });
 
-test("MusicPlayer reuses one element and node across track changes", async () => {
+test("MusicPlayer reuses its two elements and nodes, one fading in as the other fades out, across track changes", async () => {
   const music = makeMusic();
   await music.start();
   for (let i = 0; i < 10; i++) await music.skip();
-  assert.equal(counts.sourceNodes, 1, `created ${counts.sourceNodes} source nodes across 11 tracks`);
-  assert.equal(counts.audioElements, 1);
+  assert.equal(counts.sourceNodes, 2, `created ${counts.sourceNodes} source nodes across 11 tracks`);
+  assert.equal(counts.audioElements, 2);
 });
 
 test("MusicPlayer stop/start cycles do not leak nodes", async () => {
@@ -162,7 +167,7 @@ test("MusicPlayer stop/start cycles do not leak nodes", async () => {
     music.setEnabled(false);
     music.setEnabled(true);
   }
-  assert.equal(counts.sourceNodes, 1, "Ctrl+M toggling must not mint nodes");
+  assert.equal(counts.sourceNodes, 2, "Ctrl+M toggling must not mint nodes");
 });
 
 test("dispose() releases the shared node so a new one can be built", async () => {
@@ -189,7 +194,7 @@ test("closed to the tray, the music fades and stops, plays nothing more, and com
   assert.deepEqual(silenced, [true, false]);
   await tick(0);
   assert.notEqual(music.current(), null, "a track again on reopening");
-  assert.equal(counts.sourceNodes, 1);
+  assert.equal(counts.sourceNodes, 2);
 });
 
 test("reopened before the fade ends, the music carries on rather than stopping", async () => {
@@ -211,4 +216,45 @@ test("a track that ends during the fade doesn't leave the music silent on reopen
   music.resume();
   await tick(0);
   assert.ok(plays > before, "the next track plays");
+});
+
+test("near a track's end the next fades in on the other element, and the first stops once faded out", async () => {
+  const gains: Array<{ to: number; seconds: number }> = [];
+  const mixer = makeMixer();
+  const ctx = mixer.context() as unknown as { createGain: () => unknown };
+  ctx.createGain = () => {
+    const g = {
+      value: 1,
+      cancelScheduledValues: () => {},
+      setValueAtTime: (v: number) => { g.value = v; gains.push({ to: v, seconds: 0 }); },
+      setValueCurveAtTime: (c: Float32Array, _t: number, s: number) => { g.value = c[c.length - 1]; gains.push({ to: c[c.length - 1], seconds: s }); }
+    };
+    return { connect: () => {}, disconnect: () => {}, gain: g };
+  };
+  const music = new MusicPlayer(mixer);
+  startedPlayers.push(music);
+  // Long tracks: the fake's own ended would otherwise move on first.
+  const RealAudio = (globalThis as { Audio?: unknown }).Audio as typeof FakeAudio;
+  const els: Array<FakeAudio & { ontimeupdate?: () => void; duration?: number; currentTime?: number }> = [];
+  (globalThis as { Audio?: unknown }).Audio = class extends RealAudio {
+    duration = 180;
+    currentTime = 0;
+    ontimeupdate: (() => void) | null = null;
+    constructor() { super(); els.push(this); }
+    async play(): Promise<void> { plays++; this.paused = false; }
+  };
+  const before = plays;
+  await music.start();
+  const [a, b] = els;
+  const first = music.current();
+  a.currentTime = 178;
+  a.ontimeupdate?.();
+  assert.equal(a.paused, false, "still playing, fading out");
+  assert.equal(b.paused, false, "the next fading in");
+  assert.notEqual(music.current(), first);
+  assert.deepEqual(gains.slice(-2).map((g) => [g.to, g.seconds]), [[0, XFADE_S], [1, XFADE_S]]);
+  a.ontimeupdate?.();
+  assert.equal(plays - before, 2, "the fade starts once");
+  music.stop();
+  assert.ok(a.paused && b.paused, "stop cuts both");
 });

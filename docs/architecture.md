@@ -285,6 +285,8 @@ AlertTones (buffers) ──────────▶ alertGain (alertVolume) �
 
 **Ducking:** When voice content plays, `mixer.duck()` ramps music to 0.15 over 150 ms. On end, `unduck()` ramps back over 400 ms. An alert sound calls the counted `holdForAlert()` / `releaseAlert()`, which hold music, voice and radio down until the last sound ends; a narration `unduck()` or volume change under a hold waits for it.
 
+**MusicPlayer:** a continuous shuffle through two permanent media elements, each with its own gain into the music bus. Three seconds before a track ends, the next starts on the other element and the two cross with an equal-power fade; a skip, a start or a track under nine seconds cuts straight over.
+
 **PhraseComposer → PhraseSequencer:** For scenes with narrator voice enabled:
 1. `PhraseComposer` builds a `PhraseScript` — an ordered array of `{ clip, fallbackText }` segments
 2. `PhraseSequencer` plays them in order through the voice bus

@@ -14,10 +14,18 @@ import { musicCatalog, type MusicTrack } from "./manifests/musicCatalog";
  *
  * Master enable/disable still applies. Calling start() again after stop()
  * resumes from a freshly shuffled queue.
+ *
+ * Crossfaded: XFADE_S before a track ends, the next starts on the other of
+ * two elements and comes up as this one goes down, each through its own
+ * gain. A skip, a start or a track too short to fade cuts straight over.
  */
 export class MusicPlayer {
+  /** The element playing now: one of `slots`. */
   private element: HTMLAudioElement | null = null;
-  private source: MediaElementAudioSourceNode | null = null;
+  private slots: Slot[] = [];
+  private active = 0;
+  /** The fading-out track's end, so stop() can cut it. */
+  private fadeTimer: ReturnType<typeof setTimeout> | null = null;
   private currentTrack: MusicTrack | null = null;
   private enabled = true;
   private started = false;
@@ -142,47 +150,51 @@ export class MusicPlayer {
   stop(): void {
     // Bumping generation invalidates any playTrack() still mid-await.
     this.generation++;
-    if (this.element) {
-      this.element.onended = null;
-      this.element.onerror = null;
-      this.element.pause();
-      this.element.removeAttribute("src");
-      try { this.element.load(); } catch { /* ignore */ }
+    if (this.fadeTimer) {
+      clearTimeout(this.fadeTimer);
+      this.fadeTimer = null;
     }
-    // NOTE: the source node is deliberately NOT disconnected or discarded —
-    // it is shared and permanent. See ensureElement().
+    for (const slot of this.slots) silence(slot.el);
+    // NOTE: the source nodes are deliberately NOT disconnected or discarded —
+    // they are shared and permanent. See ensureSlots().
     this.currentTrack = null;
   }
 
   /**
-   * The one audio element and source node every track plays through.
+   * The two audio elements and source nodes every track plays through, the
+   * second for the track fading in.
    *
    * `createMediaElementSource()` permanently binds an element to the
    * AudioContext; the context retains it and `disconnect()` does not release
    * it. Creating a node per track therefore leaked an element and a decoded
    * stream on every song change — small per track, unbounded over a night.
-   * Reuse is safe because only one track plays at a time.
+   * So two are made once and used in turn.
    */
-  private ensureElement(): HTMLAudioElement {
-    if (this.element && this.source) return this.element;
+  private ensureSlots(): Slot[] {
+    if (this.slots.length) return this.slots;
     const ctx = this.mixer.context();
-    const audio = new Audio();
-    audio.crossOrigin = "anonymous";
-    audio.loop = false;
-    audio.preload = "auto";
-    const node = ctx.createMediaElementSource(audio);
-    node.connect(this.mixer.musicBus());
-    this.element = audio;
-    this.source = node;
-    return audio;
+    for (let i = 0; i < 2; i++) {
+      const el = new Audio();
+      el.crossOrigin = "anonymous";
+      el.loop = false;
+      el.preload = "auto";
+      const node = ctx.createMediaElementSource(el);
+      const gain = ctx.createGain();
+      node.connect(gain);
+      gain.connect(this.mixer.musicBus());
+      this.slots.push({ el, node, gain });
+    }
+    return this.slots;
   }
 
-  /** Release the shared element and node. Call on teardown. */
+  /** Release the shared elements and nodes. Call on teardown. */
   dispose(): void {
     this.stop();
-    try { this.source?.disconnect(); } catch { /* ignore */ }
+    for (const slot of this.slots) {
+      try { slot.node.disconnect(); slot.gain.disconnect(); } catch { /* ignore */ }
+    }
+    this.slots = [];
     this.element = null;
-    this.source = null;
   }
 
   /** Skip to the next shuffled track manually. */
@@ -193,12 +205,12 @@ export class MusicPlayer {
 
   // ──────────── internals ────────────
 
-  private async advance(): Promise<void> {
+  private async advance(fade = false): Promise<void> {
     if (this.suspended) return;
     if (this.queue.length === 0) this.reshuffle();
     const track = this.queue.shift();
     if (!track) return;
-    await this.playTrack(track);
+    await this.playTrack(track, fade);
   }
 
   private reshuffle(): void {
@@ -209,15 +221,45 @@ export class MusicPlayer {
     }
   }
 
-  private async playTrack(track: MusicTrack): Promise<void> {
-    this.stop();
+  private async playTrack(track: MusicTrack, fade = false): Promise<void> {
+    const slots = this.ensureSlots();
+    const ctx = this.mixer.context();
+    const from = slots[this.active];
+    if (fade) {
+      // Superseded: its ended and timeupdate no longer move the music on.
+      this.generation++;
+      from.el.onended = null;
+      from.el.onerror = null;
+      from.el.ontimeupdate = null;
+      rampGain(from.gain, ctx, 0, XFADE_S);
+      if (this.fadeTimer) clearTimeout(this.fadeTimer);
+      this.fadeTimer = setTimeout(() => {
+        this.fadeTimer = null;
+        silence(from.el);
+      }, XFADE_S * 1000 + 100);
+      this.active = 1 - this.active;
+    } else {
+      this.stop();
+    }
     // Claim this generation AFTER stop() has bumped it. Any other playTrack
     // or stop() that runs while we're awaiting play() will bump again and
     // our `myGen` will no longer match, so we stand down.
     const myGen = ++this.generation;
-    const audio = this.ensureElement();
+    const { el: audio, gain } = slots[this.active];
+    this.element = audio;
+    // Faded in from nothing: its gain may still be held at 1 from a cut.
+    rampGain(gain, ctx, 1, fade ? XFADE_S : 0, fade ? 0 : 1);
     audio.src = track.src;
     this.currentTrack = track;
+    let fading = false;
+    audio.ontimeupdate = () => {
+      if (myGen !== this.generation || fading) return;
+      const left = audio.duration - audio.currentTime;
+      // Too short to fade, or its length unknown: it ends, and the next starts.
+      if (!(audio.duration > 3 * XFADE_S) || left > XFADE_S) return;
+      fading = true;
+      void this.advance(true);
+    };
     audio.onended = () => {
       if (myGen !== this.generation) return;
       void this.advance();
@@ -238,4 +280,43 @@ export class MusicPlayer {
       // element and node stay alive for the next attempt.
     }
   }
+}
+
+interface Slot {
+  el: HTMLAudioElement;
+  node: MediaElementAudioSourceNode;
+  gain: GainNode;
+}
+
+/** How long one track fades into the next, seconds. */
+export const XFADE_S = 3;
+
+/** Stop an element, its handlers first so its teardown moves nothing on. */
+function silence(el: HTMLAudioElement): void {
+  el.onended = null;
+  el.onerror = null;
+  el.ontimeupdate = null;
+  el.pause();
+  el.removeAttribute("src");
+  try { el.load(); } catch { /* ignore */ }
+}
+
+/**
+ * A slot's gain to `to` over `seconds`, or at once. Equal-power, a quarter
+ * sine, so the two tracks together don't dip in the middle of a fade.
+ */
+function rampGain(gain: GainNode, ctx: BaseAudioContext, to: number, seconds: number, from = gain.gain.value): void {
+  const now = ctx.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  if (seconds <= 0 || from === to) {
+    gain.gain.setValueAtTime(to, now);
+    return;
+  }
+  const curve = new Float32Array(32);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / (curve.length - 1)) * (Math.PI / 2);
+    curve[i] = to > from ? from + (to - from) * Math.sin(x) : to + (from - to) * Math.cos(x);
+  }
+  curve[curve.length - 1] = to;
+  gain.gain.setValueCurveAtTime(curve, now, seconds);
 }
