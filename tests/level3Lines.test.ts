@@ -9,14 +9,14 @@ import { readFileSync } from "node:fs";
 import { readLevel3 } from "../src/radar/level3/product";
 import { readRadial, type RadialField } from "../src/radar/level3/radial";
 import { stormCells, type StormCell } from "../src/radar/level3/detections";
-import { findLines, REAR_STRONG_KT } from "../src/radar/level3/lines";
+import { findLines, lineAdvance, REAR_STRONG_KT } from "../src/radar/level3/lines";
 import { measureScan, type Measured } from "../src/radar/level3/measure";
 import { StormTracker, type StormSnapshot, type TrackedStorm } from "../src/radar/level3/storms";
 import { stormEvents, type StormEvent } from "../src/radar/level3/stormEvents";
-import { eventText } from "../src/radar/level3/narrate";
+import { announce, eventText, lineWords } from "../src/radar/level3/narrate";
 import { summarize } from "../src/radar/level3/narrator";
 import { meanMotion } from "../src/radar/level3/pictures";
-import { haversineMiles } from "../src/core/radar/TileMath";
+import { destinationPoint, haversineMiles } from "../src/core/radar/TileMath";
 
 const DIR = "tests/fixtures/level3";
 const bytes = (name: string) => new Uint8Array(readFileSync(`${DIR}/${name}`));
@@ -73,14 +73,20 @@ async function derecho() {
   return { m1, m2 };
 }
 
-test("measuring the line: its storms, one middle, new only once, and the bow kept by the storm leading it", async () => {
+test("measuring the line: its storms, one middle, its scans counted, and the bow kept by the storm leading it", async () => {
   const { m1, m2 } = await derecho();
   const on = (m: Map<string, Measured>) => [...m].filter(([, x]) => x.line?.lengthMi != null);
   assert.ok(on(m1).length > 10);
   assert.deepEqual(on(m1).filter(([, x]) => x.line!.middle).map(([id]) => id), ["A9"]);
-  assert.ok(on(m1).every(([, x]) => x.line!.formed), "nothing before it");
+  assert.ok(on(m1).every(([, x]) => x.line!.scans === 1 && !x.line!.advance), "nothing before it");
   assert.deepEqual(on(m2).filter(([, x]) => x.line!.middle).map(([id]) => id), ["Z9"], "the middle passes along");
-  assert.ok(on(m2).every(([, x]) => !x.line!.formed), "the same line");
+  assert.ok(on(m2).every(([, x]) => x.line!.scans === 2), "the same line");
+
+  // Its edge moved about 50 miles an hour east-southeast, as the derecho did; its storms' own motion said 20.
+  const line = m2.get("Z9")!.line!;
+  assert.ok(line.axisDeg! > 20 && line.axisDeg! < 40, `${line.axisDeg}`);
+  assert.ok(line.advance && line.advance.kt > 38 && line.advance.kt < 50, JSON.stringify(line.advance));
+  assert.ok(line.advance.towardDeg > 110 && line.advance.towardDeg < 130);
 
   const bows = (m: Map<string, Measured>) => [...m].filter(([, x]) => x.line?.bow).map(([id, x]) => [id, Math.round(x.line!.bow!.rear.kt)]);
   assert.deepEqual(bows(m1), [["L9", 112], ["F9", 53]]);
@@ -102,16 +108,16 @@ async function tracked(): Promise<{ tracker: StormTracker; m1: Map<string, Measu
 const shapeEvents = (events: StormEvent[]) => events.filter((e) => e.kind === "line" || e.kind === "bow");
 const at = (storm: TrackedStorm, n: number) => ({ ...storm, history: storm.history.slice(0, n) });
 
-test("the line is told once, by its middle storm; the bow once, by the storm leading it", async () => {
+test("the line is told once, on its second scan, by its middle storm; the bow once, by the storm leading it", async () => {
   const { tracker } = await tracked();
   const byId = (id: string) => tracker.storms.find((s) => s.id === id)!;
 
-  const [line] = shapeEvents(stormEvents(at(byId("A9"), 1)));
+  assert.deepEqual(shapeEvents(stormEvents(at(byId("A9"), 1))).filter((e) => e.kind === "line"), [], "its first scan: not yet");
+  const [line] = shapeEvents(stormEvents(byId("Z9")));
   assert.ok(line?.kind === "line");
   assert.equal(line.tier, 3);
-  assert.equal(eventText(line, "plain"), "part of a line of storms about 180 miles long");
-  assert.equal(eventText(line, "radar"), "line of 40 dBZ echo, 180 miles long");
-  assert.deepEqual(shapeEvents(stormEvents(byId("Z9"))), [], "the same line, its middle moved on: not new");
+  assert.equal(eventText(line, "plain"), "part of a line of storms about 170 miles long, running northeast to southwest, moving east-southeast at 50 miles an hour");
+  assert.equal(eventText(line, "radar"), "line of 40 dBZ echo, 170 miles long, oriented northeast to southwest, motion toward 120 degrees at 44 knots");
 
   const [bow] = shapeEvents(stormEvents(at(byId("L9"), 1)));
   assert.ok(bow?.kind === "bow");
@@ -146,4 +152,50 @@ test("the first scan's summary counts the line and its bows", async () => {
   const ctx = { radarName: "Davenport", places: [{ name: "Cedar Rapids", coord: CEDAR_RAPIDS, timeZone: "America/Chicago" }] };
   assert.match(summarize(first, { ...ctx, wording: "plain" }), /; a line of storms about 180 miles long; 2 bow echoes with strong winds behind them\.$/);
   assert.match(summarize(first, { ...ctx, wording: "radar" }), /, 1 line of 40 dBZ echo, longest 180 miles, 2 bow echoes\.$/);
+});
+
+test("a line's motion is its edge's move across it, and its words leave out what isn't known", () => {
+  const from = { lat: 42, lon: -92 };
+  // 5 miles east in 6 minutes, across a line running north to south: 50 miles an hour.
+  const east = lineAdvance(from, destinationPoint(from, 90, 5), 6, 0)!;
+  assert.equal(Math.round(east.towardDeg), 90);
+  assert.equal(Math.round(east.kt * 1.150779), 50);
+  // The same move along a line running east to west is the line growing, not moving.
+  assert.ok(lineAdvance(from, destinationPoint(from, 90, 5), 6, 90)!.kt < 0.1);
+  assert.equal(Math.round(lineAdvance(from, destinationPoint(from, 225, 3), 6, 135)!.towardDeg), 225, "backward across the axis too");
+  assert.equal(lineAdvance(from, destinationPoint(from, 90, 5), 30, 0), null, "scans too far apart");
+  assert.equal(lineAdvance(from, destinationPoint(from, 90, 20), 6, 0), null, "too far to be the same edge");
+
+  assert.deepEqual(lineWords(120), ["part of a line of storms about 120 miles long", "line of 40 dBZ echo, 120 miles long"]);
+  assert.deepEqual(lineWords(120, 170, null), [
+    "part of a line of storms about 120 miles long, running north to south",
+    "line of 40 dBZ echo, 120 miles long, oriented north to south"
+  ]);
+  assert.deepEqual(lineWords(120, 100, { towardDeg: 10, kt: 2 }), [
+    "part of a line of storms about 120 miles long, running east to west",
+    "line of 40 dBZ echo, 120 miles long, oriented east to west"
+  ], "under 5 miles an hour isn't said");
+  assert.equal(lineWords(120, 130, { towardDeg: 45, kt: 30 })[0], "part of a line of storms about 120 miles long, running northwest to southeast, moving northeast at 35 miles an hour");
+});
+
+test("rotation on a storm in a line says so with its name, and not when the line is the news", async () => {
+  const { tracker } = await tracked();
+  const storm = tracker.storms.find((s) => s.id === "L9")!;
+  const last = storm.history[storm.history.length - 1];
+  assert.ok(last.measured?.line?.lengthMi != null, "L9 is on the line");
+  const base = { stormKey: storm.key, stormId: storm.id, site: "KDVN", scanTime: last.scanTime };
+  const rotation: StormEvent = { ...base, kind: "rotation-appeared", tier: 2, rank: 3, lowTopped: false, baseKft: 4, baseBelow: false };
+  const strengthened: StormEvent = { ...base, kind: "rotation-strengthened", tier: 2, fromRank: 3, toRank: 5 };
+  const hail: StormEvent = { ...base, kind: "hail-size", tier: 2, step: 2, maxSizeIn: 2 };
+  const opts = { radarName: "Davenport", places: [{ name: "Cedar Rapids", coord: CEDAR_RAPIDS, timeZone: "America/Chicago" }], now: last.scanTime };
+  const said = (events: StormEvent[], wording: "plain" | "radar" | "both") => announce(storm, events, { ...opts, wording })!.text;
+  assert.match(said([rotation], "plain"), /\. Storm L9, on a line of storms, Davenport radar, /);
+  assert.match(said([rotation], "radar"), /\. Cell L9, line-embedded, Davenport radar, /);
+  assert.match(said([rotation], "both"), /\. Cell L9, on a line of storms \(line-embedded\), Davenport radar, /);
+  assert.equal(said([rotation, strengthened], "plain").split("line of storms").length, 2, "once");
+  assert.doesNotMatch(said([hail], "plain"), /line of storms/, "hail isn't rotation");
+  const bow = shapeEvents(stormEvents(at(storm, 1)))[0];
+  assert.doesNotMatch(said([rotation, bow], "plain"), /on a line of storms/, "the bow says the line");
+  const lone = { ...storm, history: [...storm.history.slice(0, -1), { ...last, measured: { ...last.measured!, line: undefined } }] };
+  assert.doesNotMatch(announce(lone, [rotation], { ...opts, wording: "plain" })!.text, /line/, "off the line");
 });

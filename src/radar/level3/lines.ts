@@ -28,6 +28,13 @@
  * 10 August 2020 on the Davenport radar had 6 to 23 knots behind those,
  * 88 to 112 behind its bows). Bows within BOW_APART_MI are one, the one
  * with the strongest wind behind it.
+ *
+ * Motion: a line moves as its leading edge does, which its storms' own
+ * motion doesn't show, as they run along the line while it moves across
+ * (the derecho's storms said 20 miles an hour; its edge moved 50). The
+ * edge's median, at the line's middle, is followed from one scan to the
+ * next, ADVANCE_MAX_MIN apart at most; a move faster than ADVANCE_MAX_KT
+ * is a different edge, not the same one moved.
  */
 import { bearingDeg, destinationPoint, haversineMiles } from "../../core/radar/TileMath";
 import type { LatLon } from "../../core/types";
@@ -49,9 +56,12 @@ export const REAR_STRONG_KT = 50;
 export const BOW_APART_MI = 20;
 /** A storm whose centre is within this of the line's echo is on it, km. */
 export const ON_LINE_KM = 6;
+export const ADVANCE_MAX_MIN = 20;
+export const ADVANCE_MAX_KT = 90;
 
 const KM_PER_MI = 1.609344;
 const RAD = Math.PI / 180;
+const MI_PER_NMI = 1.150779;
 
 export interface RearInflow {
   /** The strongest wind along the beam, knots. */
@@ -75,6 +85,10 @@ export interface StormLine {
   bows: Bow[];
   /** Its middle, along its axis. */
   middle: LatLon;
+  /** Which way its long axis runs, as a bearing from 0 to 180 degrees. */
+  axisDeg: number;
+  /** The middle of its leading edge, to see how fast the line moves; null without the storms' motion to say which side leads. */
+  front: LatLon | null;
   /** Whether a point is within ON_LINE_KM of its echo. */
   near(at: LatLon): boolean;
 }
@@ -173,12 +187,28 @@ export function findLines(reflectivity: RadialField, motion: LineMotion | null, 
               })
             ),
             middle: toPoint(piece.middle.east, piece.middle.north),
+            axisDeg: piece.axisDeg,
+            front: piece.front && toPoint(piece.front.east, piece.front.north),
             near
           }
-        : { lengthMi: 0, line: false, bows: [], middle: radar, near }
+        : { lengthMi: 0, line: false, bows: [], middle: radar, axisDeg: 0, front: null, near }
     );
   }
   return out.filter((l) => l.line || l.bows.length > 0).sort((a, b) => b.lengthMi - a.lengthMi);
+}
+
+/**
+ * How a line moves forward, from its leading edge a scan apart: across its
+ * axis only, as its edge growing or shrinking at the ends isn't the line
+ * moving. Null when the scans are too far apart or the move is too far to be
+ * the same edge.
+ */
+export function lineAdvance(before: LatLon, now: LatLon, minutes: number, axisDeg: number): LineMotion | null {
+  if (!(minutes >= 1 && minutes <= ADVANCE_MAX_MIN)) return null;
+  const across = haversineMiles(before, now) * Math.sin((bearingDeg(before, now) - axisDeg) * RAD);
+  const kt = (Math.abs(across) / minutes) * 60 / MI_PER_NMI;
+  if (kt > ADVANCE_MAX_KT) return null;
+  return { towardDeg: (axisDeg + (across > 0 ? 90 : 270)) % 360, kt };
 }
 
 /** Bows within BOW_APART_MI of a stronger one dropped. */
@@ -213,6 +243,8 @@ interface Piece {
   lengthKm: number;
   line: boolean;
   middle: { east: number; north: number };
+  front: { east: number; north: number } | null;
+  axisDeg: number;
   bows: Array<{ east: number; north: number; aheadKm: number }>;
 }
 
@@ -254,6 +286,7 @@ function measurePiece(points: ReadonlyArray<{ east: number; north: number }>, mo
   const middle = { east: me + u.east * sMid, north: mn + u.north * sMid };
 
   const bows: Piece["bows"] = [];
+  let front: Piece["front"] = null;
   if (motion && motion.kt > 0) {
     const m = { east: Math.sin(motion.towardDeg * RAD), north: Math.cos(motion.towardDeg * RAD) };
     const across = m.east * v.east + m.north * v.north;
@@ -268,6 +301,10 @@ function measurePiece(points: ReadonlyArray<{ east: number; north: number }>, mo
         const k = Math.floor((s - sMin) / STEP_KM);
         if (!(edge[k] >= t)) edge[k] = t;
       }
+      // The edge's median, at the middle: a bow or a gap moves it little.
+      const ts = [...edge].filter((t) => !Number.isNaN(t)).sort((x, y) => x - y);
+      const t = ahead * ts[Math.floor(ts.length / 2)];
+      front = { east: middle.east + v.east * t, north: middle.north + v.north * t };
       // The edge either side, the furthest ahead within a step, so a gap in the line doesn't read as a notch.
       const at = (k: number) => Math.max(edge[k - 1] ?? NaN, edge[k], edge[k + 1] ?? NaN);
       let best: { k: number; aheadKm: number } | null = null;
@@ -301,7 +338,8 @@ function measurePiece(points: ReadonlyArray<{ east: number; north: number }>, mo
     }
   }
   if (!line && bows.length === 0) return null;
-  return { lengthKm, line, middle, bows };
+  const axisDeg = ((Math.atan2(u.east, u.north) / RAD) % 180 + 180) % 180;
+  return { lengthKm, line, middle, front, axisDeg, bows };
 }
 
 /** The strongest wind along the beam behind a bow's apex, where the beam lies along the storms' motion. */

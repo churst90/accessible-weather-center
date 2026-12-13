@@ -19,7 +19,7 @@
  * measurements that changed.
  */
 import type { StormSnapshot, TrackedStorm } from "./storms";
-import type { Bow } from "./lines";
+import type { Bow, LineMotion } from "./lines";
 import { MAX_ACROSS_MI, STRONG_VROT_KT, VERY_STRONG_VROT_KT, type Couplet, type Debris } from "./couplets";
 
 export type StormEventTier = 1 | 2 | 3 | 4;
@@ -89,6 +89,10 @@ export interface LineFormedEvent extends StormEventBase {
   kind: "line";
   tier: 3;
   lengthMi: number;
+  /** Which way it runs, a bearing from 0 to 180. */
+  axisDeg: number | null;
+  /** How it moves forward; null when unknown or it moves along itself. */
+  advance: LineMotion | null;
 }
 
 /** The storm leads a bow, with strong wind behind it (lines.ts). */
@@ -368,8 +372,9 @@ export function stormEvents(storm: TrackedStorm): StormEvent[] {
   // Lines and bows, as debris: held through one measured scan without, as the reflectivity's edge wavers.
   const lineAt = (back: number) => (now.measured ? measured[measured.length - 1 - back]?.measured?.line ?? null : null);
   const lineNow = lineAt(0);
-  if (lineNow?.middle && lineNow.formed && lineNow.lengthMi != null && lineAt(2)?.lengthMi == null) {
-    events.push({ ...base, kind: "line", tier: 3, lengthMi: lineNow.lengthMi });
+  // Told on its second scan, once it's moved, so its motion is known; a line seen on one scan alone isn't.
+  if (lineNow?.middle && lineNow.scans === 2 && lineNow.lengthMi != null && lineAt(3)?.lengthMi == null) {
+    events.push({ ...base, kind: "line", tier: 3, lengthMi: lineNow.lengthMi, axisDeg: lineNow.axisDeg, advance: lineNow.advance });
   }
   if (lineNow?.bow && !lineAt(1)?.bow && !lineAt(2)?.bow) {
     events.push({ ...base, kind: "bow", tier: 2, bow: lineNow.bow, lengthMi: lineNow.lengthMi });

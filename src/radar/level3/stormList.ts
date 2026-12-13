@@ -359,7 +359,7 @@ export function structureText(item: ListedStorm, ctx: StormListContext): string 
   // The line it's on and the bow it leads, from our own measure of the lowest scan.
   const line = snap.measured?.line;
   const shape = [
-    ...(line?.lengthMi != null ? [sentence(worded(ctx, ...lineWords(line.lengthMi)))] : []),
+    ...(line?.lengthMi != null ? [sentence(worded(ctx, ...lineWords(line.lengthMi, line.axisDeg, line.advance)))] : []),
     ...(line?.bow ? [sentence(worded(ctx, ...bowWords(line.bow, line.lengthMi != null))), sentence(worded(ctx, "measured aloft; gusts at the ground are usually lower", "velocity aloft, not surface gusts"))] : [])
   ].join(" ");
   if (!st) return shape || "No structure reading for this storm.";

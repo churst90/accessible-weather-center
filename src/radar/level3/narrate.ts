@@ -21,7 +21,7 @@ import { stormFix, type StormMotion } from "../../core/alerts/warningMotion";
 import { formatLocalTime } from "../../core/time";
 import type { StormEvent } from "./stormEvents";
 import { coupletMeasuredWords, coupletRadarWords, debrisWords } from "./couplets";
-import type { Bow } from "./lines";
+import type { Bow, LineMotion } from "./lines";
 import type { StormSnapshot, TrackedStorm } from "./storms";
 
 export type RadarWording = "plain" | "radar" | "both";
@@ -141,7 +141,7 @@ function eventWords(e: StormEvent): [string, string] {
     case "rotation-measured":
       return [coupletMeasuredWords(e.couplet), coupletRadarWords(e.couplet)];
     case "line":
-      return lineWords(e.lengthMi);
+      return lineWords(e.lengthMi, e.axisDeg, e.advance);
     case "bow":
       return bowWords(e.bow, e.lengthMi != null);
     case "debris-ended":
@@ -190,14 +190,39 @@ function eventWords(e: StormEvent): [string, string] {
 /** A line's length said to the nearest 10 miles. */
 const lineMiles = (mi: number) => Math.round(mi / 10) * 10;
 
+/** A line's axis to the nearest of four, spelled out, as a screen reader may say "NE" as letters. */
+const AXES = ["north to south", "northeast to southwest", "east to west", "northwest to southeast"] as const;
+
 /**
  * A line of storms, [plain, radar]: "part of a line of storms about 120
- * miles long". Only its shape: a line of supercells is one as much as a
- * squall line is, so the radar words don't call it a QLCS.
+ * miles long, running north to south, moving east at 35 miles an hour".
+ * Only its shape: a line of supercells is one as much as a squall line is,
+ * so the radar words don't call it a QLCS. The motion is the line's own,
+ * across it, which its storms' motion along it doesn't show; left out when
+ * they move along it more than across.
  */
-export function lineWords(lengthMi: number): [string, string] {
-  return [`part of a line of storms about ${lineMiles(lengthMi)} miles long`, `line of 40 dBZ echo, ${lineMiles(lengthMi)} miles long`];
+export function lineWords(lengthMi: number, axisDeg: number | null = null, advance: LineMotion | null = null): [string, string] {
+  const axis = axisDeg === null ? null : AXES[Math.round(axisDeg / 45) % 4];
+  const mph = advance ? Math.round((advance.kt * KT_TO_MPH) / 5) * 5 : 0;
+  const moving = advance && mph >= 5 ? advance : null;
+  return [
+    `part of a line of storms about ${lineMiles(lengthMi)} miles long` +
+      (axis ? `, running ${axis}` : "") +
+      (moving ? `, moving ${compass16(moving.towardDeg)} at ${mph} miles an hour` : ""),
+    `line of 40 dBZ echo, ${lineMiles(lengthMi)} miles long` +
+      (axis ? `, oriented ${axis}` : "") +
+      (moving ? `, motion toward ${Math.round(moving.towardDeg)} degrees at ${Math.round(moving.kt)} knots` : "")
+  ];
 }
+
+/**
+ * Rotation news that, on a storm in a line, says so with its name: a line's
+ * rotation can form and touch down quickly. Not when the line or its bow is
+ * news too, as that says it.
+ */
+const ON_LINE_KINDS = new Set<StormEvent["kind"]>([
+  "tvs-appeared", "etvs-appeared", "rotation-appeared", "rotation-strengthened", "rotation-near-ground", "rotation-measured", "debris"
+]);
 
 /**
  * A bow, [plain, radar]. The wind is what the radar's beam measured behind
@@ -372,10 +397,12 @@ export function announce(
   // Rotation that formed already low says its base; near-ground would repeat it.
   const formed = sorted.some((e) => e.kind === "rotation-appeared");
   const said = sorted.filter((e) => !(formed && e.kind === "rotation-near-ground"));
+  const onLine =
+    snapshot.measured?.line?.lengthMi != null && sorted.some((e) => ON_LINE_KINDS.has(e.kind)) && !sorted.some((e) => e.kind === "line" || e.kind === "bow");
   // What was found leads: a tornado signature mustn't wait behind which radar saw it.
   const parts = [
     capital(clauses(said).map((w) => worded(w, opts.wording)).join("; ")) + ".",
-    `${capital(name)}, ${opts.radarName} radar, ${scan} scan.`,
+    `${capital(name)}, ${onLine ? `${worded(["on a line of storms", "line-embedded"], opts.wording)}, ` : ""}${opts.radarName} radar, ${scan} scan.`,
     whereText(snapshot, opts.places, opts.now),
     sorted.some((e) => e.kind === "rotation-measured" || e.kind === "debris") ? rotationWhere(snapshot, opts.places) : ""
   ];

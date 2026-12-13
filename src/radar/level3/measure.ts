@@ -21,9 +21,10 @@
  *
  * The same reflectivity is read for lines of storms and their bows
  * (lines.ts). A storm within ON_LINE_KM of a line's echo is on it; the one
- * nearest its middle is the one the line is told by, and it's new when none
- * of its storms were on a line the scan before, so a line isn't new again
- * as its middle passes from storm to storm. A bow goes to the storm nearest
+ * nearest its middle is the one the line is told by. Its scans are counted
+ * from its storms' lines the scan before, so a line isn't new again as its
+ * middle passes from storm to storm, and its motion is from the longest
+ * seen of those. A bow goes to the storm nearest
  * its apex within BOW_REACH_MI, as the apex is on the line's leading edge,
  * ahead of the storms' centres; or to the one that had it the scan before
  * while that's within BOW_APART_MI, so it isn't handed along the line as
@@ -32,7 +33,8 @@
 import { destinationPoint, haversineMiles } from "../../core/radar/TileMath";
 import { debrisOn, findCouplets, type Couplet, type Debris, type Tilt } from "./couplets";
 import type { StormCell } from "./detections";
-import { BOW_APART_MI, findLines, type Bow } from "./lines";
+import type { LatLon } from "../../core/types";
+import { BOW_APART_MI, findLines, lineAdvance, type Bow, type LineMotion } from "./lines";
 import { meanMotion } from "./pictures";
 import { sampleField, type RadialField } from "./radial";
 
@@ -50,10 +52,17 @@ export interface OnLine {
   lengthMi: number | null;
   /** The storm nearest the line's middle, which the line is told by. */
   middle: boolean;
-  /** None of the line's storms were on a line the scan before. */
-  formed: boolean;
+  /** How many scans in a row the line has been seen, this one too; 0 for a lone bow echo. */
+  scans: number;
   /** The bow this storm leads, or null. */
   bow: Bow | null;
+  /** Which way the line runs, a bearing from 0 to 180; null for a lone bow echo. */
+  axisDeg: number | null;
+  /** How the line moves forward, from its leading edge the scan before; null on its first scan, or when unknown. */
+  advance: LineMotion | null;
+  /** The middle of its leading edge, and the scan's time, to measure its motion by the next scan. */
+  front: LatLon | null;
+  at: number;
 }
 
 export interface ScanPictures {
@@ -136,10 +145,30 @@ export async function measureScan(cells: readonly StormCell[], pictures: ScanPic
   if (reflectivity) {
     for (const line of findLines(reflectivity, motion, vel)) {
       const on = cells.filter((c) => line.near(c.position.coord));
-      const formed = !on.some((c) => pictures.before?.get(c.id)?.line?.lengthMi != null);
+      // The line the scan before, the longest seen of its storms' lines.
+      let was: OnLine | null = null;
+      for (const c of on) {
+        const had = pictures.before?.get(c.id)?.line;
+        if (had && had.lengthMi != null && had.scans > (was?.scans ?? 0)) was = had;
+      }
+      const at = reflectivity.scanTime.getTime();
+      const advance =
+        line.line && line.front && was?.front ? lineAdvance(was.front, line.front, (at - was.at) / 60_000, line.axisDeg) : null;
       const set = (cell: StormCell, change: Partial<OnLine>) => {
         const m = out.get(cell.id)!;
-        m.line = { ...(m.line ?? { lengthMi: line.line ? line.lengthMi : null, middle: false, formed: line.line && formed, bow: null }), ...change };
+        m.line = {
+          ...(m.line ?? {
+            lengthMi: line.line ? line.lengthMi : null,
+            middle: false,
+            scans: line.line ? (was?.scans ?? 0) + 1 : 0,
+            bow: null,
+            axisDeg: line.line ? line.axisDeg : null,
+            advance,
+            front: line.line ? line.front : null,
+            at
+          }),
+          ...change
+        };
       };
       if (line.line && on.length) {
         for (const c of on) set(c, {});
