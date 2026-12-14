@@ -192,7 +192,7 @@ export function jumpNews(
     wording === "plain" ? `${plain}.`
     : wording === "radar" ? `GLM lightning jump, cell ${jump.storm.id}, ${radar} radar: ${perMinute(jump.rate)}, up from ${from} in ${jump.minutesAgo} ${jump.minutesAgo === 1 ? "minute" : "minutes"}. ${where}`
     : `${plain} (GOES GLM).`;
-  return { kind: "lightning-jump", place: p.place, tier: 3, text, title: `Lightning jumped in a storm near ${p.of}`, quiet: true };
+  return { kind: "lightning-jump", place: p.place, tier: 3, text, title: `Lightning jumped in a storm near ${p.of}`, quiet: true, at: { coord: snap.cell.position.coord, lead: "The storm is" } };
 }
 
 /** Storms mode's L: the storm's flash rate, and how it's changed. */

@@ -53,6 +53,7 @@ test("hail is said when it starts, when it reaches a larger named size, and once
   const start = check(at(26), T + 2 * MIN);
   assert.equal(start[0].kind, "hail-started");
   assert.match(start[0].text, /^Hail up to 1 inch, quarter size, estimated, 2 miles northwest of Cayce\./);
+  assert.deepEqual(start[0].at, { coord: { lat: 0, lon: 0 }, lead: "The hail is" }, "where the hail is, for the town its notification names");
   assert.deepEqual(check(at(28), T + 4 * MIN), [], "1.0 to 1.0: the same size");
   assert.equal(check(at(31), T + 6 * MIN)[0].kind, "hail-grew", "1.25 inches, half dollar: a named size larger");
 });

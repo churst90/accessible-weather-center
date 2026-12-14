@@ -222,7 +222,7 @@ export class ProbSevereWatch implements ProbSevereCheck {
       text = `${intro} storm ${storm.id} on the ${radar} radar ${chances} in the next hour${rise}.${rest} ${where}`;
       title = `Storm model: ${TITLE_WORD[lead]} chance ${pctNum(o[lead])} percent near ${p.of}`;
     }
-    return { kind: "probsevere", place: p.place, tier: urgent ? 2 : 3, text, title, quiet: !urgent };
+    return { kind: "probsevere", place: p.place, tier: urgent ? 2 : 3, text, title, quiet: !urgent, at: { coord: snap.cell.position.coord, lead: "The storm is" } };
   }
 
   /** Within STORMS_WITHIN_MI of a place at `t`. */

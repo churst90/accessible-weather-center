@@ -128,6 +128,7 @@ test("a chance is said as it reaches 30, 50 or 70 percent, the caveat first, tor
   const [both] = await step(w, n, T0 + 20 * MIN, [w0(72, 71, 35)]);
   assert.match(both.text, /^NOAA's storm model, an estimate and not a warning, gives storm W0 on the Paducah radar a 72 percent chance of a tornado and a 71 percent chance of hail an inch or larger in the next hour\. The chance of wind of 58 miles an hour or more is 35 percent\. /);
   assert.equal(both.title, "Storm model: tornado chance 72 percent near you");
+  assert.deepEqual(both.at, { coord: AT, lead: "The storm is" }, "where the storm is, for the town its notification names");
 });
 
 test("a level is said again only after the chance stays under half of it for ten minutes", async () => {

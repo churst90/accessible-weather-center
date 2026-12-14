@@ -50,6 +50,7 @@ import { haversineMiles } from "../../core/radar/TileMath";
 import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
 import { messageAnnouncement, messageToast, type RadarMessage } from "../outages/radarMessages";
 import type { Place } from "../../core/types";
+import type { StormAt } from "../../core/alerts/stormTown";
 import type { RadarSite } from "../../core/radar/beam";
 import type { Level3FeedOptions } from "./feed";
 import type { Level3Name } from "./fetch";
@@ -88,6 +89,8 @@ export interface RadarNotice {
   title: string;
   body: string;
   urgency: "critical" | "normal";
+  /** Where the storm is, for the town its notification names (stormTown.ts). */
+  at?: StormAt;
 }
 
 export interface RadarNews {
@@ -503,7 +506,7 @@ export class RadarNarrationService {
     news.statusKinds = status.map((s) => s.kind);
     news.notices.push(...status.map((s) => s.notice));
     news.places = places;
-    news.notices.push(...places.map((a): RadarNotice => ({ title: a.title, body: a.text, urgency: "normal" })));
+    news.notices.push(...places.map((a): RadarNotice => ({ title: a.title, body: a.text, urgency: "normal", ...(a.at ? { at: a.at } : {}) })));
     news.cue = radarCue(news);
     this.opts.onNews?.(news);
     for (const fn of this.listeners) fn(news);
@@ -566,7 +569,12 @@ function tell(batch: readonly Landed[]): RadarNews {
 
   const notices = spoken
     .filter((a) => a.tier <= 2 || a.near)
-    .map((a): RadarNotice => ({ title: a.title, body: a.body, urgency: a.tier === 1 ? "critical" : "normal" }));
+    .map((a): RadarNotice => ({
+      title: a.title,
+      body: a.body,
+      urgency: a.tier === 1 ? "critical" : "normal",
+      at: { coord: a.storm.history[a.storm.history.length - 1].cell.position.coord, lead: "The storm is" }
+    }));
   const news: RadarNews = { summary, spoken, more, notices, cue: null, status: [], places: [] };
   news.cue = radarCue(news);
   return news;

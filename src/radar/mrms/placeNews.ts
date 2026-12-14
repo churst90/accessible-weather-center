@@ -16,6 +16,7 @@
  * This is the radar's own data; nothing here is a warning.
  */
 import * as said from "../../core/said";
+import type { StormAt } from "../../core/alerts/stormTown";
 import { formatLocalTime } from "../../core/time";
 import { hailName, type NarrationPlace, type RadarWording } from "../level3/narrate";
 import type { NearRead } from "./near";
@@ -97,6 +98,8 @@ export interface PlaceAnnouncement {
   title: string;
   /** A notice with no sound: news, not an alarm. */
   quiet: boolean;
+  /** Where it is, for the town its notification names; absent for news with no one spot. */
+  at?: StormAt;
 }
 
 /** What's held about one place between checks. */
@@ -175,7 +178,8 @@ export class PlaceNews {
             tier: inches >= GIANT_IN ? 2 : 3,
             text: text + from(reads.hailTime),
             title: `${grew ? "Larger hail" : "Hail"} near ${who}`,
-            quiet: false
+            quiet: false,
+            at: { coord: hail.at, lead: "The hail is" }
           });
           st.hailIn = inches;
         }
@@ -220,7 +224,8 @@ export class PlaceNews {
             tier: band === "moderate" ? 3 : 2,
             text: text + from(reads.rotationTime),
             title: `Rotation passed near ${place.isHome ? "you" : place.name}`,
-            quiet: false
+            quiet: false,
+            at: { coord: rot.at, lead: "The rotation passed" }
           });
           st.rotation = band;
         }

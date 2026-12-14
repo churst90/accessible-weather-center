@@ -97,7 +97,8 @@ function title(a: WeatherAlert, change: ToastChange): string {
  *
  * `placeName` is the home place the alert was fetched for. It says more to
  * the user than NWS's county list, which is the fallback. `motion` is the
- * warning's motion sentence (warningMotion.ts), when it has one.
+ * warning's motion sentence (warningMotion.ts), when it has one, and `town`
+ * the town or county the storm is in (stormTown.ts), which follows it.
  */
 export function alertToast(
   a: WeatherAlert,
@@ -105,7 +106,8 @@ export function alertToast(
   timeZone: string | null | undefined,
   placeName?: string | null,
   now: Date = new Date(),
-  motion: string | null = null
+  motion: string | null = null,
+  town: string | null = null
 ): AlertToast {
   // Over either way: when it ran until no longer matters, nor what to do.
   const cancelled = change.kind === "cancelled" || change.kind === "ended";
@@ -115,6 +117,7 @@ export function alertToast(
     const instruction = a.instruction?.trim() ? firstSentence(a.instruction) : "";
     if (instruction && instruction.length <= INSTRUCTION_MAX) lines.push(instruction);
     if (motion) lines.push(motion);
+    if (motion && town) lines.push(town);
   }
   if (placeName?.trim()) lines.push(`For ${placeName.trim()}.`);
   else if (a.affectedAreaDescription.trim()) lines.push(areaLine(a.affectedAreaDescription));
@@ -130,8 +133,8 @@ export function alertToast(
  * only when the storm is coming for the place, so a tray user still hears
  * of it. Normal urgency: it is news about a warning already in hand.
  */
-export function motionUpdateToast(a: WeatherAlert, motion: string, placeName?: string | null): AlertToast {
-  const lines = [motion];
+export function motionUpdateToast(a: WeatherAlert, motion: string, placeName?: string | null, town: string | null = null): AlertToast {
+  const lines = town ? [motion, town] : [motion];
   if (placeName?.trim()) lines.push(`For ${placeName.trim()}.`);
   return { title: `${a.event}, storm update`, body: lines.join("\n"), urgency: "normal" };
 }

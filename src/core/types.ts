@@ -200,6 +200,8 @@ export interface LocationInfo {
   state: string;
   /** County name, e.g. "Washington". Null if NWS doesn't return it. */
   county: string | null;
+  /** The county's state code, which across a state line isn't the town's. */
+  countyState?: string | null;
   /** Distance in miles from the named city. */
   distanceMi: number;
   /** Bearing from the named city in degrees. */

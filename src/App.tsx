@@ -5,7 +5,8 @@ import type { StormEvent } from "./core/radar/StormScanner";
 import { STORM_NOTICES_SPOKEN, stormAnnouncement, stormNotices, stormRoundNotifies, stormSummary, stormSummaryToast, stormToast } from "./core/radar/stormNotices";
 import { isSevereAlert, severityRank, type AlertUpdate } from "./core/alerts/AlertWatcher";
 import { alertToast, continuedText, motionUpdateToast, traySummary } from "./core/alerts/alertToast";
-import { alertMotionText, nearestPlace, withMotion } from "./core/alerts/warningMotion";
+import { alertMotionText, motionAt, nearestPlace, withMotion } from "./core/alerts/warningMotion";
+import { townLookup, withTown } from "./core/alerts/stormTown";
 import { watchProbsBrief, watchProbsToast } from "./core/spc/watchProbs";
 import { MotionTeller } from "./core/alerts/MotionTeller";
 import { favoriteAlertText, favoriteAnnouncement, favoriteCue, placesText } from "./core/alerts/FavoriteAlertWatcher";
@@ -23,7 +24,7 @@ import { alertVoice } from "./core/alerts/alertVoice";
 import type { VoiceLine } from "./audio/voiceLines";
 import { machineBeepSrc } from "./audio/AlertTones";
 import type { CueLevel } from "./audio/alertCues";
-import { notificationProblem, onNotificationProblem, sendDesktopNotification } from "./core/alerts/desktopNotify";
+import { notificationProblem, onNotificationProblem, sendDesktopNotification, type DesktopNotification } from "./core/alerts/desktopNotify";
 import { NoticeGate } from "./radar/level3/notices";
 import { heardNews, narrationPlaces, speechOrder } from "./radar/level3/service";
 import { moreReportsText, moreReportsToast, reportAnnouncement, reportCue, reportRound, reportToast, reportVoice } from "./radar/reports/stormReports";
@@ -559,13 +560,26 @@ export default function App() {
         const round = stormNotices(stormRound.splice(0));
         if (round.length === 0) return;
         const notify = stormRoundNotifies(round);
+        // Each notification names the town its storm is near (stormTown.ts).
+        const town = townLookup((at) => services.weather.reverseGeocode(at));
         if (round.length > STORM_NOTICES_SPOKEN) {
           void services.announcer.announce(stormSummary(round, home.coord), "polite", { keep: true });
-          if (notify) void sendDesktopNotification({ ...stormSummaryToast(round, home.coord), silent: true });
+          if (notify) {
+            const t = stormSummaryToast(round, home.coord);
+            void town({ coord: round[0].storm.centroid, lead: "That storm is" }).then((line) =>
+              sendDesktopNotification({ ...t, body: withTown(t.body, line, 1), silent: true }));
+          }
         } else {
           for (const n of round) {
             void services.announcer.announce(stormAnnouncement(n, home.coord), "polite", { keep: true });
-            if (notify) void sendDesktopNotification({ ...stormToast(n, home.coord), silent: true });
+          }
+          if (notify) {
+            void Promise.all(round.map((n) => town({ coord: n.storm.centroid, lead: "The storm is" }))).then((lines) => {
+              round.forEach((n, i) => {
+                const t = stormToast(n, home.coord);
+                void sendDesktopNotification({ ...t, body: withTown(t.body, lines[i]), silent: true });
+              });
+            });
           }
         }
         if (!notify) return;
@@ -651,13 +665,17 @@ export default function App() {
   // outbreak day the notifications past a few are gathered (notices.ts).
   useEffect(() => {
     const gate = new NoticeGate();
+    const town = townLookup((at) => services.weather.reverseGeocode(at));
     return services.radarNarration.subscribe((all) => {
       const s = services.settings.get();
       const news = heardNews(all, { detections: s.radarDetections, lightning: s.lightningNearPlaces, probSevere: s.probSevere });
       if (!news) return;
       for (const text of speechOrder(news)) void services.announcer.announce(text, "polite", { keep: true });
       const sent = gate.pass(news.notices, Date.now());
-      for (const n of sent) void sendDesktopNotification({ ...n, silent: true });
+      // Each with the town its storm is near, in order, waiting for none past TOWN_WAIT_MS.
+      void Promise.all(sent.map((n) => town(n.at))).then((lines) => {
+        sent.forEach((n, i) => void sendDesktopNotification({ title: n.title, body: withTown(n.body, lines[i]), urgency: n.urgency, silent: true }));
+      });
       // Routine news gathered into one notification says so, and where to find it all.
       const gathered = sent.length < news.notices.length;
       const cue = gathered && news.cue?.level === "radar" ? { level: "radarUpdate" as const, voice: ["radar-several" as const] } : news.cue;
@@ -943,6 +961,9 @@ export default function App() {
       const homeAt = home ? { coord: home.coord, timeZone: home.timeZone } : null;
       // Where the storm is, from the warning's own TIME...MOT...LOC.
       const homeMotion = new Map(u.fresh.map((a) => [a.id, motionRef.current.tell(a, homeAt, now)] as const));
+      // The town the storm is near, for the notification under its motion (stormTown.ts).
+      const town = townLookup((at) => services.weather.reverseGeocode(at));
+      const stormAt = (a: import("./core/types").WeatherAlert) => (a.motion && home ? motionAt(a.motion, home.coord) : null);
       if (u.fresh.length > 0) {
         const bySeverity = [...u.fresh].sort(
           (a, b) => severityRank(b.severity) - severityRank(a.severity)
@@ -970,7 +991,7 @@ export default function App() {
         const motion = motionRef.current.tell(a, homeAt, now);
         void services.announcer.announce(withMotion(continuedText(a, home?.timeZone), motion), "polite");
         if (motion && home && motionRef.current.toastUpdate(a, home.coord, now)) {
-          void sendDesktopNotification({ ...motionUpdateToast(a, motion, where), silent: true });
+          void town(stormAt(a)).then((line) => sendDesktopNotification({ ...motionUpdateToast(a, motion, where, line), silent: true }));
         }
       }
       // Run out, rather than cancelled. Only a warning's end is worth a
@@ -983,13 +1004,18 @@ export default function App() {
       // The OS notification, for a user with the window hidden in the tray,
       // where the announcer cannot reach. Most severe first, and silent: the
       // app's own sound below is the sound. Nothing is raised or focused.
-      for (const a of [...u.fresh].sort((x, y) => severityRank(y.severity) - severityRank(x.severity))) {
-        const t = alertToast(a, u.changes.get(a.id) ?? { kind: "new" }, home?.timeZone, where, now, homeMotion.get(a.id) ?? null);
-        void sendDesktopNotification({ ...t, silent: true });
-      }
-      for (const a of endedWarnings) {
-        void sendDesktopNotification({ ...alertToast(a, { kind: "ended" }, home?.timeZone, where), silent: true });
-      }
+      // Each waits for its storm's town, at most TOWN_WAIT_MS, and they go out in order.
+      const freshBySeverity = [...u.fresh].sort((x, y) => severityRank(y.severity) - severityRank(x.severity));
+      const shown = (a: import("./core/types").WeatherAlert) => homeMotion.get(a.id) && u.changes.get(a.id)?.kind !== "cancelled";
+      void Promise.all(freshBySeverity.map((a) => (shown(a) ? town(stormAt(a)) : null))).then((lines) => {
+        freshBySeverity.forEach((a, i) => {
+          const t = alertToast(a, u.changes.get(a.id) ?? { kind: "new" }, home?.timeZone, where, now, homeMotion.get(a.id) ?? null, lines[i]);
+          void sendDesktopNotification({ ...t, silent: true });
+        });
+        for (const a of endedWarnings) {
+          void sendDesktopNotification({ ...alertToast(a, { kind: "ended" }, home?.timeZone, where), silent: true });
+        }
+      });
       void window.awc?.setTrayStatus?.(traySummary(u.alerts));
 
       // Severe ticker text.
@@ -1043,6 +1069,8 @@ export default function App() {
         if (round.length === 0) return;
         const said = favoriteAnnouncement(round);
         if (said) void services.announcer.announce(said, "alert");
+        const town = townLookup((at) => services.weather.reverseGeocode(at));
+        const toasts: Promise<DesktopNotification>[] = [];
         for (const f of round) {
           const text = favoriteAlertText(f);
           const fresh = f.change.kind !== "ended" && f.change.kind !== "cancelled";
@@ -1054,9 +1082,12 @@ export default function App() {
             : null;
           void services.announcer.announce(
             fresh ? withMotion(`${text}. ${f.alert.headline}`, motion) : `${text}.`, "polite", { keep: true });
-          const t = alertToast(f.alert, f.change, f.places[0].timeZone, placesText(f.places), new Date(), motion);
-          void sendDesktopNotification({ ...t, silent: true });
+          const stormAt = motion && at && f.alert.motion ? motionAt(f.alert.motion, at.coord) : null;
+          toasts.push(town(stormAt).then((line) =>
+            ({ ...alertToast(f.alert, f.change, f.places[0].timeZone, placesText(f.places), new Date(), motion, line), silent: true })));
         }
+        // In order, each with its storm's town, waiting at most TOWN_WAIT_MS.
+        void Promise.all(toasts).then((all) => { for (const t of all) void sendDesktopNotification(t); });
         const favCue = favoriteCue(round);
         if (favCue) {
           const before = cueChainRef.current;

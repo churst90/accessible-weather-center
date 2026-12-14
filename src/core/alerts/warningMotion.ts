@@ -2,6 +2,7 @@ import type { LatLon, Place, WeatherAlert } from "../types";
 import { bearingDeg, compassLong, destinationPoint, haversineMiles } from "../radar/TileMath";
 import { compass16 } from "../tropical/storm";
 import { formatLocalTime } from "../time";
+import type { StormAt } from "./stormTown";
 
 /**
  * Where a warned storm is, and when it gets where you are.
@@ -236,6 +237,25 @@ export function stormFix(m: StormMotion, place: LatLon, now: Date): StormFix {
 /** "1 mile", "9 miles". */
 const miles = (n: number): string => (n === 1 ? "1 mile" : `${n} miles`);
 
+/** Of the storm's points, the one nearest `coord`: where motionSentence measures from. */
+export function nearestMotionPoint(m: StormMotion, coord: LatLon): LatLon {
+  let nearestPoint = m.points[0];
+  let nearestMi = haversineMiles(coord, nearestPoint);
+  for (const point of m.points) {
+    const miles = haversineMiles(coord, point);
+    if (miles < nearestMi) {
+      nearestMi = miles;
+      nearestPoint = point;
+    }
+  }
+  return nearestPoint;
+}
+
+/** Where motionSentence's storm was, said as it says it, for the town its notification names. */
+export function motionAt(m: StormMotion, coord: LatLon): StormAt {
+  return { coord: nearestMotionPoint(m, coord), lead: m.points.length > 1 ? "The line of storms was" : "The storm was" };
+}
+
 /** One sentence, for speech. Said to "you" at home; a favorite, which the
  *  user isn't at, is named instead: "of Paducah", "reaches Paducah". */
 export function motionSentence(
@@ -250,15 +270,8 @@ export function motionSentence(
   const ofWho = who === "you" ? "" : ` of ${who}`;
   const subject = m.points.length > 1 ? "The line of storms" : "The storm";
 
-  let nearestPoint = m.points[0];
-  let nearestMi = haversineMiles(coord, nearestPoint);
-  for (const point of m.points) {
-    const miles = haversineMiles(coord, point);
-    if (miles < nearestMi) {
-      nearestMi = miles;
-      nearestPoint = point;
-    }
-  }
+  const nearestPoint = nearestMotionPoint(m, coord);
+  const nearestMi = haversineMiles(coord, nearestPoint);
 
   const where =
     nearestMi < 1

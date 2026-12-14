@@ -320,6 +320,7 @@ test("a jump said from the place nearest the storm, in each wording; L's other a
   const names = () => "Paducah";
   const plain = jumpNews(jump, [MAYFIELD, PADUCAH], "plain", t, names)!;
   assert.deepEqual([plain.kind, plain.place.name, plain.tier, plain.quiet, plain.title], ["lightning-jump", "Mayfield", 3, true, "Lightning jumped in a storm near you"]);
+  assert.deepEqual(plain.at, { coord: storm.history.at(-1)!.cell.position.coord, lead: "The storm is" }, "where the storm is, for the town its notification names");
   assert.match(plain.text, /^Lightning jumped in storm W0 on the Paducah radar: 24 flashes a minute, up from 6 four minutes ago\. It is 12 miles west of you, moving east at 35 miles an hour, reaching you about 9:40 PM\. Seen by a weather satellite\.$/);
   assert.match(jumpNews(jump, [MAYFIELD], "radar", t, names)!.text, /^GLM lightning jump, cell W0, Paducah radar: 24 flashes a minute, up from 6 in 4 minutes\. It is 12 miles west of you, .*\.$/);
   assert.match(jumpNews(jump, [MAYFIELD], "both", t, names)!.text, /^Lightning jumped in storm W0 on the Paducah radar: 24 flashes .* Seen by a weather satellite \(GOES GLM\)\.$/);

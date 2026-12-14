@@ -76,7 +76,12 @@ test("scans landing together are told as one batch: summaries in one line, the t
   assert.ok(n.spoken.every((a) => a.tier <= 2), "a first scan says only urgent news");
   assert.equal(n.more, null);
   assert.deepEqual(n.cue, { level: "radarCritical", voice: ["radar-tvs", "where-home"] }, "three buzzing beeps, then what was found and where");
-  assert.deepEqual(n.notices[0], { title: "Possible tornado, 5 miles north-northeast of you", body: n.spoken[0].body, urgency: "critical" });
+  assert.deepEqual(n.notices[0], {
+    title: "Possible tornado, 5 miles north-northeast of you",
+    body: n.spoken[0].body,
+    urgency: "critical",
+    at: { coord: n.spoken[0].storm.history.at(-1)!.cell.position.coord, lead: "The storm is" }
+  }, "with where the storm is, for the town its notification names");
   const said = speechOrder(n);
   assert.match(said[0], /^Possible tornado, /, "the tornado signature before the summary");
   assert.equal(said[1], n.summary);

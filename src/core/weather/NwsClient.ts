@@ -125,10 +125,13 @@ export class NwsClient {
 
     // Try to fetch the county name from the zone endpoint.
     let county: string | null = null;
+    let countyState: string | null = null;
     if (p.county) {
+      countyState = parseCountyName(p.county)?.slice(0, 2) ?? null;
       try {
-        const zone = await this.get<{ properties: { name: string } }>(p.county);
+        const zone = await this.get<{ properties: { name: string; state?: string } }>(p.county);
         county = zone.properties.name;
+        countyState = zone.properties.state ?? countyState;
       } catch {
         county = parseCountyName(p.county);
       }
@@ -138,6 +141,7 @@ export class NwsClient {
       city: rel?.city ?? "Unknown",
       state: rel?.state ?? "Unknown",
       county,
+      countyState,
       distanceMi: rel?.distance?.value != null
         ? Math.round(rel.distance.value * 0.000621371)
         : 0,
