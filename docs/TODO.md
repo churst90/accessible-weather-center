@@ -13,8 +13,8 @@ In order. Each is described in full below or in its own section.
 
 0. ~~**Notifications beyond home warnings.**~~ Done and released in 0.15.0 (2026-11-28): warnings at favorites, mesoscale discussions, the AFD reader (`T`) and AFD update notifications (`F`). The full record is in the CHANGELOG. What remains of the reader is L5.
 0b. **Earthquakes and tonight's sky.** Done 2026-11-28, released in 0.17.0: USGS earthquake notices and Map Navigation's Earthquakes mode (`E` in Favorites), and the `S` reader with the aurora notice. Still open: a mutation run over `src/core/quakes` and `src/core/sky`; real-USGS-text probes of `near` wording for places outside the US (the "km SSW of" titles); the aurora notice at favorites, if anyone asks for it.
-1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. Still open: a "Hear it" button on the home weather panel that plays the narrator clips for those conditions, only on a press.
-2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. If "Hear it" needs the app's phrase code, that is when to build the `/widget/` bundle.
+1. **The website** (weather.codyhurst.com). Redesigned 2026-11-27, with 0.14.0. The source is kept outside this repo, in `../awc-site`, with its own local history and `deploy.sh`. Done: plain-language copy, the broadcast styling, a Resources page, counted launches and downloads, and the accessibility lead's findings on the old site. The "Hear it" button on the home weather panel done 2026-12-12: it plays the narrator clips for those conditions, only on a press (site commit 6488db8, `js/hear.js`). Whether it has been deployed to the live site is not recorded here.
+2. **"Your weather" on the home page.** Done 2026-11-27 as a small script in the site (`js/wx.js`), not a bundle of the app's code: current conditions for a ZIP or the browser's location, read from api.weather.gov in the visitor's browser, so the server never sees where they are. "Hear it" did need the app's phrase code, but not a `/widget/` bundle: `scripts/build-site-hear.mjs` bundles `composeCurrentConditions` and a small gapless player into the site's `js/hear.js` (2026-12-12), and the clips are the media library the site already serves at `/assets/`.
 3. **W1, a real screen reader.** NVDA (2026-11-26) and Orca on MATE (2026-11-29) both reported working by Cody. JAWS and VoiceOver still untried.
 4. **L2 follow-ups:** text spacing (1.4.12) done 2026-11-29: no text cut under the four overrides in any theme at 320, 1280 and 1920 wide, measured scene by scene with a Playwright probe. The px-to-rem pass done 2026-12-12: every font size is in rem, so the default font size is followed as well as zoom. No text newly cut at a 24 px default in any theme at 1280 and 320 wide, by the same probe; the IntelliStar 2's "Coming up" row now wraps, capped at half its window (at 320 wide and a 32 px default it took all of it). Canvas text on the radar map (9–13 px) and the px media queries are left as they were.
 5. **M6, radar after the snow fix,** then **M7, narration and audio.**
@@ -24,7 +24,7 @@ In order. Each is described in full below or in its own section.
 ## Cody's list (2026-11-26)
 
 - [x] **Radar says "rain" during snow.** Fixed and released in 0.14.0. The radar now reads rain, snow, and rain-and-snow.
-- [ ] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27. Cody confirmed notifications and alerts on MATE 2026-11-29, and the earthquake and sky notices; Windows still to try.
+- [x] **Desktop notifications on Windows and Linux.** → L1. Done in code 2026-11-27. Cody confirmed notifications and alerts on MATE 2026-11-29, and the earthquake and sky notices. Sean confirmed they work on Windows 2026-12-15. An AppIndicator desktop is still to try.
 - [x] **All visual correctness fixes.** → S2 and M2. Done 2026-11-27, except the WeatherStar 4000 v2's light radar basemap outside high contrast (S2, kept for period accuracy).
 - [x] **The whole keyboard batch.** → M1. Done 2026-11-27.
 - [x] **Mutation testing.** Every planned target done 2026-11-26; scores and follow-ups in M10.
@@ -231,9 +231,9 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 
 ### L1. Desktop notifications and the tray (Cody's item)
 Tray-minimised is the everyday mode, and a hidden window has no accessibility tree. The toast *is* the warning. Start with S4.
-- [x] **Windows:** `app.setAppUserModelId()`, matching the installer's appId. Untested on Windows. The portable build installs no Start-menu shortcut, so Windows may still drop its toasts; the tray menu and the window say so if it reports a failure.
+- [x] **Windows:** `app.setAppUserModelId()`, matching the installer's appId. Sean confirmed toasts work on Windows 2026-12-15 (which build was not said). The portable build installs no Start-menu shortcut, so Windows may still drop its toasts; the tray menu and the window say so if it reports a failure.
 - [x] **Linux:** `notify` returns shown, refused, or unconfirmed (five seconds with no word; some daemons never confirm). A refusal is put in the tray menu and said when the window is next open; Settings has a "Send test notification" button.
-- [ ] **Try the tray and toasts on a real desktop:** MATE (mate-notification-daemon 1.28 has no persistence, so a critical toast stays until dismissed; check that suits a long Flood Warning), an AppIndicator desktop, and Windows.
+- [ ] **Try the tray and toasts on a real desktop.** Done: MATE (Cody, 2026-11-29) and Windows (Sean, 2026-12-15). Still open: an AppIndicator desktop, and on MATE whether a critical toast staying until dismissed (mate-notification-daemon 1.28 has no persistence) suits a long Flood Warning.
 - [x] **Updates are classified** through NWS `references`: new, replaced (another event), upgraded (any rise in severity, certainty, urgency or an impact tag such as `tornadoDamageThreat`), extended, cancelled, or continued. Only continued is quiet: one polite line, no tone, no toast. A forgotten or unseen earlier message counts as new. `critical` urgency for warnings only (Linux; Windows ignores it).
 - [x] **Toast text:** the event and what changed, then until when (in the place's zone), the instruction's first sentence if it is 300 characters or less, and the home place, or the county list cut between counties. No ellipses; every line ends in punctuation.
 - [x] **The storm's town in its notification** (Cody's ask, 2026-12-13): "The storm is near Brent, Alabama." ("The hail is…", "The rotation passed…"), or the county past 10 miles from a town, from NWS `/points` at the storm's position, waiting at most 2 seconds (`core/alerts/stormTown.ts`). Radar detections, mosaic hail and rotation, lightning jumps, ProbSevere, StormScanner and warnings' motion; notifications only, not the narration. Storm reports already name their town.
@@ -244,19 +244,22 @@ Tray-minimised is the everyday mode, and a hidden window has no accessibility tr
 
 ### L2. Text scaling
 - [x] **Nothing reflows.** `.ws-frame` is `100vh` with `overflow: hidden`, and two themes size their text in `vh`. At 175% the bottom of every scene is clipped.
-- [ ] **Text spacing (1.4.12).** Several boxes with a fixed height and `overflow: hidden`, and a few `line-height: 1` rules, may clip text when a user's stylesheet widens line, letter or word spacing. Test with the text-spacing bookmarklet.
+- [x] **Text spacing (1.4.12).** Done 2026-11-29: no text cut under the four overrides in any theme at 320, 1280 and 1920 wide (see Next up, item 4). Original worry: several boxes with a fixed height and `overflow: hidden`, and a few `line-height: 1` rules, may clip text when a user's stylesheet widens line, letter or word spacing. Test with the text-spacing bookmarklet.
 - [x] **Base font size.** Done 2026-12-12: text is in `rem`, so it follows a changed default font size as well as zoom.
 
 Done 2026-11-27. `.ws-stage` scrolls; under 480px tall the whole frame does. `WeatherscanFrame` scrolls the `aria-current` item into view and takes Shift+Up / Shift+Down to scroll, which the two arrow hooks now ignore. The column grids wrap under 900px wide. Each `vh` font size is `max(vh, rem)`, the rem being its size on a 720-tall window, so zoom enlarges it from there (on a tall screen 200% gives about 1.3x, not 2x: the vh size was already larger). Found on the way: the desktop app couldn't zoom at all, since the null app menu took Electron's zoom keys with it; `electron/zoom.ts` puts them back and keeps the factor in `zoom.txt`. The accessibility-lead review caught the stage having no keyboard scroll for text between items, a 400% window leaving the stage almost no height, and the moved corner bug meeting a long title; all fixed, with tests.
 
 ### L3. Radar engine
-- [ ] **Extract `src/core/radar` behind a provider interface.** RainViewer stays the baseline; NWS Level III is the US enhancement and falls back loudly.
-- [ ] **Level III products:** velocity couplets, correlation coefficient (debris), hydrometeor class (the real rain/mix/snow), hail index, storm cell attributes.
-- [ ] **Lenses:** Grid Explorer as a first-class lens, Sweep (clock face), Range walk, and Metro/Regional zoom tiers.
-- [ ] **Time as derived statements:** "closed 8 miles in 30 minutes; reaches you around 4:15".
-- [ ] **Storm shape:** a squall line, not just a centroid.
-- [ ] **Scenario generator** (clearly labelled simulation), for training, demos, and deterministic radar tests.
-- [ ] **Spatial index** (`rbush`).
+Most of this was built under `docs/radar-design.md`, whose phases 1 to 8 were done 2026-12-06 to 2026-12-12 and released through 0.20.0. That file has the full record; what is listed here is what's left. Rewritten 2026-12-15.
+- [ ] **Extract `src/core/radar` behind a provider interface.** RainViewer stays the baseline; NWS Level III is the US enhancement and falls back loudly. Today RainViewer is wired straight into `bootstrap.ts`, `StormScanner`, `App.tsx`, `MapNavView` and the radar scenes, and `src/radar/` (Level III) runs beside it as a second engine. This is the boundary the standalone build needs.
+- [ ] **The standalone radar build and its manual** (`docs/radar-design.md`, phase 8 and "Standalone product").
+- [x] **Level III products:** velocity couplets, correlation coefficient (debris), hail index, storm cell attributes. Done in `docs/radar-design.md` phases 2 and 7, with our own Vrot and debris from the lowest tilts and Level II for the Joplin and Moore replays.
+- [ ] **Hydrometeor class** (the real rain/mix/snow). Nothing reads it yet.
+- [ ] **Lenses:** Sweep (clock face), Range walk, and Metro/Regional zoom tiers. No design beyond this line; talk it through with Cody first, and any sound with him too. The Grid Explorer already reads every layer with `L` (phase 5).
+- [ ] **Time as derived statements:** "closed 8 miles in 30 minutes; reaches you around 4:15". Arrival times and the scan-to-scan `RadarChange` sentence exist; the "closed X miles in Y minutes" wording does not.
+- [x] **Storm shape:** lines and bow echoes, with the line's axis and motion (`src/radar/level3/lines.ts`, 2026-12-10 and 12).
+- [ ] **Scenario generator** (clearly labelled simulation), for training, demos, and deterministic radar tests. The replay code (`src/radar/level3/replay.ts`) is the place to start.
+- [ ] **Spatial index** (`rbush`), only if storm lookups prove slow.
 
 ### L4. Satellite as its own product
 - [ ] **Four satellite products ran in ~11k markets; we render none.** The data source decision (GOES) comes first.
