@@ -2,7 +2,25 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
-## Next version
+## 0.21.0 — 24 December 2026
+
+Where the storm is, in words you'd use, and a narrator that sounds more like himself.
+
+**Storm notifications name the town.** A notification about a storm now says the town it's near: "The storm is near Brent, Alabama." More than 10 miles from any town, it says the county. It says what it's about, "The hail is near…", "The rotation passed near…", so it isn't taken for where you are.
+
+**Which way a line of storms runs and how fast it moves.** A line of storms is now told with its direction and speed: "Part of a line of storms about 170 miles long, running northeast to southwest, moving east-southeast at 50 miles an hour."
+
+**Rotation on a line of storms says so.** Rotation in a line can form and reach the ground quickly, so rotation, a tornado signature or debris on a storm in a line adds "on a line of storms".
+
+**Rotation's spoken line says its strength.** With the window closed, moderate and very strong rotation both said "Strong rotation detected." Each now says its own strength, as the notification does.
+
+**Narration without gaps.** The narrator's clips play one after another without the pauses a slow disk or a busy computer used to put between them.
+
+**Music fades between tracks.** The end of one track crosses into the start of the next. Skipping a track still changes it at once.
+
+**More of Dan Chandler.** 153 of his 202 recordings are used now, up from 98, including his longer lines about the radar's colours. He sometimes tells you the radar is coming up, but only when it really is, and he doesn't open a screen the same way twice running.
+
+**Text follows your default font size.** A larger font set in your system or browser makes the app's text larger in every theme, not only zoom.
 
 **Told when a media pack has an update.** About a minute after the app starts, if a pack you have has a newer copy on the website, you hear which one and where to get it: Settings, Updates and media tab. Nothing downloads until you choose to, and packs you never installed aren't mentioned.
 

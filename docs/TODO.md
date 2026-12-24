@@ -7,7 +7,7 @@ Open work, grouped by size. Finished releases, the audits' full findings and the
 - **L** — several sittings, or a design decision comes first.
 - **Waiting** — blocked on something code cannot supply: a capture, a recording, a certificate, a real screen reader, or a decision.
 
-## Next up (after 0.20.0)
+## Next up (after 0.21.0)
 
 In order. Each is described in full below or in its own section.
 
@@ -314,7 +314,7 @@ Most of this was built under `docs/radar-design.md`, whose phases 1 to 8 were do
 - [ ] **Range requests, seeking, Windows, macOS.** Linux has launched degraded only.
 
 ### W3. Certificates (the 1.0 gate)
-- [ ] **Windows code signing, Apple notarization, then auto-update.**
+- [ ] **Windows code signing and Apple notarization.** The updater shipped in 0.19.0 without them (`electron/updater.ts`): it installs on Windows and the Linux AppImage, and points macOS, the `.deb` and the `.tar.gz` at the downloads page.
 
 ### W4. Recordings
 Searched 2026-11-28. The best evidence is the units' own intro tables, `AudioIntroConfig.xml`, which [kokoraii/weatherhds1](https://github.com/kokoraii/weatherhds1/tree/master/public/audio/AudioConfig) (GPL-3.0) carries for both IntelliStars. The repo has the XML only, no audio. Cantore's IS2 table has intros for Current Conditions and the Daypart forecast and nothing else. Allen's IS1 table adds Local Radar and the 7-Day. Neither has an Almanac, Precip Outlook or Airport intro. twcarchive.com refuses automated reads, so its Vocal Local page is unchecked. Where the XML came from isn't stated, so it is strong evidence, not proof.

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-24
+
+Where the storm is, in words you'd use: storm notifications name the town, and lines of storms say which way they run and move. A narrator without gaps, music that fades between tracks, more of Dan Chandler, text that follows the default font size, and a notice when a media pack has an update.
+
 ### Added
 
 - A media pack you have with a newer copy on the website is now told once at start, about a minute in, politely and in a silent notification, naming the pack and where to get it. Nothing downloads by itself; packs never installed aren't mentioned; it follows Check for updates (`core/media/mediaNotice.ts`).
