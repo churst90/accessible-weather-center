@@ -16,11 +16,12 @@ export const VOICE_DIR = "/assets/shared/sounds/voice";
 export const VOICE_LINES = [
   // The radar's own detections.
   "radar-debris", "radar-debris-possible", "radar-tvs", "radar-rotation-ground",
-  "radar-tvs-aloft", "radar-rotation-strong", "radar-rotation-stronger", "radar-bow", "radar-hail",
+  "radar-tvs-aloft", "radar-rotation-moderate", "radar-rotation-strong", "radar-rotation-very-strong",
+  "radar-rotation-stronger", "radar-bow", "radar-hail",
   "radar-debris-ended", "radar-tvs-ended",
   "radar-offline", "radar-online", "radar-several",
   // NOAA's mosaic and storm model, and the satellite.
-  "mosaic-giant-hail", "mosaic-rotation-track", "model-tornado", "lightning-close",
+  "mosaic-giant-hail", "mosaic-rotation-track", "mosaic-rotation-track-very-strong", "model-tornado", "lightning-close",
   // Joined after a radar line.
   "where-home", "where-place",
   // Storm reports.

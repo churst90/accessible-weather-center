@@ -98,6 +98,8 @@ export interface PlaceAnnouncement {
   title: string;
   /** A notice with no sound: news, not an alarm. */
   quiet: boolean;
+  /** A rotation track's strength, so its recorded line says the same. */
+  band?: RotationBand;
   /** Where it is, for the town its notification names; absent for news with no one spot. */
   at?: StormAt;
 }
@@ -225,6 +227,7 @@ export class PlaceNews {
             text: text + from(reads.rotationTime),
             title: `Rotation passed near ${place.isHome ? "you" : place.name}`,
             quiet: false,
+            band,
             at: { coord: rot.at, lead: "The rotation passed" }
           });
           st.rotation = band;

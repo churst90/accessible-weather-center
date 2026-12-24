@@ -20,7 +20,7 @@ import type { WeatherAlert } from "../src/core/types";
 const HOME = { name: "Mayfield", coord: { lat: 36.741, lon: -88.637 }, timeZone: "America/Chicago", isHome: true };
 const FAVORITE = { ...HOME, name: "Paducah", isHome: false };
 
-function storm(events: Array<Pick<StormEvent, "kind" | "tier">>, near: "home" | "place" | null = null): StormAnnouncement {
+function storm(events: Array<Pick<StormEvent, "kind" | "tier"> & Record<string, unknown>>, near: "home" | "place" | null = null): StormAnnouncement {
   const tier = Math.min(...events.map((e) => e.tier)) as StormAnnouncement["tier"];
   return { events, tier, near: near !== null, nearHome: near === "home", text: "", title: "", body: "" } as unknown as StormAnnouncement;
 }
@@ -33,14 +33,14 @@ const place = (kind: PlaceAnnouncement["kind"], tier: 2 | 3, at = HOME, quiet = 
   ({ kind, place: at, tier, text: kind, title: kind, quiet });
 
 test("the radar's own detections: three beeps for tornado signs, two for urgent, each with its line", () => {
-  const cases: Array<[Pick<StormEvent, "kind" | "tier">, string, string]> = [
+  const cases: Array<[Pick<StormEvent, "kind" | "tier"> & Record<string, unknown>, string, string]> = [
     [{ kind: "debris", tier: 1 }, "radarCritical", "radar-debris"],
     [{ kind: "debris", tier: 2 }, "radarCritical", "radar-debris-possible"],
     [{ kind: "tvs-appeared", tier: 1 }, "radarCritical", "radar-tvs"],
     [{ kind: "rotation-near-ground", tier: 2 }, "radarCritical", "radar-rotation-ground"],
     [{ kind: "etvs-appeared", tier: 2 }, "radarUrgent", "radar-tvs-aloft"],
-    [{ kind: "rotation-appeared", tier: 2 }, "radarUrgent", "radar-rotation-strong"],
-    [{ kind: "rotation-measured", tier: 2 }, "radarUrgent", "radar-rotation-strong"],
+    [{ kind: "rotation-appeared", tier: 2, rank: 8 }, "radarUrgent", "radar-rotation-strong"],
+    [{ kind: "rotation-measured", tier: 2, couplet: { vrotKt: 45 } }, "radarUrgent", "radar-rotation-strong"],
     [{ kind: "rotation-strengthened", tier: 2 }, "radarUrgent", "radar-rotation-stronger"],
     [{ kind: "bow", tier: 2 }, "radarUrgent", "radar-bow"],
     [{ kind: "hail-size", tier: 2 }, "radarUrgent", "radar-hail"],
@@ -50,6 +50,19 @@ test("the radar's own detections: three beeps for tornado signs, two for urgent,
   for (const [e, level, line] of cases) {
     assert.deepEqual(radarCue(news({ spoken: [storm([e])] })), { level, voice: [line] }, e.kind);
   }
+});
+
+test("rotation's line says the strength its words do", () => {
+  const line = (e: Pick<StormEvent, "kind" | "tier"> & Record<string, unknown>) => radarCue(news({ spoken: [storm([e])] }))?.voice[0];
+  assert.equal(line({ kind: "rotation-appeared", tier: 2, rank: 5 }), "radar-rotation-moderate");
+  assert.equal(line({ kind: "rotation-appeared", tier: 2, rank: 7 }), "radar-rotation-moderate");
+  assert.equal(line({ kind: "rotation-appeared", tier: 2, rank: 11 }), "radar-rotation-strong");
+  assert.equal(line({ kind: "rotation-appeared", tier: 2, rank: 12 }), "radar-rotation-very-strong");
+  assert.equal(line({ kind: "rotation-measured", tier: 2, couplet: { vrotKt: 59 } }), "radar-rotation-strong");
+  assert.equal(line({ kind: "rotation-measured", tier: 2, couplet: { vrotKt: 60 } }), "radar-rotation-very-strong");
+  const track = (band: PlaceAnnouncement["band"]) => radarCue(news({ places: [{ ...place("rotation-passed", 2), band }] }))?.voice[0];
+  assert.equal(track("strong"), "mosaic-rotation-track");
+  assert.equal(track("very strong"), "mosaic-rotation-track-very-strong");
 });
 
 test("routine radar news is one smooth beep with no line, and only when it has a notification", () => {

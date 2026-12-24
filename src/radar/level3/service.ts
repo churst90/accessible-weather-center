@@ -54,7 +54,8 @@ import type { StormAt } from "../../core/alerts/stormTown";
 import type { RadarSite } from "../../core/radar/beam";
 import type { Level3FeedOptions } from "./feed";
 import type { Level3Name } from "./fetch";
-import type { NarrationPlace, RadarWording, StormAnnouncement } from "./narrate";
+import { rankWords, type NarrationPlace, type RadarWording, type StormAnnouncement } from "./narrate";
+import { vrotWords } from "./couplets";
 import { RadarNarrator, type Tier } from "./narrator";
 import type { StormUpdate, TrackedStorm } from "./storms";
 import { RadarWatch, type FeedLike } from "./watch";
@@ -592,8 +593,8 @@ function eventSound(e: StormAnnouncement["events"][number]): Heard | null {
     case "tvs-appeared": return { level: "radarCritical", line: "radar-tvs" };
     case "rotation-near-ground": return { level: "radarCritical", line: "radar-rotation-ground" };
     case "etvs-appeared": return { level: "radarUrgent", line: "radar-tvs-aloft" };
-    case "rotation-appeared": return e.tier === 2 ? { level: "radarUrgent", line: "radar-rotation-strong" } : null;
-    case "rotation-measured": return { level: "radarUrgent", line: "radar-rotation-strong" };
+    case "rotation-appeared": return e.tier === 2 ? { level: "radarUrgent", line: rotationLine(rankWords(e.rank)) } : null;
+    case "rotation-measured": return { level: "radarUrgent", line: rotationLine(vrotWords(e.couplet.vrotKt)) };
     case "rotation-strengthened": return { level: "radarUrgent", line: "radar-rotation-stronger" };
     case "bow": return { level: "radarUrgent", line: "radar-bow" };
     case "hail-size": return e.tier === 2 ? { level: "radarUrgent", line: "radar-hail" } : null;
@@ -603,12 +604,18 @@ function eventSound(e: StormAnnouncement["events"][number]): Heard | null {
   }
 }
 
+/** The line for rotation, in the strength its words say: "Moderate rotation detected." */
+function rotationLine(words: string): VoiceLine {
+  if (words === "very strong") return "radar-rotation-very-strong";
+  return words === "moderate" ? "radar-rotation-moderate" : "radar-rotation-strong";
+}
+
 /** The sound and line news near a place has: NOAA's estimates and the satellite's lightning. */
 function placeSound(a: PlaceAnnouncement): Heard | null {
   if (a.quiet || a.tier !== 2) return null;
   switch (a.kind) {
     case "hail-started": case "hail-grew": return { level: "radarEstimate", line: "mosaic-giant-hail" };
-    case "rotation-passed": return { level: "radarEstimate", line: "mosaic-rotation-track" };
+    case "rotation-passed": return { level: "radarEstimate", line: a.band === "very strong" ? "mosaic-rotation-track-very-strong" : "mosaic-rotation-track" };
     case "probsevere": return { level: "radarEstimate", line: "model-tornado" };
     case "lightning-close": return { level: "radarEstimate", line: "lightning-close" };
     default: return null;

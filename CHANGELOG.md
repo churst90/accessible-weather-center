@@ -18,6 +18,10 @@ All notable changes to this project will be documented in this file.
 - **Storm notifications name the town.** A notification about a storm now says the town it's near, as *"The storm is near Brent, Alabama."*, or, more than 10 miles from any town, its county: *"The storm is in Bibb County, Alabama."* (a parish in Louisiana). It says what it's about, *"The hail is near…"*, *"The rotation passed near…"*, so it isn't taken for where you are. For the radars' detections, hail and rotation tracks from the mosaic, lightning jumps, NOAA's storm model and storms the radar scanner sees approaching, last in the notification; and for the Weather Service's warnings and their storm updates, after where the storm is and which way it's moving. Looked up from the Weather Service at the storm's position, never yours, as the notification goes out; one waits at most 2 seconds for it and goes without. In the notification only: the narration and the recorded clips are as they were (`core/alerts/stormTown.ts`).
 - **The website's weather panel can play the narrator.** A "Hear it" button by the temperature plays Allan Jackson's current conditions, built from the app's own narration code (`scripts/build-site-hear.mjs`). It plays only when pressed.
 
+### Fixed
+
+- **Rotation's recorded line says the same strength as its notification.** Moderate and very strong rotation both played *"Strong rotation detected."*; they now have lines of their own, *"Moderate rotation detected."* and *"Very strong rotation detected."*, and a very strong rotation track from NOAA's mosaic says *"NOAA tracked very strong rotation nearby."* The line follows the same strength the words do: the radar's strength rank, or the speed of rotation the app measures.
+
 ## [0.20.0] — 2026-12-10
 
 The radar release: what the Weather Service's radars detect inside storms, read and measured by the app, with NOAA's mosaic and storm model, lightning from the satellite, storm reports, and simpler radar sounds. More from the tester using NVDA.

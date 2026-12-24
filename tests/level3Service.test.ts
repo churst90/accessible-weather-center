@@ -107,7 +107,7 @@ test("routine news is capped and counted; urgent news never is", () => {
   assert.equal(tiers.filter((t) => t > 2).length, SPOKEN_ROUTINE);
   assert.equal(n.more, "8 more storms with news in this scan.");
   assert.equal(speechOrder(n).at(-1), n.more, "the count last, once");
-  assert.deepEqual(n.cue, { level: "radarUrgent", voice: ["radar-rotation-strong"] }, "the urgent news's sound, not the routine one");
+  assert.deepEqual(n.cue, { level: "radarUrgent", voice: ["radar-rotation-moderate"] }, "the urgent news's sound, not the routine one, in the rotation's own strength");
   for (const a of n.spoken.filter((x) => x.tier > 2 && !x.near)) {
     assert.ok(!n.notices.some((x) => x.title === a.title), `far routine news about ${a.storm.id} is only said`);
   }
