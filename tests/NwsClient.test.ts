@@ -193,7 +193,7 @@ test("a point with no zone resolves with timeZone null", async (t) => {
 test("reverse geocoding names the nearest city, its distance in miles, and the county", async (t) => {
   routes(t, { [POINT_URL]: { properties: POINT }, [POINT.county]: { properties: { name: "Davidson" } } });
   assert.deepEqual(await new NwsClient(UA).reverseGeocode(NASHVILLE), {
-    city: "Oak Hill", state: "TN", county: "Davidson",
+    city: "Oak Hill", state: "TN", county: "Davidson", countyState: "TN",
     distanceMi: 5, bearingDeg: 225, timeZone: "America/Chicago"
   });
 });
@@ -210,7 +210,7 @@ test("a point with no nearby city or county says so plainly", async (t) => {
     [POINT_URL]: { properties: { ...POINT, county: undefined, timeZone: undefined, relativeLocation: undefined } }
   });
   assert.deepEqual(await new NwsClient(UA).reverseGeocode(NASHVILLE), {
-    city: "Unknown", state: "Unknown", county: null, distanceMi: 0, bearingDeg: 0, timeZone: null
+    city: "Unknown", state: "Unknown", county: null, countyState: null, distanceMi: 0, bearingDeg: 0, timeZone: null
   });
   assert.equal(calls.length, 1, "no county URL means no county request");
 });
