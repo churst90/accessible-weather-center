@@ -1,0 +1,29 @@
+# TEMPORARY, for the electron-45 branch: does macOS let our app send
+# notifications with a free ad-hoc signature? Delete before merging.
+name: Mac notification probe
+on:
+  push:
+    branches: [electron-45]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx --yes electron-builder@25 --mac dir --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - run: bash scripts/mac-notify-probe.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-probe
+          path: probe-out
