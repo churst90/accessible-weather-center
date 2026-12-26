@@ -7,6 +7,14 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
+- **The tray icon is named after the app.** MATE's tray read it as *"chrome_status_icon_1"*; with the newer Electron its id is *"Accessible Weather Center_status_icon_1"*.
+
+### Changed
+
+- **The desktop app runs on Electron 45**, up from 33, which no longer gets security fixes (Chromium 156, Node 24). Checked on Linux under X11: the window, tray, notifications, a second launch and what Orca is told behave as before, and settings carry over. Windows and macOS builds haven't been tried.
+- **macOS 13 or later is now needed** (before: macOS 11). Windows still needs 10 or later.
+- **Unsigned Mac builds, which ours are, get no notifications**, by Electron's documentation for version 42 and later, as macOS now requires a signed app for them. Untested here.
+- In a Wayland session the app now runs as a native Wayland app, not through X11. Untested.
 
 ## [0.21.0] — 2026-12-24
 
