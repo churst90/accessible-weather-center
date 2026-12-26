@@ -58,10 +58,11 @@ function dayKey(d: Date, timeZone: string | null | undefined): string {
 /**
  * "Until 4:00 PM CST", in the place's zone. A later day adds the weekday, and
  * one more than six days out adds the date. The hazard's end when NWS gives
- * one, else the message's expiry; "Until further notice" only with neither.
+ * one, else the message's expiry; "Until further notice" when it has no set
+ * end, or there is neither.
  */
 export function untilText(a: WeatherAlert, timeZone: string | null | undefined, now: Date = new Date()): string {
-  const end = a.ends ?? a.expires;
+  const end = a.ends ?? (a.untilFurtherNotice ? null : a.expires);
   if (!end || Number.isNaN(end.getTime())) return "Until further notice";
   const time = { hour: "numeric", minute: "2-digit", timeZoneName: "short" } as const;
   if (dayKey(end, timeZone) === dayKey(now, timeZone)) {
@@ -70,6 +71,11 @@ export function untilText(a: WeatherAlert, timeZone: string | null | undefined, 
   const far = end.getTime() - now.getTime() > 6 * 86_400_000;
   const day = far ? { weekday: "long", month: "long", day: "numeric" } as const : { weekday: "long" } as const;
   return `Until ${formatLocalDateTime(end, timeZone, { ...day, ...time })}`;
+}
+
+/** `untilText` for the middle of a sentence: "until Saturday, 6:00 AM CST". */
+export function untilPhrase(a: WeatherAlert, timeZone: string | null | undefined, now?: Date): string {
+  return untilText(a, timeZone, now).replace(/^Until/, "until");
 }
 
 /** Linux only: Windows ignores urgency. */
@@ -141,8 +147,7 @@ export function motionUpdateToast(a: WeatherAlert, motion: string, placeName?: s
 
 /** Spoken, politely, for an update that changed nothing the user acts on. */
 export function continuedText(a: WeatherAlert, timeZone: string | null | undefined, now: Date = new Date()): string {
-  const until = untilText(a, timeZone, now);
-  return `${a.event} continues ${until[0].toLowerCase()}${until.slice(1)}.`;
+  return `${a.event} continues ${untilPhrase(a, timeZone, now)}.`;
 }
 
 export interface TraySummary {

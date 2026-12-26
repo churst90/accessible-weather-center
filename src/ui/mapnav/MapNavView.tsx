@@ -22,6 +22,7 @@ import { discussionBrief, discussionDetail, discussionName, type DiscussionNotic
 import { fromText, kindAndMag, quakeBrief, quakeDetail, whenText, type QuakeAt } from "../../core/quakes/quake";
 import { LIST_DAYS, LIST_MIN_MAG, LIST_MIN_RADIUS_MI, type QuakeList } from "../../core/quakes/QuakeWatcher";
 import { placesText } from "../../core/alerts/FavoriteAlertWatcher";
+import { untilPhrase, untilText } from "../../core/alerts/alertToast";
 import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
 import { watchProbsDetail, type WatchProbs } from "../../core/spc/watchProbs";
 import type { NarrationPlace } from "../../radar/level3/narrate";
@@ -794,7 +795,7 @@ export function MapNavView({
     const handleAlertKeys = (e: KeyboardEvent) => {
       walkList(
         e, alerts, alertIdxRef, setAlertIdx,
-        describeAlertNav, (a) => describeAlertDetail(a, place.timeZone, alertMotionText(a, motionPlace(place), new Date()), watchProbs?.(a.watchNumber)),
+        (a) => describeAlertNav(a, place.timeZone), (a) => describeAlertDetail(a, place.timeZone, alertMotionText(a, motionPlace(place), new Date()), watchProbs?.(a.watchNumber)),
         "No active weather alerts for this area."
       );
     };
@@ -1319,7 +1320,7 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
           role="option"
           aria-selected={i === focusIdx}
           data-focused={i === focusIdx}
-          aria-label={describeAlertNav(a)}
+          aria-label={describeAlertNav(a, timeZone)}
         >
           <span className="ws-map-nav-item-primary" aria-hidden="true">
             {/* The level by shape and word, never colour alone. */}
@@ -1333,8 +1334,8 @@ function AlertNavPanel({ alerts, focusIdx, timeZone }: { alerts: WeatherAlert[];
           </span>
           <span className="ws-map-nav-item-secondary" aria-hidden="true">
             {a.affectedAreaDescription}
-            {" · Expires "}
-            {formatLocalTime(a.expires, timeZone)}
+            {" · "}
+            {untilText(a, timeZone)}
           </span>
         </div>
       ))}
@@ -1761,8 +1762,8 @@ function describeStormDetail(storm: TrackedStorm, i: number): string {
   return parts.join(" ");
 }
 
-function describeAlertNav(alert: WeatherAlert): string {
-  return `${LEVEL_WORD[alertLevel(alert)]}: ${alert.event}. ${alert.headline.replace(/\.$/, "")}. Areas: ${alert.affectedAreaDescription}.`;
+function describeAlertNav(alert: WeatherAlert, timeZone?: string): string {
+  return `${LEVEL_WORD[alertLevel(alert)]}: ${alert.event}, ${untilPhrase(alert, timeZone)}. ${alert.headline.replace(/\.$/, "")}. Areas: ${alert.affectedAreaDescription}.`;
 }
 
 function describeAlertDetail(alert: WeatherAlert, timeZone?: string, motion?: string | null, probs?: WatchProbs | null): string {
@@ -1777,7 +1778,7 @@ function describeAlertDetail(alert: WeatherAlert, timeZone?: string, motion?: st
   parts.push(`Severity: ${alert.severity}. Urgency: ${alert.urgency}. Certainty: ${alert.certainty}.`);
   parts.push(`Areas affected: ${alert.affectedAreaDescription}.`);
   parts.push(`Effective: ${formatLocalDateTime(alert.effective, timeZone)}.`);
-  parts.push(`Expires: ${formatLocalDateTime(alert.expires, timeZone)}.`);
+  parts.push(`In effect ${untilPhrase(alert, timeZone)}.`);
   if (alert.instruction) {
     parts.push(`Instructions: ${alert.instruction}`);
   } else {

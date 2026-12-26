@@ -16,6 +16,7 @@ import { groupDaySpans, getSpanClip } from "./manifests/extendedSpanSchema";
 import { findLongformMatch } from "./manifests/longformSchema";
 import { getSunTimes } from "../core/weather/SunCalc";
 import { formatLocalTime } from "../core/time";
+import { untilPhrase } from "../core/alerts/alertToast";
 import { alertLevel } from "../core/alerts/alertLevel";
 import { getLibrary, Sem, precipKindNoun, type CompassDir, type WindRange, type PeriodKey, type Weekday, type PrecipKind } from "./manifests/semanticRegistry";
 
@@ -683,12 +684,9 @@ export function composeAlerts(
   });
 
   for (const a of alerts) {
-    // Spoken in the alert area's zone — an expiry heard through a screen
-    // reader is exactly as life-safety as one read off the screen.
-    const expiresAt = formatLocalTime(a.expires, timeZone);
     script.push({
       clip: null,
-      fallbackText: `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${a.headline}.`
+      fallbackText: `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, ${untilPhrase(a, timeZone)}. ${a.headline}.`
     });
     // The hazard itself, in the forecaster's words.
     //

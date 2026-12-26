@@ -378,6 +378,22 @@ const ALERT = {
   }
 };
 
+test("an alert whose code has no end is until further notice; a statement with no code is not", async (t) => {
+  const flood = (id: string, vtec: string[] | undefined, ends: string | null) =>
+    ({ geometry: null, properties: { ...ALERT, id, ends, parameters: vtec ? { VTEC: vtec } : {} } });
+  routes(t, {
+    [`${API}/alerts/active?point=36.1665,-86.7844`]: {
+      features: [
+        flood("open", ["/O.EXT.KTAE.FL.W.0031.261227T0757Z-000000T0000Z/"], null),
+        flood("statement", undefined, null),
+        flood("set", ["/O.CON.KTAE.FL.W.0032.000000T0000Z-261228T1200Z/"], "2026-12-28T06:00:00-06:00")
+      ]
+    }
+  });
+  const got = await new NwsClient(UA).getActiveAlerts(NASHVILLE);
+  assert.deepEqual(got.map((a) => a.untilFurtherNotice), [true, false, false]);
+});
+
 test("alerts are read for the point, outer ring only", async (t) => {
   const hole = [[-86.8, 36.15], [-86.7, 36.15], [-86.7, 36.2], [-86.8, 36.15]];
   const calls = routes(t, {
@@ -389,7 +405,7 @@ test("alerts are read for the point, outer ring only", async (t) => {
     id: ALERT.id, event: "Tornado Warning", headline: ALERT.headline, description: ALERT.description,
     instruction: "TAKE COVER NOW!", severity: "Extreme", certainty: "Observed", urgency: "Immediate",
     sent: new Date("2026-11-26T19:05:00Z"), effective: new Date("2026-11-26T19:05:00Z"),
-    expires: new Date("2026-11-26T19:45:00Z"), ends: new Date("2026-11-26T19:45:00Z"), polygon: RING,
+    expires: new Date("2026-11-26T19:45:00Z"), ends: new Date("2026-11-26T19:45:00Z"), untilFurtherNotice: false, polygon: RING,
     affectedZones: ALERT.affectedZones, affectedAreaDescription: "Davidson, TN",
     references: ["urn:oid:2.49.0.1.840.0.0"], messageType: "Update",
     threatTags: { tornadoDetection: "OBSERVED", tornadoDamageThreat: "CONSIDERABLE" },

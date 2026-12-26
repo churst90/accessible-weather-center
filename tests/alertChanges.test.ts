@@ -221,6 +221,7 @@ test("without a place name, the county list is cut between counties and counted"
 test("until-text: the hazard's end, else the expiry, else further notice; later days are named", () => {
   assert.equal(untilText(alert({ id: "a", ends: null }), CHICAGO, NOW), "Until 3:45 PM CDT");
   assert.equal(untilText(alert({ id: "a", ends: null, expires: null as unknown as Date }), CHICAGO, NOW), "Until further notice");
+  assert.equal(untilText(alert({ id: "a", ends: null, untilFurtherNotice: true }), CHICAGO, NOW), "Until further notice");
   assert.match(untilText(alert({ id: "a", ends: new Date("2025-05-21T15:00:00Z") }), CHICAGO, NOW), /^Until Wednesday,? (at )?10:00 AM CDT$/);
   assert.match(untilText(alert({ id: "a", ends: new Date("2025-06-02T15:00:00Z") }), CHICAGO, NOW), /^Until Monday, June 2,? (at )?10:00 AM CDT$/);
 });

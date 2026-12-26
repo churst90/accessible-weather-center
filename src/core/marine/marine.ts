@@ -1,6 +1,6 @@
 import type { LatLon, Place, WeatherAlert } from "../types";
 import { formatLocalDateTime, formatLocalTime } from "../time";
-import { untilText } from "../alerts/alertToast";
+import { untilPhrase } from "../alerts/alertToast";
 import { haversineMiles } from "../radar/TileMath";
 import { feet } from "../rivers/gauge";
 
@@ -190,7 +190,7 @@ export function tidesText(tides: readonly Tide[], now: Date, timeZone: string | 
  *  Tuesday EST." */
 export function inEffectText(alerts: readonly WeatherAlert[], now: Date, timeZone: string | null | undefined): string {
   const rank = (a: WeatherAlert) => (/warning/i.test(a.event) ? 0 : /watch/i.test(a.event) ? 1 : /advisory/i.test(a.event) ? 2 : 3);
-  return `${[...alerts].sort((a, b) => rank(a) - rank(b)).map((a) => `${a.event} ${untilText(a, timeZone, now).replace(/^Until/, "until")}`).join("; ")}.`;
+  return `${[...alerts].sort((a, b) => rank(a) - rank(b)).map((a) => `${a.event} ${untilPhrase(a, timeZone, now)}`).join("; ")}.`;
 }
 
 /** One stop of the scene's arrow walk. */

@@ -1,7 +1,7 @@
 import type { AlertsData } from "../../core/scenes/scenes/AlertsScene";
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
-import { formatLocalTime } from "../../core/time";
+import { untilPhrase } from "../../core/alerts/alertToast";
 import { SceneSection } from "./sceneSemantics";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "../useReducedMotion";
@@ -32,16 +32,14 @@ function AlertIcon({ event }: { event: string }) {
 
 export function AlertsView({ data }: { data: AlertsData }) {
   const announcer = useAnnouncer();
-  // Expiry in the ALERT AREA's zone — a warning ending at 8 PM there must
-  // not read as 8 PM wherever the viewer is.
+  // The alert area's zone, not the viewer's.
   const tz = data.place.timeZone;
   const { index } = useArrowList(
     data.alerts,
     (a) => {
-      const expiresAt = formatLocalTime(a.expires, tz);
       const instr = a.instruction ? ` Instructions: ${a.instruction}.` : "";
       const motion = alertMotionText(a, motionPlace(data.place), new Date());
-      return `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, expires ${expiresAt}. ${withMotion(`${a.headline.replace(/\.$/, "")}.`, motion)}${instr}`;
+      return `${a.event}. Severity ${a.severity}, urgency ${a.urgency}, ${untilPhrase(a, tz)}. ${withMotion(`${a.headline.replace(/\.$/, "")}.`, motion)}${instr}`;
     },
     announcer
   );
@@ -77,7 +75,7 @@ export function AlertsView({ data }: { data: AlertsData }) {
           >
             <span className="ws-list-row-name"><AlertIcon event={a.event} />{a.event}</span>
             <span className="ws-list-row-detail">
-              {a.severity} · {a.urgency} · expires {formatLocalTime(a.expires, tz)}
+              {a.severity} · {a.urgency} · {untilPhrase(a, tz)}
             </span>
           </li>
         ))}
