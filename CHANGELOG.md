@@ -4,9 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Names of your own for your places.** `N` in Favorites names the highlighted place, home included: *"Norman, OK is now called Mom's house."* The scenes, alerts, notifications, radar news and maps then say the name in place of the town; the Favorites list says both. An empty name goes back to the town's. (`src/core/places/placeName.ts`)
+
 ### Fixed
 
 - **Radar, lightning and storm report news covers your favorites, as the manual said.** Since the radars' detections were added, only home was ever watched: the code looked for a mark on each favorite that nothing set. Rotation, hail, lightning, NOAA's storm model and storm reports near a favorite are now told, the radars that see it are followed, and tonight's sky can be read for it with Page Down.
+- Adding a ZIP you already have no longer resets that place: home stayed listed but was no longer home, and a favorite lost its switches.
 - **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
 - **The tray icon is named after the app.** MATE's tray read it as *"chrome_status_icon_1"*; with the newer Electron its id is *"Accessible Weather Center_status_icon_1"*. Since the id has the name, the tooltip on Linux no longer repeats it: *"No alerts"*, *"Tornado Warning in effect"*.
 

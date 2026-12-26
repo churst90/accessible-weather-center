@@ -79,3 +79,30 @@ test("a 3-day Extended Forecast says three columns, not the week behind them", a
   assert.deepEqual(data.shownPeriods.map((p) => p.name), ["Tonight", "Monday", "Monday Night", "Tuesday", "Tuesday Night"],
     "the narrator reads past the panel");
 });
+
+// ─── A place with a name of its own ───
+
+import { CurrentConditionsScene } from "../src/core/scenes/scenes/CurrentConditionsScene";
+import { TravelCitiesScene } from "../src/core/scenes/scenes/TravelCitiesScene";
+
+test("a named place is said by its name alone, and \"at\" it, not \"in\" it", async () => {
+  const moms = { ...place, id: "moore", label: "Mom's house" };
+  const obs = { temperatureF: 61, conditionText: "Clear" };
+  const weather = { getObservation: async () => obs, getActiveAlerts: async () => [] };
+  const now = async (p: typeof place) =>
+    (await new CurrentConditionsScene().prepare({ place: p, weather } as never)).speech;
+  assert.match(await now(moms), /^Currently at Mom's house\. /);
+  assert.match(await now(place), /^Currently in Moore, OK\. /);
+
+  const alerts = (await new AlertsScene().prepare({
+    place: moms, weather: { getActiveAlerts: async () => [alert("Wind Advisory")] }
+  } as never)).speech;
+  assert.match(alerts, /^1 active alert for Mom's house\./);
+  assert.doesNotMatch(alerts, /Moore/);
+
+  const cities = (await new TravelCitiesScene(() => [moms, { ...place, id: "n", name: "Norman" }] as never).prepare({
+    place: { ...place, id: "home" }, weather
+  } as never)).speech;
+  assert.match(cities, /Mom's house: 61 degrees, Clear\./);
+  assert.match(cities, /Norman, OK: 61 degrees, Clear\./);
+});

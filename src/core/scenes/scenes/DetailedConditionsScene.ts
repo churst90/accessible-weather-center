@@ -1,5 +1,6 @@
 import type { Observation, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { fullName } from "../../places/placeName";
 
 export interface DetailedConditionsData {
   place: Place;
@@ -27,10 +28,10 @@ export class DetailedConditionsScene implements Scene<DetailedConditionsData> {
 function speak(data: DetailedConditionsData): string {
   const { place, observation } = data;
   if (!observation) {
-    return `Detailed conditions for ${place.name}, ${place.state} are not available.`;
+    return `Detailed conditions for ${fullName(place)} are not available.`;
   }
 
-  const parts: string[] = [`Detailed conditions for ${place.name}, ${place.state}.`];
+  const parts: string[] = [`Detailed conditions for ${fullName(place)}.`];
 
   if (observation.windSpeedMph != null && observation.windSpeedMph > 0) {
     const dir = observation.windDirDeg != null ? compass(observation.windDirDeg) : "variable";

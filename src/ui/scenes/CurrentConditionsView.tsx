@@ -7,6 +7,7 @@ import { hourInZone } from "../../core/time";
 import * as said from "../../core/said";
 import type { Said } from "../../core/said";
 import { SceneSection, SpokenItem } from "./sceneSemantics";
+import { shortName } from "../../core/places/placeName";
 
 interface Cell {
   label: string;
@@ -41,7 +42,7 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
   const { index } = useArrowGrid(cells, 3, (c) => c.speech, announcer);
 
   if (!observation) {
-    return <SceneSection><p>Observations for {place.name} are not available right now.</p></SceneSection>;
+    return <SceneSection><p>Observations for {shortName(place)} are not available right now.</p></SceneSection>;
   }
 
   const icon = chooseIcon(observation.conditionText, isDaytime(place.timeZone));
@@ -63,7 +64,7 @@ export function CurrentConditionsView({ data }: { data: CurrentConditionsData })
           {observation.conditionText && (
             <div className="ws-cc-cond">{observation.conditionText}</div>
           )}
-          <div className="ws-cc-place">{place.name}</div>
+          <div className="ws-cc-place">{shortName(place)}</div>
         </div>
       </div>
       <p className="ws-cc-hint">

@@ -2,6 +2,7 @@ import type { HourlyForecastPoint, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { formatLocalTime } from "../../time";
 import * as said from "../../said";
+import { shortName } from "../../places/placeName";
 
 /** Columns the view has room for. The scene keeps only these, so it never
  *  narrates an hour the arrows can't reach. */
@@ -60,8 +61,8 @@ export function summarize(hours: HourlyForecastPoint[], timeZone?: string): stri
 }
 
 function speak(data: HourlyForecastData): string {
-  if (data.hours.length === 0) return `Hourly forecast for ${data.place.name} is not available.`;
-  const parts: string[] = [`Hourly forecast for ${data.place.name}.`, data.summary];
+  if (data.hours.length === 0) return `Hourly forecast for ${shortName(data.place)} is not available.`;
+  const parts: string[] = [`Hourly forecast for ${shortName(data.place)}.`, data.summary];
   // Every third hour, all of them columns the arrows reach.
   const samples = data.hours.filter((_, i) => i % 3 === 0);
   for (const h of samples) {

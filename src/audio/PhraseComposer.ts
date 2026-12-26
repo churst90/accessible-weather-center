@@ -113,7 +113,7 @@ export function composeCurrentConditions(obs: Observation, placeName: string, na
       clip: leadInClip ?? (sceneTitleClip ? null : pickTitle()),
       fallbackText: sceneTitleClip
         ? "Currently, the temperature is"
-        : `Currently in ${placeName}, the temperature is`
+        : `Current conditions for ${placeName}: the temperature is`
     });
   }
 

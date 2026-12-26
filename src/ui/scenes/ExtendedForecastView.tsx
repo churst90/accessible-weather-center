@@ -4,6 +4,7 @@ import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import * as said from "../../core/said";
 import { SceneSection, SpokenItem } from "./sceneSemantics";
+import { shortName } from "../../core/places/placeName";
 
 /**
  * Era-authentic columnar Extended Forecast: one column per day with day
@@ -25,7 +26,7 @@ export function ExtendedForecastView({ data }: { data: ExtendedForecastData }) {
 
   // The same words the narration says (narrateExtended), not an empty grid.
   if (cols === 0) {
-    return <SceneSection><p>{data.title} for {data.place.name} is not available.</p></SceneSection>;
+    return <SceneSection><p>{data.title} for {shortName(data.place)} is not available.</p></SceneSection>;
   }
 
   return (

@@ -2,6 +2,7 @@ import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { getSunTimes, getMoonInfo, nextMoonPhases, type PrimaryPhase } from "../../weather/SunCalc";
 import { formatLocalDateTime, formatLocalTime } from "../../time";
+import { fullName } from "../../places/placeName";
 
 /** One of the next four primary phases, dated in the place's zone. */
 export interface UpcomingPhase {
@@ -77,7 +78,7 @@ export function phaseSpeech(p: UpcomingPhase): string {
 function speak(data: AlmanacData): string {
   const { place } = data;
   const parts: string[] = [
-    `Almanac for ${place.name}, ${place.state}.`,
+    `Almanac for ${fullName(place)}.`,
     `Sunrise at ${data.sunrise}.`,
     `Sunset at ${data.sunset}.`,
     `Day length ${data.dayLengthHrs} hours ${data.dayLengthMin} minutes.`,

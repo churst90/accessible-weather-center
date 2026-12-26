@@ -2,6 +2,7 @@ import type { LocalForecastData } from "../../core/scenes/scenes/LocalForecastSc
 import { useArrowList } from "../../a11y/useArrowList";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { SceneSection } from "./sceneSemantics";
+import { shortName } from "../../core/places/placeName";
 
 /**
  * Era-authentic Local Forecast — large-text narrative panel showing one
@@ -20,7 +21,7 @@ export function LocalForecastView({ data }: { data: LocalForecastData }) {
   );
 
   if (periods.length === 0) {
-    return <SceneSection><p>Local forecast for {place.name} is not available.</p></SceneSection>;
+    return <SceneSection><p>Local forecast for {shortName(place)} is not available.</p></SceneSection>;
   }
 
   // Anchor on currently focused period; default to first.

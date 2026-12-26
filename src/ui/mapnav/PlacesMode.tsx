@@ -7,9 +7,22 @@ import { isActivatable, isEditable } from "../../a11y/KeyboardRouter";
 import { isModalOpen } from "../../a11y/modality";
 import { withPosition } from "../../a11y/withPosition";
 import { resolveZipToPlace } from "../../core/places/zipLookup";
+import { fullName, shortName, townName } from "../../core/places/placeName";
 import { FieldError } from "../semantic/FieldError";
+import { NamePlaceDialog } from "./NamePlaceDialog";
 
-interface Props {
+/** Whether each kind of news is told at home, which is a setting rather than
+ *  a switch here. Getters, so they're read when the key is pressed, not when
+ *  the list rendered. */
+interface HomeSettings {
+  homeDiscussions: () => boolean;
+  homeOutlooks: () => boolean;
+  homeTropical: () => boolean;
+  homeRivers: () => boolean;
+  homeQuakes: () => boolean;
+}
+
+interface Props extends HomeSettings {
   places: readonly Place[];
   weather: WeatherService;
   announcer: AnnouncementQueue;
@@ -18,33 +31,72 @@ interface Props {
   /** Called when the user presses Enter to commit a place as the active
    *  location and return to the scene cycle. */
   onDrillIn: (place: Place) => void;
-  /** Whether discussions are told at home (a setting), for D on home.
-   *  A getter, so it's read when D is pressed, not when the list rendered. */
-  homeDiscussions: () => boolean;
-  /** Whether storm outlooks, hurricanes, river floods and earthquakes are
-   *  told at home (settings), for O, H, R and E on home. */
-  homeOutlooks: () => boolean;
-  homeTropical: () => boolean;
-  homeRivers: () => boolean;
-  homeQuakes: () => boolean;
 }
+
+/** A kind of news a favorite can have, off until its key turns it on. */
+interface Switch {
+  letter: string;
+  flag: "watchAlerts" | "watchDiscussions" | "watchAfd" | "watchOutlooks" | "watchTropical" | "watchRivers" | "watchQuakes";
+  /** In the list: "warnings on". */
+  tag: string;
+  /** In what the key says: "Warnings on for Moore, OK." */
+  name: string;
+  /** Said after turning it on. */
+  hears: string;
+  /** What the key says at home, where it isn't a switch. None: it is. */
+  home?: string | { setting: keyof HomeSettings; change: string };
+}
+
+const SWITCHES: readonly Switch[] = [
+  {
+    letter: "a", flag: "watchAlerts", tag: "warnings", name: "Warnings",
+    hears: "You'll hear warnings there as well as at home.",
+    home: "Home always gets warnings."
+  },
+  {
+    letter: "d", flag: "watchDiscussions", tag: "mesoscale discussions", name: "Discussions",
+    hears: "You'll hear mesoscale discussions that cover it.",
+    home: { setting: "homeDiscussions", change: "Change that in Settings, under Discussions." }
+  },
+  {
+    letter: "f", flag: "watchAfd", tag: "forecast discussions", name: "Forecast discussions",
+    hears: "While the app is running, you'll hear when its office issues a new one, and which sections changed. T reads them."
+  },
+  {
+    letter: "o", flag: "watchOutlooks", tag: "storm outlooks", name: "Storm outlooks",
+    hears: "You'll hear the Storm Prediction Center's severe risk there for the next three days, its fire weather risk for the next two, and each change. Nothing is said while there's no risk.",
+    home: { setting: "homeOutlooks", change: "Change that, and fire weather outlooks, in Settings, under Storm and fire outlooks." }
+  },
+  {
+    letter: "h", flag: "watchTropical", tag: "hurricanes", name: "Hurricanes",
+    hears: "You'll hear of a hurricane or tropical storm forecast to come within 500 miles, and as it nears or changes. Nothing is said while none is near.",
+    home: { setting: "homeTropical", change: "Change that in Settings, under Hurricanes." }
+  },
+  {
+    letter: "r", flag: "watchRivers", tag: "river floods", name: "River floods",
+    hears: "You'll hear when a river or tide gauge within 15 miles floods or is forecast to, when that worsens, and when it's over. Nothing is said while none is.",
+    home: { setting: "homeRivers", change: "Change that in Settings, under River and coastal floods." }
+  },
+  {
+    letter: "e", flag: "watchQuakes", tag: "earthquakes", name: "Earthquakes",
+    hears: "You'll hear of earthquakes near it, at the size and distance set in Settings.",
+    home: { setting: "homeQuakes", change: "Change that in Settings, under Earthquakes." }
+  }
+];
 
 /**
  * Favorites mode: a flat focusable list of saved places. Up/Down walks the
  * list and announces conditions at the focused place. A ZIP entry field at
  * the top adds new places. Enter drills into the focused place — setting it
  * as home and switching back to the scene cycle so the full app reflects the
- * new location. A turns warnings on or off for the focused favorite (off
- * until turned on; home always has them, see FavoriteAlertWatcher), and D
- * mesoscale discussions (off until turned on; home's are a setting, see
- * DiscussionWatcher), O storm outlooks (the same, see OutlookWatcher), and
- * E earthquakes (the same, see QuakeWatcher).
+ * new location. N names the focused place, and SWITCHES has the keys that
+ * turn a kind of news on or off for it.
  *
  * The entry/exit announcement is handled by the toggle shortcut in App.tsx,
  * not here — that way the user hears the transition immediately on M press,
  * even if this component is still mounting.
  */
-export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeRivers, homeQuakes }: Props) {
+export function PlacesMode({ places, weather, announcer, store, active, onDrillIn, ...homeSettings }: Props) {
   const [focusIdx, setFocusIdx] = useState(0);
   const [obs, setObs] = useState<Record<string, Observation | null>>({});
   const obsRef = useRef(obs);
@@ -57,12 +109,15 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
   const zipInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const spokenIdRef = useRef<string | null>(null);
+  /** The place N is naming, as it was when N was pressed. */
+  const [naming, setNaming] = useState<Place | null>(null);
 
   // Focus the list on entry, so the screen reader reads the selected place
   // from aria-activedescendant and can read it again. Before the announce
   // effect below, which checks where focus is.
   useEffect(() => {
     if (active) listRef.current?.focus();
+    else setNaming(null);
   }, [active]);
 
   // Clamp focus into range on activation or when the list shrinks.
@@ -157,140 +212,55 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
         const p = places[focusIdx];
         if (!p) return;
         onDrillIn(p);
-      } else if ((e.key === "a" || e.key === "A") && once) {
+      } else if ((e.key === "n" || e.key === "N") && once) {
         e.preventDefault();
         const p = places[focusIdx];
         if (!p) return;
-        if (p.isHome) {
-          void announcer.announce(`${p.name}, ${p.state} is home. Home always gets warnings.`, "ui");
-          return;
-        }
-        const on = !p.watchAlerts;
-        store.setWatchAlerts(p.id, on);
-        void announcer.announce(
-          on
-            ? `Warnings on for ${p.name}, ${p.state}. You'll hear warnings there as well as at home.`
-            : `Warnings off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
-      } else if ((e.key === "d" || e.key === "D") && once) {
-        e.preventDefault();
-        const p = places[focusIdx];
-        if (!p) return;
-        if (p.isHome) {
-          void announcer.announce(
-            `${p.name}, ${p.state} is home. Discussions at home are ${homeDiscussions() ? "on" : "off"}. Change that in Settings, under Discussions.`,
-            "ui"
-          );
-          return;
-        }
-        const on = !p.watchDiscussions;
-        store.setWatchDiscussions(p.id, on);
-        void announcer.announce(
-          on
-            ? `Discussions on for ${p.name}, ${p.state}. You'll hear mesoscale discussions that cover it.`
-            : `Discussions off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
-      } else if ((e.key === "f" || e.key === "F") && once) {
-        e.preventDefault();
-        const p = places[focusIdx];
-        if (!p) return;
-        const on = !p.watchAfd;
-        store.setWatchAfd(p.id, on);
-        void announcer.announce(
-          on
-            ? `Forecast discussions on for ${p.name}, ${p.state}. While the app is running, you'll hear when its office issues a new one, and which sections changed. T reads them.`
-            : `Forecast discussions off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
-      } else if ((e.key === "e" || e.key === "E") && once) {
-        e.preventDefault();
-        const p = places[focusIdx];
-        if (!p) return;
-        if (p.isHome) {
-          void announcer.announce(
-            `${p.name}, ${p.state} is home. Earthquakes at home are ${homeQuakes() ? "on" : "off"}. Change that in Settings, under Earthquakes.`,
-            "ui"
-          );
-          return;
-        }
-        const on = !p.watchQuakes;
-        store.setWatchQuakes(p.id, on);
-        void announcer.announce(
-          on
-            ? `Earthquakes on for ${p.name}, ${p.state}. You'll hear of earthquakes near it, at the size and distance set in Settings.`
-            : `Earthquakes off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
-      } else if ((e.key === "o" || e.key === "O") && once) {
-        e.preventDefault();
-        const p = places[focusIdx];
-        if (!p) return;
-        if (p.isHome) {
-          void announcer.announce(
-            `${p.name}, ${p.state} is home. Storm outlooks at home are ${homeOutlooks() ? "on" : "off"}. Change that, and fire weather outlooks, in Settings, under Storm and fire outlooks.`,
-            "ui"
-          );
-          return;
-        }
-        const on = !p.watchOutlooks;
-        store.setWatchOutlooks(p.id, on);
-        void announcer.announce(
-          on
-            ? `Storm outlooks on for ${p.name}, ${p.state}. You'll hear the Storm Prediction Center's severe risk there for the next three days, its fire weather risk for the next two, and each change. Nothing is said while there's no risk.`
-            : `Storm outlooks off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
-      } else if ((e.key === "h" || e.key === "H") && once) {
-        e.preventDefault();
-        const p = places[focusIdx];
-        if (!p) return;
-        if (p.isHome) {
-          void announcer.announce(
-            `${p.name}, ${p.state} is home. Hurricanes at home are ${homeTropical() ? "on" : "off"}. Change that in Settings, under Hurricanes.`,
-            "ui"
-          );
-          return;
-        }
-        const on = !p.watchTropical;
-        store.setWatchTropical(p.id, on);
-        void announcer.announce(
-          on
-            ? `Hurricanes on for ${p.name}, ${p.state}. You'll hear of a hurricane or tropical storm forecast to come within 500 miles, and as it nears or changes. Nothing is said while none is near.`
-            : `Hurricanes off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
-      } else if ((e.key === "r" || e.key === "R") && once) {
-        e.preventDefault();
-        const p = places[focusIdx];
-        if (!p) return;
-        if (p.isHome) {
-          void announcer.announce(
-            `${p.name}, ${p.state} is home. River floods at home are ${homeRivers() ? "on" : "off"}. Change that in Settings, under River and coastal floods.`,
-            "ui"
-          );
-          return;
-        }
-        const on = !p.watchRivers;
-        store.setWatchRivers(p.id, on);
-        void announcer.announce(
-          on
-            ? `River floods on for ${p.name}, ${p.state}. You'll hear when a river or tide gauge within 15 miles floods or is forecast to, when that worsens, and when it's over. Nothing is said while none is.`
-            : `River floods off for ${p.name}, ${p.state}.`,
-          "ui"
-        );
+        // Closing the dialog gives focus back to what had it.
+        listRef.current?.focus();
+        setNaming(p);
       } else if ((e.key === "Delete" || e.key === "Backspace") && once) {
         e.preventDefault();
         const p = places[focusIdx];
         if (!p) return;
         store.remove(p.id);
-        void announcer.announce(`${p.name} removed.`, "ui");
+        void announcer.announce(`${shortName(p)} removed.`, "ui");
+      } else if (once) {
+        const sw = SWITCHES.find((x) => x.letter === e.key.toLowerCase());
+        if (!sw) return;
+        e.preventDefault();
+        const p = places[focusIdx];
+        if (!p) return;
+        const where = fullName(p);
+        if (p.isHome && sw.home) {
+          const how = typeof sw.home === "string"
+            ? sw.home
+            : `${sw.name} at home are ${homeSettings[sw.home.setting]() ? "on" : "off"}. ${sw.home.change}`;
+          void announcer.announce(`${where} is home. ${how}`, "ui");
+          return;
+        }
+        const on = !p[sw.flag];
+        store.patch(p.id, { [sw.flag]: on });
+        void announcer.announce(on ? `${sw.name} on for ${where}. ${sw.hears}` : `${sw.name} off for ${where}.`, "ui");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, places, focusIdx, store, announcer, onDrillIn, homeDiscussions, homeOutlooks, homeTropical, homeRivers, homeQuakes]);
+  });
+
+  const handleName = (label: string | null) => {
+    const p = naming!;
+    setNaming(null);
+    if (label === (p.label ?? null)) {
+      void announcer.announce("Name not changed.", "ui");
+      return;
+    }
+    store.patch(p.id, { label: label ?? undefined });
+    void announcer.announce(
+      label ? `${townName(p)} is now called ${label}.` : `${p.label} is ${townName(p)} again.`,
+      "ui"
+    );
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -305,7 +275,6 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
     setAdding(true);
     try {
       const place = await resolveZipToPlace(zip);
-      // Avoid clobbering a matching manual entry with the same id.
       store.upsert(place);
       setZipInput("");
       void announcer.announce(
@@ -401,7 +370,7 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           >
             <span className="ws-list-row-name">
               {p.isHome ? <><span aria-hidden="true">★ </span><span className="sr-only">Home: </span></> : ""}
-              {p.name}, {p.state}
+              {listName(p)}
               {switchesText(p) ? <span className="ws-list-row-tag">{switchesText(p)}</span> : null}
             </span>
             <span className="ws-list-row-detail">
@@ -411,6 +380,18 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
           </li>
         ))}
       </ul>
+      {naming && (
+        <NamePlaceDialog
+          place={naming}
+          places={places}
+          onSave={handleName}
+          onCancel={() => {
+            setNaming(null);
+            void announcer.announce("Name not changed.", "ui");
+          }}
+          onRefuse={(reason) => void announcer.announce(reason, "ui")}
+        />
+      )}
     </section>
   );
 }
@@ -422,22 +403,18 @@ export function PlacesMode({ places, weather, announcer, store, active, onDrillI
  *  its warnings are always on, and its mesoscale discussions, storm
  *  outlooks, hurricanes and earthquakes are settings. */
 export function switchesText(place: Place): string {
-  // Home always gets warnings, and its discussions are a setting.
-  const on = [
-    !place.isHome && place.watchAlerts && "warnings",
-    !place.isHome && place.watchDiscussions && "mesoscale discussions",
-    place.watchAfd && "forecast discussions",
-    !place.isHome && place.watchOutlooks && "storm outlooks",
-    !place.isHome && place.watchTropical && "hurricanes",
-    !place.isHome && place.watchRivers && "river floods",
-    !place.isHome && place.watchQuakes && "earthquakes"
-  ].filter((x): x is string => !!x);
+  const on = SWITCHES.filter((sw) => place[sw.flag] && !(place.isHome && sw.home)).map((sw) => sw.tag);
   if (on.length === 0) return "";
   return `, ${on.length === 1 ? on[0] : `${on.slice(0, -1).join(", ")} and ${on[on.length - 1]}`} on`;
 }
 
+/** In this list a place says its town as well as its own name. */
+function listName(place: Place): string {
+  return place.label ? `${place.label}, ${townName(place)}` : townName(place);
+}
+
 function describePlace(place: Place, obs: Observation | null): string {
-  const name = `${place.name}, ${place.state}${switchesText(place)}`;
+  const name = `${listName(place)}${switchesText(place)}`;
   if (!obs) return `${name}. Loading.`;
   const temp = obs.temperatureF != null ? `${obs.temperatureF} degrees` : "temperature unavailable";
   const cond = obs.conditionText ?? "conditions unavailable";

@@ -2,6 +2,7 @@ import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import type { MarineService } from "../../marine/MarineService";
 import { marineItems, marineSpeech, zoneName, MARINE_MI, type MarineItem } from "../../marine/marine";
+import { fullName } from "../../places/placeName";
 
 export interface MarineData {
   place: Place;
@@ -31,7 +32,7 @@ export class MarineScene implements Scene<MarineData> {
 
   async prepare(ctx: SceneContext): Promise<RenderedScene<MarineData>> {
     const place = await ctx.weather.ensureGrid(ctx.place).catch(() => ctx.place);
-    const where = `${place.name}${place.state ? `, ${place.state}` : ""}`;
+    const where = fullName(place);
     let data: MarineData;
     let speech: string;
     try {

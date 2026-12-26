@@ -4,6 +4,7 @@ import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { SaidValue, SceneSection } from "./sceneSemantics";
 import * as said from "../../core/said";
 import type { Said } from "../../core/said";
+import { shortName } from "../../core/places/placeName";
 
 export function DetailedConditionsView({ data }: { data: DetailedConditionsData }) {
   const { place, observation } = data;
@@ -26,7 +27,7 @@ export function DetailedConditionsView({ data }: { data: DetailedConditionsData 
   const { index } = useArrowList(rows, describeRow, announcer, observation != null);
 
   if (!observation) {
-    return <SceneSection><p>Detailed conditions for {place.name} are not available.</p></SceneSection>;
+    return <SceneSection><p>Detailed conditions for {shortName(place)} are not available.</p></SceneSection>;
   }
 
   return (
@@ -35,7 +36,7 @@ export function DetailedConditionsView({ data }: { data: DetailedConditionsData 
         Up and down arrows to walk measurements.
       </p>
       <table className="ws-readout-table">
-        <caption className="sr-only">Detailed conditions for {place.name}</caption>
+        <caption className="sr-only">Detailed conditions for {shortName(place)}</caption>
         <thead>
           <tr>
             <th scope="col">Measurement</th>

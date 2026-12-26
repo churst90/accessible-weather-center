@@ -1,5 +1,6 @@
 import type { ForecastPeriod, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { fullName } from "../../places/placeName";
 
 export interface LocalForecastData {
   place: Place;
@@ -28,9 +29,9 @@ export class LocalForecastScene implements Scene<LocalForecastData> {
 function speak(data: LocalForecastData): string {
   const { place, periods } = data;
   if (periods.length === 0) {
-    return `Local forecast for ${place.name}, ${place.state} is not available.`;
+    return `Local forecast for ${fullName(place)} is not available.`;
   }
-  const parts: string[] = [`Local forecast for ${place.name}, ${place.state}.`];
+  const parts: string[] = [`Local forecast for ${fullName(place)}.`];
   for (const period of periods) {
     parts.push(`${period.name}: ${period.detailedForecast}`);
   }

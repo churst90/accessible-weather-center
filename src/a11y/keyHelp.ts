@@ -101,6 +101,7 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "Home or End", does: "go to the first or last place" },
       { keys: "Enter", does: "make this place home, and go back to the scenes" },
       { keys: "Z", does: "add a place by ZIP code" },
+      { keys: "N", does: "name this place, or clear its name" },
       { keys: "Delete", does: "remove this place" },
       { keys: "A", does: "turn warnings here on or off. Home always has them" },
       { keys: "O", does: "turn storm and fire outlooks here on or off" },

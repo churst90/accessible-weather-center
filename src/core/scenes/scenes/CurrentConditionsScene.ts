@@ -1,5 +1,6 @@
 import type { Observation, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { fullName } from "../../places/placeName";
 
 export interface CurrentConditionsData {
   place: Place;
@@ -27,9 +28,9 @@ export class CurrentConditionsScene implements Scene<CurrentConditionsData> {
 function speak(data: CurrentConditionsData): string {
   const { place, observation } = data;
   if (!observation) {
-    return `Current conditions for ${place.name}, ${place.state} are not available.`;
+    return `Current conditions for ${fullName(place)} are not available.`;
   }
-  const parts: string[] = [`Currently in ${place.name}, ${place.state}.`];
+  const parts: string[] = [`Currently ${place.label ? "at" : "in"} ${fullName(place)}.`];
   if (observation.conditionText) parts.push(`${observation.conditionText}.`);
   if (observation.temperatureF != null) parts.push(`Temperature ${observation.temperatureF} degrees.`);
   if (observation.feelsLikeF != null && observation.feelsLikeF !== observation.temperatureF) {

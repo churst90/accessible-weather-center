@@ -5,6 +5,7 @@ import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { formatLocalTime, hourInZone } from "../../core/time";
 import * as said from "../../core/said";
 import { SceneSection, SpokenItem } from "./sceneSemantics";
+import { shortName } from "../../core/places/placeName";
 
 /**
  * Era-authentic columnar Hourly Forecast. Every WeatherStar era from
@@ -22,7 +23,7 @@ export function HourlyForecastView({ data }: { data: HourlyForecastData }) {
   const { index } = useArrowGrid(hours, cols, (h) => speakHour(h, tz), announcer);
 
   if (cols === 0) {
-    return <SceneSection><p>Hourly forecast for {data.place.name} is not available.</p></SceneSection>;
+    return <SceneSection><p>Hourly forecast for {shortName(data.place)} is not available.</p></SceneSection>;
   }
 
   return (

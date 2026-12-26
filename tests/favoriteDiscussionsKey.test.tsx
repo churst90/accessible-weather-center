@@ -24,8 +24,10 @@ function setup(places: Place[], homeOn = true) {
   const warned: [string, boolean][] = [];
   const announcer = { announce: (t: string) => { said.push(t); } } as unknown as AnnouncementQueue;
   const store = {
-    setWatchDiscussions: (id: string, on: boolean) => { toggled.push([id, on]); },
-    setWatchAlerts: (id: string, on: boolean) => { warned.push([id, on]); },
+    patch: (id: string, change: Partial<Place>) => {
+      if (change.watchDiscussions !== undefined) toggled.push([id, change.watchDiscussions]);
+      if (change.watchAlerts !== undefined) warned.push([id, change.watchAlerts]);
+    },
     upsert: () => {},
     remove: () => {}
   } as unknown as PlacesStore;

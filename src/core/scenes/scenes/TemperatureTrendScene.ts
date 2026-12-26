@@ -2,6 +2,7 @@ import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { formatLocalTime } from "../../time";
 import * as said from "../../said";
+import { fullName, shortName } from "../../places/placeName";
 
 export interface TemperatureTrendData {
   place: Place;
@@ -45,7 +46,7 @@ export class TemperatureTrendScene implements Scene<TemperatureTrendData> {
     // "with", not "reaching": on a falling day the high is often now.
     const summary = hours.length > 0
       ? `Temperature ${trend} over the next ${hours.length} hours. ${currentStr}, with a high of ${said.degrees(highF).speech} at ${at(highF)} and a low of ${said.degrees(lowF).speech} at ${at(lowF)}.`
-      : `Temperature trend for ${ctx.place.name} is not available.`;
+      : `Temperature trend for ${shortName(ctx.place)} is not available.`;
 
     const data: TemperatureTrendData = {
       place: ctx.place,
@@ -68,5 +69,5 @@ export class TemperatureTrendScene implements Scene<TemperatureTrendData> {
 
 function speak(data: TemperatureTrendData): string {
   const { place, summary } = data;
-  return `Temperature trend for ${place.name}, ${place.state}. ${summary}`;
+  return `Temperature trend for ${fullName(place)}. ${summary}`;
 }

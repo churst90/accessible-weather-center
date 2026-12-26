@@ -3,6 +3,7 @@ import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { formatLocalTime } from "../../time";
 import { alertLevel, LEVEL_WORD } from "../../alerts/alertLevel";
 import { alertMotionText, motionPlace } from "../../alerts/warningMotion";
+import { shortName } from "../../places/placeName";
 
 export interface AlertsData {
   place: Place;
@@ -38,8 +39,8 @@ export class AlertsScene implements Scene<AlertsData> {
 }
 
 function speak(data: AlertsData, now: Date = new Date()): string {
-  if (data.alerts.length === 0) return `No active alerts for ${data.place.name}.`;
-  const parts: string[] = [`${data.alerts.length} active alert${data.alerts.length === 1 ? "" : "s"} for ${data.place.name}.`];
+  if (data.alerts.length === 0) return `No active alerts for ${shortName(data.place)}.`;
+  const parts: string[] = [`${data.alerts.length} active alert${data.alerts.length === 1 ? "" : "s"} for ${shortName(data.place)}.`];
   for (const a of data.alerts) {
     // The location's zone, on purpose: "expires 8:00 PM" must mean 8 PM
     // where the warning is in force, not where the viewer happens to sit.

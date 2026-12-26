@@ -6,6 +6,7 @@ import { auroraParagraphs, kpNow, kpReaches, kpText, parseKp, stormWords, type K
 import { clearEnough, cloudText, coverAt, parseSkyCover, skyWord, type CoverSpan } from "./clouds";
 import { orbitAgeDays, parseOrbit, passes, passText } from "./iss";
 import { Body } from "astronomy-engine";
+import { fullName } from "../places/placeName";
 
 /**
  * Tonight's sky for a place, as the S reader reads it, and the aurora
@@ -35,10 +36,6 @@ export interface SkySource {
 /** A place's NWS sky cover grid, as the gridpoint JSON. */
 export type SkyCoverSource = (place: Place) => Promise<unknown>;
 
-export function placeLabel(p: Place): string {
-  return [p.name, p.state].filter(Boolean).join(", ");
-}
-
 /** The orbit is too old to place the station within a minute or so. */
 const ORBIT_TOO_OLD_DAYS = 14;
 
@@ -54,7 +51,7 @@ export function skyReport(place: Place, now: Date, cover: CoverSpan[] | null, kp
     {
       title: place.coord.lat >= 0 ? "Northern lights" : "Southern lights",
       paragraphs: kp && kp.length > 0
-        ? auroraParagraphs(kp, place.coord, n, placeLabel(place), tz)
+        ? auroraParagraphs(kp, place.coord, n, fullName(place), tz)
         : ["The aurora forecast couldn't be loaded from the Space Weather Prediction Center."]
     },
     { title: "Space station", paragraphs: stationParagraphs(orbit, place, now) }
@@ -93,7 +90,7 @@ export interface AuroraNotice {
 export function auroraAnnouncement(n: AuroraNotice): string {
   const side = n.place.coord.lat >= 0 ? "northern" : "southern";
   const dir = side === "northern" ? "north" : "south";
-  const where = n.place.isHome ? "home" : placeLabel(n.place);
+  const where = n.place.isHome ? "home" : fullName(n.place);
   return `The ${side} lights may be visible from ${where} now: geomagnetic activity is at ${kpText(n.kp)}, ${stormWords(n.kp)}, ` +
     `and the sky is ${skyWord(n.cover)}. Look low to the ${dir} from somewhere dark.`;
 }
@@ -104,7 +101,7 @@ export function auroraToast(n: AuroraNotice, now: Date): { title: string; body: 
     title: `${side} lights possible`,
     body: [
       `${kpText(n.kp)}, ${stormWords(n.kp)}.`,
-      `Sky ${skyWord(n.cover)} at ${n.place.isHome ? "home" : placeLabel(n.place)}.`,
+      `Sky ${skyWord(n.cover)} at ${n.place.isHome ? "home" : fullName(n.place)}.`,
       `Look low to the ${side === "Northern" ? "north" : "south"} from somewhere dark.`,
       `At ${formatLocalTime(now, n.place.timeZone, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}.`
     ].join("\n"),

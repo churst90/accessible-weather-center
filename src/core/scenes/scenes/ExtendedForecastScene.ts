@@ -1,6 +1,7 @@
 import type { ForecastPeriod, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { getTheme, type ExtendedStyle } from "../../settings/themes";
+import { shortName } from "../../places/placeName";
 
 /**
  * A single column on the Extended Forecast. Broadcast WS4000 / Weatherscan
@@ -125,8 +126,8 @@ function labelFor(name: string): string {
  *  low together. It used to read every period NWS sent, a week of them
  *  behind a 3-day panel. */
 function speak(data: ExtendedForecastData): string {
-  if (data.days.length === 0) return `${data.title} for ${data.place.name} is not available.`;
-  const parts: string[] = [`${data.title} for ${data.place.name}.`];
+  if (data.days.length === 0) return `${data.title} for ${shortName(data.place)} is not available.`;
+  const parts: string[] = [`${data.title} for ${shortName(data.place)}.`];
   for (const d of data.days) {
     const temps = [d.highF != null ? `high ${d.highF}` : null, d.lowF != null ? `low ${d.lowF}` : null].filter(Boolean);
     parts.push(`${d.name}, ${d.shortForecast}${temps.length ? `, ${temps.join(", ")}` : ""}.`);

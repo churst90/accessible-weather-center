@@ -1,4 +1,5 @@
 import type { Place } from "../types";
+import { cleanLabel } from "./placeName";
 
 const STORAGE_KEY = "awc.places.v1";
 
@@ -52,6 +53,8 @@ export class PlacesStore {
     return this.places.find((p) => p.id === id);
   }
 
+  /** Add a place, or bring a saved one up to date: what it doesn't say
+   *  (home, its name, what's switched on) stays as it was. */
   upsert(place: Place): void {
     // Adding a place before setup finished (e.g. the Favorites ZIP field)
     // counts as finishing setup — otherwise the placeholder would linger
@@ -61,65 +64,18 @@ export class PlacesStore {
       return;
     }
     const i = this.places.findIndex((p) => p.id === place.id);
-    if (i >= 0) this.places[i] = place;
+    if (i >= 0) this.places[i] = { ...this.places[i], ...place };
     else this.places.push(place);
     this.persist();
     this.notify();
   }
 
-  /** Turn warnings for one place on or off. */
-  setWatchAlerts(id: string, on: boolean): void {
+  /** Change some of what's kept about a place; one that's gone, or the
+   *  placeholder before setup, is left alone. */
+  patch(id: string, change: Partial<Omit<Place, "id" | "isHome">>): void {
     const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchAlerts: on };
-    this.persist();
-    this.notify();
-  }
-
-  setWatchDiscussions(id: string, on: boolean): void {
-    const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchDiscussions: on };
-    this.persist();
-    this.notify();
-  }
-
-  setWatchAfd(id: string, on: boolean): void {
-    const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchAfd: on };
-    this.persist();
-    this.notify();
-  }
-
-  setWatchOutlooks(id: string, on: boolean): void {
-    const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchOutlooks: on };
-    this.persist();
-    this.notify();
-  }
-
-  setWatchTropical(id: string, on: boolean): void {
-    const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchTropical: on };
-    this.persist();
-    this.notify();
-  }
-
-  setWatchRivers(id: string, on: boolean): void {
-    const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchRivers: on };
-    this.persist();
-    this.notify();
-  }
-
-  setWatchQuakes(id: string, on: boolean): void {
-    const i = this.places.findIndex((p) => p.id === id);
-    if (i < 0) return;
-    this.places[i] = { ...this.places[i], watchQuakes: on };
+    if (i < 0 || this.firstRun) return;
+    this.places[i] = { ...this.places[i], ...change };
     this.persist();
     this.notify();
   }
@@ -171,7 +127,10 @@ export class PlacesStore {
       if (!raw) return null;
       const parsed = JSON.parse(raw) as Place[];
       if (!Array.isArray(parsed) || parsed.length === 0) return null;
-      return parsed;
+      return parsed.map(({ label: stored, ...p }) => {
+        const label = cleanLabel(stored);
+        return label ? { ...p, label } : p;
+      });
     } catch {
       return null;
     }

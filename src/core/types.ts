@@ -15,6 +15,9 @@ export interface Place {
   name: string;
   state: string;
   coord: LatLon;
+  /** What the user calls it (N in Favorites), said in place of the town.
+   *  Say a place with placeName.ts, never `name` alone. */
+  label?: string;
   isHome?: boolean;
   /** Warnings here are told as well as home's. Off unless the user turns
    *  it on in Favorites (A); ignored for home, which is always watched. */

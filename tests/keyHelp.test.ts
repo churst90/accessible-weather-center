@@ -23,7 +23,7 @@ test("every place has its own list, and each list says how to get back", () => {
 // Shift+F1 and the Help dialog don't name.
 test("every letter Favorites handles is in its list", () => {
   const source = readFileSync("src/ui/mapnav/PlacesMode.tsx", "utf8");
-  const handled = new Set([...source.matchAll(/e\.key === "([a-z])"/g)].map((m) => m[1].toUpperCase()));
+  const handled = new Set([...source.matchAll(/(?:e\.key ===|letter:) "([a-z])"/g)].map((m) => m[1].toUpperCase()));
   assert.ok(handled.size >= 8, "found the handlers");
   const listed = new Set(KEY_LISTS.places.rows.flatMap((r) => r.keys.split(" or ")));
   for (const k of handled) assert.ok(listed.has(k), `${k} is missing from the Favorites keys`);

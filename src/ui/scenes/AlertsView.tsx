@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useReducedMotion } from "../useReducedMotion";
 import { alertIconSrc } from "../weatherscan/alertIcons";
 import { alertMotionText, motionPlace, withMotion } from "../../core/alerts/warningMotion";
+import { shortName } from "../../core/places/placeName";
 
 /** The unit's icon for the alert, or nothing. Decorative: the event name
  *  beside it is the text. A file that fails to load is dropped, not shown
@@ -49,7 +50,7 @@ export function AlertsView({ data }: { data: AlertsData }) {
   if (data.alerts.length === 0) {
     return (
       <SceneSection>
-        <p>No active alerts for {data.place.name}.</p>
+        <p>No active alerts for {shortName(data.place)}.</p>
       </SceneSection>
     );
   }

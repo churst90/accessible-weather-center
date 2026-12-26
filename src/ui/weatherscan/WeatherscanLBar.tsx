@@ -4,6 +4,7 @@ import { useReducedMotion } from "../useReducedMotion";
 import type { Observation, LatLon, WeatherAlert } from "../../core/types";
 import type { RainViewerClient } from "../../core/weather/RainViewerClient";
 import type { TrackedStorm } from "../../core/radar/StormTracker";
+import { fullName } from "../../core/places/placeName";
 
 /**
  * The Weatherscan V2 L-bar.
@@ -115,7 +116,7 @@ export function WeatherscanLBar({ place, observation, rainviewer, storms, alerts
   const clockText = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
   const o = observation;
-  const where = place ? [place.name, place.state].filter(Boolean).join(", ") : "";
+  const where = place ? fullName(place) : "";
 
   // The radar summary that stands in for the canvas. Deliberately a count and
   // a direction rather than a full walk — the Local Doppler scene is where

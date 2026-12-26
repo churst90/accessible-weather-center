@@ -99,12 +99,12 @@ export interface RiverNotice {
   floodStage: number | null;
 }
 
-/** The gauge, and the place when its name doesn't already say it:
+/** The gauge, and the place when the gauge's name doesn't already say it:
  *  "Indian Creek at Madison, near Huntsville, AL", but "Limestone Creek
  *  near Athens, close to Huntsville, AL", never "near" twice. */
 function where(n: RiverNotice): string {
   const name = n.gauge.name;
-  if (name.toLowerCase().includes(n.place.name.toLowerCase())) return name;
+  if (!n.place.label && name.toLowerCase().includes(n.place.name.toLowerCase())) return name;
   return `${name}, ${/ near /i.test(name) ? "close to" : "near"} ${placesText([n.place])}`;
 }
 

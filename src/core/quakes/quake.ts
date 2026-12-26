@@ -2,6 +2,7 @@ import type { LatLon, Place } from "../types";
 import { bearingDeg, haversineMiles } from "../radar/TileMath";
 import { formatLocalTime, formatLocalDateTime } from "../time";
 import * as said from "../said";
+import { fullName } from "../places/placeName";
 
 /**
  * Earthquakes, from the USGS's GeoJSON feeds and its event query
@@ -168,7 +169,7 @@ export function quakeAt(quake: Quake, place: Place): QuakeAt {
 
 /** "home" for home, else the place's name: "40 miles south of home". */
 function placeName(p: Place): string {
-  return p.isHome ? "home" : [p.name, p.state].filter(Boolean).join(", ");
+  return p.isHome ? "home" : fullName(p);
 }
 
 /** "22 miles south of home"; under a mile, "under a mile from home". */

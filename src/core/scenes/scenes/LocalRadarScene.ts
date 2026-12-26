@@ -11,6 +11,7 @@ import { stormViews } from "../../../radar/level3/views";
 import { TIER_TWO_RANK } from "../../../radar/level3/stormEvents";
 import type { RadarWording } from "../../../radar/level3/narrate";
 import { haversineMiles } from "../../radar/TileMath";
+import { shortName } from "../../places/placeName";
 
 /**
  * Live radar scene, backed by the StormScanner service. The scene is a
@@ -65,7 +66,7 @@ export class LocalRadarScene implements Scene<LocalRadarData> {
       capturedAt: snap.capturedAt,
       storms: snap.storms,
       change: snap.change,
-      summary: summarize(ctx.place.name, snap.storms),
+      summary: summarize(shortName(ctx.place), snap.storms),
       error: snap.lastError?.message ?? null
     };
     const radar = this.detections?.();
@@ -90,7 +91,7 @@ function summarize(placeName: string, storms: TrackedStorm[]): string {
 }
 
 export function speak(title: string, data: LocalRadarData): string {
-  const parts: string[] = [`${title} for ${data.place.name}.`];
+  const parts: string[] = [`${title} for ${shortName(data.place)}.`];
   if (data.storms.length === 0) {
     // Rain off the picture but a storm on the radars is still worth saying,
     // and then it isn't all clear.

@@ -3,6 +3,7 @@ import { bearingDeg, compassLong, destinationPoint, haversineMiles } from "../ra
 import { compass16 } from "../tropical/storm";
 import { formatLocalTime } from "../time";
 import type { StormAt } from "./stormTown";
+import { fullName } from "../places/placeName";
 
 /**
  * Where a warned storm is, and when it gets where you are.
@@ -339,11 +340,11 @@ export interface MotionPlace {
 }
 
 /** Home is "you"; anywhere else is told by name. */
-export function motionPlace(p: Pick<Place, "coord" | "name" | "state" | "isHome"> & { timeZone?: string | null }): MotionPlace {
+export function motionPlace(p: Pick<Place, "coord" | "name" | "state" | "label" | "isHome"> & { timeZone?: string | null }): MotionPlace {
   return {
     coord: p.coord,
     timeZone: p.timeZone,
-    name: p.isHome ? null : [p.name, p.state].filter(Boolean).join(", ")
+    name: p.isHome ? null : fullName(p)
   };
 }
 

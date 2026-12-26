@@ -1,5 +1,6 @@
 import type { ForecastPeriod, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { fullName } from "../../places/placeName";
 
 export interface OvernightForecastData {
   place: Place;
@@ -33,7 +34,7 @@ export class OvernightForecastScene implements Scene<OvernightForecastData> {
 function speak(data: OvernightForecastData): string {
   const { place, period } = data;
   if (!period) {
-    return `Tonight's forecast for ${place.name}, ${place.state} is not available.`;
+    return `Tonight's forecast for ${fullName(place)} is not available.`;
   }
-  return `Tonight's forecast for ${place.name}, ${place.state}. ${period.detailedForecast}`;
+  return `Tonight's forecast for ${fullName(place)}. ${period.detailedForecast}`;
 }

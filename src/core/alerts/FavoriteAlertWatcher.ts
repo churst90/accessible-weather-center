@@ -3,6 +3,7 @@ import type { WeatherService } from "../weather/WeatherService";
 import { AlertWatcher, type AlertUpdate, type FreshChange } from "./AlertWatcher";
 import { alertLevel, cueFor, interrupts, loudest } from "./alertLevel";
 import type { CueLevel } from "../../audio/alertCues";
+import { fullName } from "../places/placeName";
 
 /**
  * Warnings at favorite places, for the favorites the user has switched on.
@@ -78,7 +79,7 @@ export function favoriteAlerts(
 
 /** "Moore, OK", or "Moore, OK and Norman, OK", or "Moore, OK, Norman, OK and Edmond, OK". */
 export function placesText(places: readonly Place[]): string {
-  const names = places.map((p) => [p.name, p.state].filter(Boolean).join(", "));
+  const names = places.map((p) => fullName(p));
   if (names.length <= 1) return names[0] ?? "";
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }

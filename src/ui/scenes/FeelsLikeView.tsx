@@ -3,6 +3,7 @@ import { useArrowGrid } from "../../a11y/useArrowGrid";
 import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import * as said from "../../core/said";
 import { SceneSection, SpokenItem } from "./sceneSemantics";
+import { shortName } from "../../core/places/placeName";
 
 /**
  * Era-authentic Feels Like scene — two side-by-side hero temps
@@ -29,7 +30,7 @@ export function FeelsLikeView({ data }: { data: FeelsLikeData }) {
   const { index } = useArrowGrid(cells, 2, (c) => c.speech, announcer, actualF != null);
 
   if (actualF == null) {
-    return <SceneSection><p>Feels like information for {place.name} is not available.</p></SceneSection>;
+    return <SceneSection><p>Feels like information for {shortName(place)} is not available.</p></SceneSection>;
   }
 
   const driver = windChillActive ? "wind-chill" : heatIndexActive ? "heat-index" : "neutral";

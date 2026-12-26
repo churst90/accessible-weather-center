@@ -1,6 +1,7 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import { formatLocalTime } from "../../time";
+import { fullName } from "../../places/placeName";
 
 export interface PrecipHour {
   time: Date;
@@ -92,10 +93,10 @@ function speak(data: PrecipOutlookData): string {
   const { place, summary, hours } = data;
 
   if (hours.length === 0) {
-    return `Precipitation outlook for ${place.name}, ${place.state} is not available.`;
+    return `Precipitation outlook for ${fullName(place)} is not available.`;
   }
 
-  const parts: string[] = [`Precipitation outlook for ${place.name}, ${place.state}.`];
+  const parts: string[] = [`Precipitation outlook for ${fullName(place)}.`];
   // The summary is also the visible line, where "%" belongs.
   parts.push(summary.replace(/(\d)%/g, "$1 percent"));
 

@@ -1,5 +1,6 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { shortName } from "../../places/placeName";
 
 /**
  * Traffic scene. There's no free public traffic API that works out of
@@ -31,7 +32,7 @@ export class TrafficScene implements Scene<TrafficData> {
       id: this.id,
       title: this.title,
       data,
-      speech: `Traffic for ${ctx.place.name}. ${data.reason}`,
+      speech: `Traffic for ${shortName(ctx.place)}. ${data.reason}`,
       holdMs: this.defaultHoldMs,
       empty: !data.available,
     };

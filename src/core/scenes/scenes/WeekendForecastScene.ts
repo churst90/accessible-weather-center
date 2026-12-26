@@ -1,6 +1,7 @@
 import type { ForecastPeriod, Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
 import type { DayForecast } from "./ExtendedForecastScene";
+import { fullName } from "../../places/placeName";
 
 export interface WeekendForecastData {
   place: Place;
@@ -69,10 +70,10 @@ function speak(data: WeekendForecastData): string {
   const { place, periods, available } = data;
 
   if (!available) {
-    return `Weekend forecast for ${place.name}, ${place.state} is not yet available.`;
+    return `Weekend forecast for ${fullName(place)} is not yet available.`;
   }
 
-  const parts: string[] = [`Weekend forecast for ${place.name}, ${place.state}.`];
+  const parts: string[] = [`Weekend forecast for ${fullName(place)}.`];
 
   for (const period of periods) {
     parts.push(`${period.name}: ${period.detailedForecast}`);

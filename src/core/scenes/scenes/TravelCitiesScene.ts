@@ -1,8 +1,11 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { shortName, townName } from "../../places/placeName";
 
 export interface TravelCity {
+  /** As the user calls it, or the town. */
   name: string;
+  /** Empty for a place with a name of its own. */
   state: string;
   tempF: number | null;
   condition: string | null;
@@ -28,16 +31,18 @@ export class TravelCitiesScene implements Scene<TravelCitiesData> {
 
     const cities = await Promise.all(
       others.map(async (p): Promise<TravelCity> => {
+        const name = shortName(p);
+        const state = p.label ? "" : p.state;
         try {
           const obs = await ctx.weather.getObservation(p);
           return {
-            name: p.name,
-            state: p.state,
+            name,
+            state,
             tempF: obs?.temperatureF ?? null,
             condition: obs?.conditionText ?? null
           };
         } catch {
-          return { name: p.name, state: p.state, tempF: null, condition: null };
+          return { name, state, tempF: null, condition: null };
         }
       })
     );
@@ -58,11 +63,11 @@ function speak(data: TravelCitiesData): string {
   const parts: string[] = ["Travel cities."];
   for (const c of data.cities) {
     if (c.tempF != null && c.condition) {
-      parts.push(`${c.name}, ${c.state}: ${c.tempF} degrees, ${c.condition}.`);
+      parts.push(`${townName(c)}: ${c.tempF} degrees, ${c.condition}.`);
     } else if (c.tempF != null) {
-      parts.push(`${c.name}, ${c.state}: ${c.tempF} degrees.`);
+      parts.push(`${townName(c)}: ${c.tempF} degrees.`);
     } else {
-      parts.push(`${c.name}, ${c.state}: not available.`);
+      parts.push(`${townName(c)}: not available.`);
     }
   }
   return parts.join(" ");

@@ -292,18 +292,18 @@ test("warnings for a favorite are off until turned on, and the choice persists",
   assert.equal(store.byId(knox.id)!.watchAlerts, undefined, "a new favorite starts off");
   let notified = 0;
   store.subscribe(() => notified++);
-  store.setWatchAlerts(knox.id, true);
+  store.patch(knox.id, { watchAlerts: true });
   assert.equal(store.byId(knox.id)!.watchAlerts, true);
   assert.equal(notified, 1, "subscribers hear it, so the favorites watcher re-syncs");
   const saved = JSON.parse(map.get(KEY)!) as Place[];
   assert.equal(saved.find((p) => p.id === knox.id)!.watchAlerts, true);
-  store.setWatchAlerts(knox.id, false);
+  store.patch(knox.id, { watchAlerts: false });
   assert.equal(new PlacesStore(defaultPlaces()).byId(knox.id)!.watchAlerts, false, "restored off after a restart");
-  store.setWatchAlerts("nowhere", true);
+  store.patch("nowhere", { watchAlerts: true });
   assert.equal(notified, 2, "an unknown id changes nothing");
 });
 
-test("setWatchDiscussions is its own switch, kept across a restart", () => {
+test("watchDiscussions is its own switch, kept across a restart", () => {
   installStorage();
   const store = new PlacesStore(defaultPlaces());
   store.completeFirstRun(NASHVILLE);
@@ -311,16 +311,16 @@ test("setWatchDiscussions is its own switch, kept across a restart", () => {
   store.upsert(knox);
   let notified = 0;
   store.subscribe(() => notified++);
-  store.setWatchDiscussions(knox.id, true);
+  store.patch(knox.id, { watchDiscussions: true });
   assert.equal(store.byId(knox.id)!.watchDiscussions, true);
   assert.equal(store.byId(knox.id)!.watchAlerts, undefined, "warnings stay as they were");
   assert.equal(notified, 1);
   assert.equal(new PlacesStore(defaultPlaces()).byId(knox.id)!.watchDiscussions, true, "restored after a restart");
-  store.setWatchDiscussions("nowhere", true);
+  store.patch("nowhere", { watchDiscussions: true });
   assert.equal(notified, 1, "an unknown id changes nothing");
 });
 
-test("setWatchAfd is its own switch, home's too, kept across a restart", () => {
+test("watchAfd is its own switch, home's too, kept across a restart", () => {
   installStorage();
   const store = new PlacesStore(defaultPlaces());
   store.completeFirstRun(NASHVILLE);
@@ -328,15 +328,60 @@ test("setWatchAfd is its own switch, home's too, kept across a restart", () => {
   store.upsert(knox);
   let notified = 0;
   store.subscribe(() => notified++);
-  store.setWatchAfd(knox.id, true);
+  store.patch(knox.id, { watchAfd: true });
   const home = store.list().find((p) => p.isHome)!;
-  store.setWatchAfd(home.id, true);
+  store.patch(home.id, { watchAfd: true });
   assert.equal(store.byId(knox.id)!.watchAfd, true);
   assert.equal(store.byId(knox.id)!.watchDiscussions, undefined, "discussions stay as they were");
   assert.equal(notified, 2);
   const restored = new PlacesStore(defaultPlaces());
   assert.equal(restored.byId(knox.id)!.watchAfd, true, "restored after a restart");
   assert.equal(restored.byId(home.id)!.watchAfd, true);
-  store.setWatchAfd("nowhere", true);
+  store.patch("nowhere", { watchAfd: true });
   assert.equal(notified, 2, "an unknown id changes nothing");
+});
+
+test("a place's name is kept over a restart and when its ZIP is added again", () => {
+  installStorage();
+  const store = new PlacesStore(defaultPlaces());
+  store.completeFirstRun(NASHVILLE);
+  const knox: Place = { id: "zip_37902", name: "Knoxville", state: "TN", coord: { lat: 35.96, lon: -83.92 } };
+  store.upsert(knox);
+  store.patch(knox.id, { label: "Mom's house", watchAlerts: true });
+  store.upsert(knox);
+  assert.equal(store.byId(knox.id)!.label, "Mom's house");
+  assert.equal(store.byId(knox.id)!.watchAlerts, true, "the switches stay too");
+  assert.equal(new PlacesStore(defaultPlaces()).byId(knox.id)!.label, "Mom's house");
+  store.patch(knox.id, { label: undefined });
+  assert.equal("label" in new PlacesStore(defaultPlaces()).byId(knox.id)!, false, "cleared for good");
+});
+
+test("adding home's ZIP again leaves it home", () => {
+  installStorage();
+  const store = new PlacesStore(defaultPlaces());
+  store.completeFirstRun(NASHVILLE);
+  const home = store.list().find((p) => p.isHome)!;
+  const { isHome: _home, ...again } = home;
+  store.upsert(again);
+  assert.equal(store.byId(home.id)!.isHome, true);
+});
+
+test("a stored name that isn't text, or is far too long, is made safe", () => {
+  const map = installStorage();
+  map.set(KEY, JSON.stringify([
+    { ...NASHVILLE, isHome: true, label: 7 },
+    { ...NASHVILLE, id: "b", isHome: false, label: "  Lake   house  " },
+    { ...NASHVILLE, id: "c", isHome: false, label: "x".repeat(500) }
+  ]));
+  const [a, b, c] = new PlacesStore(defaultPlaces()).list();
+  assert.equal(a.label, undefined);
+  assert.equal(b.label, "Lake house");
+  assert.equal(c.label!.length, 40);
+});
+
+test("patching a place that was removed doesn't bring it back", () => {
+  const { store } = configured();
+  store.remove("b");
+  store.patch("b", { timeZone: "America/Chicago" });
+  assert.deepEqual(store.list().map((p) => p.id), ["a", "c"]);
 });

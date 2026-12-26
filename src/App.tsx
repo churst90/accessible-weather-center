@@ -84,6 +84,8 @@ import { MapNavView } from "./ui/mapnav/MapNavView";
 import { SettingsPanel } from "./ui/settings/SettingsPanel";
 
 import "./ui/weatherscan/weatherscan.css";
+import { fullName, shortName } from "./core/places/placeName";
+import type { Place } from "./core/types";
 
 /** How long after the window is back before music, radio and narration
  *  resume: room for the screen reader to say where focus is. */
@@ -296,7 +298,7 @@ export default function App() {
       void services.weather
         .ensureGrid(p)
         .then((ready) => {
-          if (ready.timeZone) services.places.upsert({ ...p, timeZone: ready.timeZone });
+          if (ready.timeZone) services.places.patch(p.id, { timeZone: ready.timeZone });
         })
         .catch(() => {
           // Allow a retry on the next list change — the fetch failed, the
@@ -806,7 +808,7 @@ export default function App() {
       } else if (scene.id === "current") {
         const data = scene.data as CurrentConditionsData;
         if (data.observation) {
-          script = composeCurrentConditions(data.observation, data.place.name, narrator, data.place.coord, teaseRadar());
+          script = composeCurrentConditions(data.observation, shortName(data.place), narrator, data.place.coord, teaseRadar());
           // Update the LDL section icon so it tracks the local condition.
           setLdlIconName(chooseIcon(data.observation.conditionText, true));
         }
@@ -818,31 +820,31 @@ export default function App() {
           // Ahead" clips. Visual day count (data.style) is independent.
           const narrationEra = data.style === "7-day" ? "7-day" : "5-day";
           // What the columns show, not all fourteen periods NWS sends.
-          script = composeExtendedForecast(data.shownPeriods, data.place.name, narrator, narrationEra, data.title);
+          script = composeExtendedForecast(data.shownPeriods, shortName(data.place), narrator, narrationEra, data.title);
         }
       } else if (scene.id === "hourly") {
         const data = scene.data as HourlyForecastData;
         if (data.hours.length > 0) {
-          script = composeHourlyForecast(data.hours, data.place.name, narrator, data.place.timeZone);
+          script = composeHourlyForecast(data.hours, shortName(data.place), narrator, data.place.timeZone);
         }
       } else if (scene.id === "radar") {
         radarTeased.current = false;
         script = composeRadar(narrator);
       } else if (scene.id === "alerts") {
         const data = scene.data as AlertsData;
-        script = composeAlerts(data.alerts, data.place.name, narrator, data.place.timeZone, { narratorClips: settings.narratorAlertClips });
+        script = composeAlerts(data.alerts, shortName(data.place), narrator, data.place.timeZone, { narratorClips: settings.narratorAlertClips });
       } else if (scene.id === "localforecast") {
         const data = scene.data as LocalForecastData;
         if (data.periods.length > 0) {
-          script = composeLocalForecast(data.periods, data.place.name, narrator, teaseRadar());
+          script = composeLocalForecast(data.periods, shortName(data.place), narrator, teaseRadar());
         }
       } else if (scene.id === "overnight") {
         const data = scene.data as OvernightForecastData;
-        script = composeOvernightForecast(data.period ?? null, data.place.name, narrator);
+        script = composeOvernightForecast(data.period ?? null, shortName(data.place), narrator);
       } else if (scene.id === "weekend") {
         const data = scene.data as WeekendForecastData;
         if (data.periods.length > 0) {
-          script = composeWeekendForecast(data.periods, data.place.name, narrator);
+          script = composeWeekendForecast(data.periods, shortName(data.place), narrator);
         }
       } else {
         // All other scenes: play a scene intro clip if available
@@ -980,7 +982,7 @@ export default function App() {
         }
       }
 
-      const where = home ? [home.name, home.state].filter(Boolean).join(", ") : null;
+      const where = home ? fullName(home) : null;
       // An update that changed nothing the user acts on: same event, no
       // rise in the threat, no later end. Said once, politely, with no sound,
       // so a warning reissued every half hour does not sound like a new one
@@ -1078,7 +1080,7 @@ export default function App() {
           // there, and the warning may cover more than one favorite.
           const at = f.alert.motion ? nearestPlace(f.alert.motion, f.places) : undefined;
           const motion = fresh && at
-            ? alertMotionText(f.alert, { coord: at.coord, timeZone: at.timeZone, name: [at.name, at.state].filter(Boolean).join(", ") }, new Date())
+            ? alertMotionText(f.alert, { coord: at.coord, timeZone: at.timeZone, name: fullName(at) }, new Date())
             : null;
           void services.announcer.announce(
             fresh ? withMotion(`${text}. ${f.alert.headline}`, motion) : `${text}.`, "polite", { keep: true });
@@ -1852,7 +1854,7 @@ export default function App() {
           : viewMode === "sky" ? "Tonight's Sky"
           : event.scene?.title ?? "Loading"
         }
-        scenePlace={viewMode === "scenes" ? (event.scene?.data as { place?: { name: string } } | undefined)?.place?.name : undefined}
+        scenePlace={viewMode === "scenes" ? sceneShortName(event.scene?.data) : undefined}
         alertCount={alertCount}
         statusHint={!audioStarted ? "Press any key to start audio" : undefined}
         severeInterrupt={event.interrupted}
@@ -1896,7 +1898,7 @@ export default function App() {
           event.scene?.id !== "radar" ? (
             <Ws4000Footer
               observation={chromeObs}
-              placeName={(placesList.find((p) => p.isHome) ?? placesList[0])?.name ?? null}
+              placeName={homeShortName(placesList)}
               monthToDatePrecipIn={monthPrecipIn}
             />
           ) : undefined
@@ -1907,7 +1909,7 @@ export default function App() {
           getDevice(activeThemeId).capabilities.lot8s && viewMode === "scenes"
             ? (scene) => (
                 <Lot8sFrame
-                  placeName={(placesList.find((p) => p.isHome) ?? placesList[0])?.name ?? null}
+                  placeName={homeShortName(placesList)}
                   rundown={services.scheduler.upcoming(2)}
                 >
                   {scene}
@@ -1940,7 +1942,7 @@ export default function App() {
               services.places.setHome(place.id);
               services.announcer.cancel();
               void services.announcer.announce(
-                `${place.name}, ${place.state} is now home. Returning to scenes.`,
+                `${fullName(place)} is now home. Returning to scenes.`,
                 "ui"
               );
               setViewMode("scenes");
@@ -2044,6 +2046,17 @@ export default function App() {
       />
     </AnnouncerContext.Provider>
   );
+}
+
+/** The scene's place as its header names it, for the scenes that have one. */
+function sceneShortName(data: unknown): string | undefined {
+  const place = (data as { place?: Place } | undefined)?.place;
+  return place && shortName(place);
+}
+
+function homeShortName(places: readonly Place[]): string | null {
+  const home = places.find((p) => p.isHome) ?? places[0];
+  return home ? shortName(home) : null;
 }
 
 const CONTRAST_QUERIES = ["(prefers-contrast: more)", "(forced-colors: active)"];

@@ -15,6 +15,7 @@ import { formatLocalTime } from "../../core/time";
 import { SaidValue, SceneSection } from "./sceneSemantics";
 import * as said from "../../core/said";
 import type { Said } from "../../core/said";
+import { shortName } from "../../core/places/placeName";
 
 /**
  * Storm Scanner view. Renders a TV-style radar map (decorative) alongside
@@ -101,7 +102,7 @@ export function LocalRadarView({
           {/* The caption names the table; an aria-label would hide it. The
               arrow-key hint is the visible line above. */}
           <table className="ws-readout-table">
-            <caption className="sr-only">Detected storms near {data.place.name}, closest first</caption>
+            <caption className="sr-only">Detected storms near {shortName(data.place)}, closest first</caption>
             <thead>
               <tr>
                 <th scope="col">#</th>

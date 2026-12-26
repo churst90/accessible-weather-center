@@ -4,6 +4,7 @@ import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { WeatherIcon, chooseIcon } from "../weatherscan/WeatherIcon";
 import { SaidValue, SceneSection } from "./sceneSemantics";
 import * as said from "../../core/said";
+import { townName } from "../../core/places/placeName";
 
 /**
  * Era-authentic Travel Cities — table of cities with an icon column, temp
@@ -75,7 +76,7 @@ export function TravelCitiesView({ data }: { data: TravelCitiesData }) {
                 >
                   <div className="ws-travel-name">
                     <span className="ws-travel-city">{city.name}</span>
-                    <span className="ws-travel-state">{city.state}</span>
+                    {city.state && <span className="ws-travel-state">{city.state}</span>}
                   </div>
                 </th>
                 <td
@@ -110,7 +111,7 @@ function describe(c: { city: TravelCity; kind: "name" | "temp" | "cond" }): stri
   const temp = c.city.tempF != null ? `${c.city.tempF} degrees` : "temperature unknown";
   const cond = c.city.condition ?? "conditions unknown";
   switch (c.kind) {
-    case "name": return `${c.city.name}, ${c.city.state}.`;
+    case "name": return `${townName(c.city)}.`;
     case "temp": return `${c.city.name}: ${temp}.`;
     case "cond": return `${c.city.name}: ${cond}.`;
   }

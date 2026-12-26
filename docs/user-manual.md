@@ -217,6 +217,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. In the desktop app `Ctrl
 - `H` — turn hurricanes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `H` on home says how it's set. The list reads "hurricanes on". See [Hurricanes](#hurricanes).
 - `R` — turn river floods on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `R` on home says how it's set. The list reads "river floods on". See [River and coastal floods](#river-and-coastal-floods).
 - `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
+- `N` — give the selected place a name of your own, such as "Mom's house", up to 40 characters. The list then reads *"Mom's house, Norman, OK"*, and the scenes, alerts, notifications and maps say *"Mom's house"* where they said the town. Home can have one too. Leave the field empty and save to go back to the town's name. Two places can't share a name.
 - `Delete` or `Backspace` — remove the selected place.
 
 Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. Nothing is left watching your old one.

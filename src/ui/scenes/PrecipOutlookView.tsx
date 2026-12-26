@@ -4,6 +4,7 @@ import { useAnnouncer } from "../../a11y/AnnouncerContext";
 import { formatLocalTime } from "../../core/time";
 import { SaidValue, SceneSection } from "./sceneSemantics";
 import * as said from "../../core/said";
+import { shortName } from "../../core/places/placeName";
 
 export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
   const { place, hours, summary } = data;
@@ -19,7 +20,7 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
   );
 
   if (hours.length === 0) {
-    return <SceneSection><p>Precipitation outlook for {place.name} is not available.</p></SceneSection>;
+    return <SceneSection><p>Precipitation outlook for {shortName(place)} is not available.</p></SceneSection>;
   }
 
   return (
@@ -31,7 +32,7 @@ export function PrecipOutlookView({ data }: { data: PrecipOutlookData }) {
         Up and down arrows to walk through hours.
       </p>
       <table className="ws-readout-table">
-        <caption className="sr-only">Hourly precipitation outlook for {place.name}</caption>
+        <caption className="sr-only">Hourly precipitation outlook for {shortName(place)}</caption>
         <thead>
           <tr>
             <th scope="col">Time</th>

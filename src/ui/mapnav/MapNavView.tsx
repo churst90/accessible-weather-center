@@ -44,6 +44,7 @@ import { layerWord, mapLayerFrom, mapLayerTime, type RadarMapLayer } from "../..
 import {
   REPORTS_LOADING_TEXT, StormReportsPanel, reportsCountText, reportsEmptyText, reportsTroubleText
 } from "./StormReportsMode";
+import { fullName, shortName } from "../../core/places/placeName";
 
 /**
  * Map Navigation view — a dedicated mode for spatially exploring weather
@@ -206,7 +207,7 @@ export function MapNavView({
   radarStormsRef.current = radarStorms;
   const replay = useReplayMode({
     announcer, settings, active, inMode: active && mode === "replay", panelRef, io: replayIO, mosaic, lightning, onBusy: onReplayBusy,
-    endNote: () => `The map is back on ${place.name}, and the Grid Explorer on ${LAYER_NAME[layerReaderRef.current!.layer]}.`
+    endNote: () => `The map is back on ${shortName(place)}, and the Grid Explorer on ${LAYER_NAME[layerReaderRef.current!.layer]}.`
   });
   const replayRef = useRef(replay);
   replayRef.current = replay;
@@ -268,7 +269,7 @@ export function MapNavView({
   const home: Place = useMemo(
     () =>
       replaySession
-        ? { ...place, id: `replay-${replaySession.event.id}`, name: replaySession.event.place.name, coord: replaySession.event.place.coord, timeZone: replaySession.event.timeZone }
+        ? { ...place, id: `replay-${replaySession.event.id}`, name: replaySession.event.place.name, label: undefined, coord: replaySession.event.place.coord, timeZone: replaySession.event.timeZone }
         : place,
     [place, replaySession]
   );
@@ -286,7 +287,7 @@ export function MapNavView({
   /** The replay told as the Grid's own, once a replay: what L leaves out, and that live alerts still speak. */
   const replayGridToldRef = useRef<ReplaySession | null>(null);
   /** Where the map is centered, and a replay's time: what the mosaic is read for. */
-  const mapView: MapView = { center: home.coord, name: home.name, ...(replaySession ? { time: replaySession.time } : {}) };
+  const mapView: MapView = { center: home.coord, name: shortName(home), ...(replaySession ? { time: replaySession.time } : {}) };
   /** The layer drawn on the map, in every mode: the reader's, as of this render. */
   const mapLayer = reader.picture(mapView);
   /** Why the map draws no mosaic layer, when it won't; kept the same object while its words are. */
@@ -1029,7 +1030,7 @@ export function MapNavView({
     // The storms are counted from the radars, and said to be waiting or old
     // when they are, never as if they were now.
     announcer.announce(
-      `Map navigation for ${place.name}. ${radarStormsRef.current.countText()} ` +
+      `Map navigation for ${shortName(place)}. ${radarStormsRef.current.countText()} ` +
       `${alertCount} alert${alertCount === 1 ? "" : "s"}` +
       (dCount > 0 ? `, ${dCount} discussion${dCount === 1 ? "" : "s"}. ` : ". ") +
       `Currently in ${MODE_LABELS[mode]} mode. Page Down or Page Up to switch modes. ` +
@@ -1102,7 +1103,7 @@ export function MapNavView({
     (mode === "replay" && replay.panelEmpty);
 
   return (
-    <section aria-label={`Map navigation for ${place.name}`}>
+    <section aria-label={`Map navigation for ${shortName(place)}`}>
       <RadarMapCanvas
         center={home.coord}
         storms={replaySession ? NO_STORMS : storms}
@@ -1410,7 +1411,7 @@ function noQuakesText(radiusMi: number): string {
 /** "Couldn't reach the US Geological Survey for home and Moore, OK, so their
  *  earthquakes aren't listed." */
 function missedText(missed: readonly Place[]): string {
-  const names = missed.map((p) => (p.isHome ? "home" : [p.name, p.state].filter(Boolean).join(", ")));
+  const names = missed.map((p) => (p.isHome ? "home" : fullName(p)));
   const list = names.length <= 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return `Couldn't reach the US Geological Survey for ${list}, so ${missed.length === 1 ? "its" : "their"} earthquakes aren't listed.`;
 }
@@ -1502,7 +1503,7 @@ function GridNavPanel({
       <p style={{ color: "var(--ws-text-dim)", margin: "0 0 12px" }}>
         <span id="mapnav-grid-hint">
           Arrow keys move the cursor; left and right bracket change how far.{" "}
-          {replay ? `Home returns to ${place.name}.` : "Home returns to your location."} L or Shift+L changes the radar
+          {replay ? `Home returns to ${shortName(place)}.` : "Home returns to your location."} L or Shift+L changes the radar
           layer. Enter says everything here.
         </span>{" "}
         Each press moves {stepMi} mile{stepMi === 1 ? "" : "s"}.
@@ -1543,7 +1544,7 @@ function GridNavPanel({
 
         {/* From home */}
         <div className="ws-map-nav-grid-row">
-          <dt className="ws-map-nav-grid-label">From {place.name}</dt>
+          <dt className="ws-map-nav-grid-label">From {shortName(place)}</dt>
           <dd className="ws-map-nav-grid-value">
             {describeRelativePosition(cursor, place.coord)}
           </dd>
@@ -1823,7 +1824,7 @@ function describeRelativePosition(a: LatLon, b: LatLon): string {
  */
 function positionPhrase(cursor: LatLon, place: Place): string {
   const rel = describeRelativePosition(cursor, place.coord);
-  return rel === "At home" ? `At ${place.name}` : `${rel} of ${place.name}`;
+  return rel === "At home" ? `At ${shortName(place)}` : `${rel} of ${shortName(place)}`;
 }
 
 /** The one fact a reverse geocode adds that the keypress couldn't know. */

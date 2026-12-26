@@ -1,5 +1,6 @@
 import type { Place } from "../../types";
 import type { Scene, SceneContext, RenderedScene } from "../Scene";
+import { fullName } from "../../places/placeName";
 
 export interface FeelsLikeData {
   place: Place;
@@ -58,10 +59,10 @@ function speak(data: FeelsLikeData): string {
   const { place, actualF, feelsLikeF, advisory } = data;
 
   if (actualF == null) {
-    return `Feels like information for ${place.name}, ${place.state} is not available.`;
+    return `Feels like information for ${fullName(place)} is not available.`;
   }
 
-  const parts: string[] = [`Feels like conditions for ${place.name}, ${place.state}.`];
+  const parts: string[] = [`Feels like conditions for ${fullName(place)}.`];
   parts.push(`Actual temperature ${actualF} degrees.`);
 
   if (feelsLikeF != null && feelsLikeF !== actualF) {

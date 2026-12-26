@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Place } from "../../core/types";
 import type { AnnouncementQueue } from "../../a11y/AnnouncementQueue";
 import { isModalOpen } from "../../a11y/modality";
-import { placeLabel, type SkyReport, type SkySection } from "../../core/sky/SkyService";
+import type { SkyReport, SkySection } from "../../core/sky/SkyService";
+import { fullName } from "../../core/places/placeName";
 
 interface Props {
   places: readonly Place[];
@@ -96,7 +97,7 @@ export function SkyReader({ places, sky, announcer, active, first, onIntroduced 
     let live = true;
     setLoad({ status: "loading" });
     move({ s: 0, u: -1 });
-    announcer.announce(`Loading tonight's sky for ${placeLabel(place)}.`, "ui");
+    announcer.announce(`Loading tonight's sky for ${fullName(place)}.`, "ui");
     sky.report(place).then(
       (report) => {
         if (!live) return;
@@ -104,14 +105,14 @@ export function SkyReader({ places, sky, announcer, active, first, onIntroduced 
         const keys = firstRef.current ? ` ${SKY_KEYS}` : "";
         const where = listRef.current.length > 1 ? `, ${placeIdxRef.current + 1} of ${listRef.current.length}` : "";
         const s0 = report.sections[0];
-        announcer.announce(`Tonight's sky for ${placeLabel(place)}${where}.${keys} ${s0 ? arrival(s0, 0, report.sections.length) : ""}`.trim(), "ui");
+        announcer.announce(`Tonight's sky for ${fullName(place)}${where}.${keys} ${s0 ? arrival(s0, 0, report.sections.length) : ""}`.trim(), "ui");
         if (firstRef.current) onIntroduced?.();
         firstRef.current = false;
       },
       () => {
         if (!live) return;
         setLoad({ status: "error" });
-        announcer.announce(`Couldn't work out tonight's sky for ${placeLabel(place)}. Enter to try again.`, "ui");
+        announcer.announce(`Couldn't work out tonight's sky for ${fullName(place)}. Enter to try again.`, "ui");
       }
     );
     return () => {
@@ -146,9 +147,9 @@ export function SkyReader({ places, sky, announcer, active, first, onIntroduced 
         e.preventDefault();
         const next = placeIdxRef.current + (e.key === "PageDown" || e.key === "]" ? 1 : -1);
         if (ps.length <= 1) {
-          say(`Only ${placeLabel(ps[0])} is listed. To add places, press M from the scenes for Favorites.`);
+          say(`Only ${fullName(ps[0])} is listed. To add places, press M from the scenes for Favorites.`);
         } else if (next < 0 || next >= ps.length) {
-          say(`${placeLabel(ps[placeIdxRef.current])}, ${placeIdxRef.current + 1} of ${ps.length}.`);
+          say(`${fullName(ps[placeIdxRef.current])}, ${placeIdxRef.current + 1} of ${ps.length}.`);
         } else {
           setPlaceIdx(next);
         }
@@ -232,13 +233,13 @@ export function SkyReader({ places, sky, announcer, active, first, onIntroduced 
       {list.length === 0 ? (
         <p className="ws-map-nav-empty">Set a home location first: tonight's sky is worked out for your places.</p>
       ) : load.status === "loading" ? (
-        <p className="ws-map-nav-empty">Loading tonight's sky{place ? ` for ${placeLabel(place)}` : ""}.</p>
+        <p className="ws-map-nav-empty">Loading tonight's sky{place ? ` for ${fullName(place)}` : ""}.</p>
       ) : load.status === "error" ? (
-        <p className="ws-map-nav-empty">Couldn't work out tonight's sky{place ? ` for ${placeLabel(place)}` : ""}. Press Enter to try again.</p>
+        <p className="ws-map-nav-empty">Couldn't work out tonight's sky{place ? ` for ${fullName(place)}` : ""}. Press Enter to try again.</p>
       ) : (
         <article className="ws-afd-text" aria-labelledby="sky-title">
           <header className="ws-afd-head">
-            <h3 id="sky-title" className="ws-afd-title">Tonight's sky, {placeLabel(load.report.place)}</h3>
+            <h3 id="sky-title" className="ws-afd-title">Tonight's sky, {fullName(load.report.place)}</h3>
             <p className="ws-afd-meta">
               Worked out for this place's latitude and longitude. Clouds from the National Weather Service, the aurora
               forecast from NOAA's Space Weather Prediction Center, the space station's orbit from CelesTrak.

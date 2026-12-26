@@ -23,13 +23,10 @@ function setup(places: Place[]) {
   const other: string[] = [];
   const announcer = { announce: (t: string) => { said.push(t); } } as unknown as AnnouncementQueue;
   const store = {
-    setWatchRivers: (id: string, on: boolean) => { toggled.push([id, on]); },
-    setWatchTropical: () => { other.push("tropical"); },
-    setWatchOutlooks: () => { other.push("outlooks"); },
-    setWatchQuakes: () => { other.push("quakes"); },
-    setWatchDiscussions: () => { other.push("discussions"); },
-    setWatchAlerts: () => { other.push("alerts"); },
-    setWatchAfd: () => { other.push("afd"); },
+    patch: (id: string, change: Partial<Place>) => {
+      if (change.watchRivers !== undefined) toggled.push([id, change.watchRivers]);
+      other.push(...Object.keys(change).filter((k) => k !== "watchRivers"));
+    },
     upsert: () => {},
     remove: () => {}
   } as unknown as PlacesStore;

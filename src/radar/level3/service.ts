@@ -66,6 +66,7 @@ import { STORMS_WITHIN_MI } from "../glm/stormLightning";
 import type { ProbSevereCheck } from "../probsevere/chances";
 import type { CueLevel } from "../../audio/alertCues";
 import { whereLine, type VoiceLine } from "../../audio/voiceLines";
+import { shortName } from "../../core/places/placeName";
 
 /** Scans landing within this of the first are told together. */
 export const BATCH_MS = 3_000;
@@ -544,7 +545,7 @@ export function narrationPlaces(list: readonly Place[]): NarrationPlace[] {
   const home = list.find((p) => p.isHome) ?? list[0];
   if (!home) return [];
   const favorites = list.filter((p) => p !== home);
-  return [home, ...favorites].map((p) => ({ name: p.name, coord: p.coord, timeZone: p.timeZone, isHome: p === home }));
+  return [home, ...favorites].map((p) => ({ name: shortName(p), coord: p.coord, timeZone: p.timeZone, isHome: p === home }));
 }
 
 function nearestMi(a: StormAnnouncement, places: readonly NarrationPlace[]): number {

@@ -50,7 +50,7 @@ test("a narrator with no clips is all text, naming the place", () => {
   for (const n of ["amy-bargeron", "chandler", "silent"] as NarratorId[]) {
     const s = composeCurrentConditions(obs({ windSpeedMph: 10, windDirDeg: 270 }), "Testville", n);
     assert.ok(!s.some((g) => g.clip && /Temps|CC_|Wind/.test(g.clip.src)), `${n}: no data clips`);
-    assert.ok(s.some((g) => g.fallbackText === "Currently in Testville, the temperature is"), n);
+    assert.ok(s.some((g) => g.fallbackText === "Current conditions for Testville: the temperature is"), n);
     assert.ok(s.some((g) => g.fallbackText === "30 degrees"), n);
     assert.ok(s.some((g) => g.fallbackText === "Wind west at 10 miles per hour."), n);
     const calm = composeCurrentConditions(obs({ windSpeedMph: 0 }), "Testville", n);
