@@ -47,6 +47,9 @@ files:
 # on purpose — see the note above.
 extraResources: []
 
+# Signs the Mac app without a certificate; does nothing on the others.
+afterPack: ./scripts/sign-mac.mjs
+
 win:
   target:
     - target: nsis
@@ -81,9 +84,10 @@ mac:
       arch: [x64, arm64]
   category: public.app-category.weather
   artifactName: ${productName}-${version}-macos-${arch}.${ext}
-  # No Apple Developer certificate, so builds are unsigned and unnotarized.
-  # macOS will refuse to open them on first launch until the user clears the
-  # quarantine flag — the README documents the exact command.
+  # No Apple Developer certificate, so builds are signed only ad hoc, by
+  # scripts/sign-mac.mjs, and not notarized. macOS will refuse to open them on
+  # first launch until the user clears the quarantine flag — the README
+  # documents the exact command. null stops electron-builder's own signing.
   identity: null
 
 dmg:
