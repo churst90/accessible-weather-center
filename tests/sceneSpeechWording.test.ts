@@ -29,10 +29,21 @@ test("each alert leads with what to do, and NWS's ratings come last", async () =
     alert("Tornado Warning", { description: "...TORNADO EMERGENCY FOR MOORE..." }),
     alert("Wind Advisory", { severity: "Moderate", certainty: "Likely", urgency: "Expected" })
   ]);
-  assert.match(s, /^2 active alerts for Moore\. Emergency: Tornado Warning, until 3:15 PM\./);
-  assert.match(s, /Advisory: Wind Advisory, until 3:15 PM\./);
+  assert.match(s, /^2 active alerts for Moore\. Emergency: Tornado Warning, until .*3:15 PM CDT\./);
+  assert.match(s, /Advisory: Wind Advisory, until .*3:15 PM CDT\./);
   assert.match(s, /NWS Norman OK\. NWS rates it severity Extreme, urgency Immediate, certainty Observed\./);
   assert.doesNotMatch(s, /\.\./, "the headline's own period is not doubled");
+});
+
+test("an alert ends when the hazard does, with the day, not when NWS's message lapses", async () => {
+  const at = (h: number) => new Date(Date.now() + h * 3_600_000);
+  const day = at(48).toLocaleDateString([], { weekday: "long", timeZone: "America/Chicago" });
+  const s = await speech([
+    alert("Winter Storm Warning", { expires: at(1), ends: at(48) }),
+    alert("Flood Warning", { expires: at(1), ends: null, untilFurtherNotice: true })
+  ]);
+  assert.match(s, new RegExp(`Winter Storm Warning, until ${day},? (at )?\\d+:\\d\\d [AP]M C[SD]T\\.`));
+  assert.match(s, /Flood Warning, until further notice\./);
 });
 
 test("where the storm is follows the headline, told at the place by name; a cancellation has none", async () => {

@@ -171,8 +171,12 @@ export interface WeatherAlert {
   effective: Date;
   expires: Date;
   /** When the hazard itself ends. Unlike `expires`, which is when this
-   *  message lapses and moves with every reissue. Null: until further notice. */
+   *  message lapses and moves with every reissue. Null when NWS gives none. */
   ends?: Date | null;
+  /** The alert's own code says it has no set end, as a river flood warning's
+   *  often does. A statement with no code has no `ends` either, but does
+   *  end, at `expires`. */
+  untilFurtherNotice?: boolean;
   /** Ids of the earlier messages this one updates or replaces. */
   references?: string[];
   /** CAP message type: "Alert", "Update", "Cancel", ... */

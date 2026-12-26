@@ -387,6 +387,7 @@ export class NwsClient {
         effective: new Date(p.effective),
         expires: new Date(p.expires),
         ends: p.ends ? new Date(p.ends) : null,
+        untilFurtherNotice: !p.ends && /-000000T0000Z\/$/.test(p.parameters?.VTEC?.[0]?.trim() ?? ""),
         references: (p.references ?? []).map((r) => r.identifier),
         messageType: p.messageType ?? undefined,
         threatTags: threatTags(p.parameters),

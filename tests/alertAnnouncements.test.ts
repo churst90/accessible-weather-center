@@ -169,7 +169,7 @@ test("the spoken summary counts the alerts and reads each one", () => {
   const one = composeAlerts([alert("Tornado Watch")], "Testville", "allan-jackson", "UTC");
   const text = one.map((s) => s.fallbackText);
   assert.ok(text.includes("1 active alert for Testville."), text.join(" | "));
-  assert.ok(text.some((t) => /^Tornado Watch\. Severity Severe, urgency Expected, expires .+\. Tornado Watch in effect\.$/.test(t)));
+  assert.ok(text.some((t) => /^Tornado Watch\. Severity Severe, urgency Expected, until .+\. Tornado Watch in effect\.$/.test(t)));
   const two = composeAlerts([alert("Tornado Watch"), alert("Flood Watch")], "Testville", "allan-jackson");
   assert.ok(two.some((s) => s.fallbackText === "2 active alerts for Testville."));
   assert.deepEqual(

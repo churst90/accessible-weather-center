@@ -17,7 +17,6 @@ All notable changes to this project will be documented in this file.
 - **Weather Radio picks the nearest station by distance**, not by matching the town's name, which could choose the wrong state's; and it follows home when you change it.
 - The number keys work on French keyboards, where the number row types symbols.
 - Adding a ZIP you already have no longer resets that place: home stayed listed but was no longer home, and a favorite lost its switches.
-- **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
 - **The tray icon is named after the app.** MATE's tray read it as *"chrome_status_icon_1"*; with the newer Electron its id is *"Accessible Weather Center_status_icon_1"*. Since the id has the name, the tooltip on Linux no longer repeats it: *"No alerts"*, *"Tornado Warning in effect"*.
 
 ### Changed
@@ -26,6 +25,17 @@ All notable changes to this project will be documented in this file.
 - **macOS 13 or later is now needed** (before: macOS 11). Windows still needs 10 or later.
 - **The Mac app is signed, without an Apple certificate** (`scripts/sign-mac.mjs`). With the newer Electron, macOS refuses notifications from an app that isn't signed. In a test on macOS 26, it accepted them from the signed app and refused them from the unsigned one. macOS asks for permission the first time. The quarantine step on first launch is still needed.
 - In a Wayland session the app now runs as a native Wayland app, not through X11. Untested.
+
+## [0.21.1] — 2026-12-26
+
+When an alert really ends, and Orca staying out of the closed window.
+
+### Fixed
+
+- **Alerts say when the hazard ends, not when the message about it lapses.** The Active Alerts screen, its narration and Map Navigation's alert list and details gave the time NWS's message expires, which is often hours or days before the hazard is over, and gave it with no day. They now use the hazard's own end, with the day when it isn't today and the time zone, as notifications already did (`untilText` in `core/alerts/alertToast.ts`). On 26 December, 385 of 577 alerts nationwide ended more than an hour later than the app said.
+- **An alert with no set end says "until further notice".** A river flood warning often has none, and the app, its notifications included, gave the message's expiry as if it were the end. It goes by the end time in the alert's VTEC code.
+- Map Navigation's alert list says when each alert ends as you arrow through it; before, that was only on screen.
+- **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
 
 ## [0.21.0] — 2026-12-24
 
