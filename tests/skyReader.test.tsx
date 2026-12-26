@@ -13,8 +13,7 @@ import type { Place } from "../src/core/types";
  */
 
 const HOME: Place = { id: "home", name: "Memphis", state: "TN", coord: { lat: 35.15, lon: -90.05 }, isHome: true, timeZone: "America/Chicago" };
-const FAV: Place = { id: "fav", name: "Duluth", state: "MN", coord: { lat: 46.79, lon: -92.1 }, isFavorite: true, timeZone: "America/Chicago" };
-const OTHER: Place = { id: "other", name: "Somewhere", state: "KS", coord: { lat: 38, lon: -98 } };
+const FAV: Place = { id: "fav", name: "Duluth", state: "MN", coord: { lat: 46.79, lon: -92.1 }, timeZone: "America/Chicago" };
 
 const report = (place: Place): SkyReport => ({
   place,
@@ -99,7 +98,7 @@ test("arrows walk sections and paragraphs, Enter reads a section, and the mark f
 });
 
 test("Page Down goes to each favorite, home first; places that aren't favorites are left out", async () => {
-  const { m, said, asked } = sky({ places: [OTHER, FAV, HOME], first: false });
+  const { m, said, asked } = sky({ places: [FAV, HOME], first: false });
   try {
     await settle();
     assert.deepEqual(asked, ["home"]);

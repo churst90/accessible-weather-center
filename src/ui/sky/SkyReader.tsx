@@ -29,7 +29,7 @@ const unitId = (s: number, u: number) => (u < 0 ? `sky-s${s}` : `sky-s${s}-u${u}
 
 /** Home first, then the favorites. */
 function skyPlaces(places: readonly Place[]): Place[] {
-  return [...places.filter((p) => p.isHome), ...places.filter((p) => !p.isHome && p.isFavorite)];
+  return [...places.filter((p) => p.isHome), ...places.filter((p) => !p.isHome)];
 }
 
 export const SKY_KEYS =

@@ -155,9 +155,9 @@ test("nothing is told after stopping, and a radar watched again is summed up aga
   assert.match(h.news[1].summary!, /^Paducah radar/);
 });
 
-test("the places told from are home, then favorites; others aren't", () => {
+test("the places told from are home, then every favorite", () => {
   const place = (id: string, extra: Partial<Place>): Place => ({ id, name: id, state: "KY", coord: { lat: 37, lon: -88 }, ...extra });
-  const list = [place("Paducah", { isFavorite: true }), place("Mayfield", { isHome: true, timeZone: "America/Chicago" }), place("Looked up", {})];
+  const list = [place("Paducah", {}), place("Mayfield", { isHome: true, timeZone: "America/Chicago" })];
   assert.deepEqual(narrationPlaces(list).map((p) => [p.name, p.isHome, p.timeZone]), [
     ["Mayfield", true, "America/Chicago"],
     ["Paducah", false, undefined]

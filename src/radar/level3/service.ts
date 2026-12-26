@@ -543,7 +543,7 @@ export function heardNews(news: RadarNews, on: { detections: boolean; lightning:
 export function narrationPlaces(list: readonly Place[]): NarrationPlace[] {
   const home = list.find((p) => p.isHome) ?? list[0];
   if (!home) return [];
-  const favorites = list.filter((p) => p !== home && p.isFavorite);
+  const favorites = list.filter((p) => p !== home);
   return [home, ...favorites].map((p) => ({ name: p.name, coord: p.coord, timeZone: p.timeZone, isHome: p === home }));
 }
 
