@@ -46,6 +46,7 @@
  * is read every PROBSEVERE_MS while a storm is within LIGHTNING_STORM_MI of
  * a place, and its chances told as storm news, held to "How much to tell".
  */
+import { radarsForPlaces } from "./sites";
 import { haversineMiles } from "../../core/radar/TileMath";
 import { beamHeightFt, roundBeamFt } from "../../core/radar/beam";
 import { messageAnnouncement, messageToast, type RadarMessage } from "../outages/radarMessages";
@@ -178,6 +179,8 @@ export class RadarNarrationService {
   private narrator = new RadarNarrator();
   private places: readonly NarrationPlace[] = [];
   private readonly names = new Map<string, string>();
+  /** The radars that see home. */
+  private homeRadars = new Set<string>();
   private pending: Landed[] = [];
   private timer: unknown = null;
   private readonly listeners = new Set<(news: RadarNews) => void>();
@@ -223,6 +226,7 @@ export class RadarNarrationService {
     for (const s of sites) this.names.set(s.id.toUpperCase(), s.name);
     const before = this.watcher.watching.map((c) => c.site.id.toUpperCase());
     this.watcher.watch(sites, places.map((p) => p.coord));
+    this.homeRadars = new Set(radarsForPlaces(sites, places.filter((p) => p.isHome).map((p) => p.coord)).map((c) => c.site.id.toUpperCase()));
     const now = new Set(this.watcher.watching.map((c) => c.site.id.toUpperCase()));
     const at = (this.opts.clock ?? Date.now)();
     for (const id of before) {
@@ -418,11 +422,14 @@ export class RadarNarrationService {
       now: new Date((this.opts.clock ?? Date.now)()),
       allStorms: this.watcher.storms()
     });
-    if (!n.summary && n.announcements.length === 0) return;
+    const empty = update.active.length === 0;
+    // "No storms" is worth saying for home; for every favorite's radars it's a list.
+    const summary = empty && !this.homeRadars.has(site.toUpperCase()) ? null : n.summary;
+    if (!summary && n.announcements.length === 0) return;
     this.pending.push({
       radarName,
-      summary: n.summary,
-      empty: update.active.length === 0,
+      summary,
+      empty,
       found: n.announcements.map((a) => ({ a, mi: nearestMi(a, this.places) }))
     });
     this.arm();

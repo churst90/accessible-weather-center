@@ -124,6 +124,18 @@ test("radars with no storms are said in one line after the rest", () => {
   assert.match(h.news[0].summary!, /^Paducah radar, 9:23 PM scan: 34 storms; .*larger\. No storms on Evansville or Fort Campbell radar\.$/);
 });
 
+test("a favorite's radars with no storms aren't said, only home's", () => {
+  const h = harness();
+  const moore: NarrationPlace = { name: "Moore", coord: { lat: 35.34, lon: -97.49 }, isHome: false };
+  h.service.watch([...SITES, site("KTLX", "Norman", 35.333, -97.278)], [MAYFIELD, moore]);
+  const empty = (id: string): Level3Scan => ({ site: id, scanTime: new Date(h.clock.t), products: {} });
+  h.land("KTLX", empty("KTLX"));
+  assert.equal(h.waiting(), false, "nothing to say");
+  h.land("KPAH", empty("KPAH"));
+  h.flush();
+  assert.equal(h.news[0].summary, "No storms on Paducah radar.");
+});
+
 test("the settings are read at each scan", () => {
   const h = harness({ wording: "plain", maxTier: 4 });
   h.service.watch(SITES, [MAYFIELD]);
