@@ -184,8 +184,9 @@ test("every line has its file in the media library", { skip: !existsSync("assets
   assert.deepEqual(missing, []);
 });
 
-/** An alert player on a fake context: which files it fetched, and when each part started. */
-function player() {
+/** An alert player on a fake context: which files it fetched, and when each part started.
+ *  A part ends at once, unless `ends` is false: then it plays until the test ends it. */
+function player(ends = true) {
   const fetched: string[] = [];
   const starts: number[] = [];
   const buffer = (duration: number) => ({ duration, getChannelData: () => new Float32Array(Math.ceil(duration * 8000)) });
@@ -197,7 +198,7 @@ function player() {
       const src = {
         buffer: null as { duration: number } | null, onended: null as (() => void) | null,
         connect() {}, disconnect() {}, stop() {},
-        start(at: number) { starts.push(at); setTimeout(() => src.onended?.(), 0); }
+        start(at: number) { starts.push(at); if (ends) setTimeout(() => src.onended?.(), 0); }
       };
       return src;
     }
@@ -232,13 +233,13 @@ test("the lines are said only while the window is closed", async () => {
 });
 
 test("opening the window stops a line that's playing, not the sound", async () => {
-  const { tones } = player();
+  const { tones } = player(false);
   tones.setLines(true);
   const stopped: number[] = [];
-  const real = (tones as unknown as { playing: { stop(): void }[] });
+  const real = (tones as unknown as { playing: { stop(): void; onended: (() => void) | null }[] });
   const playing = tones.playCue("actNow", { voice: ["alert-tornado-warning"] });
   await new Promise((r) => setImmediate(r));
-  real.playing.forEach((src, i) => { src.stop = () => stopped.push(i); });
+  real.playing.forEach((src, i) => { src.stop = () => { stopped.push(i); src.onended?.(); }; });
   tones.setLines(false);
   assert.deepEqual(stopped, [1]);
   await playing;
