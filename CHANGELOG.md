@@ -11,9 +11,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **The desktop app runs on Electron 45**, up from 33, which no longer gets security fixes (Chromium 156, Node 24). Checked on Linux under X11: the window, tray, notifications, a second launch and what Orca is told behave as before, and settings carry over. Windows and macOS builds haven't been tried.
+- **The desktop app runs on Electron 45**, up from 33, which no longer gets security fixes (Chromium 156, Node 24). Checked on Linux under X11: the window, tray, notifications, a second launch and what Orca is told behave as before, and settings carry over. The Windows and macOS apps haven't been used by anyone yet.
 - **macOS 13 or later is now needed** (before: macOS 11). Windows still needs 10 or later.
-- **Unsigned Mac builds, which ours are, get no notifications**, by Electron's documentation for version 42 and later, as macOS now requires a signed app for them. Untested here.
+- **The Mac app is signed, without an Apple certificate** (`scripts/sign-mac.mjs`). With the newer Electron, macOS refuses notifications from an app that isn't signed. In a test on macOS 26, it accepted them from the signed app and refused them from the unsigned one. macOS asks for permission the first time. The quarantine step on first launch is still needed.
 - In a Wayland session the app now runs as a native Wayland app, not through X11. Untested.
 
 ## [0.21.0] — 2026-12-24

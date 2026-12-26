@@ -27,7 +27,7 @@ This project is a deliberate attempt to build a weather experience that:
 | Platform | File | Notes |
 |----------|------|-------|
 | Windows | `-setup.exe` to install, or `-portable.exe` to run in place | Unsigned — SmartScreen will warn about an unknown publisher. Choose "More info" → "Run anyway". |
-| macOS | `.dmg` (`x64` Intel / `arm64` Apple Silicon) | Unsigned and unnotarized. After copying to Applications, run:<br>`xattr -dr com.apple.quarantine "/Applications/Accessible Weather Center.app"` |
+| macOS 13 or later | `.dmg` (`x64` Intel / `arm64` Apple Silicon) | Signed without an Apple certificate, and not notarized. After copying to Applications, run:<br>`xattr -dr com.apple.quarantine "/Applications/Accessible Weather Center.app"` |
 | Linux | `.AppImage`, `.deb`, `.tar.gz` | AppImage: `chmod +x` then run. |
 
 Code signing certificates cost money per year and this is a personal project, so the builds are unsigned. The warnings above are the operating systems telling you exactly that — not a sign anything is wrong, but also not something to ignore blindly on software you didn't build yourself. The [build workflow](.github/workflows/build.yml) is public and produces the binaries from this source.
