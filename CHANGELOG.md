@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
+
 ## [0.21.0] — 2026-12-24
 
 Where the storm is, in words you'd use: storm notifications name the town, and lines of storms say which way they run and move. A narrator without gaps, music that fades between tracks, more of Dan Chandler, text that follows the default font size, and a notice when a media pack has an update.

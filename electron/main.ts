@@ -345,7 +345,7 @@ function createWindow(): void {
     if (!isQuitting) {
       event.preventDefault();
       if (hasNoTray) mainWindow?.minimize();
-      else mainWindow?.hide();
+      else hideWindow();
       // Closing puts the app in the background: alerts only. A plain
       // minimize doesn't, so music can still play from the taskbar.
       setBackground(true);
@@ -450,6 +450,18 @@ function revealWindow(): void {
   mainWindow.webContents.focus();
 }
 
+/**
+ * Hide the window to the tray. On Linux it gives up focus first: Chromium
+ * leaves a window hidden while focused marked active in the accessibility
+ * tree, and Orca, looking for the active window, could then land in it and
+ * read the weather from a window that isn't on screen. The order matters:
+ * a blur after the hide does nothing.
+ */
+function hideWindow(): void {
+  if (process.platform === "linux") mainWindow?.blur();
+  mainWindow?.hide();
+}
+
 /** Shown, and not minimized. `isVisible()` alone is true for a minimized
  *  window, so the tray hid it instead of bringing it back. */
 function isWindowShown(): boolean {
@@ -528,7 +540,7 @@ function updateTray(): void {
         : []),
       { type: "separator" },
       shown
-        ? { label: "&Hide window", click: () => mainWindow?.hide() }
+        ? { label: "&Hide window", click: hideWindow }
         : { label: "&Show window", click: revealWindow },
       { label: "&Quit", click: () => app.quit() }
     ])
@@ -539,7 +551,7 @@ function createTray(): void {
   tray = new Tray(resolveTrayIcon());
   updateTray();
   tray.on("click", () => {
-    if (isWindowShown()) mainWindow?.hide();
+    if (isWindowShown()) hideWindow();
     else revealWindow();
   });
 }
