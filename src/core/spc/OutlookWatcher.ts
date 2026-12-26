@@ -1,6 +1,7 @@
 import type { Place } from "../types";
 import type { Settings } from "../settings/SettingsStore";
 import { placesText } from "../alerts/FavoriteAlertWatcher";
+import { DayFiles, type DayRead } from "./dayFiles";
 import {
   HAZARD_LAYERS,
   MARGINAL,
@@ -32,8 +33,8 @@ import {
  * effect when the app starts are told then.
  *
  * App calls `poll` after each home alert update; SPC's files are fetched at
- * most every `FETCH_EVERY_MS`. A file that fails keeps the last one read,
- * so a dropped connection never reads as every risk lowered.
+ * most every ten minutes (dayFiles.ts). A file that fails keeps the last one
+ * read, so a dropped connection never reads as every risk lowered.
  */
 
 export interface OutlookSource {
@@ -55,8 +56,6 @@ export interface OutlookNotice {
   changes: OutlookChange[];
 }
 
-export const FETCH_EVERY_MS = 10 * 60_000;
-
 /** The places whose outlooks are told: home if on, then favorites switched on. */
 export function watchedPlaces(places: readonly Place[], prefs: OutlookPrefs): Place[] {
   return places.filter((p) => (p.isHome ? prefs.home : p.watchOutlooks === true));
@@ -77,22 +76,30 @@ export function outlookToast(n: OutlookNotice, now: Date): { title: string; body
   };
 }
 
-interface DayLayers {
+export interface DayLayers {
   category: OutlookLayer;
   hazards: Array<{ hazard: OutlookChange["chances"][number]["hazard"]; layer: OutlookLayer }>;
 }
 
 export class OutlookWatcher {
-  private days = new Map<OutlookDay, DayLayers>();
+  private readonly days: DayFiles<OutlookDay, DayLayers>;
   /** By place, then convective day (its 12Z end): the level last told. */
   private told = new Map<string, Map<number, number>>();
-  private lastFetch = -Infinity;
   private polling = false;
 
   constructor(
     private readonly source: OutlookSource,
     private readonly now: () => number = Date.now
-  ) {}
+  ) {
+    this.days = new DayFiles(
+      OUTLOOK_DAYS, (d) => this.fetchDay(d), (d, l) => l.hazards.length === HAZARD_LAYERS[d].length, now
+    );
+  }
+
+  /** The outlooks in effect, for the reader. Tells no change. */
+  current(): Promise<DayRead<OutlookDay, DayLayers>[]> {
+    return this.days.current();
+  }
 
   /** The outlook changes at watched places since last told. A round still
    *  running when the next is asked for answers the later call with nothing. */
@@ -100,10 +107,7 @@ export class OutlookWatcher {
     if (this.polling) return [];
     this.polling = true;
     try {
-      if (this.now() - this.lastFetch >= FETCH_EVERY_MS) {
-        this.lastFetch = this.now();
-        await Promise.all(OUTLOOK_DAYS.map((d) => this.fetchDay(d)));
-      }
+      await this.days.refresh();
       return this.notices(watchedPlaces(places, prefs));
     } finally {
       this.polling = false;
@@ -118,20 +122,20 @@ export class OutlookWatcher {
     }
   }
 
-  private async fetchDay(day: OutlookDay): Promise<void> {
+  private async fetchDay(day: OutlookDay): Promise<DayLayers | null> {
     const [category, ...hazards] = await Promise.all([
       this.read(`day${day}otlk_cat`, "category"),
       ...HAZARD_LAYERS[day].map((h) => this.read(`day${day}otlk_${h.layer}`, "probability"))
     ]);
-    if (!category) return; // kept as it was
-    this.days.set(day, {
+    if (!category) return null;
+    return {
       category,
       // Only chances from the same issuance as the risk, so the two agree.
       hazards: HAZARD_LAYERS[day].flatMap((h, i) => {
         const layer = hazards[i];
         return layer && layer.issued.getTime() === category.issued.getTime() ? [{ hazard: h.hazard, layer }] : [];
       })
-    });
+    };
   }
 
   private notices(watched: readonly Place[]): OutlookNotice[] {
@@ -140,7 +144,7 @@ export class OutlookWatcher {
     // so a place switched off and on again starts afresh.
     const ids = new Set(watched.map((p) => p.id));
     for (const id of this.told.keys()) if (!ids.has(id)) this.told.delete(id);
-    const current = [...this.days.values()].filter((d) => d.category.expires.getTime() > now);
+    const current = this.days.values().filter((d) => d.category.expires.getTime() > now);
     const daysNow = new Set(current.map((d) => d.category.expires.getTime()));
     for (const byDay of this.told.values()) for (const v of byDay.keys()) if (!daysNow.has(v)) byDay.delete(v);
 

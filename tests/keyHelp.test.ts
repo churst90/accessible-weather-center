@@ -11,7 +11,7 @@ test("Shift+F1 says where you are, each key with what it does, then where the re
 });
 
 test("every place has its own list, and each list says how to get back", () => {
-  const places: KeyPlace[] = ["scenes", "places", "reader", "sky", "mapnav-storms", "mapnav-rain", "mapnav-alerts", "mapnav-discussions", "mapnav-quakes", "mapnav-grid"];
+  const places: KeyPlace[] = ["scenes", "places", "reader", "sky", "outlooks", "mapnav-storms", "mapnav-rain", "mapnav-alerts", "mapnav-discussions", "mapnav-quakes", "mapnav-grid"];
   for (const p of places) {
     const list = KEY_LISTS[p];
     assert.ok(list.rows.length > 0, p);
@@ -30,7 +30,7 @@ test("every letter Favorites handles is in its list", () => {
 });
 
 test("Ctrl+number is said in the desktop app only: in a browser it changes tabs", () => {
-  assert.match(keysHereSpeech("places", true), /Ctrl\+1 to Ctrl\+4: go straight to Map Navigation, Favorites, tonight's sky or the forecasters' discussion\./);
+  assert.match(keysHereSpeech("places", true), /Ctrl\+1 to Ctrl\+5: go straight to Map Navigation, Favorites, tonight's sky, the forecasters' discussion or the storm and fire outlooks\./);
   for (const p of ["scenes", "places", "reader", "mapnav-grid"] as const) {
     assert.doesNotMatch(keysHereSpeech(p, false), /Ctrl\+\d/, p);
   }

@@ -64,6 +64,7 @@ export function HelpDialog({ router, open, onClose, onEscape }: Props) {
       <KeyTable title="Inside Map Navigation: Grid Explorer" rows={own(KEY_LISTS["mapnav-grid"].rows)} />
       <KeyTable title="Inside the forecasters' discussion (T)" rows={own(KEY_LISTS.reader.rows)} />
       <KeyTable title="Inside tonight's sky (S)" rows={own(KEY_LISTS.sky.rows)} />
+      <KeyTable title="Inside the storm and fire outlooks (O)" rows={own(KEY_LISTS.outlooks.rows)} />
       {/* Not keys, but where people look to learn what the app's sounds
           mean. Settings has a button to hear each one. */}
       <KeyTable

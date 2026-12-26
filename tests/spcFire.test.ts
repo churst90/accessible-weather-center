@@ -8,7 +8,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fireChangeText, fireRiskText, parseFireLayer } from "../src/core/spc/fire";
 import { FireWatcher, fireAnnouncement, fireWatchedPlaces } from "../src/core/spc/FireWatcher";
-import { FETCH_EVERY_MS, type OutlookSource } from "../src/core/spc/OutlookWatcher";
+import { FETCH_EVERY_MS } from "../src/core/spc/dayFiles";
+import type { OutlookSource } from "../src/core/spc/OutlookWatcher";
 import { valueAt } from "../src/core/spc/outlook";
 import type { Place } from "../src/core/types";
 

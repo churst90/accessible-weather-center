@@ -1,7 +1,8 @@
 import type { Place } from "../types";
 import type { Settings } from "../settings/SettingsStore";
 import { placesText } from "../alerts/FavoriteAlertWatcher";
-import { FETCH_EVERY_MS, type OutlookSource } from "./OutlookWatcher";
+import { DayFiles, type DayRead } from "./dayFiles";
+import type { OutlookSource } from "./OutlookWatcher";
 import { FIRE_DAYS, fireChangeText, fireLevelsAt, parseFireLayer, type FireChange, type FireDay, type FireLayers, type FireLevels } from "./fire";
 
 /**
@@ -53,25 +54,28 @@ const same = (a: FireLevels, b: FireLevels) => a.fire === b.fire && a.dry === b.
 const none = (l: FireLevels) => l.fire === 0 && l.dry === 0;
 
 export class FireWatcher {
-  private days = new Map<FireDay, FireLayers>();
+  private readonly days: DayFiles<FireDay, FireLayers>;
   /** By place, then fire day (its 12Z end): the levels last told. */
   private told = new Map<string, Map<number, FireLevels>>();
-  private lastFetch = -Infinity;
   private polling = false;
 
   constructor(
     private readonly source: OutlookSource,
     private readonly now: () => number = Date.now
-  ) {}
+  ) {
+    this.days = new DayFiles(FIRE_DAYS, (d) => this.fetchDay(d), (_, l) => l.dry !== null, now);
+  }
+
+  /** The outlooks in effect, for the reader. Tells no change. */
+  current(): Promise<DayRead<FireDay, FireLayers>[]> {
+    return this.days.current();
+  }
 
   async poll(places: readonly Place[], prefs: FirePrefs): Promise<FireNotice[]> {
     if (this.polling) return [];
     this.polling = true;
     try {
-      if (this.now() - this.lastFetch >= FETCH_EVERY_MS) {
-        this.lastFetch = this.now();
-        await Promise.all(FIRE_DAYS.map((d) => this.fetchDay(d)));
-      }
+      await this.days.refresh();
       return this.notices(fireWatchedPlaces(places, prefs));
     } finally {
       this.polling = false;
@@ -86,18 +90,18 @@ export class FireWatcher {
     }
   }
 
-  private async fetchDay(day: FireDay): Promise<void> {
+  private async fetchDay(day: FireDay): Promise<FireLayers | null> {
     const [fire, dry] = await Promise.all([this.read(`day${day}fw_windrh`, "fire"), this.read(`day${day}fw_dryt`, "dry")]);
-    if (!fire) return; // kept as it was
+    if (!fire) return null;
     // Dry thunderstorms only from the same issuance, so the two agree.
-    this.days.set(day, { fire, dry: dry && dry.issued.getTime() === fire.issued.getTime() ? dry : null });
+    return { fire, dry: dry && dry.issued.getTime() === fire.issued.getTime() ? dry : null };
   }
 
   private notices(watched: readonly Place[]): FireNotice[] {
     const now = this.now();
     const ids = new Set(watched.map((p) => p.id));
     for (const id of this.told.keys()) if (!ids.has(id)) this.told.delete(id);
-    const daysNow = new Set([...this.days.values()].filter((d) => d.fire.expires.getTime() > now).map((d) => d.fire.expires.getTime()));
+    const daysNow = new Set(this.days.values().filter((d) => d.fire.expires.getTime() > now).map((d) => d.fire.expires.getTime()));
     for (const byDay of this.told.values()) for (const v of byDay.keys()) if (!daysNow.has(v)) byDay.delete(v);
 
     const out: FireNotice[] = [];

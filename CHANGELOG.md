@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - **Names of your own for your places.** `N` in Favorites names the highlighted place, home included: *"Norman, OK is now called Mom's house."* The scenes, alerts, notifications, radar news and maps then say the name in place of the town; the Favorites list says both. An empty name goes back to the town's. (`src/core/places/placeName.ts`)
+- **The storm and fire outlooks, to read when you like.** `O` from the scenes, or `Ctrl+5` from anywhere in the desktop app, opens the Storm Prediction Center's outlooks now in effect: each day's storm and fire weather risk at home and at every favorite, then the forecasters' own summaries and discussions. Before, a risk was told once, when it was new, and couldn't be heard again. A day that can't be read says so rather than passing for no risk. (`src/core/spc/OutlookReport.ts`)
 
 ### Fixed
 

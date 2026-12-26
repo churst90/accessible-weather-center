@@ -1,0 +1,52 @@
+
+000
+ACUS02 KWNS 260702
+SWODY2
+SPC AC 260700
+
+Day 2 Convective Outlook  
+NWS Storm Prediction Center Norman OK
+0100 AM CST Sat Dec 26 2026
+
+Valid 271200Z - 281200Z
+
+...THERE IS A MARGINAL RISK OF SEVERE THUNDERSTORMS ACROSS COASTAL
+NORTH CAROLINA...
+
+...SUMMARY...
+Some strong to locally severe storms could occur near coastal North
+Carolina Sunday night.
+
+...Southeast/Carolinas/Mid-Atlantic States...
+A prominent upper-level trough, which will be centered over the
+Tennessee Valley and upstream Deep South early Sunday, will continue
+eastward and take on a more negative tilt Sunday night. A robustly
+deepening (greater than 1mb/hr) near-coastal surface low is expected
+Sunday night along the coastal Carolinas toward the nearby
+near-coastal Mid-Atlantic vicinity by early Monday. The potential
+for thunderstorms diurnally near the cold front across the Southeast
+appears rather marginal. However, given air mass
+modification/low-level moistening and highly dynamic late-day
+trends/mass response, thermodynamic profiles will trend more
+favorable for thunderstorms late Sunday afternoon, and more so into
+Sunday night, particularly for coastal areas of the Carolinas and
+nearby Mid-Atlantic. Thinking generally remains, probabilistically
+speaking, that the primary warm sector will remain just offshore
+Sunday night. This should tend to mitigate inland severe potential,
+however the proximity of the warm sector, and the likelihood of some
+supercells offshore, at the very least, appears to warrant coastal
+thunderstorm-wind/tornado related possibilities. Some hail could
+also occur with any rotating storms (even if slightly elevated
+inland), but any such hail should tend to remain below severe
+limits.
+
+...West Coast...
+Ahead of an amplifying upper-level trough over the eastern Pacific,
+warm conveyor-related precipitation may approach the coastal Pacific
+Northwest/northern California at the end of the period. However, it
+appears that thunderstorm potential should remain limited through
+12z Monday.
+
+..Guyer.. 12/26/2026
+
+$$

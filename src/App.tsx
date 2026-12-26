@@ -80,6 +80,7 @@ import { resolveSceneView } from "./ui/scenes/sceneRegistry";
 import { PlacesMode } from "./ui/mapnav/PlacesMode";
 import { ReaderView } from "./ui/reader/ReaderView";
 import { SkyReader } from "./ui/sky/SkyReader";
+import { OutlookReader } from "./ui/report/OutlookReader";
 import { MapNavView } from "./ui/mapnav/MapNavView";
 import { SettingsPanel } from "./ui/settings/SettingsPanel";
 
@@ -168,6 +169,8 @@ export default function App() {
   const readerIntroducedRef = useRef(false);
   // The same for tonight's sky (S): its keys are said the first time only.
   const skyIntroducedRef = useRef(false);
+  // And for the outlooks (O).
+  const outlooksIntroducedRef = useRef(false);
   const startedRef = useRef(false);
   const audioStartedRef = useRef(false);
   /** The audio-unlock routine, exposed so a known-good user gesture (the
@@ -1395,7 +1398,7 @@ export default function App() {
             "ui"
           );
         }
-        // Map Navigation, the discussion and the sky say themselves on
+        // Map Navigation, the discussion, the sky and the outlooks say themselves on
         // arrival, with what they opened; a generic line first was heard
         // twice over.
       }
@@ -1605,7 +1608,7 @@ export default function App() {
       }),
       r.register({
         id: "stop-speech", keys: "Escape", group: "Speech",
-        description: "Exit Favorites, Map Nav, the forecast discussion or tonight's sky, otherwise silence current speech",
+        description: "Exit Favorites, Map Nav, the forecast discussion, tonight's sky or the outlooks, otherwise silence current speech",
         // A radar replay's Escape ends the replay first (MapNavView).
         shouldHandle: () => !(viewModeRef.current === "mapnav" && mapNavModeRef.current === "replay" && replayBusyRef.current),
         handler: () => {
@@ -1613,7 +1616,7 @@ export default function App() {
           // This matches the announced contract ("N or Escape to exit")
           // and matches user expectation for modal-like overlays.
           const mode = viewModeRef.current;
-          if (mode === "places" || mode === "mapnav" || mode === "reader" || mode === "sky") {
+          if (mode !== "scenes") {
             services.announcer.cancel();
             services.sequencer.stop();
             setViewMode("scenes");
@@ -1852,6 +1855,7 @@ export default function App() {
           : viewMode === "mapnav" ? "Map Navigation"
           : viewMode === "reader" ? "Forecast Discussion"
           : viewMode === "sky" ? "Tonight's Sky"
+          : viewMode === "outlooks" ? "Storm and Fire Outlooks"
           : event.scene?.title ?? "Loading"
         }
         scenePlace={viewMode === "scenes" ? sceneShortName(event.scene?.data) : undefined}
@@ -1968,6 +1972,15 @@ export default function App() {
             announcer={services.announcer}
             first={!skyIntroducedRef.current}
             onIntroduced={() => { skyIntroducedRef.current = true; }}
+            active
+          />
+        ) : viewMode === "outlooks" ? (
+          <OutlookReader
+            places={placesList}
+            outlooks={services.outlookReport}
+            announcer={services.announcer}
+            first={!outlooksIntroducedRef.current}
+            onIntroduced={() => { outlooksIntroducedRef.current = true; }}
             active
           />
         ) : viewMode === "mapnav" ? (

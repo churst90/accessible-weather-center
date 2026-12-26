@@ -64,7 +64,7 @@ const SWITCHES: readonly Switch[] = [
   },
   {
     letter: "o", flag: "watchOutlooks", tag: "storm outlooks", name: "Storm outlooks",
-    hears: "You'll hear the Storm Prediction Center's severe risk there for the next three days, its fire weather risk for the next two, and each change. Nothing is said while there's no risk.",
+    hears: "You'll hear the Storm Prediction Center's severe risk there for the next three days, its fire weather risk for the next two, and each change. Nothing is said while there's no risk. To read the outlooks any time, press O from the scenes.",
     home: { setting: "homeOutlooks", change: "Change that, and fire weather outlooks, in Settings, under Storm and fire outlooks." }
   },
   {

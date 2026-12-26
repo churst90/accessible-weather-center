@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { VIEW_KEYS, letterApplies, viewAfterKey } from "../src/a11y/viewKeys";
 
-test("the views are Ctrl+1 to Ctrl+4 in the order Map Navigation, Favorites, sky, discussion", () => {
-  assert.deepEqual(VIEW_KEYS.map((k) => `${k.digit}${k.letter}${k.view}`), ["1nmapnav", "2mplaces", "3ssky", "4treader"]);
+test("the views are Ctrl+1 to Ctrl+5 in the order Map Navigation, Favorites, sky, discussion, outlooks", () => {
+  assert.deepEqual(VIEW_KEYS.map((k) => `${k.digit}${k.letter}${k.view}`), ["1nmapnav", "2mplaces", "3ssky", "4treader", "5ooutlooks"]);
 });
 
 test("a view's letter works on the main screen and in its own view, not in another", () => {

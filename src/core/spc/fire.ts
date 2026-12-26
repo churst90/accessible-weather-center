@@ -60,7 +60,7 @@ export function fireRiskText(level: number): string {
 }
 
 /** "Isolated dry thunderstorms". */
-function dryText(level: number): string {
+export function dryText(level: number): string {
   const n = DRY_NAMES[level];
   return `${n[0].toUpperCase()}${n.slice(1)} dry thunderstorms, which can start fires with lightning and little rain`;
 }

@@ -1,5 +1,5 @@
 /** Where the keyboard is: the scene loop, or one of the views over it. */
-export type ViewMode = "scenes" | "places" | "mapnav" | "reader" | "sky";
+export type ViewMode = "scenes" | "places" | "mapnav" | "reader" | "sky" | "outlooks";
 export type View = Exclude<ViewMode, "scenes">;
 
 /** Each view's keys: its letter on the main screen, and Ctrl and its number
@@ -8,7 +8,8 @@ export const VIEW_KEYS: { view: View; letter: string; digit: number; group: stri
   { view: "mapnav", letter: "n", digit: 1, group: "Map", description: "Open or close Map Navigation" },
   { view: "places", letter: "m", digit: 2, group: "Favorites", description: "Open or close Favorites" },
   { view: "sky", letter: "s", digit: 3, group: "Sky", description: "Open or close tonight's sky" },
-  { view: "reader", letter: "t", digit: 4, group: "Forecast discussion", description: "Open or close the forecast discussion" }
+  { view: "reader", letter: "t", digit: 4, group: "Forecast discussion", description: "Open or close the forecast discussion" },
+  { view: "outlooks", letter: "o", digit: 5, group: "Outlooks", description: "Open or close the storm and fire outlooks" }
 ];
 
 /** A view's letter works on the main screen, and in that view to go back.

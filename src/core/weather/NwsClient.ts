@@ -313,13 +313,13 @@ export class NwsClient {
   }
 
   /** The newest products of one type, at one location or from anywhere,
-   *  newest first: ids and issue times only. The text is a second request,
-   *  `getProductText`. */
-  async listProducts(type: string, location?: string): Promise<Array<{ id: string; issued: Date | null }>> {
+   *  newest first: ids, issue times and WMO headings only. The text is a
+   *  second request, `getProductText`. */
+  async listProducts(type: string, location?: string): Promise<Array<{ id: string; issued: Date | null; wmo?: string }>> {
     const list = await this.get<NwsProductListResponse>(
       `${this.base}/products/types/${type}${location ? `/locations/${location}` : ""}`);
     return (list["@graph"] ?? []).flatMap((p) =>
-      p.id ? [{ id: p.id, issued: p.issuanceTime ? new Date(p.issuanceTime) : null }] : []
+      p.id ? [{ id: p.id, issued: p.issuanceTime ? new Date(p.issuanceTime) : null, ...(p.wmoCollectiveId ? { wmo: p.wmoCollectiveId } : {}) }] : []
     );
   }
 
@@ -597,7 +597,7 @@ interface NwsForecastResponse {
 }
 
 interface NwsProductListResponse {
-  "@graph"?: Array<{ id?: string; issuanceTime?: string }>;
+  "@graph"?: Array<{ id?: string; issuanceTime?: string; wmoCollectiveId?: string }>;
 }
 
 interface NwsStationListResponse {

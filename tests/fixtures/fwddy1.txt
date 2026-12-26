@@ -1,0 +1,53 @@
+
+000
+FNUS21 KWNS 261606
+FWDDY1
+
+Day 1 Fire Weather Outlook  
+NWS Storm Prediction Center Norman OK
+1006 AM CST Sat Dec 26 2026
+
+Valid 261700Z - 271200Z
+
+...NO CRITICAL AREAS...
+
+The ongoing forecast remains on track. As of 15z, a cold front has
+pushed into the OK and TX Panhandles, shifting westerly winds to
+northerly. This front will continue to progress southward throughout
+the day, exiting the TX Coastal Plains by late this evening. RH
+values will decline to 10-20% across parts of West and Central TX as
+sustained winds range from 15-25 mph (gusts up to 45 mph, perhaps
+higher in the eastern TX Panhandle/far western OK). Elevated to
+locally critical fire weather conditions are expected but will be
+brief, with RH rebounding to above 30% after 21z across the Caprock
+and Rolling Plains, then across the Edwards Plateau near 00z. Winds
+will also gradually diminish after sunset as surface high pressure
+advances into the region. Good humidity recoveries (above 50% RH)
+are expected overnight as freezing temperatures permeate as far
+south as the TX Hill Country.
+
+..Elizalde-Garcia.. 12/26/2026
+
+.PREV DISCUSSION... /ISSUED 0109 AM CST Sat Dec 26 2026/
+
+...Synopsis...
+A progressive mid-level pattern is present across the CONUS, with
+one shortwave trough deepening and traversing the southern Plains
+and mid-South through the day. Meanwhile, another trough makes
+landfall in the Pacific Northwest this afternoon, bringing more
+precipitation to the West Coast.
+
+The southern Plains trough will have an attendant surface low, a
+weak cold front sweeping eastward, and behind that a reinforcing
+cold front moving southward. Between these two cold fronts across
+portions of west Texas, RH is expected to be near 10-20%, though the
+strongest winds (20-30 mph) should be behind the second front.
+However, RH is also higher behind the second front. At any given
+point, there may be a short window where the low RH and strong winds
+overlap to produce an Elevated fire weather risk. Despite some dry
+fuels and freeze-cured fine fuels in the region, due to the brevity
+of this period, Elevated highlights have been withheld for now.
+
+...Please see www.spc.noaa.gov/fire for graphic product...
+
+$$

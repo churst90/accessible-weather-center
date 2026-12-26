@@ -213,7 +213,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. In the desktop app `Ctrl
 - `A` — turn warnings on or off for the selected place. Off for every favorite until you turn it on; the app says which way it went, and the place reads "warnings on" in the list. Home always gets warnings, so `A` on home just says so. See [Warnings at your favorites](#warnings-at-your-favorites).
 - `D` — turn mesoscale discussions on or off for the selected place, the same way. The list then reads "mesoscale discussions on", or "warnings and mesoscale discussions on". Home's are a setting, so `D` on home says how it's set. See [Mesoscale discussions](#mesoscale-discussions).
 - `F` — turn new forecast discussions on or off for the selected place. Unlike `A` and `D`, it works on home too, and home is off until you press it. The list reads "forecast discussions on". See [New discussions](#new-discussions).
-- `O` — turn storm outlooks on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `O` on home says how it's set. The list reads "storm outlooks on". Fire weather outlooks come with it. See [Storm and fire outlooks](#storm-and-fire-outlooks).
+- `O` — turn storm outlooks on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `O` on home says how it's set. The list reads "storm outlooks on". Fire weather outlooks come with it. See [Storm and fire outlooks](#storm-and-fire-outlooks), and press `O` from the scenes to read them.
 - `H` — turn hurricanes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `H` on home says how it's set. The list reads "hurricanes on". See [Hurricanes](#hurricanes).
 - `R` — turn river floods on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `R` on home says how it's set. The list reads "river floods on". See [River and coastal floods](#river-and-coastal-floods).
 - `E` — turn earthquakes on or off for the selected place. Off for every favorite until you turn it on; home's are a setting, so `E` on home says how it's set. The list reads "earthquakes on". See [Earthquakes](#earthquakes).
@@ -666,6 +666,19 @@ The same forecasters rate the risk of fires spreading, from wind and dry air, fo
 
 And again only when a day's risk changes: *"Today: Fire weather raised from Critical to Extremely Critical, level 3 of 3"*, or *"No fire weather risk now. It was Elevated."* A Red Flag Warning, when one is issued, comes as an alert like any other warning. Home's fire outlooks have their own checkbox in Settings → What to tell me → Storm and fire outlooks; a favorite gets them along with its storm outlooks when you press `O`.
 
+### Reading the outlooks
+
+Press `O` from the scenes (or `Ctrl+5` from anywhere in the desktop app) to read the outlooks now in effect, whether or not they're news. It opens with home's risk today. Then there's a section for each day: storms today, tomorrow and the day after, and fire weather today and tomorrow, each with the time it was issued. After those come the forecasters' own discussions, one for each day: the headline, their summary, and the reasoning, for the whole country. They're in the forecasters' words, abbreviations and all.
+
+- `↑` `↓` — sections
+- `←` `→` — paragraphs
+- `Home` / `End` — the first or last section
+- `Enter` — read the whole section. In a discussion, which can be long, it reads the paragraph you're on
+- `Page Down` / `Page Up` — the next or previous favorite. Every favorite is there, switched on or not
+- `O` or `Esc` — back to the scenes
+
+If a day's outlook can't be read, its section says so, and it's tried again each time you open the outlooks. If only an older copy is at hand, it says when that was issued. The Storm Prediction Center covers the 48 states between Canada and Mexico, so there are no outlooks for places in Alaska, Hawaii or the territories.
+
 ## Hurricanes
 
 The National Hurricane Center, in Miami, tracks every hurricane, tropical storm and tropical depression in the Atlantic and the eastern and central Pacific, and forecasts where each one's center will go for the next five days. The app tells you when one is first forecast to come within 500 miles of home, or of a favorite you switch on with `H` in Favorites: politely, with a soft swirl of four notes and a desktop notification, so it reaches you with the window closed to the tray.
@@ -914,6 +927,7 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `M` or `Ctrl+2` | Favorites — `Z` add ZIP, `Enter` set home, `A` warnings on / off, `D` discussions on / off, `F` forecast discussions on / off, `O` storm outlooks on / off, `H` hurricanes on / off, `R` river floods on / off, `E` earthquakes on / off, `Delete` remove |
 | `S` or `Ctrl+3` | Tonight's sky — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next place |
 | `T` or `Ctrl+4` | The forecast discussion — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section, `Page Down` / `Page Up` the next office |
+| `O` or `Ctrl+5` | The storm and fire outlooks — `↑` `↓` sections, `←` `→` paragraphs, `Enter` a whole section or a discussion's paragraph, `Page Down` / `Page Up` the next place |
 | `[` / `]` | (Grid Explorer) smaller / larger cursor step |
 | `L` / `Shift+L` | (Grid Explorer) next / previous layer: rain and snow, reflectivity, velocity, storm-relative velocity, correlation coefficient |
 | `Ctrl+M` | Mute / unmute music |
@@ -924,10 +938,10 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `3` | Speak active weather alerts |
 | `,` or `Ctrl+,` | Settings (`Ctrl+,` only in the Grid Explorer) |
 | `F1`, `?` or `Ctrl+/` | Help |
-| `Esc` | Exit Favorites, Map Nav, the forecast discussion or tonight's sky; in a dialog, silence speech and close it; otherwise silence speech |
+| `Esc` | Exit Favorites, Map Nav, the forecast discussion, tonight's sky or the outlooks; in a dialog, silence speech and close it; otherwise silence speech |
 | `Ctrl+Q` | Quit the desktop app (`Command+Q` on a Mac). Closing the window only hides it to the tray |
 
-**Getting between the views.** `N`, `M`, `S` and `T` open their view from the scenes, and the same letter takes you back. Inside a view, letters are that view's own: `T` in Favorites doesn't open the forecast discussion. `Ctrl+1` to `Ctrl+4` work from anywhere, in the order Map Navigation, Favorites, tonight's sky, the forecast discussion. They go straight from one view to another, and the one you're in takes you back to the scenes. They work with single-key shortcuts off, and from the ZIP field. They're in the desktop app only: in a web browser, `Ctrl` and a number change browser tabs.
+**Getting between the views.** `N`, `M`, `S`, `T` and `O` open their view from the scenes, and the same letter takes you back. Inside a view, letters are that view's own: `T` in Favorites doesn't open the forecast discussion. `Ctrl+1` to `Ctrl+5` work from anywhere, in the order Map Navigation, Favorites, tonight's sky, the forecast discussion, the storm and fire outlooks. They go straight from one view to another, and the one you're in takes you back to the scenes. They work with single-key shortcuts off, and from the ZIP field. They're in the desktop app only: in a web browser, `Ctrl` and a number change browser tabs.
 
 The plain number keys are reserved for instant audio and alert control rather than scene jumping, on the theory that volume and "what are the alerts" are what you need *right now*, while scene selection can afford a Page Down or two.
 

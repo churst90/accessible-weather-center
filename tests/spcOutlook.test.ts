@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chancesText, changeText, dayName, parseOutlookLayer, riskText, valueAt } from "../src/core/spc/outlook";
-import { FETCH_EVERY_MS, OutlookWatcher, outlookAnnouncement, outlookToast, type OutlookSource } from "../src/core/spc/OutlookWatcher";
+import { FETCH_EVERY_MS } from "../src/core/spc/dayFiles";
+import { OutlookWatcher, outlookAnnouncement, outlookToast, type OutlookSource } from "../src/core/spc/OutlookWatcher";
 import type { Place } from "../src/core/types";
 
 const HOME: Place = { id: "home", name: "Springfield", state: "MO", coord: { lat: 37.2, lon: -93.3 }, isHome: true, timeZone: "America/Chicago" };

@@ -18,6 +18,7 @@ import { IemStormReportSource, StormReportWatcher } from "./radar/reports/StormR
 import { WatchProbsWatcher } from "./core/spc/WatchProbsWatcher";
 import { OutlookWatcher, WebOutlookSource } from "./core/spc/OutlookWatcher";
 import { FireWatcher } from "./core/spc/FireWatcher";
+import { OutlookReporter } from "./core/spc/OutlookReport";
 import { TropicalWatcher, WebTropicalSource } from "./core/tropical/TropicalWatcher";
 import { RiverWatcher, WebRiverSource } from "./core/rivers/RiverWatcher";
 import { SkyService, WebSkySource } from "./core/sky/SkyService";
@@ -148,6 +149,7 @@ export function buildServices() {
   const discussions = new DiscussionWatcher(weather);
   const outlooks = new OutlookWatcher(new WebOutlookSource());
   const fire = new FireWatcher(new WebOutlookSource("https://www.spc.noaa.gov/products/fire_wx"));
+  const outlookReport = new OutlookReporter({ storms: outlooks, fire }, weather);
   const tropical = new TropicalWatcher(new WebTropicalSource());
   const rivers = new RiverWatcher(new WebRiverSource());
   const quakes = new QuakeWatcher(new UsgsQuakeSource());
@@ -200,6 +202,6 @@ export function buildServices() {
   return {
     settings, announcer, router,
     mixer, music, clips, alertTones, sequencer, nwr,
-    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, lightning, probSevere, alertWatcher, favoriteAlerts, discussions, outlooks, fire, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
+    nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, lightning, probSevere, alertWatcher, favoriteAlerts, discussions, outlooks, fire, outlookReport, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

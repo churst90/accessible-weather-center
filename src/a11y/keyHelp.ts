@@ -11,7 +11,7 @@
 export type MapNavMode = "storms" | "rain" | "alerts" | "discussions" | "quakes" | "reports" | "replay" | "grid";
 
 /** Where the keyboard is: the scenes, a view, or one of Map Navigation's modes. */
-export type KeyPlace = "scenes" | "places" | "reader" | "sky" | `mapnav-${MapNavMode}`;
+export type KeyPlace = "scenes" | "places" | "reader" | "sky" | "outlooks" | `mapnav-${MapNavMode}`;
 
 export interface KeyRow {
   /** As said and printed: "Page Down or Page Up". */
@@ -26,8 +26,8 @@ export interface KeyRow {
  *  view; the Help dialog lists them one by one from the router. */
 export const VIEW_ROWS: KeyRow[] = [
   {
-    keys: "Ctrl+1 to Ctrl+4",
-    does: "go straight to Map Navigation, Favorites, tonight's sky or the forecasters' discussion. The one you're in goes back to the scenes",
+    keys: "Ctrl+1 to Ctrl+5",
+    does: "go straight to Map Navigation, Favorites, tonight's sky, the forecasters' discussion or the storm and fire outlooks. The one you're in goes back to the scenes",
     desktopOnly: true
   }
 ];
@@ -90,7 +90,8 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "M", does: "open Favorites, your saved places" },
       { keys: "S", does: "open tonight's sky" },
       { keys: "T", does: "open the forecasters' discussion" },
-      { keys: "Ctrl+1 to Ctrl+4", does: "open Map Navigation, Favorites, tonight's sky or the forecasters' discussion, from anywhere", desktopOnly: true },
+      { keys: "O", does: "open the storm and fire outlooks: the risk at your places, and what the forecasters wrote" },
+      { keys: "Ctrl+1 to Ctrl+5", does: "open Map Navigation, Favorites, tonight's sky, the forecasters' discussion or the storm and fire outlooks, from anywhere", desktopOnly: true },
       { keys: "Escape", does: "stop speech" }
     ]
   },
@@ -203,6 +204,18 @@ export const KEY_LISTS: Record<KeyPlace, KeyList> = {
       { keys: "Enter", does: "read the whole section" },
       { keys: "Page Down or Page Up", does: "go to the next or previous place, when you have more than one" },
       { keys: "S or Escape", does: "go back to the scenes" },
+      ...VIEW_ROWS
+    ]
+  },
+  outlooks: {
+    title: "Keys in the storm and fire outlooks",
+    rows: [
+      { keys: "Up or Down Arrow", does: "go to the next or previous section: each day's risk, then the forecasters' discussions" },
+      { keys: "Left or Right Arrow", does: "go to the next or previous paragraph" },
+      { keys: "Home or End", does: "go to the first or last section" },
+      { keys: "Enter", does: "read the whole section, or in a discussion the paragraph you're on" },
+      { keys: "Page Down or Page Up", does: "go to the next or previous place, when you have more than one" },
+      { keys: "O or Escape", does: "go back to the scenes" },
       ...VIEW_ROWS
     ]
   }
