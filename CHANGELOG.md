@@ -4,8 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.21.1] — 2026-12-26
+
+When an alert really ends, and Orca staying out of the closed window.
+
 ### Fixed
 
+- **Alerts say when the hazard ends, not when the message about it lapses.** The Active Alerts screen, its narration and Map Navigation's alert list and details gave the time NWS's message expires, which is often hours or days before the hazard is over, and gave it with no day. They now use the hazard's own end, with the day when it isn't today and the time zone, as notifications already did (`untilText` in `core/alerts/alertToast.ts`). On 26 December, 385 of 577 alerts nationwide ended more than an hour later than the app said.
+- **An alert with no set end says "until further notice".** A river flood warning often has none, and the app, its notifications included, gave the message's expiry as if it were the end. It goes by the end time in the alert's VTEC code.
+- Map Navigation's alert list says when each alert ends as you arrow through it; before, that was only on screen.
 - **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
 
 ## [0.21.0] — 2026-12-24

@@ -2,6 +2,16 @@
 
 The short, plain version of each release. The full detail is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.21.1 — 26 December 2026
+
+Three fixes worth having soon.
+
+**Alerts say when they really end.** The Active Alerts screen and Map Navigation gave the time the Weather Service's message runs out, which can be days before the storm is over. A winter storm warning in force until Saturday could say it ended this afternoon. They now give the real end, with the day. Notifications already had it right.
+
+**"Until further notice" when there's no set end.** River flood warnings often have none, and the app used to make one up. This was wrong in notifications too.
+
+**Orca stays out of the closed window.** On Linux, with the app closed to the tray, Orca could land in the hidden window and start reading weather updates. It no longer does.
+
 ## 0.21.0 — 24 December 2026
 
 Where the storm is, in words you'd use, and a narrator that sounds more like himself.
