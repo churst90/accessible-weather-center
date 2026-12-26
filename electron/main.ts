@@ -517,7 +517,7 @@ function notify(opts: NotificationConstructorOptions, onClick?: () => void): Pro
 }
 
 /** What the renderer last reported about alerts. */
-let trayStatus = { tooltip: `${PRODUCT_NAME}: no alerts`, status: "No alerts in effect" };
+let trayStatus = { tooltip: "No alerts", status: "No alerts in effect" };
 
 /** "&" marks a mnemonic in a menu label; a literal one is doubled. */
 const literal = (label: string) => label.replace(/&/g, "&&");
@@ -530,7 +530,9 @@ const literal = (label: string) => label.replace(/&/g, "&&");
  */
 function updateTray(): void {
   if (!tray) return;
-  tray.setToolTip(trayStatus.tooltip);
+  // A Linux tray reads the icon's own id first, which is the app's name.
+  // Windows cuts a tooltip at 127 characters.
+  tray.setToolTip(process.platform === "linux" ? trayStatus.tooltip : `${PRODUCT_NAME}: ${trayStatus.tooltip}`.slice(0, 127));
   const shown = isWindowShown();
   tray.setContextMenu(
     Menu.buildFromTemplate([
@@ -662,7 +664,6 @@ ipcMain.handle("notify", (_evt, payload: { title?: unknown; body?: unknown; urge
 });
 
 ipcMain.handle("tray:status", (_evt, payload: { tooltip?: unknown; status?: unknown }) => {
-  // Windows cuts a tray tooltip at 127 characters.
   trayStatus = { tooltip: str(payload?.tooltip, 127), status: str(payload?.status, 200) };
   updateTray();
 });

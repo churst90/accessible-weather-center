@@ -146,7 +146,8 @@ export function continuedText(a: WeatherAlert, timeZone: string | null | undefin
 }
 
 export interface TraySummary {
-  /** The tray icon's tooltip. */
+  /** The tray icon's tooltip, without the app's name: the main process adds
+   *  it where the system doesn't say it already. */
   tooltip: string;
   /** The first line of the tray menu. */
   status: string;
@@ -158,10 +159,7 @@ export function traySummary(all: readonly WeatherAlert[]): TraySummary {
     .sort((x, y) => severityRank(y.severity) - severityRank(x.severity))
     .map((a) => a.event)
     .filter((e, i, all) => all.indexOf(e) === i);
-  const app = "Accessible Weather Center";
-  if (events.length === 0) return { tooltip: `${app}: no alerts`, status: "No alerts in effect" };
-  if (alerts.length === 1) {
-    return { tooltip: `${app}: ${events[0]} in effect`, status: `${events[0]} in effect` };
-  }
-  return { tooltip: `${app}: ${alerts.length} alerts in effect`, status: `Alerts in effect: ${events.join(", ")}` };
+  if (events.length === 0) return { tooltip: "No alerts", status: "No alerts in effect" };
+  if (alerts.length === 1) return { tooltip: `${events[0]} in effect`, status: `${events[0]} in effect` };
+  return { tooltip: `${alerts.length} alerts in effect`, status: `Alerts in effect: ${events.join(", ")}` };
 }

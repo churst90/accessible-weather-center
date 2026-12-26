@@ -233,8 +233,9 @@ test("the tray names the worst alert first and leaves out cancellations", () => 
   const flood = alert({ id: "f", event: "Flood Advisory", severity: "Minor" });
   const tor = alert({ id: "t" });
   const cancel = alert({ id: "c", event: "Severe Thunderstorm Warning", messageType: "Cancel" });
-  assert.deepEqual(traySummary([]), { tooltip: "Accessible Weather Center: no alerts", status: "No alerts in effect" });
-  assert.deepEqual(traySummary([tor, cancel]), { tooltip: "Accessible Weather Center: Tornado Warning in effect", status: "Tornado Warning in effect" });
+  assert.deepEqual(traySummary([]), { tooltip: "No alerts", status: "No alerts in effect" });
+  assert.deepEqual(traySummary([tor, cancel]), { tooltip: "Tornado Warning in effect", status: "Tornado Warning in effect" });
+  assert.equal(traySummary([flood, tor]).tooltip, "2 alerts in effect");
   assert.equal(traySummary([flood, tor]).status, "Alerts in effect: Tornado Warning, Flood Advisory");
 });
 
