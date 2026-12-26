@@ -8,10 +8,14 @@ All notable changes to this project will be documented in this file.
 
 - **Names of your own for your places.** `N` in Favorites names the highlighted place, home included: *"Norman, OK is now called Mom's house."* The scenes, alerts, notifications, radar news and maps then say the name in place of the town; the Favorites list says both. An empty name goes back to the town's. (`src/core/places/placeName.ts`)
 - **The storm and fire outlooks, to read when you like.** `O` from the scenes, or `Ctrl+5` from anywhere in the desktop app, opens the Storm Prediction Center's outlooks now in effect: each day's storm and fire weather risk at home and at every favorite, then the forecasters' own summaries and discussions. Before, a risk was told once, when it was new, and couldn't be heard again. A day that can't be read says so rather than passing for no risk. (`src/core/spc/OutlookReport.ts`)
+- **Weather Radio from the keyboard.** `9` goes to the next station, farther from home, and `Shift+9` back to a nearer one, saying the town and the distance; `Shift+0` says which station is playing. The station also shows at the top of the window. (`src/audio/WeatherRadio.ts`)
+- **Every Weather Radio station weatherUSA relays**, 118 now, where the app came with 34. Each has its town and state from the Weather Service's own transmitter list, as the relay's names are often missing or wrong.
 
 ### Fixed
 
 - **Radar, lightning and storm report news covers your favorites, as the manual said.** Since the radars' detections were added, only home was ever watched: the code looked for a mark on each favorite that nothing set. Rotation, hail, lightning, NOAA's storm model and storm reports near a favorite are now told, the radars that see it are followed, and tonight's sky can be read for it with Page Down.
+- **Weather Radio picks the nearest station by distance**, not by matching the town's name, which could choose the wrong state's; and it follows home when you change it.
+- The number keys work on French keyboards, where the number row types symbols.
 - Adding a ZIP you already have no longer resets that place: home stayed listed but was no longer home, and a favorite lost its switches.
 - **Orca no longer lands in the window while it's closed to the tray.** On Linux the hidden window still told the accessibility tree it was the active one, so Orca could move into it when switching windows or restarting, and read weather updates from a window that wasn't open. It now gives up focus before it hides (`hideWindow` in `electron/main.ts`).
 - **The tray icon is named after the app.** MATE's tray read it as *"chrome_status_icon_1"*; with the newer Electron its id is *"Accessible Weather Center_status_icon_1"*. Since the id has the name, the tooltip on Linux no longer repeats it: *"No alerts"*, *"Tornado Warning in effect"*.

@@ -44,6 +44,15 @@ test("shift+digit specs still work via code normalization", () => {
   assert.equal(shifted, 1);
 });
 
+test("the number row works unshifted on a French keyboard, where it types symbols", () => {
+  const router = new KeyboardRouter();
+  let fired = 0;
+  router.register({ id: "next", description: "", keys: "9", group: "Audio", handler: () => fired++ });
+  const dispatch = attachRouter(router);
+  dispatch({ key: "ç", code: "Digit9" });
+  assert.equal(fired, 1);
+});
+
 test("shift+letter remains distinct from the bare letter", () => {
   const router = new KeyboardRouter();
   let bare = 0;

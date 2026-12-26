@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NwrStation } from "../../audio/nwrStations";
+import { stateName } from "../../core/states";
 import { FieldError } from "../semantic/FieldError";
 
 /**
@@ -26,7 +27,7 @@ import { FieldError } from "../semantic/FieldError";
 
 /** NWR call signs: K or W, two or three letters, two or three digits, and
  *  a weatherUSA suffix for a second mount at one transmitter. */
-const CALL_SIGN = /^[KW][A-Z]{2,3}\d{2,3}(_\d+)?$/;
+const CALL_SIGN = /^[KW][A-Z]{2,3}\d{2,3}(_[A-Z0-9]+)?$/;
 
 interface Props {
   id: string;
@@ -37,8 +38,9 @@ interface Props {
   describedBy?: string;
 }
 
+/** "El Paso, TX, Spanish". */
 function placeOf(s: NwrStation): string {
-  return s.state ? `${s.city}, ${s.state}` : s.city;
+  return [s.city || "place not known", s.state, s.only].filter(Boolean).join(", ");
 }
 
 export function StationCombobox({ id, value, stations, onChange, describedBy }: Props) {
@@ -70,7 +72,7 @@ export function StationCombobox({ id, value, stations, onChange, describedBy }: 
     if (!query) return stations;
     const bySign = stations.filter((s) => s.callSign.toUpperCase().startsWith(query));
     const word = new RegExp(`(^|[\\s,])${query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-    const byPlace = stations.filter((s) => !bySign.includes(s) && word.test(placeOf(s).toUpperCase()));
+    const byPlace = stations.filter((s) => !bySign.includes(s) && word.test(`${placeOf(s)} ${stateName(s.state)}`.toUpperCase()));
     return [...bySign, ...byPlace];
   }, [query, stations]);
   const expanded = open && matches.length > 0;
@@ -176,7 +178,7 @@ export function StationCombobox({ id, value, stations, onChange, describedBy }: 
         autoComplete="off"
         spellCheck={false}
         value={text}
-        placeholder="e.g. KEB98 (auto from favorite if blank)"
+        placeholder="Blank for the nearest to home"
         onChange={(e) => {
           setText(e.target.value);
           setOpen(true);
@@ -239,7 +241,6 @@ export function StationCombobox({ id, value, stations, onChange, describedBy }: 
               }}
             >
               <strong>{s.callSign}</strong>, {placeOf(s)}
-              {s.note ? `, ${s.note}` : ""}
             </li>
           ))}
       </ul>

@@ -14,7 +14,7 @@ function withBridge(result: NotifyResult, sent: unknown[]): () => void {
   w.awc = {
     notify: async (n) => { sent.push(n); return result; },
     setTrayStatus: async () => {},
-    fetchActiveNwrStations: async () => ({ ok: false, error: "offline" })
+    fetchNwrStatus: async () => ({ ok: false, error: "offline" })
   } as Bridge;
   return () => { w.awc = real; };
 }

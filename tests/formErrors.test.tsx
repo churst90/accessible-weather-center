@@ -236,12 +236,12 @@ test("a refused ZIP in favorites is shown and tied to the field, not only spoken
 // ---- the Weather Radio station picker ---------------------------------------
 
 const STATIONS: NwrStation[] = [
-  { callSign: "KEC76", city: "Boulder", state: "CO" },
-  { callSign: "KEC49", city: "Denver", state: "CO" },
-  { callSign: "KEC55_2", city: "Dallas", state: "TX" },
-  { callSign: "WXK27", city: "Austin", state: "TX" },
-  { callSign: "KHB37_3", city: "Wakefield", state: "VA" },
-  { callSign: "KEC56", city: "Fort Worth", state: "TX" },
+  { callSign: "KEC76", city: "Boulder", state: "CO", coord: null },
+  { callSign: "KEC49", city: "Denver", state: "CO", coord: null },
+  { callSign: "KEC55_2", city: "Dallas", state: "TX", coord: null },
+  { callSign: "WXK27", city: "Austin", state: "TX", coord: null },
+  { callSign: "KHB37_3", city: "Wakefield", state: "VA", coord: null },
+  { callSign: "KEC56", city: "Fort Worth", state: "TX", coord: null },
 ];
 
 function picker(initial: string | null = null) {

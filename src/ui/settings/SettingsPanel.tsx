@@ -6,7 +6,7 @@ import { GRID_STEP_PRESETS_MI, QUAKE_MAGNITUDE_PRESETS, QUAKE_RADIUS_PRESETS_MI,
 import { THEMES, type ThemeId } from "../../core/settings/themes";
 import { getDevice, absentNote, canNarrate, isAuthenticVoice, type ProductId } from "../../devices";
 import { NARRATORS } from "../../audio/manifests/narratorSchema";
-import { BUNDLED_STATIONS, fetchActiveNwrStations, type NwrStation } from "../../audio/nwrStations";
+import { nwrStations, refreshNwrStations, type NwrStation } from "../../audio/nwrStations";
 import { StationCombobox } from "./StationCombobox";
 import { ModalDialog } from "../semantic/ModalDialog";
 import { CUE_GUIDE, type CueLevel } from "../../audio/alertCues";
@@ -83,11 +83,14 @@ const TABS: readonly SettingsTab[] = [
   { id: "app", label: "Updates and media" }
 ];
 
+const stationsByState = (): NwrStation[] =>
+  [...nwrStations()].sort((a, b) => `${a.state || "~"}${a.city}`.localeCompare(`${b.state || "~"}${b.city}`));
+
 export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAlertSound, announce, updates, onWhatsNew }: Props) {
   const [settings, setSettings] = useState<Settings>(store.get());
   // Here, not in the section: a download goes on with Settings closed.
   const media = useMediaLibrary(open, settings.theme, announce ?? (() => {}));
-  const [stations, setStations] = useState<NwrStation[]>(BUNDLED_STATIONS);
+  const [stations, setStations] = useState<NwrStation[]>(stationsByState);
   const [stationFetchError, setStationFetchError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState("");
   const [testing, setTesting] = useState(false);
@@ -190,25 +193,10 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
     if (!open) return;
     let cancelled = false;
     void (async () => {
-      const result = await fetchActiveNwrStations();
-      if (cancelled || !result) return;
-      if (result.ok) {
-        // updateLiveStations mutated the internal array; mirror it to
-        // React state so the station list re-renders with the live list.
-        // Rebuild from the (now-updated) bundled+live merged order.
-        const merged = [...BUNDLED_STATIONS];
-        const bundledCs = new Set(BUNDLED_STATIONS.map((s) => s.callSign.toUpperCase()));
-        for (const live of result.stations) {
-          const cs = live.callSign.toUpperCase();
-          if (bundledCs.has(cs)) continue;
-          merged.push({ callSign: live.callSign, city: live.name || live.description || live.callSign, state: "" });
-        }
-        merged.sort((a, b) => (a.state + a.city).localeCompare(b.state + b.city));
-        setStations(merged);
-        setStationFetchError(null);
-      } else {
-        setStationFetchError(result.error);
-      }
+      const failed = await refreshNwrStations();
+      if (cancelled) return;
+      setStationFetchError(failed);
+      setStations(stationsByState());
     })();
     return () => { cancelled = true; };
   }, [open]);
@@ -576,8 +564,8 @@ export function SettingsPanel({ store, open, onClose, onEscape, flavors, playAle
               style={{ marginTop: 0, marginBottom: 8, fontSize: "0.75rem", color: stationFetchError ? "var(--ws-text)" : "var(--ws-text-dim)" }}
             >
               {stationFetchError
-                ? `Couldn't refresh the live station list (${stationFetchError}), so this is the list that came with the app. Some of these stations may be off the air.`
-                : `${stations.length} stations listed, refreshed from weatherUSA when Settings opens. You can also type a call sign that isn't listed.`}
+                ? `Couldn't refresh the live station list (${stationFetchError}), so some of these stations may be off the air. Leave it blank for the station nearest home.`
+                : `${stations.length} stations listed, the ones weatherUSA is relaying now. Leave it blank for the station nearest home. You can also type a call sign that isn't listed.`}
             </p>
             <label style={{ display: "block" }}>
               Weather Radio volume<span aria-hidden="true">: {Math.round(settings.nwrVolume * 100)}%</span>{" "}

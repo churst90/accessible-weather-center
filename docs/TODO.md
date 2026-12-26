@@ -161,9 +161,9 @@ Done 2026-11-27. First run takes coordinates typed by hand and, in the desktop a
 - [x] **Chandler's "Coming up, a look at your local radar, but first…" lines.** Done 2026-12-12: the 26 clips open the current conditions or the 36-hour forecast, half the time, only when the radar comes later in the same pass with the loop running (`SceneScheduler.comesLater`), and on one of the two scenes a pass. Left out: his radar lines about the precipitation's movement (lr 2, 10, 11), as the radar can show one still scan and the loop isn't 90 minutes; and "Today's regional forecast", which waits for a Regional Forecast scene (above).
 
 ### M8. NWR
-- [ ] **No on-screen indicator of which station is playing.**
-- [ ] **No key to cycle call signs** (e.g. `Shift+0`).
-- [ ] **The station directory has 60 metros;** NWS lists about 1000 transmitters.
+- [x] **No on-screen indicator of which station is playing.** Done 2026-12-26: in the header, as plain text; `Shift+0` says it.
+- [x] **No key to cycle call signs.** Done 2026-12-26: `9` and `Shift+9`, nearest to home first (`audio/WeatherRadio.ts`).
+- [x] **The station directory is short.** Done 2026-12-26: all of the relay's stations, 118 that day, up from 34, each placed by the Weather Service's transmitter list (`scripts/build-nwr-transmitters.py`). The other 900 or so transmitters aren't relayed, so there is nothing to play.
 
 ### M9. Assets that are already on disk
 - [ ] **Weatherscan Local "transition slides."** Six files, unused, and not what the archive called them (looked at 2026-11-28). They aren't title cards. They are per-scene panel overlays, black for transparent, the same 2894×2160 as the neighborhood photos: Now is the conditions panel with Humidity, Pressure, Wind and Gusts labels; Extended the five-column frame; Almanac the "Moon Phases" frame; Radar the light-to-heavy strip; Satellite "PAST 10 HOURS"; Near_36 an empty frame. They only make sense on a fixed 4:3 Weatherscan Local layout. Over today's reflowing, zoomable cells the baked-in labels would sit beside the wrong data. → a fixed-layout Weatherscan Local, like `Lot8sFrame` for IS2.

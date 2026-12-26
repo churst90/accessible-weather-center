@@ -35,7 +35,7 @@ function withBridge(status: () => MediaStatus, fake: Fake): () => void {
   w.awc = {
     notify: async () => ({ ok: true, confirmed: true }),
     setTrayStatus: async () => {},
-    fetchActiveNwrStations: async () => ({ ok: false, error: "offline" }),
+    fetchNwrStatus: async () => ({ ok: false, error: "offline" }),
     media: {
       status: async () => status(),
       install: (c: string[]) => { fake.installed.push(c); return new Promise<MediaInstallResult>((r) => { fake.finish = r; }); },

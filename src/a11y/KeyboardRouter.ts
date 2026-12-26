@@ -162,9 +162,9 @@ function eventKeyName(e: KeyboardEvent): string {
   if (e.shiftKey && /^(Digit|Numpad)[0-9]$/.test(e.code)) {
     return e.code.replace(/^(Digit|Numpad)/, "");
   }
-  // Ctrl+number by the key too: on a French keyboard the number row types
-  // "&" and "é" unshifted. The number row only: with Num Lock off the keypad
-  // 1 is End, and Ctrl+End must stay Ctrl+End.
-  if (e.ctrlKey && /^Digit[0-9]$/.test(e.code)) return e.code.slice(5);
+  // Unshifted and with Ctrl by the key too: on a French keyboard the number
+  // row types "&" and "é" unshifted. The number row only: with Num Lock off
+  // the keypad's 1 is End, and Ctrl+End must stay Ctrl+End.
+  if (/^Digit[0-9]$/.test(e.code)) return e.code.slice(5);
   return e.key.toLowerCase();
 }

@@ -56,6 +56,7 @@ import { ClipLibrary } from "./audio/ClipLibrary";
 import { AlertTones } from "./audio/AlertTones";
 import { PhraseSequencer } from "./audio/PhraseSequencer";
 import { NwrPlayer } from "./audio/NwrPlayer";
+import { WeatherRadio } from "./audio/WeatherRadio";
 import { systemReducesMotion } from "./ui/useReducedMotion";
 
 /**
@@ -115,13 +116,16 @@ export function buildServices() {
   const sequencer = new PhraseSequencer(mixer);
   const clips = new ClipLibrary(sequencer);
   const alertTones = new AlertTones(mixer);
-  const nwr = new NwrPlayer(mixer);
 
   const nws = new NwsClient(`AccessibleWeatherCenter/${__APP_VERSION__} (contact: codythurst@gmail.com)`);
   const faa = new FaaClient();
   const rainviewer = new RainViewerClient();
   const weather = new WeatherService(nws);
   const places = new PlacesStore(defaultPlaces());
+  const radio = new WeatherRadio({
+    player: new NwrPlayer(mixer), settings, places,
+    announce: (text, channel) => announcer.announce(text, channel)
+  });
   const stormScanner = new StormScanner(rainviewer);
   // NOAA's multi-radar mosaic: hail size and rotation tracks.
   const mrms = new MrmsFields();
@@ -201,7 +205,7 @@ export function buildServices() {
 
   return {
     settings, announcer, router,
-    mixer, music, clips, alertTones, sequencer, nwr,
+    mixer, music, clips, alertTones, sequencer, radio,
     nws, faa, rainviewer, weather, places, scheduler, stormScanner, radarNarration, mrms, glm, lightning, probSevere, alertWatcher, favoriteAlerts, discussions, outlooks, fire, outlookReport, tropical, rivers, quakes, stormReports, watchProbs, sky, afds, afdUpdates
   };
 }

@@ -19,21 +19,12 @@ interface ImportMetaEnv {
  * Electron — in a plain browser it will be undefined.
  */
 
-interface NwrActiveStation {
-  callSign: string;
-  description: string;
-  name: string;
-}
-
-type NwrFetchResult =
-  | { ok: true; stations: NwrActiveStation[] }
-  | { ok: false; error: string };
-
 interface AwcBridge {
   notify(n: import("./core/alerts/desktopNotify").DesktopNotification): Promise<import("./core/alerts/desktopNotify").NotifyResult>;
   /** The tray's tooltip and the first line of its menu. */
   setTrayStatus(s: { tooltip: string; status: string }): Promise<void>;
-  fetchActiveNwrStations(): Promise<NwrFetchResult>;
+  /** Which Weather Radio stations are streaming, as weatherUSA's status page. */
+  fetchNwrStatus(): Promise<{ ok: true; text: string } | { ok: false; error: string }>;
   quit(): Promise<void>;
   /** True when the window is closed to the tray, false when it's back.
    *  Returns the unsubscribe. Absent in a build older than the page. */

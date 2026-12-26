@@ -1,11 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
 
-export interface NwrActiveStation {
-  callSign: string;
-  description: string;
-  name: string;
-}
-
 export type NotifyResult =
   | { ok: true; confirmed: boolean }
   | { ok: false; reason: string };
@@ -60,9 +54,7 @@ export type MediaInstallResult =
   | { ok: true; staged: string[] }
   | { ok: false; reason: string; stopped?: boolean };
 
-export type NwrFetchResult =
-  | { ok: true; stations: NwrActiveStation[] }
-  | { ok: false; error: string };
+export type NwrStatusResult = { ok: true; text: string } | { ok: false; error: string };
 
 const bridge = {
   notify(n: { title: string; body: string; urgency: "critical" | "normal"; silent: boolean }): Promise<NotifyResult> {
@@ -71,11 +63,9 @@ const bridge = {
   setTrayStatus(s: { tooltip: string; status: string }): Promise<void> {
     return ipcRenderer.invoke("tray:status", s);
   },
-  /** Fetch the list of currently-streaming NWR mount points from
-   *  weatherUSA's Icecast status endpoint. Done in main to bypass CORS
-   *  (the Icecast server doesn't send Access-Control-Allow-Origin). */
-  fetchActiveNwrStations(): Promise<NwrFetchResult> {
-    return ipcRenderer.invoke("nwr:fetchActiveStations");
+  /** weatherUSA's status page, saying which Weather Radio stations are streaming. */
+  fetchNwrStatus(): Promise<NwrStatusResult> {
+    return ipcRenderer.invoke("nwr:status");
   },
   /** Called with true when the window is closed to the tray, and false
    *  when it's back. Returns the unsubscribe. */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { buildServices, FLAVORS, type Services } from "./bootstrap";
 import type { RainViewerClient } from "./core/weather/RainViewerClient";
 import type { StormEvent } from "./core/radar/StormScanner";
@@ -46,7 +46,6 @@ import { focusStage, refocusStage, stageHasFocus, stageIsOnlyTabStop } from "./a
 import { usePauseWhileOpen } from "./a11y/usePauseWhileOpen";
 import { isActivatable, isEditable } from "./a11y/KeyboardRouter";
 import { isModalOpen } from "./a11y/modality";
-import { suggestCallSignForPlace, findStation } from "./audio/nwrStations";
 import { composeCurrentConditions, composeExtendedForecast, composeHourlyForecast, composeAlerts, composeRadar, composeLocalForecast, composeOvernightForecast, composeWeekendForecast, composeSceneIntro } from "./audio/PhraseComposer";
 
 import { setIconBase, chooseIcon } from "./ui/weatherscan/WeatherIcon";
@@ -1538,28 +1537,23 @@ export default function App() {
       }),
       r.register({
         id: "toggle-nwr", keys: "0", group: "Audio",
-        description: "Toggle NOAA Weather Radio stream",
-        handler: () => {
-          const cur = services.settings.get().nwrEnabled;
-          services.settings.update({ nwrEnabled: !cur });
-          if (cur) {
-            void services.announcer.announce("Weather Radio off.", "ui");
-          } else {
-            const s = services.settings.get();
-            const home = services.places.home();
-            const cs = s.nwrCallSign ?? (home ? suggestCallSignForPlace(home.name) : null);
-            if (!cs) {
-              void services.announcer.announce(
-                "Weather Radio on, but no station configured. Open Settings with comma to choose a call sign.",
-                "ui"
-              );
-            } else {
-              const stn = findStation(cs);
-              const where = stn ? `${cs}, ${stn.city} ${stn.state}` : cs;
-              void services.announcer.announce(`Weather Radio on. ${where}.`, "ui");
-            }
-          }
-        }
+        description: "Turn Weather Radio on or off",
+        handler: () => services.radio.toggle()
+      }),
+      r.register({
+        id: "nwr-say", keys: "shift+0", group: "Audio",
+        description: "Say which Weather Radio station is playing",
+        handler: () => services.radio.say()
+      }),
+      r.register({
+        id: "nwr-next", keys: "9", group: "Audio",
+        description: "Next Weather Radio station, farther from home",
+        handler: () => services.radio.step(1)
+      }),
+      r.register({
+        id: "nwr-previous", keys: "shift+9", group: "Audio",
+        description: "Previous Weather Radio station, nearer home",
+        handler: () => services.radio.step(-1)
       }),
       r.register({
         id: "open-settings", keys: ",", group: "Settings",
@@ -1766,84 +1760,25 @@ export default function App() {
     }
   }, [event.interrupted, activeThemeId]);
 
-  // NWR Weather Radio + volume sliders — reactive to settings changes.
-  // Subscribes to the settings store; on every change syncs music + radio
-  // volumes, and connects/disconnects the NWR stream as needed. The call
-  // sign defaults to a fuzzy match against the home favorite location
-  // when the user has not picked one explicitly.
   // The alert sound's volume applies from the start, before audio is
   // started or a home is set: an alert can arrive at any time.
   useEffect(() => services.settings.subscribe((s) => services.mixer.setAlertLevel(s.alertVolume)), [services]);
 
   useEffect(() => {
     if (!audioStarted) return;
-    // Don't fuzzy-match a call sign against the setup placeholder — that
-    // could tune the radio to an arbitrary transmitter before the user has
-    // told us where they are.
-    if (needsSetup) return;
-    // Closed to the tray: the radio is off until the window is back. The
-    // cleanup below has already disconnected it.
-    if (inBackground) return;
-    const off = services.settings.subscribe((s) => {
+    return services.settings.subscribe((s) => {
       services.mixer.setMusicLevel(s.musicVolume);
       services.mixer.setRadioLevel(s.nwrVolume);
-      if (!s.nwrEnabled) {
-        services.nwr.disconnect();
-        return;
-      }
-      const home = services.places.home();
-      const desired = s.nwrCallSign ?? (home ? suggestCallSignForPlace(home.name) : null);
-      if (!desired) {
-        services.nwr.disconnect();
-        return;
-      }
-      // Reconnect on a call-sign change, and also retry when the player has
-      // given up ("failed" after 5 straight failures). Without the second
-      // condition the failed state was sticky: the failure announcement says
-      // "choose another station", but re-picking the same station — or any
-      // other settings change after the network recovered — was a no-op.
-      if (services.nwr.getCallSign() !== desired || services.nwr.getStatus() === "failed") {
-        services.nwr.connect(desired);
-      }
     });
-    return () => {
-      off();
-      services.nwr.disconnect();
-    };
-  }, [services, audioStarted, needsSetup, inBackground]);
+  }, [services, audioStarted]);
 
-  // NWR stream status announcements — tell the user when a stream starts,
-  // fails, or is retrying. The player emits status changes; we translate
-  // user-facing ones into aria-live announcements. Don't narrate every
-  // reconnect attempt (too noisy) — just the final failure and recovery.
+  // Not before setup, when home is a placeholder, and not in the tray.
   useEffect(() => {
-    let lastAnnouncedStatus: string | null = null;
-    const off = services.nwr.subscribeStatus((status, info) => {
-      const cs = info.callSign ?? "Weather Radio";
-      if (status === lastAnnouncedStatus) return;
-      if (status === "streaming") {
-        services.announcer.announce(`Weather Radio streaming from ${cs}.`, "polite");
-        lastAnnouncedStatus = status;
-      } else if (status === "failed") {
-        const reason = info.error ? ` (${info.error})` : "";
-        // One sentence on the interrupting channel; the recovery instructions
-        // follow politely. A 30-word assertive utterance is a denial of
-        // service on the user's own screen reader.
-        services.announcer.announce(`Weather Radio unavailable.`, "ui");
-        services.announcer.announce(
-          `Weather Radio stream for ${cs} is unavailable${reason}. Press comma to open settings and choose another station, or disable Weather Radio.`,
-          "polite"
-        );
-        lastAnnouncedStatus = status;
-      } else if (status === "idle" && !backgroundRef.current) {
-        // Stopped for the background, it isn't news when it streams again
-        // on reopening, so "streaming" isn't said twice.
-        lastAnnouncedStatus = null;
-      }
-      // "connecting" and "reconnecting" are intentionally silent.
-    });
-    return off;
-  }, [services]);
+    if (!audioStarted || needsSetup || inBackground) return;
+    services.radio.start();
+    return () => services.radio.stop();
+  }, [services, audioStarted, needsSetup, inBackground]);
+  const radioLabel = useSyncExternalStore(services.radio.subscribe, services.radio.label);
 
   return (
     <AnnouncerContext.Provider value={services.announcer}>
@@ -1860,6 +1795,7 @@ export default function App() {
         }
         scenePlace={viewMode === "scenes" ? sceneShortName(event.scene?.data) : undefined}
         alertCount={alertCount}
+        radioLabel={radioLabel}
         statusHint={!audioStarted ? "Press any key to start audio" : undefined}
         severeInterrupt={event.interrupted}
         tickerText={alertTickerText}

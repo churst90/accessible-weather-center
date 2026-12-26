@@ -309,6 +309,14 @@ body[data-contrast="high"] .ws-frame {
   margin: 0;
 }
 
+.ws-radio {
+  min-width: 0;
+  padding-inline: 16px;
+  font-size: 1rem;
+  text-align: center;
+  text-shadow: var(--ws-shadow);
+}
+
 .ws-clock {
   font-family: var(--ws-font-led);
   font-size: 1.375rem;

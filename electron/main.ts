@@ -558,50 +558,15 @@ function createTray(): void {
   });
 }
 
-// Fetch weatherUSA's Icecast status JSON and return the list of mount
-// points that are actually serving audio. We do this in main rather than
-// renderer because radio.weatherusa.net doesn't send an
-// Access-Control-Allow-Origin header, so browser fetch would be blocked.
-//
-// Also tolerates a known malformed-JSON quirk: some entries embed
-// `"title": - ,` with an unquoted dash as the value. We patch that before
-// JSON.parse so the whole response doesn't fail.
-ipcMain.handle("nwr:fetchActiveStations", async () => {
-  type Source = {
-    bitrate?: number;
-    server_name?: string;
-    server_description?: string;
-    listenurl?: string;
-  };
+// weatherUSA's status page, which says which Weather Radio stations are
+// streaming. Read here because it sends no CORS header; the page parses it.
+ipcMain.handle("nwr:status", async () => {
   try {
     const res = await fetch("https://radio.weatherusa.net/status-json.xsl", {
-      // app.getVersion() reads package.json, so this cannot drift the way the
-      // hardcoded string did — it sat at 0.9.6 for three releases.
-      headers: { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}` }
+      headers: { "User-Agent": `AccessibleWeatherCenter/${app.getVersion()}` },
+      signal: AbortSignal.timeout(15_000)
     });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-    let text = await res.text();
-    text = text.replace(/"title":\s*-\s*,/g, '"title":null,');
-    text = text.replace(/"title":\s*-\s*}/g, '"title":null}');
-    const data = JSON.parse(text) as { icestats?: { source?: Source[] | Source } };
-    // Icecast returns a bare object (not a one-element array) when only a
-    // single mount is live.
-    const raw = data.icestats?.source;
-    const sources = Array.isArray(raw) ? raw : raw ? [raw] : [];
-    const active = sources
-      .filter((s) => s.bitrate || s.server_name)
-      .map((s) => {
-        const m = s.listenurl?.match(/NWR\/(.+?)\.mp3/);
-        return m
-          ? {
-              callSign: m[1],
-              description: (s.server_description || "").trim(),
-              name: (s.server_name || "").trim()
-            }
-          : null;
-      })
-      .filter((v): v is NonNullable<typeof v> => v !== null);
-    return { ok: true, stations: active };
+    return res.ok ? { ok: true, text: await res.text() } : { ok: false, error: `HTTP ${res.status}` };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

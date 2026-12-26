@@ -13,6 +13,9 @@ interface Props {
   scenePlace?: string;
   alertCount: number;
   children: ReactNode;
+  /** The Weather Radio station playing. Plain text, not a live region: the
+   *  keys that change it say so themselves. */
+  radioLabel?: string | null;
   statusHint?: string;
   /** True during a severe-weather interrupt — triggers the orange visual takeover. */
   severeInterrupt?: boolean;
@@ -90,7 +93,7 @@ interface Props {
  * Decorative elements (clock, bug, alert banner emoji) are aria-hidden —
  * the announcer is the source of truth for assistive tech.
  */
-export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children, statusHint, severeInterrupt, tickerText, themeId, faa, ldlIconName, lbar, footer, windowed, headerVariant, headerExtra, cityTicker, stageRef }: Props) {
+export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children, radioLabel, statusHint, severeInterrupt, tickerText, themeId, faa, ldlIconName, lbar, footer, windowed, headerVariant, headerExtra, cityTicker, stageRef }: Props) {
   // LDL (Lower Display Line) crawl — shown on every TWC era that historically ran a
   // persistent bottom crawl: Weatherscan (1999+), WeatherStar XL (post-2005),
   // IntelliStar 1 (2003+), and IntelliStar 2 HD / Jr HD (2013+). WS4000-era
@@ -174,6 +177,7 @@ export function WeatherscanFrame({ sceneTitle, scenePlace, alertCount, children,
         )}
         <h1 className="ws-title">Accessible Weather Center</h1>
         {headerExtra}
+        {radioLabel && <div className="ws-radio">{radioLabel}</div>}
         <div className="ws-clock" aria-hidden="true">{time}</div>
       </header>
       {alertCount > 0 && (

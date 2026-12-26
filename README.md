@@ -4,7 +4,7 @@ A fully accessible, speech- and keyboard-driven weather application with a Weath
 
 > Status: **v0.21.0 — where the storm is.** Storm notifications name the town the storm is near, lines of storms say which way they run and how fast they move, and rotation's spoken line says its strength; the narrator plays without gaps, music crossfades, Dan Chandler uses 153 of his 202 recordings, text follows the default font size, and the app says when a media pack has an update. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.20.0 — the radar release.** What the Weather Service's radars detect inside storms, rotation, tornado signatures, debris, hail, lines and bows, read and measured by the app and told as it happens, with NOAA's mosaic and storm model, satellite lightning, storm reports near your places, the radar's own pictures in Grid Explorer, replays of past storms, and simpler radar sounds with a short spoken line when the window is closed. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.19.0 — the updates release.** The app checks for a new version, chimes and says so, and updates itself from Settings, with What's new on the first start after; Settings is in five tabs; and fixes for NVDA: when Page Up, Page Down and the arrows stop working, `Tab` brings you back to the weather display. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.18.0 — the storms, floods and fire release.** Storm and fire weather outlooks from the Storm Prediction Center, hurricanes nearing your places, river and coastal flooding at nearby gauges, and a Marine Forecast scene with tides for homes near the coast, each told politely with its own sound and notification (`O`, `H` and `R` in Favorites); radar storms told the same way; Start when I log in; and the media library downloaded and installed from Settings. 1215 unit tests. Plain-language notes: [WHATS-NEW.md](WHATS-NEW.md); full detail: [CHANGELOG.md](CHANGELOG.md). Prior: **v0.17.0 — the earthquakes and night sky release.** Earthquakes near your places, told politely and never as a warning (`E` in Favorites, and a fifth Map Navigation mode); tonight's sky (`S`): the dark, the moon and clouds, the planets, what's coming up, the aurora forecast and the space station's passes; and a notice when the northern lights may be visible from home.
 >
-> **Not 1.0, deliberately.** The Windows and macOS builds are unsigned and unnotarized, the updater installs itself only on Windows and the Linux AppImage (macOS, the `.deb` and the `.tar.gz` are pointed at the downloads page), two products (Almanac and Precip Outlook) have no narrator who can announce them, and several scenes declared optional on the hardware have no renderer yet. The code is in good shape; the commitments a 1.0 implies are not all made. See [docs/TODO.md](docs/TODO.md) for what stands between here and there.
+> **Not 1.0, deliberately.** The Windows build is unsigned and the macOS build is not notarized, the updater installs itself only on Windows and the Linux AppImage (macOS, the `.deb` and the `.tar.gz` are pointed at the downloads page), two products (Almanac and Precip Outlook) have no narrator who can announce them, and several scenes declared optional on the hardware have no renderer yet. The code is in good shape; the commitments a 1.0 implies are not all made. See [docs/TODO.md](docs/TODO.md) for what stands between here and there.
 
 ## What this project is
 
@@ -30,7 +30,7 @@ This project is a deliberate attempt to build a weather experience that:
 | macOS 13 or later | `.dmg` (`x64` Intel / `arm64` Apple Silicon) | Signed without an Apple certificate, and not notarized. After copying to Applications, run:<br>`xattr -dr com.apple.quarantine "/Applications/Accessible Weather Center.app"` |
 | Linux | `.AppImage`, `.deb`, `.tar.gz` | AppImage: `chmod +x` then run. |
 
-Code signing certificates cost money per year and this is a personal project, so the builds are unsigned. The warnings above are the operating systems telling you exactly that — not a sign anything is wrong, but also not something to ignore blindly on software you didn't build yourself. The [build workflow](.github/workflows/build.yml) is public and produces the binaries from this source.
+Code signing certificates cost money per year and this is a personal project, so the Windows build is unsigned and the Mac one has no Apple certificate. The warnings above are the operating systems telling you exactly that — not a sign anything is wrong, but also not something to ignore blindly on software you didn't build yourself. The [build workflow](.github/workflows/build.yml) is public and produces the binaries from this source.
 
 ### The media library
 
@@ -151,7 +151,9 @@ The NWS API requires a real `User-Agent` identifying you. If you fork this proje
 | `T` | Open or close the forecast discussion: arrows walk sections and paragraphs, `Enter` reads a section |
 | `Ctrl+M` | Mute / unmute background music |
 | `Ctrl+Shift+→` | Skip to the next music track |
-| `0` | Toggle NOAA Weather Radio stream on / off |
+| `0` | Weather Radio on / off |
+| `9` / `Shift+9` | Next Weather Radio station, farther from home / back to a nearer one |
+| `Shift+0` | Say which Weather Radio station is playing |
 | `1` / `Shift+1` | Music volume up / down (5%) |
 | `2` / `Shift+2` | Weather Radio volume up / down (5%) |
 | `3` | Speak active weather alerts (or "no active alerts") |

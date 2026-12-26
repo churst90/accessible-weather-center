@@ -220,7 +220,7 @@ Press `M` to enter Favorites; `M` or `Escape` to leave. In the desktop app `Ctrl
 - `N` — give the selected place a name of your own, such as "Mom's house", up to 40 characters. The list then reads *"Mom's house, Norman, OK"*, and the scenes, alerts, notifications and maps say *"Mom's house"* where they said the town. Home can have one too. Leave the field empty and save to go back to the town's name. Two places can't share a name.
 - `Delete` or `Backspace` — remove the selected place.
 
-Home drives everything: the scene loop, alert polling, the radar scanner, and the Weather Radio station suggestion all re-point the moment you change it. Nothing is left watching your old one.
+Home drives everything: the scene loop, alert polling, the radar scanner, and Weather Radio, unless you chose its station yourself, all re-point the moment you change it. Nothing is left watching your old one.
 
 Your favourites also populate the Travel Cities scene.
 
@@ -721,17 +721,21 @@ Settings → What to tell me → Earthquakes turns home's off, and sets the smal
 
 The application can stream live NOAA Weather Radio transmitters in the background, via weatherUSA's community relay network, on an independent audio channel. Narration ducks the music but **never** ducks the radio — the radio might be telling you about a warning.
 
-- `0` — toggle the stream on or off. Turning it on announces the station.
+- `0` — turn the radio on or off. Turning it on says the station, its town, and how far it is from home.
+- `9` / `Shift+9` — the next station, farther from home, or back to a nearer one
+- `Shift+0` — say which station is playing
 - `2` / `Shift+2` — radio volume up / down 5%, announced
 - Settings → Sound → NOAA Weather Radio — enable, station picker, volume
 
-**Choosing a station.** The picker lists stations known to be live right now: a bundled snapshot merged with a live check each time you open Settings. Leave it blank and the app matches your home city *and state* to the nearest known transmitter — matching on city alone used to hand a Columbus, Ohio user the Columbus, Georgia transmitter, which is exactly the kind of error a blind user has no easy way to notice.
+**Choosing a station.** Until you choose one, the radio plays the station nearest home, by distance, and moves with home when you change it. `9` goes through the others from the nearest outward, and says each one: *"WNG676, Clearwater, Minnesota, 40 miles from home. 2 of 118."* The radio changes when you stop pressing, so you can go past several quickly. At either end it says *"Nearest station."* or *"Farthest station."* and stays there. Coming back to the nearest one follows home again; any other stays until you change it.
 
-**Using the picker.** Type a call sign or a city or state: "KEC", "Denver", "TX". After a pause your screen reader hears how many stations match. Down and Up walk the matches without leaving the field, Enter chooses one, and Escape closes the list (a second Escape closes Settings). You can also type a call sign that isn't listed, such as KEC49 or KEC55_2. If what you typed isn't a station or a call sign, it isn't saved, and the field says why. If the live station check fails, the note read with the field says so and that the list is the one that came with the app.
+While the radio is on, the top of the window shows the station: *"Weather Radio: KEC65 Minneapolis and St. Paul, MN"*.
 
-Note that weatherUSA relays user-contributed receiver feeds, not the full NWS transmitter catalogue. If your exact local station isn't listed, pick the nearest metro that is. The live list matters: in August 2026 it had 116 stations, while the list that comes with the app had 34, four of which had stopped.
+**Using the picker.** In Settings, type a call sign or a city or state: "KEC", "Denver", "TX". Leave it blank for the station nearest home. After a pause your screen reader hears how many stations match. Down and Up walk the matches without leaving the field, Enter chooses one, and Escape closes the list (a second Escape closes Settings). You can also type a call sign that isn't listed, such as KEC49 or KEC55_2. If what you typed isn't a station or a call sign, it isn't saved, and the field says why. If the live station check fails, the note read with the field says so.
 
-**If a stream fails**, the player retries with increasing delays; after five consecutive failures it announces the station as unavailable and suggests another. Re-selecting a station — even the same one — or changing any audio setting retries, as does toggling `0` off and on.
+The stations are receivers that volunteers run and weatherUSA relays, about 118 of them in December 2026. The Weather Service has about 1,000 transmitters; the rest can't be heard over the internet this way, so the nearest station may be some distance from you. The list is read again each time the radio is turned on and each time Settings opens.
+
+**If a stream fails**, the player retries with increasing delays; after five consecutive failures it says the station is unavailable. `9` goes on to the next one, and turning the radio off and on with `0` tries the same one again.
 
 **On the web version**, Weather Radio comes through the website itself, because browsers won't play the relay's streams directly. If it plays in the desktop app but not in your browser, the website's side of it is down; try again later, or use the desktop app.
 
@@ -933,6 +937,8 @@ Press `F1` (or `?`) at any time for this list in the app. `Shift+F1` says just t
 | `Ctrl+M` | Mute / unmute music |
 | `Ctrl+Shift+→` | Next music track |
 | `0` | Weather Radio on / off |
+| `9` / `Shift+9` | Next Weather Radio station, farther from home / back to a nearer one |
+| `Shift+0` | Say which Weather Radio station is playing |
 | `1` / `Shift+1` | Music volume up / down 5% |
 | `2` / `Shift+2` | Weather Radio volume up / down 5% |
 | `3` | Speak active weather alerts |
@@ -1073,7 +1079,7 @@ The first time a new version starts, a short dialog says what changed. Read it f
 
 **Scenes say "unavailable".** The National Weather Service can't be reached. The app tries again on its own, and shows the last forecast it had where it has one, saying how old it is. A scene that errored shows a retry note and heals on the next cycle.
 
-**Weather Radio won't play.** The transmitter's relay may be down — after five retries the app says so. Open Settings and pick another station; the list shows only stations currently live. Work and school networks sometimes block radio streams altogether.
+**Weather Radio won't play.** The transmitter's relay may be down — after five retries the app says so. Press `9` for the next station; the list has only stations being relayed now. Work and school networks sometimes block radio streams altogether.
 
 **A shortcut doesn't fire.** If focus is in a text field (ZIP entry, station picker), ordinary keys type instead of triggering shortcuts — press Escape first. NVDA users: the app forces focus mode automatically, but if you manually switched to browse mode, switch back with NVDA+Space.
 
