@@ -85,17 +85,18 @@ export function CityTicker({ cities, label = "Current Conditions" }: Props) {
           className="ws-city-ticker-run"
           style={{ animationDuration: `${seconds}s` }}
         >
-          {stops.map((s) => (
-            <span key={s} className="ws-city-ticker-stop">{s}</span>
+          {stops.map((s, i) => (
+            <span key={i} className="ws-city-ticker-stop">{s}</span>
           ))}
           {/* A second copy so the loop has no visible gap at the wrap. */}
-          {stops.map((s) => (
-            <span key={`${s}-dup`} className="ws-city-ticker-stop" >{s}</span>
+          {stops.map((s, i) => (
+            <span key={`${i}-dup`} className="ws-city-ticker-stop">{s}</span>
           ))}
         </div>
       </div>
       <ul className="sr-only">
-        {cities.map((c) => <li key={c.name ?? tickerText(c)}>{tickerText(c)}</li>)}
+        {/* Keyed by position: two stations can share a name. */}
+        {stops.map((s, i) => <li key={i}>{s}</li>)}
       </ul>
     </div>
   );
